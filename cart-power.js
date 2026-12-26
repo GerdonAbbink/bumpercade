@@ -1,0 +1,62 @@
+// Power-ups: what lies where, what each one does, and the wrecking ball. Only rules, no drawing.
+// There is no extra button: touch one and it starts. You lose it all when you get wrecked. Loaded before cart-sim.js.
+(function (root) {
+  'use strict';
+  const BACK = 20, REACH = 2.1, OIL = {r: 1.5, stay: 10, gap: 1.3, most: 48}, BALL = {chain: 3.8, r: .85, drag: .5, hit: 6}, HALFWAY = 20; // HALFWAY: no rare power-ups in a ring smaller than this
+  // key: the clock on the cart. A shield has no clock, it lasts until it blocks a ram
+  const KINDS = {
+    boost: {name: 'Speed boost', key: 'boostT', time: 8, speed: 1.3},
+    charge: {name: 'Overcharge', key: 'chargeT', time: 10, ram: 2},
+    shield: {name: 'Shield', key: 'shield', time: 1},
+    heavy: {name: 'Heavy bumper', key: 'heavyT', time: 8, push: 2, still: .25, turn: .6},
+    oil: {name: 'Oil drop', key: 'oilT', time: 3},
+    ball: {name: 'Wrecking ball', key: 'ballT', time: 12, rare: true}
+  };
+  const CLOCKS = ['boostT', 'chargeT', 'heavyT', 'oilT', 'ballT'];
+
+  // S.items: what lies on the map. at: the time from which it is there
+  function match(S, times) { S.items = root.CartMaps.MAPS[S.map].items.map(([k, x, z]) => ({k, x, z, n: 0, at: KINDS[k].rare ? times[0] : 0})); S.rare = times; S.oil = []; }
+  function life(c) { for (const k of CLOCKS) c[k] = 0; Object.assign(c, {shield: 0, bx: 0, bz: 0, bvx: 0, bvz: 0}); }
+  const up = (S, it) => S.t >= it.at && Math.hypot(it.x, it.z) < S.zone - 1.5 && (!KINDS[it.k].rare || S.zone >= HALFWAY);
+  const king = c => c.ballT > 0; // holds the rare one: everybody sees it, and a wreck pays extra
+
+  function give(c, k) {
+    const K = KINDS[k]; c[K.key] = K.time;
+    if (k === 'ball') Object.assign(c, {bx: c.x - Math.sin(c.head) * BALL.chain, bz: c.z - Math.cos(c.head) * BALL.chain, bvx: c.vx, bvz: c.vz});
+  }
+  // once per step, before the carts move. A guest does not take or drop anything, the host says what happened
+  function step(S, dt) {
+    if (S.oil.length && S.t >= S.oil[0].end) S.oil = S.oil.filter(o => S.t < o.end);
+    if (S.guess) return;
+    for (const it of S.items) {
+      if (!up(S, it)) continue;
+      if (KINDS[it.k].rare && S.t - dt < it.at) S.ev.push({k: 'rare', item: it.k, x: it.x, z: it.z});
+      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && Math.hypot(c.x - it.x, c.z - it.z) < REACH).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0];
+      if (!c) continue;
+      it.n++; it.at = !KINDS[it.k].rare ? S.t + BACK : it.n < S.rare.length ? Math.max(S.rare[it.n], S.t + BACK) : 1e9;
+      give(c, it.k); S.ev.push({k: 'take', id: c.id, item: it.k});
+    }
+    for (const c of S.carts) if (c.alive && c.oilT > 0) {
+      const x = c.x - Math.sin(c.head) * 2.6, z = c.z - Math.cos(c.head) * 2.6, H = root.CartMaps.HALF - .5;
+      if (Math.abs(x) > H || Math.abs(z) > H || S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.gap)) continue;
+      S.oil = [...S.oil.slice(-(OIL.most - 1)), {x, z, end: S.t + OIL.stay}];
+    }
+  }
+  const tick = (c, dt) => { for (const k of CLOCKS) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt); };
+  const oily = (S, x, z) => S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.r);
+
+  // The ball hangs on a chain: it rolls by itself, and the chain only pulls when it is tight
+  function swing(c, dt) {
+    const f = Math.exp(-BALL.drag * dt), H = root.CartMaps.HALF - BALL.r; c.bvx *= f; c.bvz *= f; c.bx += c.bvx * dt; c.bz += c.bvz * dt;
+    for (const a of ['x', 'z']) if (Math.abs(c['b' + a]) > H) { const s = Math.sign(c['b' + a]); c['b' + a] = s * H; if (c['bv' + a] * s > 0) c['bv' + a] *= -.5; }
+    const x = c.bx - c.x, z = c.bz - c.z, d = Math.hypot(x, z) || .01; if (d <= BALL.chain) return;
+    const nx = x / d, nz = z / d, out = (c.bvx - c.vx) * nx + (c.bvz - c.vz) * nz; c.bx = c.x + nx * BALL.chain; c.bz = c.z + nz * BALL.chain;
+    if (out > 0) { c.bvx -= nx * out; c.bvz -= nz * out; }
+  }
+  // which cart the ball of c hits now: {nx, nz, v} is the way it is pushed and how hard
+  function struck(c, o) {
+    const x = o.x - c.bx, z = o.z - c.bz, d = Math.hypot(x, z) || .01; if (d >= root.CartSim.RAD + BALL.r) return null;
+    const nx = x / d, nz = z / d, v = (c.bvx - o.vx) * nx + (c.bvz - o.vz) * nz; return v > BALL.hit ? {nx, nz, v} : null;
+  }
+  root.CartPower = {KINDS, CLOCKS, OIL, BALL, BACK, match, life, up, king, give, step, tick, oily, swing, struck};
+})(typeof window !== 'undefined' ? window : globalThis);

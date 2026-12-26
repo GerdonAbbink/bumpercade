@@ -5,24 +5,30 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz']; // sent as they are
+  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz']; // sent as they are
   const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
 
+  const OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB; // after the carts: which power-ups are there, then the oil
+
   // Byte 0 of every message is left free: the room server writes there who it is for.
   function packState(S, tick) {
-    const v = new DataView(new ArrayBuffer(HEAD + S.carts.length * SIZE));
+    const v = new DataView(new ArrayBuffer(HEAD + S.carts.length * SIZE + more(S)));
     v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner);
     S.carts.forEach((c, i) => {
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
       for (const k of B) v.setUint8(o++, c[k]);
-      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0));
+      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0));
     });
+    let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
+    v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * 1000); v.setInt16(o + 2, q.z * 1000); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
     return v.buffer;
   }
+  // is the message as long as it says? n: number of carts
+  const fits = (v, n, S) => { const o = HEAD + n * SIZE + S.items.length; return v.byteLength > o && v.byteLength >= o + 1 + v.getUint8(o) * OILB; };
   // writes the truth into a fresh state, seen from cart `me`
   function readState(v, S, me) {
     const id = i => i < 0 ? i : swap(i, me);
@@ -31,8 +37,10 @@
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2);
+      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0;
     }
+    let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
+    const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / 1000, z: v.getInt16(o + 2) / 1000, end: S.t + v.getUint8(o + 4) / 20});
   }
 
   class Host {
@@ -67,7 +75,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'kill', 'over'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'block', 'take', 'rare', 'kill', 'over'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }
@@ -83,7 +91,7 @@
     swapSpawns() { const c = this.S.carts, a = c[0], b = c[this.me]; if (a !== b) for (const k of ['x', 'z', 'head', ...(a.team === undefined ? [] : ['team'])]) [a[k], b[k]] = [b[k], a[k]]; }
     state(buf) {
       const v = new DataView(buf); if (v.byteLength < HEAD || v.getUint8(1) !== SNAP) return;
-      const n = v.getUint8(2), tick = v.getUint32(4); if (n !== this.S.carts.length || v.byteLength < HEAD + n * SIZE || tick <= (this.news ? this.news.getUint32(4) : this.tick)) return;
+      const n = v.getUint8(2), tick = v.getUint32(4); if (n !== this.S.carts.length || !fits(v, n, this.S) || tick <= (this.news ? this.news.getUint32(4) : this.tick)) return;
       this.news = v;
     }
     events(m) {
@@ -123,7 +131,7 @@
       const old = S.ev.length; this.guess(S, w); const mine = S.ev.splice(old);
       for (const e of mine) {
         if (this.log && e.k === 'spin' && e.by === 0) this.log.hits.push(this.seq);
-        if (e.k === 'spin' || e.k === 'clash') S.ev.push({k: 'bump', x: e.x, z: e.z, v: 14}); // you feel the hit at once, the host says who won it
+        if (e.k === 'spin' || e.k === 'clash' || e.k === 'block') S.ev.push({k: 'bump', x: e.x, z: e.z, v: 14}); // you feel the hit at once, the host says who won it
         else if (e.k === 'ram' ? e.id === 0 : e.k === 'zap' ? S.carts[e.id].spinT <= 0 : e.k !== 'kill' && e.k !== 'over' && e.k !== 'spawn') S.ev.push(e);
       }
     }
