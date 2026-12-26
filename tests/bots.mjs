@@ -1,0 +1,26 @@
+// Bots play whole matches. Catches a change that makes matches endless, too short, or wrecks too rare.
+// One test file per bot level, because the runner plays separate files side by side.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../cart-sim.js';
+const C = globalThis.CartSim;
+
+export function match(seed, skill) {
+  const S = C.create({n: 5, seed, skill, human: -1}), wrecks = {crash: 0, zone: 0};
+  while (!S.over && S.t < 300) C.step(S);
+  for (const e of S.ev) if (e.k === 'kill') wrecks[e.how]++;
+  return {S, wrecks};
+}
+
+export const checkLevel = (name, skill) => test(`${name} bots: matches end, and rams decide them`, () => {
+  const N = 40; let time = 0, crash = 0, zone = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    const {S, wrecks} = match(seed, skill);
+    assert.ok(S.over, `seed ${seed} never ended`);
+    for (const c of S.carts) assert.ok(Number.isFinite(c.x + c.z + c.vx + c.vz + c.head), `seed ${seed} lost cart ${c.id}`);
+    time += S.t; crash += wrecks.crash; zone += wrecks.zone;
+  }
+  assert.ok(time / N > 55 && time / N < 130, `average match is ${(time / N).toFixed(1)} s`);
+  assert.ok(crash > zone, `red walls ${crash}, ring ${zone}`);
+});
+
