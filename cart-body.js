@@ -40,7 +40,7 @@
 
     // g stands on the floor. all holds everything that an animation may throw around; body and gun lean in corners
     return c => {
-      const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round);
+      const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round); body.rotation.order = gun.rotation.order = 'YXZ'; // so that x is always nose up or down
       const paintM = flat(c, {emissive: new THREE.Color(c).multiplyScalar(.22)}), dark = flat(DARK), pale = flat(PALE), lit = glow(c);
       const base = mesh(cyl(1.18, 1.25, .5, 14), dark, 0, .4, 0, round), hull = [mesh(cyl(.92, 1.12, .5, 14), paintM, 0, .85, 0, round), mesh(box(1, .5, .7), paintM, 0, .98, .55, round), mesh(box(1.1, .95, .28), paintM, 0, 1.35, -.72, round)]; mesh(box(.24, .06, 1.1), pale, 0, 1.25, .5, round);
       for (const s of [1, -1]) mesh(new THREE.SphereGeometry(.16, 8, 6), glow(LAMP), s * .42, .98, .95, round);
@@ -58,7 +58,7 @@
       const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
 
       let now = c, vox = null, voxB = null;
-      const v = {g, all, body, gun, sh, shM, stars, guard, tip, halo, shade, base, look: root.CartLooks.clean(), px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
+      const v = {g, all, body, gun, sh, shM, stars, guard, tip, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
       v.tone = p => p === 'paint' ? {carbon: 0x343744, chrome: 0xdfe5f2}[v.look.skin] || now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff}[p];
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };

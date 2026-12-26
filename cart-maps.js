@@ -4,12 +4,14 @@
   const HALF = 26, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Each map is only data. items: power-up, x, z; see cart-power.js. x and z run from -HALF to HALF.
   // haz: half the length of each red wall. boxes: x, z, width, depth, and how hard it kicks. blocks: middles of the blocks that break. posts: x, z, radius, and which way it turns if it is a brush.
+  // ramps and pits: see cart-height.js. mids: where the ring can close, if that is not the middle. wide: how wide the ring starts, if that is not 40.
   // zones: floor that differs from the rest of the map. A rect is x, z, width, depth, corner radius; a disc is x, z, radius.
   const MAPS = {
     fair: {
       name: 'Fairground', haz: 14, floor: 'dry', zones: [],
       boxes: [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]],
       posts: [[0, 0, 2], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]],
+      ramps: [[6.6, -5, 4.6, 1.8, 0, 1, 0, 1], [-6.6, 5, 4.6, 1.8, 0, -1, 0, 1]], // steep and loose: fly over the carts behind it
       spawns: [[0, -20], [20, -9], [9, 20], [-20, 9], [-20, -20], [20, 20], [-9, 20], [20, 9]],
       items: [['boost', 20, -20], ['charge', -20, 20], ['shield', 0, 19], ['heavy', -8, -16], ['oil', 20, 0], ['oil', -20, -5], ['ball', 0, 6.5]]
     },
@@ -33,6 +35,16 @@
       blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 10, z * 10], [x * 6, z * 10], [x * 10, z * 6]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
       spawns: [[-18, -8], [18, 8], [18, -8], [-18, 8], [0, -8], [0, 8], [7, 20], [-7, -20]],
       items: [['boost', 22.5, 22.5], ['charge', -22.5, -22.5], ['shield', 22.5, -22.5], ['heavy', -22.5, 22.5], ['oil', 0, 14], ['oil', 0, -14], ['ball', 7, 0]]
+    },
+    pier: {
+      name: 'Broken Pier', haz: 8, floor: 'dry', zones: [],
+      boxes: [[12, 0, 1.8, 7], [-12, 0, 1.8, 7]], posts: [[14, 14.5, 1.3], [-14, 14.5, 1.3], [14, -14.5, 1.3], [-14, -14.5, 1.3]],
+      // the gap in the middle with a ramp on both sides, twice; and two low decks that you drive out of
+      pits: [[0, 0, 4.5, 34, 10, 0, 0], [14, 23, 12, 6, 2.4, -1, 0], [-14, -23, 12, 6, 2.4, 1, 0]],
+      ramps: [...[7, -7].flatMap(z => [[-3.75, z, 3, 5, 1, 0, 0, .8], [3.75, z, 3, 5, -1, 0, 0, .8]]), [10.5, 23, 5, 6, -1, 0, -2.4, 0], [-10.5, -23, 5, 6, 1, 0, -2.4, 0]],
+      mids: [[13, 0], [-13, 0]], wide: 48, // the ring closes on one half, never on the gap
+      spawns: [[-20, -12], [20, 12], [20, -12], [-20, 12], [8, 16], [-8, -16], [8, -16], [-8, 16]],
+      items: [['boost', 22, -22], ['charge', -22, 22], ['shield', 0, 21.5], ['heavy', 0, -21.5], ['oil', 18, 4], ['oil', -18, -4], ['ball', 0, 7]] // you have to jump for the ball
     }
   };
   // drag slows a cart along its nose, grip stops the sideways slide, ram is the grip during a ram, push is the motor, spin is both drag and grip while spinning.

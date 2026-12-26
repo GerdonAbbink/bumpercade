@@ -1,9 +1,9 @@
 // BumperCade: cart rules only, no drawing. Fixed 60 Hz steps, same input gives the same result.
 // step(S, inputs, dt): inputs[i] = {mx, mz, ram}; things that happened land in S.ev.
-// Needs cart-maps.js, cart-style.js, cart-power.js and cart-modes.js, loaded first.
+// Needs cart-maps.js, cart-style.js, cart-power.js, cart-modes.js and cart-height.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, GAME = root.CartModes, {MODES} = GAME, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, OUT = 1.5, HOLD = .75, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const BREAK = 5; // how fast a rammed cart has to go to break a block
@@ -18,10 +18,11 @@
 
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last'} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
-    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
+    const M = MAPS[S.map]; if (M.mids) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = M.wide || 40; // where the ring closes, and how wide it starts
     POWER.match(S, MODES[mode].rare); setBlocks(S, (MAPS[S.map].blocks || []).map(() => 0));
     for (let i = 0; i < n; i++) {
-      const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, item: -1, think: 0, side: i % 2 ? 1 : -1}};
+      const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, item: -1, leap: null, think: 0, side: i % 2 ? 1 : -1}};
       if (mode === 'team') c.team = i % 2;
       STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
@@ -55,21 +56,21 @@
   }
   function put(S, c, p) {
     Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
-    STYLE.life(c); POWER.life(c); c.head = Math.atan2(-p[0], -p[1]);
+    STYLE.life(c); POWER.life(c); HIGH.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
     let best = null, bd = -1;
     for (const p of MAPS[S.map].spawns) {
-      const k = Math.min(1, Math.max(0, S.zone - 3) / Math.hypot(p[0], p[1])), q = [p[0] * k, p[1] * k];
+      const [mx, mz] = S.mid, k = Math.min(1, Math.max(0, S.zone - 3) / (Math.hypot(p[0] - mx, p[1] - mz) || 1)), q = [mx + (p[0] - mx) * k, mz + (p[1] - mz) * k];
       if (!free(S, q[0], q[1])) continue;
       let d = 99; for (const o of S.carts) if (o.alive) d = Math.min(d, Math.hypot(o.x - q[0], o.z - q[1]));
       if (d > bd) { bd = d; best = q; }
     }
-    put(S, c, best || [0, -4]); c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
+    put(S, c, best || [S.mid[0], S.mid[1] - 4]); c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
   }
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
-    return S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+    return S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && [...M.ramps || [], ...M.pits || []].every(r => Math.abs(x - r[0]) > r[2] / 2 + RAD || Math.abs(z - r[1]) > r[3] / 2 + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
@@ -77,12 +78,15 @@
     const H = HALF - pad; let t = 99;
     if (dx) t = Math.min(t, ((dx > 0 ? H : -H) - x) / dx);
     if (dz) t = Math.min(t, ((dz > 0 ? H : -H) - z) / dz);
-    for (const b of S.walls) {
+    const block = b => {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
       const a = (b[0] - hx - x) * ix, c = (b[0] + hx - x) * ix, d = (b[1] - hz - z) * iz, e = (b[1] + hz - z) * iz;
       const n = Math.max(Math.min(a, c), Math.min(d, e)), f = Math.min(Math.max(a, c), Math.max(d, e));
       if (f > 0 && n < f) t = Math.min(t, Math.max(0, n));
-    }
+    };
+    S.walls.forEach(block);
+    // a ramp is only free on the way up, and a deep pit is no road at all; what is under the cart does not count
+    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
     for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
     return Math.max(0, t);
@@ -96,19 +100,22 @@
     if (!v.alive || S.over) return;
     v.alive = false; v.deaths++; const cost = GAME.costs(S, v); if (cost) v.lives--; v.respT = 1.6; v.spinT = 0;
     const k = by >= 0 && by !== v.id ? S.carts[by] : null;
-    if (k) { k.kills++; if (how === 'crash') k.crashes++; }
+    if (k) { k.kills++; if (how === 'crash' || how === 'fall') k.crashes++; }
     const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0; POWER.life(v);
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
-    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, cost, ...pay}); GAME.lost(S, v); if (S.over) return;
+    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v); if (S.over) return;
     const left = S.carts.filter(c => c.lives > 0);
     if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id, pts: STYLE.win(S)}); }
   }
 
-  // way from a cart to the nearest thing that wrecks it: a red wall, or the edge of the ring
+  // way from a cart to the nearest thing that wrecks it: a red wall, a deep pit, or the edge of the ring
   function danger(S, c) {
-    let d = 99, nx = 0, nz = 1; const HAZ = MAPS[S.map].haz, R = Math.hypot(c.x, c.z) || .01;
+    let d = 99, nx = 0, nz = 1; const M = MAPS[S.map], HAZ = M.haz, rx = c.x - S.mid[0], rz = c.z - S.mid[1], R = Math.hypot(rx, rz) || .01;
     for (const [dx, dz, along, gap] of [[1, 0, c.z, HALF - c.x], [-1, 0, c.z, HALF + c.x], [0, 1, c.x, HALF - c.z], [0, -1, c.x, HALF + c.z]]) if (Math.abs(along) < HAZ && gap < d) { d = gap; nx = dx; nz = dz; }
-    if (S.zone - R < d) { d = S.zone - R; nx = c.x / R; nz = c.z / R; }
+    for (const p of M.pits || []) if (p[4] > HIGH.DROP) { // the way to its middle line is the way it is safest to push somebody
+      const px = clamp(c.x, p[0] - p[2] / 2, p[0] + p[2] / 2) - c.x, pz = clamp(c.z, p[1] - p[3] / 2, p[1] + p[3] / 2) - c.z, q = Math.hypot(px, pz); if (q < d) { d = q; nx = q ? px / q : 0; nz = q ? pz / q : 0; }
+    }
+    if (S.zone - R < d) { d = S.zone - R; nx = rx / R; nz = rz / R; }
     return {d, nx, nz};
   }
   // the power-up a bot wants now: near, safe to reach, and not one it already has. Gives its number, or -1
@@ -141,12 +148,20 @@
     else if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
     else if (off > K.line + .3 && D.d < 16) want = Math.atan2(tx - D.nx * 7, tz - D.nz * 7);
     // drive to a power-up while the ram is not ready or nobody is near; a rare one is always worth it
-    const it = S.items[a.item];
-    if (it && c.ramT <= 0 && POWER.up(S, it) && (POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9)) want = Math.atan2(it.x - c.x, it.z - c.z);
+    const it = S.items[a.item], chase = it && c.ramT <= 0 && POWER.up(S, it) && (POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9);
+    if (chase) want = Math.atan2(it.x - c.x, it.z - c.z);
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
     // what this mode is about goes first: get the crown, or run from who is after you
     const go = GAME.goal(S, c), run = GAME.flee(S, c), rush = GAME.rush(S, c);
     if (c.ramT <= 0 && go) want = Math.atan2(go.x - c.x, go.z - c.z); else if (c.ramT <= 0 && run) want = Math.atan2(run.x, run.z); else if (rush && ready) want = to;
+    if (c.air) { I.mx = Math.sin(to); I.mz = Math.cos(to); return I; } // only the nose turns now
+    if (HIGH.hilly(S.map)) { // over a gap, out of a pit, or up a ramp to land on somebody
+      const late = S.zone - Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) < 5, aim = c.ramT > 0 && a.leap || (late ? {x: S.mid[0], z: S.mid[1]} : go || (chase ? it : T)), W = !late && run && !a.leap ? HIGH.way(S, c, c.x, c.z) : HIGH.way(S, c, aim.x, aim.z), up = !W && !go && !run && c.ballT <= 0 && HIGH.leap(S, c, T);
+      if (!(W && W.jump) && HIGH.slips(S, c)) { const v = Math.hypot(c.vx, c.vz); I.mx = -c.vx / v; I.mz = -c.vz / v; return I; }
+      if (W) want = Math.atan2(W.x - c.x, W.z - c.z);
+      if (W && (W.jump || W.out) || up) { const o = up || W; I.mx = o.x - c.x; I.mz = o.z - c.z; const n = Math.hypot(I.mx, I.mz) || 1; I.mx /= n; I.mz /= n; I.ram = !!o.ram; if (o.ram) a.leap = W ? {x: aim.x, z: aim.z} : null; return I; } // once it goes for the jump it does not change its mind
+      if (c.ramT <= 0) a.leap = null;
+    }
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
@@ -166,22 +181,22 @@
     if (S.over) return;
     const U = S.tune; S.t += dt;
     if (S.end && S.t >= S.end && !S.guess) return timeUp(S); // a guest waits until the host says so
-    const q = S.t - S.ring, shut = MODES[S.mode].shut || S.end; S.zone = q < 0 ? 40 : shut ? Math.max(14, 40 - q / (shut - S.ring) * 26) : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
+    const q = S.t - S.ring, shut = MODES[S.mode].shut || S.end, W = S.wide; S.zone = q < 0 ? W : shut ? Math.max(14, W - q / (shut - S.ring) * (W - 14)) : q < 50 ? W - q / 50 * (W - 9) : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
       const I = c.hold > 0 ? STILL : inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
-      c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); c.byT = Math.max(0, c.byT - dt);
+      c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); if (!c.air || c.y > -HIGH.STEP) c.byT = Math.max(0, c.byT - dt); // whoever pushed you into a pit still gets the wreck when you are down
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
       // the floor under the cart; a ram over the wet or over oil slides on until dry floor, or until it is slow
-      c.on = floorAt(S.map, c.x, c.z, S.t); if (S.oil.length && POWER.oily(S, c.x, c.z)) c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil';
+      if (!c.air || first) c.on = floorAt(S.map, c.x, c.z, S.t); if (S.oil.length && c.y === 0 && POWER.oily(S, c.x, c.z)) c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil';
       c.slide = (c.on === 'wet' || c.on === 'oil') && Math.hypot(c.vx, c.vz) > 5 && (c.slide || c.ramT > 0);
       const F = FLOOR[c.slide ? 'slide' : c.on], k = first ? 1 : 1 - Math.exp(-dt / EDGE);
       for (const [n, v] of [['fDrag', F.drag], ['fGrip', F.grip || U.grip], ['fRam', F.ram || U.ramGrip], ['fPush', F.push], ['fSpin', F.spin]]) c[n] = first ? v : c[n] + (v - c[n]) * k;
-      let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip;
+      let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip; if (c.air && I.ram) c.ramQ = true; // a ram in the air waits until you are down
       if (c.spinT > 0) {
         c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = c.fSpin;
         if (c.spinT <= 0) { c.spinT = 0; c.immT = 1; c.head = wrap(c.head); }
@@ -190,13 +205,15 @@
         if (m > .08) {
           const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = (c.ramT > 0 && !c.slide ? U.ramTurn : TURN) * (c.heavyT > 0 ? HEAVY.turn : 1), by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; if (c.ramT > 0) c.arc += by; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
-          const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
+          const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
         }
-        if (I.ram && c.ramCd <= 0) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
+        if ((I.ram || c.ramQ) && c.ramCd <= 0 && !c.air) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
       }
+      if (c.air) drag = grip = 0; else c.ramQ = false;
       let f = c.vx * fx + c.vz * fz, l = c.vx * fz - c.vz * fx; f *= Math.exp(-drag * dt); l *= Math.exp(-grip * dt);
       c.drift = (c.on === 'ice' || c.on === 'fresh') && c.spinT <= 0 && Math.abs(l) > STYLE.SIDE ? Math.min(2, c.drift + dt) : Math.max(0, c.drift - dt * 4);
       c.vx = f * fx + l * fz; c.vz = f * fz - l * fx; c.x += c.vx * dt; c.z += c.vz * dt;
+      if (HIGH.move(S, c, dt) && !S.guess) { kill(S, c, c.byT > 0 ? c.by : -1, 'fall'); if (S.over) return; }
       if (c.ballT > 0) POWER.swing(c, dt);
     }
     const L = S.carts.filter(c => c.alive);
@@ -209,7 +226,7 @@
     for (const c of L) {
       solids(S, c); if (S.over) return;
       if (!c.alive) continue;
-      const outside = Math.hypot(c.x, c.z) > S.zone;
+      const outside = Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) > S.zone;
       if (outside && c.byT > 0) c.outBy = c.by; else if (!outside && c.out <= 0) c.outBy = -1;
       c.out = outside ? c.out + dt : Math.max(0, c.out - dt * 2);
       if (c.out > OUT) { kill(S, c, c.outBy, 'zone'); if (S.over) return; }
@@ -220,10 +237,11 @@
   function hitCarts(S, a, b) {
     let nx = b.x - a.x, nz = b.z - a.z; const d = Math.hypot(nx, nz) || .01;
     if (d >= RAD * 2) return;
+    const over = HIGH.touch(a, b); if (over !== 1) { if (over) stomp(S, over > 0 ? a : b, over > 0 ? b : a); return; }
     nx /= d; nz /= d; const o = (RAD * 2 - d) / 2; a.x -= nx * o; a.z -= nz * o; b.x += nx * o; b.z += nz * o;
     const va = a.vx * nx + a.vz * nz, vb = -(b.vx * nx + b.vz * nz), cl = va + vb;
     if (cl <= 0) return;
-    const hits = (c, v, s) => c.spinT <= 0 && v > 5 && (c.ramT > 0 || c.slide || cl > 14) && Math.cos(c.head - Math.atan2(nx * s, nz * s)) > .6;
+    const hits = (c, v, s) => c.spinT <= 0 && v > 5 && (c.ramT > 0 || c.slide || c.jumpT > 0 || cl > 14) && Math.cos(c.head - Math.atan2(nx * s, nz * s)) > .6;
     const A = hits(a, va, 1), B = hits(b, vb, -1), ka = a.heavyT > 0 ? HEAVY.still : 1, kb = b.heavyT > 0 ? HEAVY.still : 1, ja = cl * 1.9 * ka / (ka + kb), jb = cl * 1.9 * kb / (ka + kb); // a heavy cart hardly moves
     a.vx -= nx * ja; a.vz -= nz * ja; b.vx += nx * jb; b.vz += nz * jb;
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
@@ -238,6 +256,12 @@
     } else if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
   }
 
+  // a comes down on b: that is a ram, and a bounces on over it
+  function stomp(S, a, b) {
+    const v = Math.hypot(a.vx, a.vz) || 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, hard = Math.hypot(v, a.vy); a.vy = HIGH.HOP;
+    if (!HIGH.stomps(a) || mates(a, b)) { S.ev.push({k: 'bump', x, z, y: b.y + 1, v: hard}); return; }
+    const {vx, vz} = a; land(S, a, b, vx / v, vz / v, hard, x, z); if (b.spinT > 0) { a.vx = vx * .75; a.vz = vz * .75; }
+  }
   // w hits v, which flies off along n. ball: it was the ball of w, not its bumper
   function land(S, w, v, nx, nz, hard, x, z, ball = false) {
     if (v.immT > 0 || v.prot > 0) { S.ev.push({k: 'bump', x, z, v: hard}); return; }
@@ -248,7 +272,7 @@
     const k = S.tune.knock * (w.heavyT > 0 && !ball ? HEAVY.push : 1) * (v.heavyT > 0 ? HEAVY.still : 1);
     v.vx += nx * k; v.vz += nz * k; if (ball) w.ramNo++; else { w.vx *= .5; w.vz *= .5; w.ramT = 0; }
     v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, pts: STYLE.ram(S, w, v, ball)}); GAME.rammed(S, w, v);
+    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: STYLE.ram(S, w, v, ball)}); GAME.rammed(S, w, v);
   }
 
   function bounce(S, c, nx, nz, e, kick = 0) {
@@ -267,16 +291,17 @@
       bounce(S, c, ax === 'x' ? -s : 0, ax === 'z' ? -s : 0, .6);
     }
     for (const b of S.walls) {
+      if (c.y > HIGH.BOX - HIGH.STEP) break; // high enough to go over them
       const px = clamp(c.x, b[0] - b[2] / 2, b[0] + b[2] / 2), pz = clamp(c.z, b[1] - b[3] / 2, b[1] + b[3] / 2);
       let nx = c.x - px, nz = c.z - pz; const d = Math.hypot(nx, nz);
       if (d >= RAD) continue;
       // a cart that was rammed goes through a block and loses speed. A guest does not know who rammed, but sees the spin
       if (b[5] !== undefined && (c.byT > 0 || S.guess && c.spinT > 0) && Math.hypot(c.vx, c.vz) > BREAK && c.vx * (b[0] - c.x) + c.vz * (b[1] - c.z) > 0) { smash(S, b[5], px, pz); c.vx *= .7; c.vz *= .7; continue; }
       if (d < 1e-4) { nx = c.x - b[0] || 1; nz = 0; c.x = b[0] + Math.sign(nx) * (b[2] / 2 + RAD); nx = Math.sign(nx); }
-      else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
+      else { nx /= d; nz /= d; const o = c.jumpT > 0 ? Math.min(RAD, d + .2) : RAD; c.x = px + nx * o; c.z = pz + nz * o; }
       if (b[4] && c.byT > 0 && c.vx * nx + c.vz * nz < 0) c.pin = true; bounce(S, c, nx, nz, .6, b[4]);
     }
-    for (const p of M.posts) {
+    if (c.y < HIGH.POST) for (const p of M.posts) {
       let nx = c.x - p[0], nz = c.z - p[1]; const d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;
       if (d >= r) continue;
       nx /= d; nz /= d; c.x = p[0] + nx * r; c.z = p[1] + nz * r;
@@ -294,5 +319,5 @@
       }
     }
   }
-  root.CartSim = {MODES, rand, kill, timeUp, ranks, teamKills, mates, HALF, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, rand, kill, timeUp, danger, free, ranks, teamKills, mates, HALF, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

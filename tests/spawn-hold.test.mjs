@@ -4,6 +4,7 @@ import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-modes.js';
+import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 import '../cart-looks.js';

@@ -17,7 +17,7 @@
     function lay(S) { // one pad for each power-up of this map
       for (const o of shown) { pads.remove(o.g); for (const m of o.own) m.dispose(); }
       shown = S.items.map(it => {
-        const g = new THREE.Group(), rare = P.KINDS[it.k].rare, own = []; g.position.set(it.x, 0, it.z); pads.add(g);
+        const g = new THREE.Group(), rare = P.KINDS[it.k].rare, own = []; g.position.set(it.x, root.CartHeight.rest(S.map, it.x, it.z), it.z); pads.add(g);
         const mat = m => { own.push(m); return m; }, spot = mesh(PAD, mat(glow(COL[it.k], {...add, opacity: .3, map: disc})), 0, .07, 0, g), up = new THREE.Group(); g.add(up);
         const sign = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: pic[it.k], transparent: true, depthWrite: false, fog: false}))); sign.scale.setScalar(rare ? 2.3 : 1.7); up.add(sign);
         if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(COL[it.k], {...add, opacity: .45, map: pillar, side: THREE.DoubleSide})), 0, 7, 0, up).position.y = 5.6; }
@@ -45,15 +45,15 @@
       S.carts.forEach((c, i) => {
         const q = gear[i], v = V[i], live = c.alive; q.heavy.visible = c.heavyT > 0; q.shield.visible = q.wire.visible = c.shield > 0; q.crown.visible = q.b.visible = live && c.ballT > 0; if (!live) { q.on = false; return; }
         const ends = t => t > 2 || t % .3 > .12; // blinks when it is nearly over
-        if (c.heavyT > 0) { q.heavy.visible = ends(c.heavyT); q.heavy.rotation.y = v.body.rotation.y; q.heavy.rotation.z = v.body.rotation.z; }
+        if (c.heavyT > 0) { q.heavy.visible = ends(c.heavyT); q.heavy.rotation.copy(v.body.rotation); }
         q.wire.rotation.y = now * .8; const h = v.body.rotation.y, p = v.g.position;
-        if (c.boostT > 0 && Math.random() < .7) { const s = Math.random() < .5 ? .5 : -.5; burst(p.x - Math.sin(h) * 1.4 + Math.cos(h) * s, .5, p.z - Math.cos(h) * 1.4 - Math.sin(h) * s, COL.boost, 1, 2.5); }
-        if (c.chargeT > 0 && Math.random() < .3) burst(p.x, 1.6, p.z, COL.charge, 1, 4);
+        if (c.boostT > 0 && Math.random() < .7) { const s = Math.random() < .5 ? .5 : -.5; burst(p.x - Math.sin(h) * 1.4 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.4 - Math.sin(h) * s, COL.boost, 1, 2.5); }
+        if (c.chargeT > 0 && Math.random() < .3) burst(p.x, p.y + 1.6, p.z, COL.charge, 1, 4);
         if (c.ballT > 0) {
           const o = off ? off[i] : {x: 0, z: 0}; if (!q.on) { q.px = c.bx; q.pz = c.bz; }
           const x = c.bx + c.bvx * root.CartSim.DT * (k - 1) + o.x, z = c.bz + c.bvz * root.CartSim.DT * (k - 1) + o.z; q.big.rotation.x += (z - q.pz) / P.BALL.r; q.big.rotation.z -= (x - q.px) / P.BALL.r; q.px = x; q.pz = z;
-          q.big.position.set(x, P.BALL.r, z); q.big.visible = ends(c.ballT);
-          const d = Math.min(1, Math.hypot(x - p.x, z - p.z) / P.BALL.chain); q.links.forEach((l, n) => { const u = (n + 1) / (q.links.length + 1); l.position.set(p.x + (x - p.x) * u, .75 - Math.sin(u * Math.PI) * .6 * (1 - d * .7), p.z + (z - p.z) * u); l.rotation.set(n % 2 ? Math.PI / 2 : 0, Math.atan2(x - p.x, z - p.z) + Math.PI / 2, 0); });
+          const low = root.CartHeight.deep(S.map, x, z) ? p.y : Math.max(p.y, root.CartHeight.ground(S.map, x, z, p.y)); q.big.position.set(x, low + P.BALL.r, z); q.big.visible = ends(c.ballT);
+          const d = Math.min(1, Math.hypot(x - p.x, z - p.z) / P.BALL.chain); q.links.forEach((l, n) => { const u = (n + 1) / (q.links.length + 1); l.position.set(p.x + (x - p.x) * u, low + (p.y - low) * (1 - u) + .75 - Math.sin(u * Math.PI) * .6 * (1 - d * .7), p.z + (z - p.z) * u); l.rotation.set(n % 2 ? Math.PI / 2 : 0, Math.atan2(x - p.x, z - p.z) + Math.PI / 2, 0); });
         }
         q.on = c.ballT > 0;
       });
@@ -65,7 +65,7 @@
       pads.visible = true;
       S.items.forEach((it, i) => {
         const o = shown[i], on = P.up(S, it), rare = P.KINDS[it.k].rare; o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
-        o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x, it.z) < S.zone - 1.5 || o.grow > 0;
+        o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;
       });
       oil.count = sheen.count = Math.min(P.OIL.most, S.oil.length);
       for (let i = 0; i < oil.count; i++) { const q = S.oil[i], s = Math.max(.01, Math.min(1, (q.end - S.t) * 1.2, (P.OIL.stay - q.end + S.t) * 5 + .2)); at.position.set(q.x, .045 + i * .0004, q.z); at.rotation.y = q.x * 7 + q.z * 3; at.scale.set(s, 1, s); at.updateMatrix(); oil.setMatrixAt(i, at.matrix); at.position.y += .01; at.updateMatrix(); sheen.setMatrixAt(i, at.matrix); }

@@ -28,16 +28,16 @@
   // the crown starts where the wrecking ball lies: near the middle, and every cart can get there
   function home(S) { const it = root.CartMaps.MAPS[S.map].items.find(i => i[0] === 'ball'); Object.assign(S.game, {own: -1, x: it[1], z: it[2]}); }
   const rethink = S => { for (const c of S.carts) c.ai.think = 0; };
-  const inWall = (S, x, z) => (S.walls || root.CartMaps.MAPS[S.map].boxes).some(b => Math.abs(x - b[0]) < b[2] / 2 && Math.abs(z - b[1]) < b[3] / 2);
+  const inWall = (S, x, z) => root.CartHeight.deep(S.map, x, z) || (S.walls || root.CartMaps.MAPS[S.map].boxes).some(b => Math.abs(x - b[0]) < b[2] / 2 && Math.abs(z - b[1]) < b[3] / 2);
 
   // once per step, after the carts moved
   function step(S, dt) {
     const G = S.game, C = root.CartSim; if (S.guess || S.over) return;
     if (S.mode === 'crown') {
       if (G.own >= 0) { const c = S.carts[G.own]; c.pts += dt; if (c.pts >= CROWN.win) C.timeUp(S); return; }
-      if (Math.hypot(G.x, G.z) > S.zone - 2 || inWall(S, G.x, G.z)) home(S); // never where nobody can get it
+      if (far(G, {x: S.mid[0], z: S.mid[1]}) > S.zone - 2 || inWall(S, G.x, G.z)) home(S); // never where nobody can get it
       if (S.t < G.at) return;
-      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && far(c, G) < CROWN.reach).sort((a, b) => far(a, G) - far(b, G))[0]; if (!c) return;
+      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && far(c, G) < CROWN.reach && Math.abs(c.y - root.CartHeight.rest(S.map, G.x, G.z)) < root.CartHeight.TALL).sort((a, b) => far(a, G) - far(b, G))[0]; if (!c) return;
       G.own = c.id; c.prot = CROWN.safe; rethink(S); S.ev.push({k: 'crown', id: c.id});
     }
     if (S.mode === 'bomb') {
@@ -100,7 +100,7 @@
       const d = far(o, c) || .01; if (d > near) continue; const w = (near - d) / near / d; x += (c.x - o.x) * w; z += (c.z - o.z) * w;
     }
     if (!x && !z) return null;
-    const r = Math.min(S.zone, root.CartMaps.HALF); return {x: x - c.x / r * .5, z: z - c.z / r * .5}; // and not into a corner
+    const r = Math.min(S.zone, root.CartMaps.HALF); return {x: x - (c.x - S.mid[0]) / r * .5, z: z - (c.z - S.mid[1]) / r * .5}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
   root.CartModes = {MODES, CROWN, BOMB, HUNT, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush};

@@ -4,16 +4,17 @@
   'use strict';
   const HIT = .35, ALONE = .9, LIFE = {drop: .5, portal: .75, pixel: .7}; // seconds: when the kill effect takes over, how a cart goes down when nobody rammed it, how long arriving takes
   const PARTY = [0xff2a85, 0x22f0ff, 0xffd166, 0xc6ff3d, 0x9b6bff, 0xffffff];
-  // o.calm(): less motion. o.low(): simple graphics
+  // o.calm(): less motion. o.low(): simple graphics. o.floor(x, z, y): how high the floor is there
   root.CartFx = (THREE, scene, {glow, add, mesh, box, flat, disc}, o) => {
     const M = new THREE.Object3D(), K = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), {cells, SIZE} = root.CartBody, rnd = (a = 1) => (Math.random() - .5) * 2 * a;
 
+    const under = (x, z, y) => o.floor ? o.floor(x, z, y) : 0;
     /* ---------- sparks ---------- */
     const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
     function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random()}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
     // dust that runs out over the floor
-    function dust(x, z, col, n, v) { for (let i = 0; i < n; i++) { burst(x, .15, z, col, 1, 1); const b = bit[bi], a = i / n * 6.28; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1; b.t = .35; } }
-    function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
+    function dust(x, z, col, n, v, y = 0) { for (let i = 0; i < n; i++) { burst(x, y + .15, z, col, 1, 1); const b = bit[bi], a = i / n * 6.28; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1; b.t = .35; } }
+    function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const f = p.y < 1.4 ? under(p.x, p.z, p.y) + .1 : 0; if (p.y < f) { p.y = f; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
 
     /* ---------- loose cubes, one pool for everything ---------- */
     const MOST = 1400, loose = new THREE.InstancedMesh(box(SIZE * .94, SIZE * .94, SIZE * .94), new THREE.MeshLambertMaterial({emissive: 0x16141f}), MOST); let cube = []; loose.frustumCulled = false; loose.setColorAt(0, K.set(0)); loose.count = 0; scene.add(loose); // the colors get their room before count goes to 0
@@ -34,7 +35,7 @@
           if (q.t > q.len) continue; const air = q.k === 'paper';
           q.vy -= (air ? 9 : 24) * dt; if (air) { const d = Math.exp(-dt * 3); q.vx *= d; q.vz *= d; q.vy *= d; sy = .12; }
           q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.sx * dt; q.ry += q.sy * dt;
-          if (q.y < SIZE / 2) { q.y = SIZE / 2; if (air || (q.hops = (q.hops || 0) + 1) > 2) q.vx = q.vz = q.vy = q.sx = q.sy = 0; else { q.vy = Math.abs(q.vy) * .45; q.vx *= .6; q.vz *= .6; } q.rx = 0; }
+          const f = q.y < 1.4 ? under(q.x, q.z, q.y) + SIZE / 2 : 0; if (q.y < f) { q.y = f; if (air || (q.hops = (q.hops || 0) + 1) > 2) q.vx = q.vz = q.vy = q.sx = q.sy = 0; else { q.vy = Math.abs(q.vy) * .45; q.vx *= .6; q.vz *= .6; } q.rx = 0; }
           if (q.len - q.t < .28 && (q.t * 18 | 0) % 2) { keep.push(q); continue; } // blinks out
         }
         keep.push(q); M.position.set(q.x, q.y, q.z); M.rotation.set(q.rx, q.ry, 0); M.scale.set(s, s * sy, s); M.updateMatrix(); loose.setMatrixAt(n, M.matrix); loose.setColorAt(n++, K.set(col));
@@ -42,6 +43,9 @@
       cube = keep; loose.count = n; loose.instanceMatrix.needsUpdate = loose.instanceColor.needsUpdate = true;
     }
     const some = () => { const n = o.low() ? 3 : 1; return n > 1 ? cells.filter((_, i) => i % n === 0) : cells; };
+
+    // a cart fell into the sea at height y: water shoots up over the edge
+    function splash(x, z, y) { const n = o.calm() ? 24 : o.low() ? 50 : 130, c = [0xffffff, 0x9fe6ff, 0x5a8ae0]; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.random(); put({k: 'fly', x: x + Math.sin(a) * r, y: y + .2, z: z + Math.cos(a) * r, c: c[i % 3], vx: Math.sin(a) * r * 2.4, vz: Math.cos(a) * r * 2.4, vy: Math.sqrt(48 * -y) * (.55 + Math.random() * .62), sx: rnd(8), sy: rnd(8), len: 1 + Math.random() * .7}); } }
 
     // a block of w wide that falls apart, all cubes from the same pool
     function crumble(x, z, w, cols, vx = 0, vz = 0) {
@@ -72,19 +76,20 @@
       }
       pose(v, 0);
     }
-    // e = {kill: name of the kill effect, or '' when nobody rammed this cart}
+    // e = {kill: name of the kill effect, or '' when nobody rammed this cart, sunk: it fell into the sea, so there is nothing left to see of the cart}
     function death(v, e) {
-      reset(v); const name = o.calm() ? 'calm' : v.look.death, act = v.act = {k: 'death', name, t: 0, kill: e.kill, at: e.kill ? HIT : ALONE, len: ALONE, done: false};
+      reset(v); const name = e.sunk ? 'sunk' : o.calm() ? 'calm' : v.look.death, act = v.act = {k: 'death', name, t: 0, kill: e.kill, at: e.kill ? HIT : ALONE, len: ALONE, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
-      if (name === 'parts') { pieces(v); v.all.visible = false; }
+      if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
+      else if (name === 'parts') { pieces(v); v.all.visible = false; }
       else if (name === 'pop') { pieces(v); v.bits.children.forEach((b, i) => b.visible = !i); v.base.visible = false; }
       else if (name === 'over') { v.all.visible = false; for (const at of some()) { const g = K.set(v.tone(at.p)), m = (g.r * .3 + g.g * .6 + g.b * .1) * .75 + .08; put({k: 'hold', v, act, at, c: K.setRGB(m, m, m).getHex(), wait: act.at * (.3 + .7 * Math.random()), len: act.at + .5, vx: rnd(.6), vz: rnd(.6), vy: 0, sx: 0, sy: 0}); } }
     }
     function finish(v, name) {
-      const {x, z} = v.g.position, col = v.color(); if (o.calm()) return burst(x, 1.2, z, col, 12, 6);
+      const {x, y, z} = v.g.position, col = v.color(); if (o.calm()) return burst(x, y + 1.2, z, col, 12, 6);
       if (name === 'pixel') for (const at of some()) { onCart(v, at); const out = 2 + Math.random() * 6, a = Math.atan2(P.x - x, P.z - z) + rnd(.5); put({k: 'fly', x: P.x, y: P.y, z: P.z, c: v.tone(at.p), vx: Math.sin(a) * out, vz: Math.cos(a) * out, vy: 2 + Math.random() * 8, sx: rnd(9), sy: rnd(9), len: .9 + Math.random() * .5}); }
-      else if (name === 'confetti') { burst(x, 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
-      else burst(x, 1.2, z, col, 46, 13);
+      else if (name === 'confetti') { burst(x, y + 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: y + 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
+      else burst(x, y + 1.2, z, col, 46, 13);
     }
     function pose(v, dt) {
       const a = v.act; if (!a) return; const was = a.t, t = a.t += dt, A = v.all, passed = s => was < s && t >= s, {x, z} = v.g.position;
@@ -97,7 +102,7 @@
       if (a.name === 'calm') { const s = Math.max(.001, 1 - t / .3); A.scale.set(s, s, s); if (t > .3) A.visible = false; }
       if (a.name === 'pop') { const f = Math.max(0, t - .1); if (t < .1) A.scale.set(1.2, 1 - t * 5, 1.2); else { A.scale.set(1, 1, 1); A.position.y = .3 + 8 * f - 13 * f * f; A.rotation.x = f * 5; if (A.position.y < 0) A.position.y = 0; } }
       if (a.name === 'parts') for (const b of v.bits.children) { const u = b.userData; u.y -= 22 * dt; b.position.x += u.x * dt; b.position.z += u.z * dt; b.position.y += u.y * dt; if (b.position.y < .3) { b.position.y = .3; u.y = Math.abs(u.y) * .4; } b.rotation.x += u.z * 1.6 * dt; b.rotation.z -= u.x * 1.6 * dt; }
-      if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; finish(v, a.kill || 'burst'); }
+      if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; if (a.kill || a.name !== 'sunk') finish(v, a.kill || 'burst'); }
       if (v.bits && v.bits.visible && t > a.len - .2) v.bits.scale.setScalar(Math.max(.001, (a.len - t) / .2));
       if (t >= a.len) { if (v.bits) v.bits.visible = false; a.over = true; }
     }
@@ -107,19 +112,19 @@
     function wall(v, dt, on) {
       let w = v.wall; if (!w) { if (!on) return; const g = new THREE.BufferGeometry(); for (const n of ['position', 'color']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(SEG * 18), 3).setUsage(THREE.DynamicDrawUsage)); w = v.wall = {l: [], on: false, m: new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, side: THREE.DoubleSide, ...add}))}; w.m.frustumCulled = false; scene.add(w.m); }
       for (const p of w.l) p.t += dt; w.l = w.l.filter(p => p.t < FADE);
-      if (on) { const h = v.body.rotation.y, x = v.g.position.x - Math.sin(h) * 1.1, z = v.g.position.z - Math.cos(h) * 1.1, e = w.l[w.l.length - 1]; if (!w.on || !e || Math.hypot(e.x - x, e.z - z) > .3) w.l.push({x, z, t: 0, cut: !w.on}); if (w.l.length > SEG) w.l.shift(); }
+      if (on) { const h = v.body.rotation.y, x = v.g.position.x - Math.sin(h) * 1.1, z = v.g.position.z - Math.cos(h) * 1.1, e = w.l[w.l.length - 1]; if (!w.on || !e || Math.hypot(e.x - x, e.z - z) > .3) w.l.push({x, y: v.g.position.y, z, t: 0, cut: !w.on}); if (w.l.length > SEG) w.l.shift(); }
       w.on = on; const pos = w.m.geometry.attributes.position, col = w.m.geometry.attributes.color; let n = 0; K.set(v.color());
-      for (let i = 1; i < w.l.length; i++) { const a = w.l[i - 1], b = w.l[i]; if (b.cut) continue; for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { const f = (1 - p.t / FADE) * (y ? 1 : .35); pos.setXYZ(n, p.x, .05 + y * 1.15, p.z); col.setXYZ(n++, K.r * f, K.g * f, K.b * f); } }
+      for (let i = 1; i < w.l.length; i++) { const a = w.l[i - 1], b = w.l[i]; if (b.cut) continue; for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { const f = (1 - p.t / FADE) * (y ? 1 : .35); pos.setXYZ(n, p.x, p.y + .05 + y * 1.15, p.z); col.setXYZ(n++, K.r * f, K.g * f, K.b * f); } }
       w.m.geometry.setDrawRange(0, n); w.m.visible = n > 0; pos.needsUpdate = col.needsUpdate = true;
     }
     // called every frame for every cart that is there; on: it rams now
     function trail(v, dt, on) {
-      const k = v.look.trail, h = v.body.rotation.y, {x, z} = v.g.position; wall(v, dt, on && k === 'wall');
+      const k = v.look.trail, h = v.body.rotation.y, {x, y, z} = v.g.position; wall(v, dt, on && k === 'wall');
       if (!on) return; const bx = x - Math.sin(h) * 1.3, bz = z - Math.cos(h) * 1.3;
-      if (k === 'pixel') { v.owe = (v.owe || 0) + dt * (o.low() ? 45 : 90); while (v.owe > 1) { v.owe--; put({k: 'step', x: bx + rnd(.7), y: .15 + Math.random() * .7, z: bz + rnd(.7), c: Math.random() < .25 ? 0xffffff : v.color(), vx: rnd(1.5), vz: rnd(1.5), len: .45 + Math.random() * .3}); } }
-      else if (k === 'sparks' && Math.random() < .7) burst(bx, .4, bz, v.color(), 1, 3);
+      if (k === 'pixel') { v.owe = (v.owe || 0) + dt * (o.low() ? 45 : 90); while (v.owe > 1) { v.owe--; put({k: 'step', x: bx + rnd(.7), y: y + .15 + Math.random() * .7, z: bz + rnd(.7), c: Math.random() < .25 ? 0xffffff : v.color(), vx: rnd(1.5), vz: rnd(1.5), len: .45 + Math.random() * .3}); } }
+      else if (k === 'sparks' && Math.random() < .7) burst(bx, y + .4, bz, v.color(), 1, 3);
     }
-    return {burst, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+    return {burst, dust, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
   };
   root.CartFx.LIFE = LIFE;
 })(typeof window !== 'undefined' ? window : globalThis);
