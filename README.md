@@ -52,7 +52,7 @@ You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every w
 
 Spend your style on looks: skins, colors, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
 
-On a test address or your own computer you start with 500,000 style, to try everything.
+On a test address or your own computer you start with 2,000,000 test style, to try everything. That never counts in the real game.
 
 ## Music and sound
 

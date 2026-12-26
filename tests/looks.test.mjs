@@ -10,6 +10,12 @@ test('each slot starts with one free thing, and nothing costs half a point', () 
   for (const s in L.SET) assert.ok(L.find(s, L.SET[s]));
 });
 
+test('small things come early, the pixel cart is the big prize, and the test style buys it all', () => {
+  const all = L.SLOTS.flatMap(s => L.ITEMS[s]).filter(i => i.price), dear = Math.max(...all.map(i => i.price)), GOOD = 7500; // GOOD: a good match of a good player
+  assert.ok(Math.min(...all.map(i => i.price)) <= GOOD / 2); assert.ok(all.filter(i => i.price <= GOOD * 3).length >= 6);
+  assert.equal(L.find('skin', 'pixel').price, dear); assert.ok(dear / GOOD > 40 && dear / GOOD < 60); assert.ok(all.reduce((s, i) => s + i.price, 0) < 2e6);
+});
+
 test('buying takes the price once, puts it on, and is kept after a reload', () => {
   const i = L.find('trail', 'pixel'); let st = {style: i.price + 7};
   assert.ok(L.buy(st, 'trail', 'pixel')); assert.equal(st.style, 7); assert.equal(L.buy(st, 'trail', 'pixel'), false); assert.equal(st.style, 7);

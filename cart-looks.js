@@ -1,20 +1,21 @@
 // What you can wear, what it costs and what you own. Looks only: nothing in here makes a cart faster. No drawing, so the tests can use it.
 (function (root) {
   'use strict';
-  const SHARE = .25; // part of the prices below that you really pay
+  // Prices: a good player makes about 4,500 style in Last standing and 7,500 in Free-for-all, a bot 1,500 to 3,000.
+  // So the first color comes after a match, and the pixel cart after about 50 good ones
   // each slot: id, name, price; the first one is free
   const LIST = {
-    skin: [['bumper', 'Bumper', 0], ['carbon', 'Carbon', 20000], ['chrome', 'Chrome', 60000], ['pixel', 'Pixel cart', 350000]],
-    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 10000, 0xc6ff3d], ['orange', 'Orange', 25000, 0xff9a2e], ['red', 'Red', 35000, 0xff3b4e], ['pink', 'Pink', 50000, 0xff2bd6], ['violet', 'Violet', 60000, 0x9b6bff]],
-    trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 60000], ['wall', 'Light wall', 80000]],
-    spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 200000], ['pixel', 'Pixel build', 300000]],
-    kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 50000], ['pixel', 'Pixel explosion', 180000]],
-    death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 60000], ['over', 'Game over', 150000]],
-    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 40000], ['clown', 'Clown horn', 40000]],
-    top: [['ball', 'Ball', 0], ['dice', 'Dice', 40000], ['heart', 'Heart', 60000]]
+    skin: [['bumper', 'Bumper', 0], ['carbon', 'Carbon', 10000], ['chrome', 'Chrome', 50000], ['pixel', 'Pixel cart', 350000]],
+    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 2500, 0xc6ff3d], ['orange', 'Orange', 6000, 0xff9a2e], ['red', 'Red', 10000, 0xff3b4e], ['pink', 'Pink', 20000, 0xff2bd6], ['violet', 'Violet', 30000, 0x9b6bff]],
+    trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 40000], ['wall', 'Light wall', 60000]],
+    spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 120000], ['pixel', 'Pixel build', 250000]],
+    kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000]],
+    death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 25000], ['over', 'Game over', 75000]],
+    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 15000], ['clown', 'Clown horn', 15000]],
+    top: [['ball', 'Ball', 0], ['dice', 'Dice', 10000], ['heart', 'Heart', 20000]]
   };
   const SLOTS = Object.keys(LIST), SET = {skin: 'pixel', trail: 'pixel', spawn: 'pixel', kill: 'pixel', horn: 'bit'}; // SET: wear all five for 8-bit sounds
-  const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, full, hex]) => ({slot: s, id, name, price: full * SHARE, hex}));
+  const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, price, hex]) => ({slot: s, id, name, price, hex}));
   const find = (slot, id) => SLOTS.includes(slot) && ITEMS[slot].find(i => i.id === id) || null;
   const free = slot => ITEMS[slot][0];
   // makes a good look out of anything, also out of what another player sent

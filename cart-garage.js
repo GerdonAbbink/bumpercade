@@ -28,7 +28,7 @@
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
-      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} style`;
+      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} ${store.gift ? 'test style' : 'style'}`;
       for (const b of page.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
       page.style.setProperty('--me', hex(LK.find('color', w.color).hex));
       right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].map(i => {
