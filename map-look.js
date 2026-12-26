@@ -3,8 +3,8 @@
   'use strict';
   root.MapLook = (THREE, scene) => {
     const BLOCK = [0x7d5cf0, 0x9b7bff, 0x4a35a8]; // colors of the cubes in a block that breaks
-    const M = root.CartMaps, W = M.HALF, UP = -Math.PI / 2, PX = 1024 / (W * 2);
-    let into = scene; // the group that new things land in
+    const M = root.CartMaps, UP = -Math.PI / 2;
+    let into = scene, W = 0; // into: the group that new things land in. W: how far the map that is being made reaches
     const flat = (c, o) => new THREE.MeshLambertMaterial({color: c, flatShading: true, ...o}), glow = (c, o) => new THREE.MeshBasicMaterial({color: c, fog: false, ...o}), add = {transparent: true, blending: THREE.AdditiveBlending, depthWrite: false};
     const mesh = (g, m, x = 0, y = 0, z = 0, p = into) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 8) => new THREE.SphereGeometry(r, n, n - 2);
@@ -16,19 +16,42 @@
 
     /* ---------- parts that every map has ---------- */
     const sky = stops => mesh(new THREE.SphereGeometry(190, 24, 12), new THREE.MeshBasicMaterial({side: THREE.BackSide, fog: false, map: paint(8, 256, g => { const l = g.createLinearGradient(0, 0, 0, 256); stops.forEach(([a, c]) => l.addColorStop(a, c)); g.fillStyle = l; g.fillRect(0, 0, 8, 256); })}));
-    // the painted floor, with striped danger zones in front of the red walls. f draws in arena units, 0,0 in the middle
-    const floor = (haz, f) => mesh(new THREE.PlaneGeometry(W * 2, W * 2).rotateX(UP), new THREE.MeshBasicMaterial({map: paint(1024, 1024, g => {
-      g.scale(PX, PX); g.translate(W, W); f(g);
-      for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.beginPath(); g.rect(-haz, 22.6, haz * 2, 3.4); g.fillStyle = '#4a1030'; g.fill(); g.clip(); g.fillStyle = '#ff3355'; for (let i = -12; i < 12; i++) { const x = i * 1.6; g.beginPath(); g.moveTo(x, 26); g.lineTo(x + .7, 26); g.lineTo(x + 2.7, 22.6); g.lineTo(x + 2, 22.6); g.fill(); } g.restore(); }
-    })}));
-    const tiles = (g, a, b) => { for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const x = i * 4 - W, y = j * 4 - W; g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(x, y, 4.05, 4.05); g.fillStyle = '#ffffff09'; g.fillRect(x + .15, y + .15, 3.7, 3.7); } };
+    // many things that never move, made into one thing per material: much less work for a phone
+    function fuse(g) {
+      const all = new Map(); g.updateMatrixWorld(true); // g itself stands on 0, 0
+      g.traverse(o => { if (o.isMesh) { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); if (!all.has(o.material)) all.set(o.material, []); all.get(o.material).push(q); } });
+      into.remove(g);
+      for (const [m, l] of all) { const q = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) { const out = new Float32Array(l.reduce((s, x) => s + x.attributes[k].array.length, 0)); let i = 0; for (const x of l) { out.set(x.attributes[k].array, i); i += x.attributes[k].array.length; } q.setAttribute(k, new THREE.BufferAttribute(out, n)); } mesh(q, m); }
+    }
+    // the piece of wall i of a map. miter: how much further it runs on both ends for every unit that it moves outward, so that the pieces keep meeting
+    const bend = (p, q) => { const c = p.ux * q.ux + p.uz * q.uz, k = Math.abs(p.ux * q.uz - p.uz * q.ux); return k < 1e-6 ? 0 : (1 - c) / k * (q.inner ? -1 : 1); };
+    const miter = (map, i) => { const l = map.sides, n = l.length; return [bend(l[(i + n - 1) % n], l[i]), bend(l[i], l[(i + 1) % n])]; };
+    // a group that stands `off` outside wall i: x runs along the wall from its middle, z away from the arena. long: how long the wall is out there
+    function outside(map, i, off, p) { const s = map.sides[i], [a, b] = miter(map, i), m = (s.len + (b - a) * off) / 2, g = group(s.x + s.ux * m - s.nx * off, 0, s.z + s.uz * m - s.nz * off, p); g.rotation.y = Math.atan2(-s.nx, -s.nz); return {g, long: s.len + (a + b) * off}; }
+    // the painted floor in the shape of the map, with striped danger zones in front of the red walls. f draws in arena units, 0,0 in the middle
+    function floor(map, f) {
+      const size = 1280, deep = 3.4, geo = new THREE.ShapeGeometry(new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z)))), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
+      return mesh(geo.rotateX(UP), new THREE.MeshBasicMaterial({map: paint(size, size, g => {
+        g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g);
+        map.sides.forEach((s, n) => {
+          if (s.kind !== 1) return; const [a, b] = miter(map, n).map(v => Math.max(0, v) * deep), L = s.len; g.save(); g.transform(s.ux, s.uz, s.nx, s.nz, s.x, s.z); // from here on y runs inward
+          g.beginPath(); g.moveTo(-.1, -.1); g.lineTo(L + .1, -.1); g.lineTo(L - b, deep); g.lineTo(a, deep); g.fillStyle = '#4a1030'; g.fill(); g.clip(); g.fillStyle = '#ff3355';
+          const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, deep); g.lineTo(x + 2, deep); g.fill(); } g.restore();
+        });
+      })}));
+    }
+    const tiles = (g, a, b) => { for (let i = 0; i < 18; i++) for (let j = 0; j < 18; j++) { const x = i * 4 - 36, y = j * 4 - 36; g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(x, y, 4.05, 4.05); g.fillStyle = '#ffffff09'; g.fillRect(x + .15, y + .15, 3.7, 3.7); } };
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
-    function walls(Z, wall, trim, post) {
-      for (let k = 0; k < 4; k++) {
-        const g = group(); g.rotation.y = k * Math.PI / 2;
-        for (const s of [1, -1]) { mesh(box(W - Z, 1.3, 1), flat(wall), s * (W + Z) / 2, .65, W + .5, g); mesh(box(W - Z, .16, 1.04), glow(trim), s * (W + Z) / 2, 1.36, W + .5, g); mesh(cyl(.55, .65, 3, 8), flat(post), s * (Z + .3), 1.5, W + .6, g); mesh(new THREE.SphereGeometry(.45, 8, 6), hazM, s * (Z + .3), 3.3, W + .6, g); }
-        mesh(box(Z * 2, .5, 1), flat(0x4a1030), 0, .25, W + .5, g); for (const y of [.75, 1.4, 2.05]) mesh(box(Z * 2, .12, .12), hazM, 0, y, W + .3, g); mesh(new THREE.PlaneGeometry(Z * 2, 2), hazF, 0, 1.4, W + .3, g);
-      }
+    // paints: one color, or more that take turns
+    function walls(map, paints, trim, post) {
+      const all = group(), side = paints.map(c => flat(c)), trimM = glow(trim), postM = flat(post), low = flat(0x4a1030), N = map.sides.length;
+      map.sides.forEach((s, i) => {
+        const {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
+        if (s.kind !== 1) { mesh(box(outer, 1.9, 1), side[i % side.length], 0, .35, 0, g); mesh(box(outer, .16, 1.04), trimM, 0, 1.36, 0, g); }
+        else { mesh(box(outer, 1.1, 1), low, 0, -.05, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(box(s.len + .1, .12, .12), hazM, 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
+        const p = map.sides[(i + N - 1) % N]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45; mesh(cyl(.55, .65, 3.6, 8), postM, x, 1.2, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), hazM, x, 3.3, z, all); }
+      });
+      fuse(all);
     }
     const lowWalls = (map, side, line, top) => { for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.5, d), flat(side), x, .75, z); mesh(box(w + .06, .18, d + .06), glow(line), x, 1.25, z); mesh(box(w - .5, .3, d - .5), flat(top), x, 1.62, z); } };
     // bumper post: kicks carts away, pops when hit
@@ -39,42 +62,59 @@
     const build = {
       fair(map) {
         sky([[0, '#0a0722'], [.36, '#2b1260'], [.47, '#a02c7c'], [.51, '#ff8a5c'], [.53, '#1a0b33']]);
-        floor(map.haz, g => { tiles(g, '#2a1d5c', '#221650'); circle(g, 5.4, '#22f0ffaa'); circle(g, 19.8, '#ff2a8599'); });
+        floor(map, g => { tiles(g, '#2a1d5c', '#221650'); g.fillStyle = '#ff2a8516'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 40, (i - .25) * Math.PI / 6, (i + .25) * Math.PI / 6); g.fill(); } circle(g, 5.4, '#22f0ffaa'); circle(g, 19.8, '#ff2a8599'); circle(g, 24, '#ffd16666'); });
         mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x1d0f3d), 0, -.6, 0);
-        walls(map.haz, 0x3a2a80, 0x22f0ff, 0x54407f); lowWalls(map, 0x5a3fc0, 0xffd166, 0x7d62e8);
-        const posts = map.posts.map((p, i) => post(p, i ? 0xff2a85 : 0x22f0ff, i ? 0xff2a85 : 0x1fb6d8));
+        walls(map, [0x2f62d0, 0xf0e2ff], 0x22f0ff, 0x54407f); lowWalls(map, 0x5a3fc0, 0xffd166, 0x7d62e8);
+        const posts = map.posts.map((p, i) => i ? post(p, 0xff2a85, 0xff2a85) : merry(p));
+        function merry([x, z, r]) { // the merry-go-round in the middle: kicks like a post
+          const g = group(x, 0, z), turn = group(0, 0, 0, g), roof = new THREE.ConeGeometry(r * 1.08, 1.1, 12, 1, true).toNonIndexed(), cream = flat(0xf4e6ff), pink = flat(0xff2a85), gold = flat(0xffd166), skin = [flat(0xffffff), flat(0x7de0ff), flat(0xffb0d4)];
+          const c = []; for (let i = 0; i < roof.attributes.position.count; i++) c.push(...new THREE.Color((i / 6 | 0) % 2 ? 0xfff4ff : 0xff2a85).toArray()); roof.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+          mesh(cyl(r, r, .5, 24), cream, 0, .25, 0, g); mesh(new THREE.TorusGeometry(r * .97, .16, 6, 28).rotateX(Math.PI / 2), glow(0x22f0ff), 0, .55, 0, g); mesh(cyl(.6, .75, 3, 10), pink, 0, 1.9, 0, turn);
+          mesh(roof, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true, side: THREE.DoubleSide}), 0, 3.9, 0, turn); mesh(cyl(r * 1.08, r * 1.08, .22, 12), gold, 0, 3.3, 0, turn); mesh(ball(.3), glow(0xfff1b0), 0, 4.6, 0, turn);
+          const horses = [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3, h = group(Math.sin(a) * r * .7, 1.5, Math.cos(a) * r * .7, turn), k = skin[i % 3]; h.rotation.y = a; mesh(cyl(.05, .05, 2.8, 5), gold, 0, .4, 0, h); mesh(box(1, .42, .36), k, 0, 0, 0, h); mesh(box(.24, .6, .28), k, .46, .36, 0, h); mesh(box(.42, .24, .26), k, .62, .6, 0, h); for (const [q, w] of [[.38, .4], [-.38, -.4]]) mesh(box(.14, .5, .3), k, q, -.38, 0, h).rotation.z = w; return h; });
+          return {g, x, z, t: 0, c: 0x22f0ff, turn, horses};
+        }
         // the fair behind the hall: big wheel, tents, bulbs on strings
         const wheel = group(30, 30, 95);
         mesh(new THREE.TorusGeometry(24, .5, 6, 40), glow(0xff5ea8), 0, 0, 0, wheel); mesh(new THREE.TorusGeometry(19, .25, 6, 40), glow(0x8b5cf6), 0, 0, 0, wheel);
         for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; const s = mesh(box(.3, 24, .3), flat(0xb8a0ff), Math.sin(a) * 12, Math.cos(a) * 12, 0, wheel); s.rotation.z = -a; mesh(ball(1.5), glow([0xffd166, 0x22f0ff, 0xc6ff3d][i % 3]), Math.sin(a) * 24, Math.cos(a) * 24, 0, wheel); }
         for (const s of [1, -1]) { const l = mesh(box(1.2, 36, 1.2), flat(0x54407f), 30 + s * 9, 14, 96); l.rotation.z = s * .5; }
         [[-52, 62, 0xff2a85], [-70, 20, 0x22a8d8], [66, 6, 0xffb03a], [58, -52, 0xff2a85], [-8, -74, 0x8b5cf6], [-58, -46, 0xffb03a], [-14, 78, 0x22a8d8]].forEach(([x, z, c]) => { mesh(cyl(8, 8, 6, 8), flat(0xf4e6ff), x, 2.6, z); mesh(cyl(.2, 10, 8, 8), flat(c), x, 9.6, z); mesh(new THREE.SphereGeometry(.7, 6, 5), glow(0xfff1b0), x, 14, z); });
-        const p = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= 26; i++) { const t = i / 26, a = -W - 2 + t * (W * 2 + 4), y = 14.5 - Math.sin(t * Math.PI * 3 % Math.PI) * 2.2; p.push(...(k < 2 ? [a, y, k ? W + 2 : -W - 2] : [k > 2 ? W + 2 : -W - 2, y, a])); }
-        points(p, {color: 0xffd38a, size: 1.5}); for (const x of [1, -1]) for (const z of [1, -1]) mesh(cyl(.18, .25, 15, 6), flat(0x54407f), x * (W + 2), 7.1, z * (W + 2));
-        return {posts, fog: 0x1a0b33, tick(S, dt, now) { wheel.rotation.z = now * .06; }};
+        // poles with flags and bulbs around the ring, like the edge of a circus tent
+        const p = [], ring = group(), poleM = flat(0x54407f), flag = [0xff2a85, 0xffd166, 0x22a8d8].map(c => flat(c, {side: THREE.DoubleSide})), at = i => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * (W + 3.5), Math.sin(a) * (W + 3.5)]; };
+        for (let i = 0; i < 12; i++) { const [x, z] = at(i), [nx, nz] = at(i + 1); mesh(cyl(.18, .25, 13, 6), poleM, x, 6, z, ring); mesh(new THREE.ConeGeometry(.7, 2, 3), flag[i % 3], x, 13.3, z, ring); for (let k = 0; k < 9; k++) { const t = k / 9; p.push(x + (nx - x) * t, 12.2 - Math.sin(t * Math.PI) * 2.6, z + (nz - z) * t); } }
+        fuse(ring); points(p, {color: 0xffd38a, size: 1.5});
+        return {posts, fog: 0x1a0b33, tick(S, dt, now) { wheel.rotation.z = now * .06; const m = posts[0]; m.turn.rotation.y = now * .7; m.horses.forEach((h, i) => h.position.y = 1.5 + Math.sin(now * 2.2 + i * 2.1) * .22); }};
       },
 
       ice(map) {
         sky([[0, '#040a1c'], [.3, '#0a1c3c'], [.5, '#17456b'], [.53, '#07182c']]);
-        floor(map.haz, g => {
+        floor(map, g => {
           g.fillStyle = '#5f9fcb'; g.fillRect(-W, -W, W * 2, W * 2);
-          for (let i = 0; i < 260; i++) { const x = (Math.random() - .5) * 54, y = (Math.random() - .5) * 54, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff1c' : '#2f6f9f30'; g.lineWidth = .08 + Math.random() * .12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
-          g.fillStyle = '#d61f52'; g.fillRect(-W, -.2, W * 2, .4); g.fillStyle = '#1f55c8'; for (const s of [1, -1]) g.fillRect(-W, s * 9.4 - .2, W * 2, .4); circle(g, 8, '#d61f52', .4); for (const x of [1, -1]) for (const y of [1, -1]) { g.save(); g.translate(x * 13, y * 13); circle(g, 3.2, '#d61f5299', .25); g.restore(); }
+          for (let i = 0; i < 260; i++) { const x = (Math.random() - .5) * 66, y = (Math.random() - .5) * 40, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff1c' : '#2f6f9f30'; g.lineWidth = .08 + Math.random() * .12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
+          g.fillStyle = '#9fdcff'; for (const [x] of map.boxes) { g.beginPath(); g.arc(x, 0, 6, 0, 7); g.fill(); } g.fillStyle = '#d61f52'; g.fillRect(-.2, -W, .4, W * 2); for (const [x, , w] of map.boxes) g.fillRect(x - Math.sign(x) * w / 2 - .12, -W, .24, W * 2); g.fillStyle = '#1f55c8'; for (const s of [1, -1]) g.fillRect(s * 9 - .25, -W, .5, W * 2); circle(g, 6, '#d61f52', .4); for (const x of [1, -1]) for (const y of [1, -1]) { g.save(); g.translate(x * 18.5, y * 9); circle(g, 4, '#d61f5299', .25); g.fillStyle = '#d61f52'; g.beginPath(); g.arc(0, 0, .5, 0, 7); g.fill(); g.restore(); }
           for (const q of map.zones) if (q.on === 'dry') { const [x, y, w, d] = q.rect; g.fillStyle = '#ffd166'; g.fillRect(x - w / 2, y - d / 2, w, d); g.fillStyle = '#241c38'; g.fillRect(x - w / 2 + .25, y - d / 2 + .25, w - .5, d - .5); g.fillStyle = '#3a2f58'; for (let i = 0; i < 8; i++) g.fillRect(x - 2.1, y - 2.05 + i * .56, 4.2, .2); }
         });
         mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x0b2038), 0, -.6, 0);
-        walls(map.haz, 0xdfeaf6, 0x22f0ff, 0x35557a); const posts = map.posts.map(p => post(p, 0x22f0ff, 0x1fb6d8));
+        walls(map, [0xdfeaf6], 0x22f0ff, 0x35557a); const posts = map.posts.map(p => post(p, 0x22f0ff, 0x1fb6d8));
         const snowM = flat(0xffffff, {emissive: 0x3a4a60});
         for (const q of map.zones) if (q.on === 'snow') { const [x, z, r] = q.disc; const s = mesh(new THREE.SphereGeometry(r, 14, 8, 0, 7, 0, Math.PI / 2), snowM, x, 0, z); s.scale.y = .11; for (let i = 0; i < 5; i++) { const a = i * 1.3 + x, b = mesh(new THREE.DodecahedronGeometry(.45 + i * .1), snowM, x + Math.sin(a) * r * .72, .2, z + Math.cos(a) * r * .72); b.scale.y = .7; } }
         // stands with people, and a scoreboard
-        const seat = flat(0x173255), P = [];
-        for (let k = 0; k < 4; k++) { const g = group(); g.rotation.y = k * Math.PI / 2; for (let r = 0; r < 4; r++) { mesh(box(56 + r * 6, 1.6 + r * 1.7, 3), seat, 0, (1.6 + r * 1.7) / 2, W + 7 + r * 3, g); for (let i = 0; i < 30; i++) if (Math.random() < .72) { const a = k * Math.PI / 2, x = (i - 14.5) * (1.75 + r * .19) + Math.random() * .6, z = W + 7 + r * 3; P.push([x * Math.cos(a) + z * Math.sin(a), 2.2 + r * 1.7, z * Math.cos(a) - x * Math.sin(a), i * .7 + r]); } } }
+        // the goals
+        const net = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }), transparent: true, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
+        const sheet = (w, h) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 1.2, u.getY(i) * h / 1.2); return q; }, goal = group(), pipeM = glow(0xff3b52);
+        for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, goal); if (x < 0) g.rotation.y = Math.PI; for (const s of [1, -1]) { mesh(cyl(.16, .16, 2.3, 8), pipeM, -w / 2, 1.15, s * d / 2, g); mesh(cyl(.12, .12, 1.5, 6), pipeM, w / 2, .75, s * d / 2, g); mesh(sheet(w, 1.8), net, 0, .9, s * d / 2, g); } mesh(cyl(.16, .16, d + .3, 8).rotateX(Math.PI / 2), pipeM, -w / 2, 2.3, 0, g); mesh(cyl(.12, .12, d, 6).rotateX(Math.PI / 2), pipeM, w / 2, 1.5, 0, g); mesh(sheet(d, 1.5).rotateY(Math.PI / 2), net, w / 2, .75, 0, g); const top = mesh(sheet(d, Math.hypot(w, .8)).rotateX(UP).rotateY(Math.PI / 2), net, 0, 1.9, 0, g); top.rotation.z = -Math.atan2(.8, w); mesh(box(w, .12, d), flat(0xcfe6ff), 0, .06, 0, g); }
+        fuse(goal);
+        // the stands follow the rink all the way around
+        const seat = flat(0x173255), P = [], stand = group();
+        map.sides.forEach((_, i) => { for (let r = 0; r < 4; r++) { const {g, long} = outside(map, i, 7 + r * 3, stand), a = g.rotation.y; mesh(box(long, 1.6 + r * 1.7, 3), seat, 0, (1.6 + r * 1.7) / 2, 0, g); const n = Math.floor(long / 1.85); for (let j = 0; j < n; j++) if (Math.random() < .72) { const x = (j + .5 - n / 2) * long / n; P.push([g.position.x + x * Math.cos(a), 2.2 + r * 1.7, g.position.z - x * Math.sin(a), j * .7 + r + i]); } } });
+        fuse(stand);
         const crowd = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.62), flat(0xffffff), P.length), O = new THREE.Object3D(), K = new THREE.Color(); crowd.frustumCulled = false; into.add(crowd);
         P.forEach((p, i) => crowd.setColorAt(i, K.set([0xff2a85, 0x22a8d8, 0xffb03a, 0xf4f0ff, 0x8b5cf6, 0xc6ff3d][i * 7 % 6]).multiplyScalar(.8)));
         const cheer = now => { P.forEach((p, i) => { O.position.set(p[0], p[1] + Math.max(0, Math.sin(now * 2.2 + p[3])) * .3, p[2]); O.updateMatrix(); crowd.setMatrixAt(i, O.matrix); }); crowd.instanceMatrix.needsUpdate = true; }; cheer(0);
         const sign = paint(512, 192, g => { g.fillStyle = '#08101f'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#22f0ff'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 176); g.fillStyle = '#ffd166'; g.font = '700 104px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.fillText('ICE RINK', 256, 132, 450); });
-        for (const s of [1, -1]) { const b = mesh(new THREE.PlaneGeometry(22, 8.2), glow(0xffffff, {map: sign}), 0, 12, s * (W + 21)); b.rotation.y = s > 0 ? Math.PI : 0; mesh(box(23, 9, 1), flat(0x16263f), 0, 12, s * (W + 21.7)); for (const x of [8, -8]) mesh(cyl(.4, .4, 8, 6), flat(0x35557a), x, 4, s * (W + 21.7)); }
-        const p = []; for (let i = 0; i < 9; i++) for (const z of [-20, 20]) p.push((i - 4) * 9, 24, z); points(p, {color: 0xcdeaff, size: 5});
+        for (const s of [1, -1]) { const b = mesh(new THREE.PlaneGeometry(22, 8.2), glow(0xffffff, {map: sign}), 0, 12, s * 41); b.rotation.y = s > 0 ? Math.PI : 0; mesh(box(23, 9, 1), flat(0x16263f), 0, 12, s * 41.7); for (const x of [8, -8]) mesh(cyl(.4, .4, 8, 6), flat(0x35557a), x, 4, s * 41.7); }
+        const p = []; for (let i = 0; i < 9; i++) for (const z of [-20, 20]) p.push((i - 4) * 9, 22, z); points(p, {color: 0xcdeaff, size: 5});
         // the ice machine, and the fresh ice behind it
         const car = group(), amber = flat(0xffb52e, {emissive: 0x3a2200}), dark = flat(0x1a2236), m = map.machine;
         mesh(box(m.wide, 1.2, m.long), amber, 0, 1, 0, car); mesh(box(m.wide - .3, 1, 2.2), amber, 0, 2, .9, car); mesh(box(1.9, 1.1, 1.2), dark, 0, 2.1, -1.2, car); mesh(ball(.42), flat(0xf4f0ff), 0, 3, -1.2, car); mesh(box(m.wide + .2, .5, .7), dark, 0, .35, -m.long / 2, car); mesh(box(m.wide + .04, .2, m.long + .04), glow(0xffffff), 0, .75, 0, car);
@@ -89,9 +129,10 @@
 
       wash(map) {
         sky([[0, '#050a1e'], [.34, '#0b2350'], [.48, '#0f6f8f'], [.52, '#3ce0d0'], [.54, '#0a1530']]);
-        floor(map.haz, g => { tiles(g, '#262a66', '#1f2258'); circle(g, 9.6, '#ff2a8588'); g.fillStyle = '#ffd16688'; for (const s of [1, -1]) for (let i = 0; i < 4; i++) { g.fillRect(-1.2 + i * .7, s * 10.6 - .5, .35, 1); g.fillRect(s * 10.6 - .5, -1.2 + i * .7, 1, .35); } });
+        // the floor of each bay: its lines, and arrows that point into it
+        floor(map, g => { tiles(g, '#262a66', '#1f2258'); circle(g, 9.6, '#ff2a8588'); for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.fillStyle = '#ffd166aa'; for (const s of [1, -1]) g.fillRect(s * 9.4 - .12, 15.5, .24, 11); for (let i = 0; i < 2; i++) { const y = 11.6 + i * 1.7; g.beginPath(); g.moveTo(-1.6, y); g.lineTo(0, y + 1.3); g.lineTo(1.6, y); g.lineTo(1.6, y + .7); g.lineTo(0, y + 2); g.lineTo(-1.6, y + .7); g.fill(); } g.restore(); } });
         mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x101a40), 0, -.6, 0);
-        walls(map.haz, 0x1f6f9f, 0xff5ec4, 0x3b4a8f); lowWalls(map, 0x2b6fd0, 0xffd166, 0x58a6ff);
+        walls(map, [0x1f6f9f], 0xff5ec4, 0x3b4a8f);
         // wet floor: darker and shiny, with a clear edge and fake reflections of the lights
         const wet = map.zones.map(({rect: [x, z, w, d, r]}, n) => {
           const k = 32, t = paint((w + .5) * k, (d + .5) * k, g => {
@@ -107,6 +148,16 @@
         const posts = map.posts.map(([x, z, r, way], i) => { const c = i % 3 ? 0xff4fb0 : 0x35b6ff, g = group(x, 0, z), s = group(0, 0, 0, g); mesh(cyl(r * .55, r * .55, 4.2, 10), flat(0xe8f4ff), 0, 2.1, 0, s); for (let k = 0; k < 9; k++) { const b = mesh(box(r * .62, 3.2, .34), flat(k % 3 ? c : 0xffffff), Math.sin(k * .698) * r * .66, 1.85, Math.cos(k * .698) * r * .66, s); b.rotation.y = k * .698 - Math.PI / 2 + way * .35; } mesh(cyl(r * .7, r * .9, .5, 12), flat(0x3b4a8f), 0, 4.3, 0, g); mesh(new THREE.TorusGeometry(r * .95, .1, 6, 24).rotateX(Math.PI / 2), glow(0xffd166), 0, .12, 0, g); return {g, s, x, z, t: 0, way, c}; });
         // pipes with nozzles above the red walls
         const pipe = flat(0x8fb4d8); for (let k = 0; k < 4; k++) { const g = group(); g.rotation.y = k * Math.PI / 2; for (const x of [9, -9]) mesh(cyl(.22, .28, 9, 8), pipe, x, 4.5, W + 1.8, g); mesh(cyl(.25, .25, 18, 8).rotateZ(Math.PI / 2), pipe, 0, 9, W + 1.8, g); for (let i = -3; i < 4; i++) { const n = mesh(cyl(.35, .15, .9, 8), flat(0xffd166), i * 2.6, 8.7, W + 1.3, g); n.rotation.x = .6; } }
+        // an arch with a number behind every bay, and between the bays: soap, a sponge, and cars that wait for their turn
+        const still = group(), archM = flat(0x3b4a8f), bulb = glow(0x3ce0ff);
+        for (let k = 0; k < 4; k++) {
+          const g = group(0, 0, 0, still); g.rotation.y = k * Math.PI / 2; for (const x of [12.8, -12.8]) mesh(box(.9, 11, .9), archM, x, 4.9, 33, g); mesh(box(26.5, 1.3, .9), archM, 0, 10.6, 33, g); for (const y of [9.85, 11.35]) mesh(box(26.5, .16, 1), bulb, 0, y, 33, g);
+          const no = mesh(new THREE.PlaneGeometry(3.2, 3.2), glow(0xffffff, {map: paint(128, 128, g => { g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fillStyle = '#ff2a85'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '700 84px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.fillText(k + 1, 64, 94); }), transparent: true})); no.position.set(Math.sin(k * Math.PI / 2) * 32.4, 10.6, Math.cos(k * Math.PI / 2) * 32.4); no.rotation.y = k * Math.PI / 2 + Math.PI;
+          const c = group(0, -.6, 0, still); c.rotation.y = k * Math.PI / 2 + Math.PI / 4; // the corner to the right of this bay
+          if (k % 2) { mesh(cyl(2.2, 2.4, 6, 12), flat(0xff4fb0), 0, 3, 36, c); mesh(cyl(.8, 2.2, 1.4, 12), flat(0xff4fb0), 0, 6.7, 36, c); mesh(cyl(.8, .8, 1.5, 10), flat(0xf4f0ff), 0, 8.1, 36, c); mesh(cyl(2.42, 2.5, 2, 12), flat(0xf4f0ff), 0, 3, 36, c); mesh(box(5, 2.2, 3.4), flat(0xffd166), 6.5, 1.1, 38, c); mesh(box(5.05, .6, 3.45), flat(0x35b6ff), 6.5, 1.9, 38, c); }
+          else for (const [x, z, p] of [[-3.4, 35, 0xffb03a], [3.4, 37, 0x25d0a0]]) { const q = group(x, 0, z, c), body = flat(p), dark = flat(0x141a3a); mesh(box(3, 1.2, 6), body, 0, 1.1, 0, q); mesh(box(2.6, 1, 3), dark, 0, 2.1, .4, q); mesh(box(2.65, .2, 2.4), body, 0, 2.7, .4, q); for (const s of [1, -1]) { for (const w of [1.9, -1.9]) mesh(cyl(.6, .6, .4, 10).rotateZ(Math.PI / 2), dark, s * 1.45, .6, w, q); mesh(box(.6, .3, .1), glow(0xfff1b0), s, 1.3, -3.02, q); } }
+        }
+        fuse(still);
         // the street behind it
         const lit = paint(64, 128, g => { g.fillStyle = '#131c4a'; g.fillRect(0, 0, 64, 128); for (let i = 0; i < 5; i++) for (let j = 0; j < 10; j++) if ((i * 7 + j * 5) % 3) { g.fillStyle = ['#ffd166', '#3ce0ff', '#ff5ec4'][(i + j * 2) % 3] + 'cc'; g.fillRect(6 + i * 11, 6 + j * 12, 6, 7); } }), house = new THREE.MeshBasicMaterial({map: lit});
         for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, h = 14 + i * 7 % 17; mesh(box(13, h, 13), house, Math.sin(a) * 82, h / 2 - .6, Math.cos(a) * 82); }
@@ -122,7 +173,7 @@
           posts.forEach(p => { p.s.rotation.y += p.way * dt * 5; });
           foam.forEach(f => { const a = f.a + now * .05, e = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); f.o.position.x = f.q.o.position.x + Math.cos(a) * e * (f.q.w / 2 + g); f.o.position.z = f.q.o.position.z + Math.sin(a) * e * (f.q.d / 2 + g); });
           const b = bubbles.geometry.attributes.position; bub.forEach((q, i) => { b.setXYZ(i, q.x + Math.sin(now * q.v + i), (q.s + now * q.v) % 12, q.z); }); b.needsUpdate = true;
-          const map = M.MAPS.wash, on = S.t > map.rain.every && S.t % map.rain.every < map.rain.last; rain.visible = on; if (on) { const r = rain.geometry.attributes.position; for (let i = 0; i < RN; i++) { const y = (r.getY(i * 2) - dt * 16 + 9) % 9; r.setY(i * 2, y); r.setY(i * 2 + 1, y + .9); } r.needsUpdate = true; }
+          const on = S.t > map.rain.every && S.t % map.rain.every < map.rain.last; rain.visible = on; if (on) { const r = rain.geometry.attributes.position; for (let i = 0; i < RN; i++) { const y = (r.getY(i * 2) - dt * 16 + 9) % 9; r.setY(i * 2, y); r.setY(i * 2 + 1, y + .9); } r.needsUpdate = true; }
         }};
       },
 
@@ -131,14 +182,17 @@
         const cubes = (n, m, w, h, d) => { const o = new THREE.InstancedMesh(box(w, h, d), m, n); o.frustumCulled = false; into.add(o); return o; }, O = new THREE.Object3D(), K = new THREE.Color();
         const set = (o, i, x, y, z, s = 1) => { O.position.set(x, y, z); O.scale.setScalar(s); O.updateMatrix(); o.setMatrixAt(i, O.matrix); };
         sky([[0, '#03030c'], [.4, '#0b0a2a'], [.5, '#2a1470'], [.53, '#06060f']]);
-        floor(map.haz, g => {
-          g.fillStyle = '#12122c'; g.fillRect(-W, -W, W * 2, W * 2); g.fillStyle = '#17173a'; for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) if ((i + j) % 2) g.fillRect(i * 2 - W, j * 2 - W, 2, 2);
-          g.fillStyle = '#4a46a0'; for (let i = -24; i <= 24; i += 4) { g.fillRect(i - .06, -W, .12, W * 2); g.fillRect(-W, i - .06, W * 2, .12); }
+        floor(map, g => {
+          g.fillStyle = '#12122c'; g.fillRect(-W, -W, W * 2, W * 2); g.fillStyle = '#17173a'; for (let i = 0; i < 30; i++) for (let j = 0; j < 30; j++) if ((i + j) % 2) g.fillRect(i * 2 - W, j * 2 - W, 2, 2);
+          g.fillStyle = '#4a46a0'; for (let i = -28; i <= 28; i += 4) { g.fillRect(i - .06, -W, .12, W * 2); g.fillRect(-W, i - .06, W * 2, .12); }
           g.fillStyle = '#22f0ff'; for (const s of [1, -1]) for (let i = -6; i <= 6; i++) { g.fillRect(i - .15, s * 4 - .15, .3, .3); if (i > -5 && i < 5) g.fillRect(s * 6 - .15, i * .8 - .15, .3, .3); } // dots around the middle
           g.fillStyle = '#ffffff30'; for (const [x, y] of map.blocks) g.fillRect(x - 1.9, y - 1.9, 3.8, 3.8);
           g.fillStyle = '#12122c'; for (const [x, y] of map.blocks) g.fillRect(x - 1.7, y - 1.7, 3.4, 3.4); // where a block comes back
         });
-        mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x07071a), 0, -.6, 0); walls(map.haz, 0x2a2470, 0x9b6bff, 0x3b3490);
+        mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x07071a), 0, -.6, 0); walls(map, [0x2a2470, 0x37309a], 0x9b6bff, 0x3b3490);
+        // hills of big pixels around it
+        const hill = []; for (let x = -46; x <= 46; x += 4) for (let z = -38; z <= 38; z += 4) { const d = -M.near('arcade', x, z).d; if (d > 9 && d < 26) hill.push([x, z, Math.min(5, Math.floor((d - 5) / 4)) + (x * 7 + z * 3 & 1)]); }
+        const hills = cubes(hill.length, flat(0xffffff), 3.9, 1, 3.9), HC = [0x1d1a55, 0x2a2470, 0x3b2f8c, 0x233a80]; hill.forEach(([x, z, h], i) => { O.position.set(x, h * .75 - .6, z); O.scale.set(1, h * 1.5, 1); O.updateMatrix(); hills.setMatrixAt(i, O.matrix); hills.setColorAt(i, K.set(HC[(x * 3 + z * 5 >> 2) & 3])); });
 
         // the blocks: each one is 4 x 2 x 4 cubes, that come back one by one
         const nB = map.blocks.length, block = cubes(nB * 32, flat(0xffffff, {emissive: 0x150b38}), .94, .94, .94), grow = map.blocks.map(() => 1), drawn = map.blocks.map(() => -1);
@@ -156,8 +210,8 @@
         const star = cubes(150, glow(0xffffff), .8, .8, .8), SC = [0xffffff, 0x22f0ff, 0xff2a85, 0xffd166]; for (let i = 0; i < 150; i++) { const a = i * 2.4, r = 75 + i * 37 % 60; set(star, i, Math.sin(a) * r, 4 + i * 53 % 70, Math.cos(a) * r, .5 + i % 3 * .4); star.setColorAt(i, K.set(SC[i % 4])); }
         const sign = paint(1024, 192, g => { g.fillStyle = '#0a0820'; g.fillRect(0, 0, 1024, 192); g.fillStyle = '#ff2a85'; for (let i = 0; i < 64; i++) for (const y of [0, 176]) if (i % 2) g.fillRect(i * 16, y, 16, 16); g.font = '700 118px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.fillStyle = '#9b6bff'; g.fillText('PIXEL ARCADE', 518, 140, 940); g.fillStyle = '#d9ff00'; g.fillText('PIXEL ARCADE', 512, 134, 940); });
         for (const s of [1, -1]) {
-          const b = mesh(new THREE.PlaneGeometry(44, 8.25), glow(0xffffff, {map: sign}), 0, 15, s * (W + 24)); b.rotation.y = s > 0 ? Math.PI : 0; mesh(box(46, 9.6, 1), wood, 0, 15, s * (W + 24.7)); for (const x of [18, -18]) mesh(box(1.4, 12, 1.4), wood, x, 5, s * (W + 24.7));
-          mesh(cyl(1, 1, 12, 8), flat(0xc9cfe6), s * 36, 6, s * 18); mesh(ball(3.4, 12), flat(0xff2a4f), s * 36, 13.5, s * 18); [0xffd166, 0x22f0ff, 0x25ffa8].forEach((c, i) => { mesh(cyl(3, 3.4, 1.6, 16), wood, s * 38, .6, s * (-4 - i * 9)); mesh(cyl(2.5, 2.5, 1.6, 16), flat(c), s * 38, 1.9, s * (-4 - i * 9)); });
+          const b = mesh(new THREE.PlaneGeometry(44, 8.25), glow(0xffffff, {map: sign}), 0, 15, s * 50); b.rotation.y = s > 0 ? Math.PI : 0; mesh(box(46, 9.6, 1), wood, 0, 15, s * 50.7); for (const x of [18, -18]) mesh(box(1.4, 12, 1.4), wood, x, 5, s * 50.7);
+          mesh(cyl(1, 1, 12, 8), flat(0xc9cfe6), s * 47, 6, s * 18); mesh(ball(3.4, 12), flat(0xff2a4f), s * 47, 13.5, s * 18); [0xffd166, 0x22f0ff, 0x25ffa8].forEach((c, i) => { mesh(cyl(3, 3.4, 1.6, 16), wood, s * 49, 5.6, s * (-4 - i * 9)); mesh(cyl(2.5, 2.5, 1.6, 16), flat(c), s * 49, 6.9, s * (-4 - i * 9)); });
         }
         return {posts, fog: 0x0b0a2a, tick(S, dt, now) {
           for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) lay(b, drawn[b] = grow[b]); }
@@ -194,7 +248,7 @@
       // makes a map the first time it is shown, then keeps it
       show(id) {
         if (now) now.g.visible = false;
-        if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
+        if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; W = M.MAPS[id].span; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
         now = made[id]; now.g.visible = true; scene.fog.color.set(now.fog); lines.visible = !!now.line; clear(); pen.length = 0;
       },
       tick(S, dt, t) { pops(now.posts, dt); now.tick(S, dt, t); track(S, dt); hazF.opacity = .22 + .12 * Math.sin(t * 7); },

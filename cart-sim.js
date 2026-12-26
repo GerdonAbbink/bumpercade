@@ -3,7 +3,7 @@
 // Needs cart-maps.js, cart-style.js and cart-power.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, RING = 30, OUT = 1.5, HOLD = .75, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
@@ -70,14 +70,12 @@
   }
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
-    return S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+    return near(S.map, x, z).d > RAD && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
   function solidDist(S, x, z, dx, dz, pad = 0) {
-    const H = HALF - pad; let t = 99;
-    if (dx) t = Math.min(t, ((dx > 0 ? H : -H) - x) / dx);
-    if (dz) t = Math.min(t, ((dz > 0 ? H : -H) - z) / dz);
+    let t = ray(S.map, x, z, dx, dz, pad);
     for (const b of S.walls) {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
       const a = (b[0] - hx - x) * ix, c = (b[0] + hx - x) * ix, d = (b[1] - hz - z) * iz, e = (b[1] + hz - z) * iz;
@@ -87,11 +85,6 @@
     for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
     return Math.max(0, t);
-  }
-  function circleDist(x, z, dx, dz, cx, cz, r) {
-    const ox = cx - x, oz = cz - z, m = ox * dx + oz * dz, h = ox * ox + oz * oz - m * m;
-    if (m < 0 || h > r * r) return 99;
-    return Math.max(0, m - Math.sqrt(r * r - h));
   }
   function kill(S, v, by, how) {
     if (!v.alive || S.over) return;
@@ -107,10 +100,8 @@
 
   // way from a cart to the nearest thing that wrecks it: a red wall, or the edge of the ring
   function danger(S, c) {
-    let d = 99, nx = 0, nz = 1; const HAZ = MAPS[S.map].haz, R = Math.hypot(c.x, c.z) || .01;
-    for (const [dx, dz, along, gap] of [[1, 0, c.z, HALF - c.x], [-1, 0, c.z, HALF + c.x], [0, 1, c.x, HALF - c.z], [0, -1, c.x, HALF + c.z]]) if (Math.abs(along) < HAZ && gap < d) { d = gap; nx = dx; nz = dz; }
-    if (S.zone - R < d) { d = S.zone - R; nx = c.x / R; nz = c.z / R; }
-    return {d, nx, nz};
+    const R = Math.hypot(c.x, c.z) || .01, w = red(S.map, c.x, c.z);
+    return S.zone - R < w.d ? {d: S.zone - R, nx: c.x / R, nz: c.z / R} : w;
   }
   // the power-up a bot wants now: near, safe to reach, and not one it already has. Gives its number, or -1
   function wish(S, c, K) {
@@ -195,7 +186,7 @@
       let f = c.vx * fx + c.vz * fz, l = c.vx * fz - c.vz * fx; f *= Math.exp(-drag * dt); l *= Math.exp(-grip * dt);
       c.drift = (c.on === 'ice' || c.on === 'fresh') && c.spinT <= 0 && Math.abs(l) > STYLE.SIDE ? Math.min(2, c.drift + dt) : Math.max(0, c.drift - dt * 4);
       c.vx = f * fx + l * fz; c.vz = f * fz - l * fx; c.x += c.vx * dt; c.z += c.vz * dt;
-      if (c.ballT > 0) POWER.swing(c, dt);
+      if (c.ballT > 0) POWER.swing(S, c, dt);
     }
     const L = S.carts.filter(c => c.alive);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) hitCarts(S, L[i], L[j]);
@@ -254,14 +245,15 @@
     if (v < -4 || kick) S.ev.push({k: kick ? 'pylon' : 'wall', x: c.x - nx * RAD, z: c.z - nz * RAD, v: -v});
   }
   function solids(S, c) {
-    const H = HALF - RAD, M = MAPS[S.map];
-    for (const ax of ['x', 'z']) for (const s of [1, -1]) if (c[ax] * s > H) {
-      const o = c[ax === 'x' ? 'z' : 'x'], vin = c['v' + ax] * s; c[ax] = H * s;
-      if (Math.abs(o) < M.haz && vin > 1) { // the red shock walls: only a cart that was just rammed is lost here
+    const M = MAPS[S.map];
+    for (let i = 0; i < 3; i++) { // in a corner a cart touches more than one wall
+      const w = near(S.map, c.x, c.z), o = RAD - w.d; if (o <= 1e-6) break;
+      c.x += w.nx * o; c.z += w.nz * o;
+      if (w.kind === 1 && c.vx * w.nx + c.vz * w.nz < -1) { // the red shock walls: only a cart that was just rammed is lost here
         if (c.byT > 0) { kill(S, c, c.by, 'crash'); return; }
         S.ev.push({k: 'zap', id: c.id, x: c.x, z: c.z});
       }
-      bounce(S, c, ax === 'x' ? -s : 0, ax === 'z' ? -s : 0, .6);
+      bounce(S, c, w.nx, w.nz, .6);
     }
     for (const b of S.walls) {
       const px = clamp(c.x, b[0] - b[2] / 2, b[0] + b[2] / 2), pz = clamp(c.z, b[1] - b[3] / 2, b[1] + b[3] / 2);
@@ -291,5 +283,5 @@
       }
     }
   }
-  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, ranks, teamKills, mates, RAD, RING, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

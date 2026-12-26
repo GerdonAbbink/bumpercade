@@ -11,7 +11,7 @@
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
 
-  const OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2; // after the carts: which power-ups are there, the oil, and which blocks are broken
+  const FINE = 800, OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2; // after the carts: which power-ups are there, the oil, and which blocks are broken. FINE: steps per unit, so that 40 still fits in two bytes
 
   // Byte 0 of every message is left free: the room server writes there who it is for.
   function packState(S, tick) {
@@ -24,7 +24,7 @@
       v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0));
     });
     let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
-    v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * 1000); v.setInt16(o + 2, q.z * 1000); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
+    v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * FINE); v.setInt16(o + 2, q.z * FINE); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
     v.setUint16(o, S.blocks.reduce((n, b, i) => b ? n | 1 << i : n, 0));
     return v.buffer;
   }
@@ -41,7 +41,7 @@
       c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0;
     }
     let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
-    const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / 1000, z: v.getInt16(o + 2) / 1000, end: S.t + v.getUint8(o + 4) / 20});
+    const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / FINE, z: v.getInt16(o + 2) / FINE, end: S.t + v.getUint8(o + 4) / 20});
     const b = v.getUint16(o); if (S.blocks.length) C.setBlocks(S, S.blocks.map((_, i) => b >> i & 1 ? 1e9 : 0));
   }
 
