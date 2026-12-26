@@ -37,7 +37,7 @@
 
     // g stands on the floor. all holds everything that an animation may throw around; body and gun lean in corners
     const make = c => {
-      const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round);
+      const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round); body.rotation.order = gun.rotation.order = 'YXZ'; // so that x is always nose up or down
       const paintM = skins.gloss(c), lit = glow(c);
       const base = mesh(kit.rubber, rubberM, 0, 0, 0, round), hull = mesh(kit.shell, paintM, 0, 0, 0, round), stripes = mesh(kit.stripes, stripeM, 0, 0, 0, round); mesh(kit.trim, trimM, 0, 0, 0, round); mesh(kit.lamps, lampM, 0, 0, 0, round);
       mesh(kit.lights, lit, 0, 0, 0, round); // keeps your color on a skin without paint
@@ -53,7 +53,7 @@
       const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
 
       let now = c, vox = null, voxB = null;
-      const v = {g, all, body, gun, sh, shM, stars, guard, tip, halo, shade, base, look: root.CartLooks.clean(), px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
+      const v = {g, all, body, gun, sh, shM, stars, guard, tip, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
       v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff}[p];
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };

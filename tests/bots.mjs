@@ -7,11 +7,12 @@ import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-rules.js';
 import '../cart-modes.js';
+import '../cart-height.js';
 import '../cart-sim.js';
 const C = globalThis.CartSim;
 
 export function match(seed, skill, map = 'fair') {
-  const S = C.create({n: 5, seed, skill, human: -1, map}), wrecks = {crash: 0, zone: 0};
+  const S = C.create({n: 5, seed, skill, human: -1, map}), wrecks = {crash: 0, zone: 0, fall: 0};
   while (!S.over && S.t < 300) C.step(S);
   for (const e of S.ev) if (e.k === 'kill') wrecks[e.how]++;
   return {S, wrecks};
@@ -23,7 +24,7 @@ export const checkLevel = (name, skill, map = 'fair') => test(`${name} bots on $
     const {S, wrecks} = match(seed, skill, map);
     assert.ok(S.over, `seed ${seed} never ended`);
     for (const c of S.carts) assert.ok(Number.isFinite(c.x + c.z + c.vx + c.vz + c.head), `seed ${seed} lost cart ${c.id}`);
-    time += S.t; crash += wrecks.crash; zone += wrecks.zone;
+    time += S.t; crash += wrecks.crash + wrecks.fall; zone += wrecks.zone;
   }
   assert.ok(time / N > 55 && time / N < 130, `average match is ${(time / N).toFixed(1)} s`);
   assert.ok(crash > zone, `red walls ${crash}, ring ${zone}`);

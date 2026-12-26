@@ -30,7 +30,8 @@
     function outside(map, i, off, p) { const s = map.sides[i], [a, b] = miter(map, i), m = (s.len + (b - a) * off) / 2, g = group(s.x + s.ux * m - s.nx * off, 0, s.z + s.uz * m - s.nz * off, p); g.rotation.y = Math.atan2(-s.nx, -s.nz); return {g, long: s.len + (a + b) * off}; }
     // a flat piece in the shape of the map, and a picture for it. f draws in arena units, 0,0 in the middle
     function slab(map, f) {
-      const size = 1280, geo = new THREE.ShapeGeometry(new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z)))), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
+      const line = new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z))); for (const [x, z, w, d] of map.pits || []) line.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(x + a * w / 2, b * d / 2 - z)))); // the pits stay open
+      const size = 1280, geo = new THREE.ShapeGeometry(line), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
       return [geo.rotateX(UP), paint(size, size, g => { g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g); })];
     }
     // the danger zone in front of every red wall: f fills it, with x along the wall, y inward, and L how long the wall is
@@ -61,6 +62,28 @@
     const lowWalls = (map, side, line, top) => { for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.5, d), flat(side), x, .75, z); mesh(box(w + .06, .18, d + .06), glow(line), x, 1.25, z); mesh(box(w - .5, .3, d - .5), flat(top), x, 1.62, z); } };
     // bumper post: kicks carts away, pops when hit
     const post = ([x, z, r], c, cap) => { const g = group(x, 0, z); mesh(cyl(r * .8, r * .9, 1.5, 16), flat(0xf4f0ff), 0, .75, 0, g); mesh(new THREE.TorusGeometry(r * .92, .24, 8, 24).rotateX(Math.PI / 2), glow(c), 0, .8, 0, g); mesh(cyl(r * .55, r * .95, .5, 16), flat(cap), 0, 1.75, 0, g); mesh(ball(r * .28, 10), glow(0xfff1b0), 0, 2.05, 0, g); return {g, x, z, t: 0, c}; };
+    // ramps, see cart-height.js
+    function ramps(map, side, top) {
+      const rim = glow(0xffd166);
+      for (const [x, z, w, d, ux, uz, low, high] of map.ramps || []) {
+        const g = group(x, 0, z), a = (ux ? d : w) / 2, l = (ux ? w : d) / 2, b = low - .3; g.rotation.y = Math.atan2(ux, uz); // drawn as if it goes up along z
+        const at = f => low + (high - low) * (f / l + 1) / 2, face = (m, p, uv) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); if (uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(p.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]); q.computeVertexNormals(); return mesh(q, m, 0, 0, 0, g); };
+        const topM = flat(top, {side: THREE.DoubleSide}), sideM = flat(side, {side: THREE.DoubleSide}); face(topM, [[-a, low + .02, -l], [-a, high + .02, l], [a, high + .02, l], [a, low + .02, -l]]);
+        for (const s of [1, -1]) face(sideM, [[s * a, b, -l], [s * a, low, -l], [s * a, high, l], [s * a, b, l]]); if (high > 0) face(sideM, [[-a, b, l], [a, b, l], [a, high, l], [-a, high, l]]);
+        if (high > 0) mesh(box(a * 2, .14, .14), rim, 0, high, l - .05, g);
+      }
+    }
+    // the wall of each pit, and a line around its edge: red when falling in costs you, blue when you just land
+    function pits(map, wall, deck) {
+      const wallM = flat(wall, {side: THREE.DoubleSide});
+      for (const [x, z, w, d, deep, ox, oz] of map.pits || []) {
+        const lost = deep > root.CartHeight.DROP, h = lost ? 1.4 : deep, line = glow(lost ? 0xff3355 : 0x22f0ff);
+        for (const [nx, nz, len, at] of [[1, 0, d, w / 2], [-1, 0, d, w / 2], [0, 1, w, d / 2], [0, -1, w, d / 2]]) {
+          const g = group(x + nx * at, 0, z + nz * at); g.rotation.y = Math.atan2(nx, nz); mesh(box(len, h, .1), wallM, 0, -h / 2, .05, g); if (!(nx && nx === ox || nz && nz === oz)) mesh(box(len + .2, .07, .22), line, 0, .02, .02, g);
+        }
+        if (!lost) mesh(new THREE.PlaneGeometry(w, d).rotateX(UP), deck, x, -deep, z);
+      }
+    }
     const pops = (posts, dt) => posts.forEach(p => { p.t = Math.max(0, p.t - dt * 4); p.g.scale.set(1 + p.t * .18, 1 - p.t * .1, 1 + p.t * .18); });
 
     /* ---------- the maps ---------- */
@@ -88,7 +111,7 @@
         // poles with flags and bulbs around the ring, like the edge of a circus tent
         const p = [], ring = group(), poleM = flat(0x54407f), flag = [0xff2a85, 0xffd166, 0x22a8d8].map(c => flat(c, {side: THREE.DoubleSide})), at = i => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * (W + 3.5), Math.sin(a) * (W + 3.5)]; };
         for (let i = 0; i < 12; i++) { const [x, z] = at(i), [nx, nz] = at(i + 1); mesh(cyl(.18, .25, 13, 6), poleM, x, 6, z, ring); mesh(new THREE.ConeGeometry(.7, 2, 3), flag[i % 3], x, 13.3, z, ring); for (let k = 0; k < 9; k++) { const t = k / 9; p.push(x + (nx - x) * t, 12.2 - Math.sin(t * Math.PI) * 2.6, z + (nz - z) * t); } }
-        fuse(ring); points(p, {color: 0xffd38a, size: 1.5});
+        fuse(ring); points(p, {color: 0xffd38a, size: 1.5}); ramps(map, 0x5a3fc0, 0x33246e);
         return {posts, fog: 0x1a0b33, tick(S, dt, now) { wheel.rotation.z = now * .06; const m = posts[0]; m.turn.rotation.y = now * .7; m.horses.forEach((h, i) => h.position.y = 1.5 + Math.sin(now * 2.2 + i * 2.1) * .22); }};
       },
 
@@ -221,6 +244,33 @@
         return {posts, fog: 0x0b0a2a, tick(S, dt, now) {
           for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) lay(b, drawn[b] = grow[b]); }
           midM.color.set(S.t * 1.5 % 1 < .5 ? 0x22f0ff : 0x9ff8ff);
+        }};
+      },
+
+      // an old wooden pier at sunset, broken in the middle, high above the sea
+      pier(map) {
+        sky([[0, '#1c1247'], [.3, '#6a2a7c'], [.44, '#e0567a'], [.5, '#ffb35c'], [.515, '#ffe0a0'], [.53, '#3a2a5c']]);
+        const SEA = -map.pits[0][4], wood = flat(0x5b3a2c), old = flat(0x452a22);
+        const boards = (g, x, y, w, h, tint) => { for (let i = 0; i < w / 1.3; i++) { const n = Math.abs(Math.sin((x + i) * 12.9898) * 43758.5) % 1, px = x + i * 1.3, r = tint[n * tint.length | 0]; g.fillStyle = r; g.fillRect(px, y, 1.24, h); g.strokeStyle = '#00000022'; g.lineWidth = .05; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(px + .3 + k * .5, y); g.lineTo(px + .35 + k * .5 + n * .1, y + h); g.stroke(); } g.fillStyle = '#1d1016'; for (let q = (n * 9 | 0) + y; q < y + h; q += 7 + n * 3) g.fillRect(px, q, 1.24, .1); } };
+        floor(map, g => { g.fillStyle = '#1d1016'; g.fillRect(-W, -W, W * 2, W * 2); boards(g, -W, -W, W * 2, W * 2, ['#6b4636', '#745040', '#613f33', '#7d5644']); });
+        pits(map, 0x3a231d, new THREE.MeshBasicMaterial({map: paint(512, 256, g => { g.scale(512 / 12, 256 / 6); g.fillStyle = '#120a14'; g.fillRect(0, 0, 12, 6); boards(g, 0, 0, 12, 6, ['#4a3345', '#523a4c', '#432e40']); })}));
+        ramps(map, 0x3f2620, 0x4d3228); const posts = map.posts.map(p => post(p, 0xffb35c, 0xff5e4a)); walls(map, [0x5b3a2c], 0xffb35c, 0x452a22); lowWalls(map, 0x5b3a2c, 0xffd166, 0x7d5644);
+        // the legs under it, and the sea
+        for (let i = -2; i <= 2; i++) for (const s of [1, -1]) for (const x of [2.9, 9, 25]) mesh(cyl(.38, .45, -SEA + 1, 7), old, s * x, SEA / 2 - .6, i * 8); for (const s of [1, -1]) { for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, 9.6), old, s * 2.9, SEA / 2 - 1, i * 8 + 4); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, 36), wood, s * 2.8, -.75, 0); }
+        const waves = paint(256, 256, g => { g.fillStyle = '#2b2a6e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const x = i * 97 % 256, y = i * 61 % 256, l = 14 + i * 7 % 40; g.strokeStyle = ['#ff9a6a55', '#5a5ac0aa', '#ffd0a033', '#1c1b52'][i % 4]; g.lineWidth = 2 + i % 3; for (const q of [0, -256]) { g.beginPath(); g.moveTo(x + q, y); g.quadraticCurveTo(x + q + l / 2, y - 5, x + q + l, y); g.stroke(); } } }); waves.wrapS = waves.wrapT = THREE.RepeatWrapping; waves.repeat.set(26, 26);
+        const sea = mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: waves}), 0, SEA, 0), glint = mesh(new THREE.PlaneGeometry(16, 150).rotateX(UP), glow(0xffb070, {...add, opacity: .5, map: disc}), 0, SEA + .1, 110); mesh(new THREE.CircleGeometry(15, 40).rotateY(Math.PI), glow(0xffe9b0), 0, 1, 185);
+        // the fair on the shore, far behind
+        const wheel = group(-52, 16, 130), shore = flat(0x2a1a4a); mesh(new THREE.TorusGeometry(22, .5, 6, 36), glow(0xff5ea8), 0, 0, 0, wheel); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, s = mesh(box(.3, 22, .3), shore, Math.sin(a) * 11, Math.cos(a) * 11, 0, wheel); s.rotation.z = -a; mesh(ball(1.3), glow([0xffd166, 0x22f0ff, 0xc6ff3d][i % 3]), Math.sin(a) * 22, Math.cos(a) * 22, 0, wheel); }
+        for (const s of [1, -1]) { const l = mesh(box(1, 34, 1), shore, -52 + s * 8, 3, 131); l.rotation.z = s * .45; } mesh(cyl(60, 74, 9, 12), shore, -52, SEA + 1, 150); [[-88, 0xff2a85], [-20, 0x22a8d8], [-4, 0xffb03a]].forEach(([x, c]) => { mesh(cyl(6, 6, 5, 8), flat(0xf4e6ff), x, -2, 128); mesh(cyl(.2, 8, 7, 8), flat(c), x, 4, 128); });
+        // lamps on strings, and gulls
+        const lamps = []; for (const s of [1, -1]) for (let i = 0; i <= 24; i++) { const z = -W + i / 24 * W * 2; lamps.push(s * (W + 1.6), 8 - Math.sin(i / 24 * Math.PI * 4 % Math.PI) * 1.8, z); } points(lamps, {color: 0xffd9a0, size: 1.5}); for (const s of [1, -1]) for (let i = 0; i <= 4; i++) mesh(cyl(.14, .2, 8.4, 6), old, s * (W + 1.6), 4, -W + i * W / 2);
+        const wing = new THREE.MeshBasicMaterial({color: 0xf4e6ff, side: THREE.DoubleSide}), wingG = new THREE.PlaneGeometry(1.5, .5).rotateX(UP).translate(.75, 0, 0), gulls = [0, 1, 2, 3, 4].map(i => { const g = group(), l = mesh(wingG, wing, 0, 0, 0, g), r = mesh(wingG, wing, 0, 0, 0, g); r.rotation.y = Math.PI; return {g, l, r, i}; });
+        // where the ring will close
+        const goal = mesh(new THREE.RingGeometry(8.6, 9, 56).rotateX(UP), glow(0xff3355, {...add, opacity: .5}), 0, .03, 0);
+        return {posts, fog: 0x6a3a6c, tick(S, dt, now) {
+          wheel.rotation.z = now * .05; waves.offset.set(now * .012, Math.sin(now * .5) * .02); glint.material.opacity = .42 + .08 * Math.sin(now * 2);
+          gulls.forEach(({g, l, r, i}) => { const a = now * (.16 + i * .02) + i * 1.9, R = 34 + i * 7; g.position.set(Math.sin(a) * R, 11 + i * 1.6 + Math.sin(now + i), Math.cos(a) * R); g.rotation.y = a + Math.PI / 2; l.rotation.z = .25 + Math.sin(now * 7 + i) * .4; r.rotation.z = -l.rotation.z; });
+          goal.position.x = S.mid[0]; goal.position.z = S.mid[1]; goal.material.opacity = S.t > S.ring ? .5 + .3 * Math.sin(now * 5) : .28;
         }};
       }
     };

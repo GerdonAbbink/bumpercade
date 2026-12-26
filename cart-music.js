@@ -61,7 +61,8 @@
     fair: {tune: 'organ', solo: 'brass', chords: 'organ', second: 'clav', kit: 'dry', echo: 0},
     ice: {tune: 'glass', solo: 'glass', chords: 'glass', second: 'glass', kit: 'sleigh', echo: .45},
     wash: {tune: 'organ', solo: 'brass', chords: 'wah', second: 'bubble', kit: 'brush', echo: .12},
-    arcade: {tune: 'pulse', solo: 'pulse', chords: 'pulse', second: 'pulse', kit: 'bit', echo: 0}
+    arcade: {tune: 'pulse', solo: 'pulse', chords: 'pulse', second: 'pulse', kit: 'bit', echo: 0},
+    pier: {tune: 'brass', solo: 'organ', chords: 'wah', second: 'clav', kit: 'brush', echo: .3}
   };
   const LAYER = {kick: 'drums', snare: 'drums', hat: 'drums', crash: 'drums'}, LOUD = {bass: .46, drums: .55, snap: .5, chords: .16, tune: .36, claps: .32, second: .25, solo: .26};
 

@@ -121,6 +121,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-power.js"></script>
 <script src="cart-rules.js"></script>
 <script src="cart-modes.js"></script>
+<script src="cart-height.js"></script>
 <script src="cart-sim.js"></script>
 <script src="cart-look.js"></script>
 <script src="cart-looks.js"></script>
@@ -139,7 +140,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-sfx.js"></script>
 <script>
 {
-const C = CartSim, L = CartLook, ST = CartStyle, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
+const C = CartSim, L = CartLook, ST = CartStyle, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
 const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: your team, the other team
 const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].team ? 0 : 1] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
@@ -168,7 +169,7 @@ const ringG = new THREE.Group(); scene.add(ringG);
 const ring = mesh(cyl(1, 1, 1, 72).clone(), glow(0xff3355, {...add, opacity: .2, side: THREE.DoubleSide}), 0, 1.6, 0, ringG); ring.geometry = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); ring.scale.y = 3.2;
 const ringL = mesh(new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), glow(0xff5a74), 0, .06, 0, ringG);
 
-const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c));
+const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c));
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
 function dress(l = looks) { looks = l; const all = V.map((_, i) => i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
@@ -252,7 +253,7 @@ let shown = '';
 const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + ice; D.show(id, ice); } };
 // what a new match needs, for the mode you picked
 const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind});
-function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.pz = c.z; v.ph = c.head; v.tint(hue(i)); }); acc = slow = 0; rest = null; }
+function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 function play() { roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
@@ -343,20 +344,22 @@ function events() {
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else sfx.ram(e.id, v); } }
-    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small(e.pts > 0 ? `Rammed +${e.pts | 0}` : 'Rammed'); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    else if (e.k === 'spin') { burst(e.x, 1 + (e.y || 0), e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small((e.air ? 'Air mail' : 'Rammed') + (e.pts > 0 ? ` +${e.pts | 0}` : '')); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { sfx.clash(near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
-    else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8, e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
+    else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8 + (e.y || 0), e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
+    else if (e.k === 'jump') { if (live && e.v > 1.5) noise(.35, 900, .22 * near(S.carts[e.id].x, S.carts[e.id].z)); }
+    else if (e.k === 'land') { const c = S.carts[e.id], v = V[e.id]; if (e.v < 2.5) continue; v.thud = Math.min(1, e.v / 10); FX.dust(c.x, c.z, 0xd8cbe8, calm ? 5 : 12, 3 + e.v * .4, e.y); if (live) { const q = near(c.x, c.z) * v.thud; tone(130, 45, .16, 'sine', .5 * q); noise(.12, 500, .35 * q); if (!e.id) kick(.35 * v.thud); } }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) sfx.bell(postAt(e.x, e.z), near(e.x, e.z)); }
     else if (e.k === 'bell') { if (live) { for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
     else if (e.k === 'rain') { if (live) { noise(4.5, 1800, .12); if (band) band.rain(MAPS[S.map].rain.last); } }
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
-      const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; dead.g.position.set(e.x, 0, e.z); FX.death(dead, {kill: by ? by.kill : ''});
-      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
-        feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
-        if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
+      const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; const sunk = e.how === 'fall'; dead.g.position.set(e.x, sunk ? Math.max(e.y, -1.5) : e.y || 0, e.z); if (sunk) { FX.splash(e.x, e.z, e.y); if (live) noise(.7, 1300, .5 * near(e.x, e.z)); } FX.death(dead, {kill: by ? by.kill : '', sunk});
+      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
+        feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
+        if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
         if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(!n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) { endT = 1.8; rest = C.copy(S); if (band) band.end(false); } } }
-    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
+    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].py = c.y; V[e.id].pz = c.z; if (!e.id) lift = drop = 0; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
     else if (e.k === 'block') { burst(e.x, 1.2, e.z, CartPowerLook.COL.shield, 26, 9); if (live) { sfx.bell(6, near(e.x, e.z)); if (e.id === 0) small('Shield blocked it'); if (e.by === 0) small('Blocked'); if (me) kick(.5); } }
     else if (e.k === 'break') { const b = (MAPS[S.map].blocks || [])[e.i]; if (!b) continue; FX.crumble(b[0], b[1], MAPS[S.map].block, D.BLOCK); if (live) { const v = near(b[0], b[1]); noise(.3, 1600, .5 * v); sfx.run([5, 3, 2, 0], 60, .045, .06, 'square', .16 * v); } }
     else if (e.k === 'rare' && live) { say('Wrecking ball', 'Follow the gold light', CartPowerLook.css('ball'), 1.8); sfx.run([0, 2, 4], 62, .14, .3, 'triangle', .22); }
@@ -387,7 +390,7 @@ function chainLook(c, v, h, now) {
   const x = ST.next(c), hot = x >= 3, p = calm ? .5 : .5 + .5 * Math.sin(now * (hot ? 17 : 7));
   v.shM.color.set(hot ? 0xff7a1a : x >= 2 ? 0xd9ff00 : 0xffffff); if (hot) v.shM.color.lerp(K.set(0xffe07a), p * .7);
   v.halo.material.opacity = x >= 2 ? .5 + .2 * p : .3; v.halo.scale.setScalar(x >= 2 ? 1.2 : 1);
-  if (hot && c.spinT <= 0 && Math.random() < (calm ? .15 : .5)) { const a = h + (Math.random() - .5) * 1.8; burst(c.x + Math.sin(a) * 1.4, .7, c.z + Math.cos(a) * 1.4, FIRE[Math.random() * 3 | 0], 1, 3); }
+  if (hot && c.spinT <= 0 && Math.random() < (calm ? .15 : .5)) { const a = h + (Math.random() - .5) * 1.8; burst(c.x + Math.sin(a) * 1.4, c.y + .7, c.z + Math.cos(a) * 1.4, FIRE[Math.random() * 3 | 0], 1, 3); }
 }
 
 // what hangs on the antenna: the lamp flickers, other things swing in corners and flap when you spin
@@ -396,6 +399,16 @@ function wave(v, now, lean, spin, speed) {
   v.tip.rotation.z = -lean * 4 + Math.sin(now * 8) * .03 * Math.min(6, speed) + (spin ? Math.sin(now * 30) * .9 : 0); v.tip.rotation.y = v.look.top === 'heart' ? now * 1.6 : 0;
 }
 
+// on a ramp the cart lies on the slope, in the air the nose follows the jump; its shadow stays on the floor and shows where it lands
+function hill(c, v, h, dt) {
+  const r = c.air ? null : HT.rampAt(S.map, c.x, c.z), t = r ? HT.slope(r) : 0, s = Math.sin(h), q = Math.cos(h), m = 1 - Math.exp(-dt * (c.air ? 6 : 16)); let pitch = 0, roll = 0;
+  if (r) { pitch = -Math.atan(t * (r[4] * s + r[5] * q)); roll = Math.atan(t * (r[4] * q - r[5] * s)); } else if (c.air && c.spinT <= 0) pitch = -C.clamp(Math.atan2(c.vy, 14) * .8, -.5, .4) * Math.cos(h - Math.atan2(c.vx, c.vz));
+  v.pitch += (pitch - v.pitch) * m; v.roll += (roll - v.roll) * m; for (const o of [v.body, v.gun]) { o.rotation.x = v.pitch; o.rotation.z += v.roll; }
+  v.thud = Math.max(0, v.thud - dt * 4); v.body.scale.x *= 1 + v.thud * .1; v.body.scale.z *= 1 + v.thud * .1; v.body.scale.y *= 1 - v.thud * .28;
+  const p = v.g.position, low = HT.ground(S.map, p.x, p.z, p.y), up = Math.max(0, p.y - low), g = HT.rampAt(S.map, p.x, p.z); if (!v.act) v.shade.visible = v.halo.visible = up < 6;
+  const z = S.rad / C.RAD; v.shade.position.y = .03 - up / z; v.halo.position.y = .04 - up / z; for (const o of [v.shade, v.halo]) o.quaternion.setFromUnitVectors(UP, N3.set(g ? -g[4] * HT.slope(g) : 0, 1, g ? -g[5] * HT.slope(g) : 0).normalize()); if (g) { v.shade.position.y += .05; v.halo.position.y += .05; }
+}
+const UP = new THREE.Vector3(0, 1, 0), N3 = new THREE.Vector3(); let lift = 0, drop = 0; // lift, drop: how far the camera went along, up and down
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
   const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu' && page === 'end';
@@ -408,15 +421,15 @@ function frame(dt, now) {
     if (endT && (endT -= dt) <= 0) { finish(); return; }
   } else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { if (net) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = net && net.off; if (net) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
   const stage = mode === 'menu' && page !== 'end'; aside(stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
-    v.g.position.set(v.px + (c.x - v.px) * k, 0, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
-    v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), flow = L.step(v.lean, goal, dt), a = v.look.skin === 'pixel' ? L.jump(flow) : flow; v.body.rotation.z = v.gun.rotation.z = a; v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
-    const edge = c.ramT > 0 && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
+    v.g.position.set(v.px + (c.x - v.px) * k, v.py + (c.y - v.py) * k, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.y += off[i].y; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
+    v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), flow = L.step(v.lean, goal, dt), a = v.look.skin === 'pixel' ? L.jump(flow) : flow; v.body.rotation.z = v.gun.rotation.z = a; if (HT.hilly(S.map)) hill(c, v, h, dt); v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
+    const edge = c.ramT > 0 && !c.air && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, c.y + .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
     if (c.on === 'wet' && Math.hypot(c.vx, c.vz) > 6 && Math.random() < .8) { const s = a ? -Math.sign(a) : Math.random() < .5 ? 1 : -1; burst(c.x + Math.cos(h) * s * 1.2, .1, c.z - Math.sin(h) * s * 1.2, 0x9fe6ff, 1, 4); } // water sprays up
     if ((c.on === 'ice' || c.on === 'fresh') && (c.ramT > 0 || c.drift > .15) && Math.random() < .8) { const s = Math.random() < .5 ? 1 : -1; burst(c.x - Math.sin(h) * 1.2 + Math.cos(h) * s * .9, .1, c.z - Math.cos(h) * 1.2 - Math.sin(h) * s * .9, 0xffffff, 1, 3.5); } // snow dust in a ram and in a drift
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
@@ -425,11 +438,14 @@ function frame(dt, now) {
   if (stage) { PW.hide(); GAME.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect') S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
-  ringG.visible = !stage && S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
+  ringG.visible = !stage && S.zone < S.wide - 3; ringG.position.set(S.mid[0], 0, S.mid[1]); ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera
   const tall = innerHeight > innerWidth; 
   if (!stage && (mode !== 'paused' || net)) {
-    if (live) { yaw = inp.aim; const p = V[net && !me.lives ? Math.max(0, S.carts.findIndex(c => c.alive)) : 0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6; eye.set(p.x - s * b, y, p.z - c * b); look.set(p.x + s * 6, .6, p.z + c * 6); }
+    if (live) { yaw = inp.aim; const p = V[net && !me.lives ? Math.max(0, S.carts.findIndex(c => c.alive)) : 0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
+      // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
+      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (me.alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
+      eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
@@ -437,7 +453,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -17, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
@@ -481,7 +497,7 @@ function hudTick(dt, me) {
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
   if (ok && ram >= 1 && !full && mode === 'play') sfx.ready(); full = !ok || ram >= 1;
-  const out = me.alive && me.out > 0 && Math.hypot(me.x, me.z) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
+  const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .03 + v * .005 : 0, ac.currentTime, .08); }
 }

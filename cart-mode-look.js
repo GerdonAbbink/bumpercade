@@ -24,15 +24,15 @@
     function tick(S, V, now, calm, burst, arrows) {
       const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = false; light.visible = G.own !== 0; // your own light would be in your face
       if (S.mode === 'crown') {
-        const p = own || G; crown.visible = beam.visible = true; crown.position.set(p.x, own ? 3.25 + bob * .5 : 1.3 + bob, p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
-        beam.position.set(p.x, 0, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, 3.4, p.z, COL.crown, 1, 2);
+        const p = own || {x: G.x, z: G.z, y: root.CartHeight.rest(S.map, G.x, G.z)}; crown.visible = beam.visible = true; crown.position.set(p.x, p.y + (own ? 3.25 + bob * .5 : 1.3 + bob), p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
+        beam.position.set(p.x, p.y, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, p.y + 3.4, p.z, COL.crown, 1, 2);
       } else if (S.mode === 'bomb' && own) {
         const hot = 1 - Math.min(1, G.t / 8), on = Math.sin(G.t * G.t * -.25 + G.t * 12 * (1 + hot)) > 0; // blinks quicker near the end
-        bomb.visible = beam.visible = true; bomb.position.set(own.x, 3.3, own.z); bomb.scale.setScalar(1 + (on ? .12 * (1 + hot) : 0)); skin.emissive.set(on ? 0xc02010 : 0x000000); spark.rotation.y = now * 9; spark.scale.setScalar(.7 + Math.random() * .8);
-        beam.position.set(own.x, 0, own.z); lightM.color.set(COL.bomb); spotM.color.set(COL.bomb); if (Math.random() < .5) burst(own.x + .2, 4.6, own.z, 0xffd84a, 1, 2.5);
-      } else if (S.mode === 'infect') for (const c of S.carts) if (c.alive && c.team && Math.random() < (calm ? .08 : .3)) { const p = V[c.id].g.position; burst(p.x + (Math.random() - .5) * 2, .9, p.z + (Math.random() - .5) * 2, COL.sick, 1, 2); }
+        bomb.visible = beam.visible = true; bomb.position.set(own.x, own.y + 3.3, own.z); bomb.scale.setScalar(1 + (on ? .12 * (1 + hot) : 0)); skin.emissive.set(on ? 0xc02010 : 0x000000); spark.rotation.y = now * 9; spark.scale.setScalar(.7 + Math.random() * .8);
+        beam.position.set(own.x, own.y, own.z); lightM.color.set(COL.bomb); spotM.color.set(COL.bomb); if (Math.random() < .5) burst(own.x + .2, own.y + 4.6, own.z, 0xffd84a, 1, 2.5);
+      } else if (S.mode === 'infect') for (const c of S.carts) if (c.alive && c.team && Math.random() < (calm ? .08 : .3)) { const p = V[c.id].g.position; burst(p.x + (Math.random() - .5) * 2, p.y + .9, p.z + (Math.random() - .5) * 2, COL.sick, 1, 2); }
       const me = S.carts[0], a = arrows && me.alive ? aim(S, me) : null; if (!a) return; const p = V[0].g.position; if (Math.hypot(a.x - p.x, a.z - p.z) < 4) return;
-      arrow.visible = true; arrow.position.set(p.x, 0, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
+      arrow.visible = true; arrow.position.set(p.x, p.y + .1, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
     }
     const hide = () => { for (const g of [crown, beam, bomb, arrow]) g.visible = false; };
     return {tick, hide};

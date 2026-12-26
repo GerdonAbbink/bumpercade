@@ -5,6 +5,7 @@ import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-rules.js';
 import '../cart-modes.js';
+import '../cart-height.js';
 import '../cart-sim.js';
 const M = globalThis.CartMaps, C = globalThis.CartSim, DEG = Math.PI / 180, still = {mx: 0, mz: 0};
 const go = (deg, ram = false) => ({mx: Math.sin(deg * DEG), mz: Math.cos(deg * DEG), ram});
@@ -37,9 +38,9 @@ test('driving over the wet without a ram is loose, but you can steer', () => {
 
 test('ice: about twice as long to get going and to stop', () => {
   const time = map => {
-    const {c, run} = alone(map, {x: 6, z: -18}); let up = 0, down = 0;
+    const {c, run} = alone(map, {x: -6, z: -18}); let up = 0, down = 0;
     while (c.vz < 7 && up < 400) { run(1, go(0)); up++; }
-    Object.assign(c, {x: 6, z: -8, vx: 0, vz: 8, head: 0}); while (c.vz > 4 && down < 400) { run(1, still); down++; }
+    Object.assign(c, {x: -6, z: -8, vx: 0, vz: 8, head: 0}); while (c.vz > 4 && down < 400) { run(1, still); down++; }
     return {up, down};
   };
   const ice = time('ice'), dry = time('fair');

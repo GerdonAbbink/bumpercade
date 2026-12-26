@@ -5,6 +5,7 @@ import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-rules.js';
 import '../cart-modes.js';
+import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet;
@@ -25,7 +26,7 @@ function play(ms, seeds, map = 'fair') {
   }
   out.err.sort((a, b) => a - b); return out;
 }
-for (const map of ['fair', 'ice', 'wash', 'arcade']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
+for (const map of ['fair', 'ice', 'wash', 'arcade', 'pier']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
   const r = play(100, 10, map); // enough matches for more than 40 rams
   assert.ok(r.hits > 40, `only ${r.hits} rams`);
   assert.ok(r.came / r.hits > .85, `${r.came} of ${r.hits} counted`);
