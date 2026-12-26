@@ -26,6 +26,7 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 - **Fairground:** dry floor. The one to learn on.
 - **Ice Rink:** everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
 - **Car Wash:** wet floor in front of the red walls. Ram over it and you slide straight on, whatever way you turn.
+- **Pixel Arcade:** ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
 ## Power-ups
 
