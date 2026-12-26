@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-maps.js';
 import '../cart-style.js';
+import '../cart-power.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet;
@@ -13,7 +14,7 @@ function play(ms, seeds, map = 'fair') {
   for (let seed = 1; seed <= seeds; seed++) {
     const p = new N.Practice({n: 5, seed, skill: 1, map}, ms, {rnd}), brain = C.create({n: 5, seed, map}); p.log = {err: [], hits: [], real: []};
     for (let i = 0; !p.S.over && i < 12000; i++) {
-      const S = p.pull(); brain.t = S.t; brain.zone = S.zone; S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
+      const S = p.pull(); brain.t = S.t; brain.zone = S.zone; brain.items = S.items; S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
       p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
     }
     assert.ok(p.S.over, `seed ${seed} never ended for the guest`);

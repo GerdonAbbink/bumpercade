@@ -1,14 +1,15 @@
 // How a cart leans in corners. Only a look: the rules in cart-sim.js never read it.
 (function (root) {
   'use strict';
-  const DEG = Math.PI / 180, SLOW = 2 * DEG, CAP = 12 * DEG;
+  const DEG = Math.PI / 180, SLOW = 2 * DEG, BOOST = 11 / 6, CAP = 12 * DEG;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // Lean the cart wants, in radians. Positive tips it to its right, so a left turn is positive: the outside edge goes down.
-  // tilt is the most it leans in a tight corner during a ram, in degrees.
+  // tilt is the most it leans in a tight corner during a ram, in degrees. With a speed boost every tight corner leans, and almost twice as far.
   function want(c, tune, tilt) {
     if (c.spinT > 0) return 0;
     const v = Math.hypot(c.vx, c.vz), ram = c.ramT > 0;
+    if (c.boostT > 0) return clamp(c.turn / (root.CartSim.TURN * .5), -1, 1) * clamp(v / tune.speed, 0, 1) * Math.min(tilt * BOOST * DEG, CAP);
     const hard = clamp(c.turn / (ram ? tune.ramTurn : root.CartSim.TURN), -1, 1);
     return ram ? hard * clamp(v / (tune.speed * 1.2), 0, 1) * Math.min(tilt * DEG, CAP) : hard * clamp(v / tune.speed, 0, 1) * Math.min(SLOW, tilt * DEG);
   }

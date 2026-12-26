@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-maps.js';
 import '../cart-style.js';
+import '../cart-power.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet;
@@ -9,7 +10,7 @@ const still = {mx: 0, mz: 0, ram: false}, all = I => ({0: still, 1: still, 2: st
 
 // a match in which cart 0 stands in front of cart 1, and 1 stands in front of the red wall
 function duel(o = {}) {
-  const S = C.create({seed: 1, ...o}); S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 6, z: -22, prot: 0, vx: 0, vz: 0}));
+  const S = C.create({seed: 1, ...o}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 6, z: -22, prot: 0, vx: 0, vz: 0}));
   const [a, b] = S.carts, set = () => { Object.assign(a, {x: 0, z: 17, head: 0, ramCd: 0, vx: 0, vz: 0, ramT: 0}); Object.assign(b, {x: 0, z: 20.5, head: 0, vx: 0, vz: 0, spinT: 0, immT: 0, prot: 0}); };
   set(); return {S, a, b, set, go() { for (let i = 0; i < 90; i++) C.step(S, all({0: {mx: 0, mz: 1, ram: i === 0}})); }};
 }
@@ -64,7 +65,7 @@ test('online: only the host counts, the guest sees the same style in the end', (
     const p = new N.Practice({n: 5, seed, skill: 1}, 100, {rnd: () => .5}), brain = C.create({n: 5, seed}); let last = 0;
     for (let i = 0; !p.S.over && i < 12000; i++) {
       const S = p.pull(); assert.ok(S.carts[0].style >= last, 'style went down'); last = S.carts[0].style;
-      brain.t = S.t; brain.zone = S.zone; S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
+      brain.t = S.t; brain.zone = S.zone; brain.items = S.items; S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
       p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
     }
     assert.ok(p.S.over);

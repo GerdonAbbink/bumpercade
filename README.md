@@ -27,9 +27,20 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 - **Ice Rink:** everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
 - **Car Wash:** wet floor in front of the red walls. Ram over it and you slide straight on, whatever way you turn.
 
+## Power-ups
+
+Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have.
+
+- **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
+- **Overcharge:** your ram fills twice as fast for 10 seconds.
+- **Shield:** blocks one ram.
+- **Heavy bumper:** 8 seconds. You push harder and hardly move when hit, but turn slower.
+- **Oil drop:** for 3 seconds you leave slippery oil behind you.
+- **Wrecking ball:** rare, twice a match at most, under a gold light. 12 seconds. Turn hard to swing it. Wreck the one who has it for the Kingslayer bonus.
+
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Garage
 
@@ -47,6 +58,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 
 - `cart-maps.js`: the maps and their floors: walls, red walls, grip, the ice machine, the sprinklers. Only data and small sums.
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
+- `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.

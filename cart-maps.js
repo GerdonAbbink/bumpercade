@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const HALF = 26, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Each map is only data. x and z run from -HALF to HALF.
+  // Each map is only data. items: power-up, x, z; see cart-power.js. x and z run from -HALF to HALF.
   // haz: half the length of each red wall. boxes: x, z, width, depth. posts: x, z, radius, and which way it turns if it is a brush.
   // zones: floor that differs from the rest of the map. A rect is x, z, width, depth, corner radius; a disc is x, z, radius.
   const MAPS = {
@@ -10,12 +10,14 @@
       name: 'Fairground', haz: 14, floor: 'dry', zones: [],
       boxes: [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]],
       posts: [[0, 0, 2], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]],
-      spawns: [[0, -20], [20, -9], [9, 20], [-20, 9], [-20, -20], [20, 20], [-9, 20], [20, 9]]
+      spawns: [[0, -20], [20, -9], [9, 20], [-20, 9], [-20, -20], [20, 20], [-9, 20], [20, 9]],
+      items: [['boost', 20, -20], ['charge', -20, 20], ['shield', 0, 19], ['heavy', -8, -16], ['oil', 20, 0], ['oil', -20, -5], ['ball', 0, 6.5]]
     },
     ice: {
       name: 'Ice Rink', haz: 9, floor: 'ice', boxes: [], posts: [[0, 0, 1.6]],
       zones: [...[[0, 13], [0, -13], [13, 0], [-13, 0]].map(([x, z]) => ({on: 'dry', rect: [x, z, 5, 5, .4]})), ...[[23, 23], [-23, 23], [23, -23], [-23, -23]].map(([x, z]) => ({on: 'snow', disc: [x, z, 4.2]}))],
       spawns: [[5, -12], [12, 5], [-5, 12], [-12, -5], [12, -5], [5, 12], [-12, 5], [-5, -12]],
+      items: [['boost', 20, 20], ['charge', -20, -20], ['shield', 20, -20], ['heavy', -20, 20], ['oil', 13, 0], ['oil', -13, 0], ['ball', 0, 6]],
       machine: {loop: 18, bend: 7, speed: 3, long: 5, wide: 3, fresh: 5} // fresh: seconds that the ice behind it stays extra slippery
     },
     wash: {
@@ -23,6 +25,7 @@
       posts: [[5, 5, 1.7, 1], [-5, 5, 1.7, -1], [5, -5, 1.7, -1], [-5, -5, 1.7, 1]],
       zones: [[0, 17, 16, 8], [0, -17, 16, 8], [17, 0, 8, 16], [-17, 0, 8, 16]].map(q => ({on: 'wet', rect: [...q, 1.6]})),
       spawns: [[-11, -20], [20, -11], [11, 20], [-20, 11], [-20, -11], [11, -20], [20, 11], [-11, 20]],
+      items: [['boost', 21, 21], ['charge', -21, -21], ['shield', 21, -21], ['heavy', -21, 21], ['oil', 11, 0], ['oil', -11, 0], ['ball', 0, 0]],
       rain: {every: 40, last: 5, grow: 1.2, bell: 2} // the sprinklers: wet patches grow for a while, a bell rings first
     }
   };
@@ -31,6 +34,7 @@
   const FLOOR = {
     dry: {drag: 1.8, push: 1, spin: .9, slip: 0},
     wet: {drag: 1.2, grip: 1.5, ram: 1.5, push: .67, spin: .5, slip: .5},
+    oil: {drag: 1.2, grip: 1.5, ram: 1.5, push: .67, spin: .5, slip: .5}, // from an oil drop, the same as wet
     slide: {drag: .4, grip: .4, ram: .4, push: 0, spin: .5, slip: 1}, // rammed over the wet: turning only turns the cart, until dry floor
     ice: {drag: .9, grip: 1, ram: 1.6, push: .5, spin: .6, slip: .75},
     fresh: {drag: .6, grip: .5, ram: .8, push: .33, spin: .4, slip: .9},
