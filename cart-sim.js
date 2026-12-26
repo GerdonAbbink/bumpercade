@@ -4,12 +4,14 @@
 (function (root) {
   'use strict';
   const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
-  const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
+  const RAD = 1.25, RING = 30, OUT = 1.5, HOLD = .75, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
   const MODES = {last: {name: 'Last standing', carts: 5, ring: RING, rare: [15, 45]}, ffa: {name: 'Free-for-all', carts: 5, ring: 150, end: 180, rare: [30, 95]}, team: {name: 'Teams', carts: 6, ring: 150, end: 180, rare: [30, 95]}};
+  // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
   const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 12}, {ram: 3, care: 1, line: .6, arc: .3, greed: 17}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 21}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up
+  const STILL = {mx: 0, mz: 0, ram: false};
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // the dice live in S as one number, so a copy of S plays on in the same way
@@ -44,7 +46,7 @@
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
     STYLE.life(c); POWER.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -55,7 +57,7 @@
       let d = 99; for (const o of S.carts) if (o.alive) d = Math.min(d, Math.hypot(o.x - q[0], o.z - q[1]));
       if (d > bd) { bd = d; best = q; }
     }
-    put(S, c, best || [0, -4]); S.ev.push({k: 'spawn', id: c.id});
+    put(S, c, best || [0, -4]); c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
   }
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
@@ -159,7 +161,7 @@
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = inputs[c.id] || bot(S, c, dt); c.mx = I.mx; c.mz = I.mz;
+      const I = c.hold > 0 ? STILL : inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); c.byT = Math.max(0, c.byT - dt);
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
@@ -277,5 +279,5 @@
       }
     }
   }
-  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
+  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

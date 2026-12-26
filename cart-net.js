@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz']; // sent as they are
+  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz', 'hold']; // sent as they are
   const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
