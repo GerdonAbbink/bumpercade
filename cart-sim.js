@@ -1,53 +1,60 @@
 // BumperCade: cart rules only, no drawing. Fixed 60 Hz steps, same input gives the same result.
 // step(S, inputs, dt): inputs[i] = {mx, mz, ram}; things that happened land in S.ev.
+// Needs cart-maps.js, loaded first.
 (function (root) {
   'use strict';
-  const HALF = 26, RAD = 1.25, HAZ = 14, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
+  const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps;
+  const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
-  const BOXES = [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]]; // x, z, width, depth
-  const PYLONS = [[0, 0, 2], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]]; // x, z, radius
-  const SPAWNS = [[0, -20], [20, -9], [9, 20], [-20, 9], [-20, -20], [20, 20], [-9, 20], [20, 9]];
+  const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
   const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22}, {ram: 3, care: 1, line: .6, arc: .3}, {ram: 8, care: 1.6, line: .4, arc: .4}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // the dice live in S as one number, so a copy of S plays on in the same way
+  function rand(S) { const s = S.dice = S.dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0} = {}) {
-    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], rnd: rng(seed), tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
+  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair'} = {}) {
+    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: MAPS[map] ? map : 'fair', tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
     for (let i = 0; i < n; i++) {
       const c = {id: i, lives: LIVES, kills: 0, bumps: 0, crashes: 0, score: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
-      S.carts.push(c); put(S, c, SPAWNS[i]); c.prot = 4;
+      S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
     return S;
   }
+  // a copy that can play on by itself; the tuning and the map are shared
+  const copy = S => ({...S, ev: [], carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
     c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
     let best = null, bd = -1;
-    for (const p of SPAWNS) {
+    for (const p of MAPS[S.map].spawns) {
       const k = Math.min(1, Math.max(0, S.zone - 3) / Math.hypot(p[0], p[1])), q = [p[0] * k, p[1] * k];
-      if (!free(q[0], q[1])) continue;
+      if (!free(S, q[0], q[1])) continue;
       let d = 99; for (const o of S.carts) if (o.alive) d = Math.min(d, Math.hypot(o.x - q[0], o.z - q[1]));
       if (d > bd) { bd = d; best = q; }
     }
     put(S, c, best || [0, -4]); S.ev.push({k: 'spawn', id: c.id});
   }
-  const free = (x, z) => BOXES.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && PYLONS.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD);
+  function free(S, x, z) {
+    const M = MAPS[S.map], m = machine(S.map, S.t);
+    return M.boxes.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+  }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
-  function solidDist(x, z, dx, dz, pad = 0) {
+  function solidDist(S, x, z, dx, dz, pad = 0) {
     const H = HALF - pad; let t = 99;
     if (dx) t = Math.min(t, ((dx > 0 ? H : -H) - x) / dx);
     if (dz) t = Math.min(t, ((dz > 0 ? H : -H) - z) / dz);
-    for (const b of BOXES) {
+    for (const b of MAPS[S.map].boxes) {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
       const a = (b[0] - hx - x) * ix, c = (b[0] + hx - x) * ix, d = (b[1] - hz - z) * iz, e = (b[1] + hz - z) * iz;
       const n = Math.max(Math.min(a, c), Math.min(d, e)), f = Math.min(Math.max(a, c), Math.max(d, e));
       if (f > 0 && n < f) t = Math.min(t, Math.max(0, n));
     }
-    for (const p of PYLONS) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
+    for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
+    const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
     return Math.max(0, t);
   }
   function circleDist(x, z, dx, dz, cx, cz, r) {
@@ -68,13 +75,13 @@
 
   // way from a cart to the nearest thing that wrecks it: a red wall, or the edge of the ring
   function danger(S, c) {
-    let d = 99, nx = 0, nz = 1; const R = Math.hypot(c.x, c.z) || .01;
+    let d = 99, nx = 0, nz = 1; const HAZ = MAPS[S.map].haz, R = Math.hypot(c.x, c.z) || .01;
     for (const [dx, dz, along, gap] of [[1, 0, c.z, HALF - c.x], [-1, 0, c.z, HALF + c.x], [0, 1, c.x, HALF - c.z], [0, -1, c.x, HALF + c.z]]) if (Math.abs(along) < HAZ && gap < d) { d = gap; nx = dx; nz = dz; }
     if (S.zone - R < d) { d = S.zone - R; nx = c.x / R; nz = c.z / R; }
     return {d, nx, nz};
   }
   function bot(S, c, dt) {
-    const a = c.ai, K = S.skill, r = S.rnd, foes = S.carts.filter(o => o !== c && o.alive), I = {mx: 0, mz: 0, ram: false};
+    const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive), I = {mx: 0, mz: 0, ram: false};
     if (!foes.length) return I;
     a.think -= dt;
     let T = S.carts[a.tgt];
@@ -84,22 +91,26 @@
       a.tgt = T.id; a.think = 1.2 + r(); if (r() < .3) a.side *= -1;
     }
     const tx = T.x + T.vx * .25 - c.x, tz = T.z + T.vz * .25 - c.z, d = Math.hypot(tx, tz) || 1, to = Math.atan2(tx, tz), D = danger(S, T), own = danger(S, c);
+    // on a slippery floor the cart keeps going, so look from where it will slide to, and steer against the slide
+    const slip = FLOOR[c.slide ? 'slide' : c.on || 'dry'].slip, px = c.x + c.vx * slip * .5, pz = c.z + c.vz * slip * .5;
     const off = Math.abs(wrap(Math.atan2(D.nx, D.nz) - to)), ready = c.ramCd <= .3 && T.prot <= 0;
     // get to the inside of the target first, so that a hit sends it to the wall
     let want = to;
     if (c.ramT > 0) want = to; // mid-ram: curve onto the target
     else if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
     else if (off > K.line + .3 && D.d < 16) want = Math.atan2(tx - D.nx * 7, tz - D.nz * 7);
+    if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
-      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(c.x, c.z, dx, dz, RAD * .9), q = danger(S, {x: c.x + dx * 5, z: c.z + dz * 5});
+      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(S, px, pz, dx, dz, RAD * .9), q = danger(S, {x: px + dx * 5, z: pz + dz * 5});
       let s = Math.cos(i * .44) * 2 - Math.max(0, 7 - room) * .55 - Math.max(0, 6 - q.d) * .3 * K.care;
       if (q.d < 1 && q.d < own.d) s -= 3;
       if (s > best) { best = s; bw = w; }
     }
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
     const good = off < K.line + .5 || D.d > 14 || c.ai.think < .3;
-    if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > 2.6 && Math.abs(wrap(to - c.head)) < K.arc && solidDist(c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
+    if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > 2.6 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     return I;
   }
 
@@ -107,21 +118,28 @@
     if (S.over) return;
     const U = S.tune; S.t += dt;
     const q = S.t - RING; S.zone = q < 0 ? 40 : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
+    const rain = MAPS[S.map].rain, now = rain && S.t % rain.every;
+    if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = inputs[c.id] || bot(S, c, dt);
+      const I = inputs[c.id] || bot(S, c, dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); c.byT = Math.max(0, c.byT - dt);
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt);
-      let fx = Math.sin(c.head), fz = Math.cos(c.head), drag = 1.8, grip = c.ramT > 0 ? U.ramGrip : U.grip; c.turn = 0;
+      let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
+      // the floor under the cart; a ram over the wet slides on until dry floor, or until it is slow
+      c.on = floorAt(S.map, c.x, c.z, S.t); c.slide = c.on === 'wet' && Math.hypot(c.vx, c.vz) > 5 && (c.slide || c.ramT > 0);
+      const F = FLOOR[c.slide ? 'slide' : c.on], k = first ? 1 : 1 - Math.exp(-dt / EDGE);
+      for (const [n, v] of [['fDrag', F.drag], ['fGrip', F.grip || U.grip], ['fRam', F.ram || U.ramGrip], ['fPush', F.push], ['fSpin', F.spin]]) c[n] = first ? v : c[n] + (v - c[n]) * k;
+      let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip;
       if (c.spinT > 0) {
-        c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = .9;
+        c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = c.fSpin;
         if (c.spinT <= 0) { c.spinT = 0; c.immT = 1; c.head = wrap(c.head); }
       } else {
         const m = Math.min(1, Math.hypot(I.mx, I.mz));
         if (m > .08) {
-          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = c.ramT > 0 ? U.ramTurn : TURN, by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; c.head = wrap(c.head + by);
+          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = c.ramT > 0 && !c.slide ? U.ramTurn : TURN, by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
-          const a = U.speed * 1.8 * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
+          const a = U.speed * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
         }
         if (I.ram && c.ramCd <= 0) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; S.ev.push({k: 'ram', id: c.id}); }
       }
@@ -146,7 +164,7 @@
     nx /= d; nz /= d; const o = (RAD * 2 - d) / 2; a.x -= nx * o; a.z -= nz * o; b.x += nx * o; b.z += nz * o;
     const va = a.vx * nx + a.vz * nz, vb = -(b.vx * nx + b.vz * nz), cl = va + vb;
     if (cl <= 0) return;
-    const hits = (c, v, s) => c.spinT <= 0 && v > 5 && (c.ramT > 0 || cl > 14) && Math.cos(c.head - Math.atan2(nx * s, nz * s)) > .6;
+    const hits = (c, v, s) => c.spinT <= 0 && v > 5 && (c.ramT > 0 || c.slide || cl > 14) && Math.cos(c.head - Math.atan2(nx * s, nz * s)) > .6;
     const A = hits(a, va, 1), B = hits(b, vb, -1), j = cl * .95;
     a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j;
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
@@ -168,16 +186,16 @@
     if (v < -4 || kick) S.ev.push({k: kick ? 'pylon' : 'wall', x: c.x - nx * RAD, z: c.z - nz * RAD, v: -v});
   }
   function solids(S, c) {
-    const H = HALF - RAD;
+    const H = HALF - RAD, M = MAPS[S.map];
     for (const ax of ['x', 'z']) for (const s of [1, -1]) if (c[ax] * s > H) {
       const o = c[ax === 'x' ? 'z' : 'x'], vin = c['v' + ax] * s; c[ax] = H * s;
-      if (Math.abs(o) < HAZ && vin > 1) { // the red shock walls: only a cart that was just rammed is lost here
+      if (Math.abs(o) < M.haz && vin > 1) { // the red shock walls: only a cart that was just rammed is lost here
         if (c.byT > 0) { kill(S, c, c.by, 'crash'); return; }
         S.ev.push({k: 'zap', id: c.id, x: c.x, z: c.z});
       }
       bounce(S, c, ax === 'x' ? -s : 0, ax === 'z' ? -s : 0, .6);
     }
-    for (const b of BOXES) {
+    for (const b of MAPS[S.map].boxes) {
       const px = clamp(c.x, b[0] - b[2] / 2, b[0] + b[2] / 2), pz = clamp(c.z, b[1] - b[3] / 2, b[1] + b[3] / 2);
       let nx = c.x - px, nz = c.z - pz; const d = Math.hypot(nx, nz);
       if (d >= RAD) continue;
@@ -185,10 +203,23 @@
       else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
       bounce(S, c, nx, nz, .6);
     }
-    for (const p of PYLONS) {
-      const nx = c.x - p[0], nz = c.z - p[1], d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;
-      if (d < r) { c.x = p[0] + nx / d * r; c.z = p[1] + nz / d * r; bounce(S, c, nx / d, nz / d, .6, 5); }
+    for (const p of M.posts) {
+      let nx = c.x - p[0], nz = c.z - p[1]; const d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;
+      if (d >= r) continue;
+      nx /= d; nz /= d; c.x = p[0] + nx * r; c.z = p[1] + nz * r;
+      const v = c.vx * nx + c.vz * nz; bounce(S, c, nx, nz, .6, 5);
+      if (p[3] && v < 0) { c.vx += nz * p[3] * 6; c.vz -= nx * p[3] * 6; } // a brush also throws you the way it turns
+    }
+    const m = machine(S.map, S.t);
+    if (m) { // nobody stops the ice machine; it shoves you out of the way
+      const u = MAPS[S.map].machine, rx = c.x - m.x, rz = c.z - m.z, f = rx * m.dx + rz * m.dz, l = rx * m.dz - rz * m.dx;
+      const pf = clamp(f, -u.long / 2, u.long / 2), pl = clamp(l, -u.wide / 2, u.wide / 2); let nf = f - pf, nl = l - pl, d = Math.hypot(nf, nl);
+      if (d < RAD) {
+        if (d < 1e-4) { nf = 0; nl = l < 0 ? -1 : 1; d = -(u.wide / 2 - Math.abs(l)); } else { nf /= d; nl /= d; }
+        const nx = nf * m.dx + nl * m.dz, nz = nf * m.dz - nl * m.dx, o = RAD - d; c.x += nx * o; c.z += nz * o;
+        c.vx -= m.dx * u.speed; c.vz -= m.dz * u.speed; bounce(S, c, nx, nz, .6); c.vx += m.dx * u.speed; c.vz += m.dz * u.speed;
+      }
     }
   }
-  root.CartSim = {HALF, RAD, HAZ, RING, OUT, LIVES, DT, TURN, TUNE, BOXES, PYLONS, create, step, wrap, clamp};
+  root.CartSim = {HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
