@@ -4,6 +4,7 @@
   "description": "Neon bumper cart arena. Ram, wreck, one more round.",
   "scripts": {
     "start": "npx --yes http-server -c-1 .",
+    "online": "npx --yes wrangler dev",
     "test": "node --test tests/*.test.mjs"
   }
 }

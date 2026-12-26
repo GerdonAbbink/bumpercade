@@ -72,15 +72,17 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <script src="cart-sim.js"></script>
 <script src="cart-look.js"></script>
 <script src="map-look.js"></script>
+<script src="cart-net.js"></script>
 <script>
 {
 const C = CartSim, L = CartLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
-const NAMES = ['You', 'Hex', 'Volt', 'Nova', 'Rook'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff], css = i => '#' + COL[i].toString(16).padStart(6, '0');
+const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff], css = i => '#' + COL[i].toString(16).padStart(6, '0');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} };
 const LOOK = {tilt: 6}; // Tune-the-feel values that only change the look
-let map = MAPS[store.map] ? store.map : 'fair', skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, tune = {...C.TUNE, ...LOOK}, mute = !!store.mute; for (const k in tune) if (store.tune && typeof store.tune[k] === 'number') tune[k] = store.tune[k];
+let map = MAPS[store.map] ? store.map : 'fair', skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, tune = {...C.TUNE, ...LOOK}, lag = [50, 100, 150, 200].includes(store.lag) ? store.lag : 0, mute = !!store.mute; for (const k in tune) if (store.tune && typeof store.tune[k] === 'number') tune[k] = store.tune[k];
 
 /* ---------- picture ---------- */
 let R; if (!window.THREE) { $('lead').textContent = 'The 3D library did not load. Reload the page to try again.'; $('play').disabled = true; }
@@ -152,14 +154,20 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mod
 matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change', e => { if (e.matches && mode === 'play') pause(); }); // the turn-your-phone picture is showing
 
 /* ---------- match ---------- */
-let S, acc = 0, slow = 0, shake = 0, yaw = 0, stat, lastN = 0, cd = 0, sayT = 0, endT = 0, demoT = 0;
+let S, heard = {}, acc = 0, slow = 0, shake = 0, yaw = 0, stat, lastN = 0, cd = 0, sayT = 0, endT = 0, demoT = 0;
 const say = (t, s = '', c = '#fff', d = 1.1) => { const e = $('say'); e.textContent = t; e.style.color = c; if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayT = d; };
 let shown = '';
-function fresh(human) { if (shown !== map) D.show(shown = map); S = C.create({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, human: 0, map}); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = 0; slow = 0; if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
+const showMapOf = id => { if (shown !== id) D.show(shown = id); };
+function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, human: 0, map}); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = 0; slow = 0; if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 function play() { audio(); if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false;
   if (mode === 'paused') { mode = 'play'; return; }
-  fresh(true); stat = {spun: 0}; $('feed').textContent = ''; cd = 3; lastN = 0; endT = 0; mode = 'play'; board(); }
-function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; menu('Paused', 'Slider changes work as soon as you carry on.', 'Continue'); }
+  if (lag) return startNet(new CartNet.Practice({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, map}, lag));
+  fresh(true); begin(3); }
+// start an online match, or a practice match with fake lag
+function startNet(m, names = BOTS, wait = 3) { net = m; NAMES = names; S = m.S; showMapOf(S.map); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = slow = 0; inp.aim = yaw = S.carts[0].head; inp.ram = false; $('menu').hidden = true; $('hud').hidden = false; begin(wait); }
+function stopNet(h, l) { if (net) { mode = 'menu'; freeStick(); aid = null; fresh(false); menu(h, l, 'Play'); } }
+function begin(wait) { stat = {spun: 0}; $('feed').textContent = ''; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
+function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; if (net) menu('Match goes on', 'Others play on while you are here.', 'Continue'); else menu('Paused', 'Slider changes work as soon as you carry on.', 'Continue'); }
 function menu(h, l, b) { $('head').textContent = h; $('lead').textContent = l; $('play').textContent = b; $('menu').hidden = false; $('menu').scrollTop = 0; $('hud').hidden = true; $('res').hidden = true; $('skill').hidden = $('maps').hidden = mode === 'paused'; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock(); }
 function finish() { const c = S.carts[0], win = S.winner === 0; if (!win && !c.place) c.place = 2; mode = 'menu'; freeStick(); aid = null;
   menu(win ? 'You win' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.place]}`, win ? 'Last cart standing.' : S.over ? `${NAMES[S.winner]} was the last cart standing.` : 'Out of lives. The bots fight on without you.', 'Play again');
@@ -174,20 +182,24 @@ const showMap = () => [...$('maps').children].forEach(b => b.setAttribute('aria-
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m || m === map) return; map = m; store.map = map; save(); showMap(); demoT = 0; fresh(false); };
 const SL = [['ram', 'Ram power', 6, 26, 1, ''], ['knock', 'Knockback', 4, 26, 1, ''], ['spin', 'Spin time', .3, 2, .1, ' s'], ['grip', 'Tyre grip', 1, 10, .5, ''], ['speed', 'Top speed', 7, 18, .5, ''], ['ramCd', 'Ram recharge', .6, 4, .1, ' s'], ['ramTurn', 'Ram turning', 1, 6, .25, ''], ['ramGrip', 'Ram grip', 2, 20, 1, ''], ['tilt', 'Corner tilt', 0, 12, 1, '°']];
 const drawTune = () => { $('sl').innerHTML = SL.map(([k, n, a, b, s, u]) => `<label for="t-${k}">${n}<input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}" value="${tune[k]}"><output id="o-${k}">${tune[k]}${u}</output></label>`).join(''); }; drawTune();
-const applyTune = () => { store.tune = tune; save(); if (S) Object.assign(S.tune, tune); };
+const applyTune = () => { store.tune = tune; save(); if (S && !net) Object.assign(S.tune, tune); };
 $('sl').oninput = e => { const k = e.target.id.slice(2), r = SL.find(x => x[0] === k); tune[k] = +e.target.value; $('o-' + k).textContent = tune[k] + r[5]; applyTune(); };
 $('reset').onclick = () => { tune = {...C.TUNE, ...LOOK}; drawTune(); applyTune(); };
 $('copy').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(JSON.stringify(tune)); } catch (e) { ok = false; } $('copy').textContent = ok ? 'Copied' : 'Copy was refused'; setTimeout(() => $('copy').textContent = 'Copy values', 1500); };
+$('sl').insertAdjacentHTML('afterend', `<label for="lag">Fake lag<input type="range" id="lag" min="0" max="200" step="50" value="${lag}"><output id="o-lag">${lag} ms</output></label>`);
+$('lag').oninput = () => { store.lag = lag = +$('lag').value; $('o-lag').textContent = lag + ' ms'; save(); }; // counts from the next match, alone against bots
 $('tuneB').onclick = () => { const h = $('tune').hidden = !$('tune').hidden; $('tuneB').setAttribute('aria-expanded', !h); if (!h) $('tune').scrollIntoView({block: 'end'}); };
 function board() { $('carts').innerHTML = S.carts.map(c => `<div style="color:${css(c.id)}" class="${c.lives ? '' : 'dead'}"><b>${NAMES[c.id]}</b><span>${[0, 1, 2].map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span></div>`).join(''); }
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 4500); }
 
 function events() {
-  const live = mode === 'play', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[0].x, z - S.carts[0].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
+  const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[0].x, z - S.carts[0].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
+    if (live && net && window.online) window.online.saw(e);
     const me = e.id === 0 || e.by === 0;
+    if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (live) noise(.22, 900, .35 * near(S.carts[e.id].x, S.carts[e.id].z)); }
-    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', '', '#fff14a', .6); slow = calm ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', '', '#fff14a', .6); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { tone(700, 260, .2, 'square', .3 * near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8, e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) tone(420, 980, .13, 'triangle', .35 * near(e.x, e.z)); }
@@ -198,7 +210,7 @@ function events() {
       burst(e.x, 1.2, e.z, COL[e.id], 46, 13); if (live) { noise(.45, 1300, .8 * near(e.x, e.z)); board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how}` : `${NAMES[e.by]} ${e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { say(e.how === 'crash' ? 'Wall crash' : 'Knocked out', `+${e.how === 'crash' ? 200 : 150}`, '#d9ff00'); [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13, i * .06)); }
-        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n && !S.over) endT = 1.8; } }
+        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n && !S.over && !net) endT = 1.8; } }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; burst(c.x, 1, c.z, COL[e.id], 16, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
     else if (e.k === 'over' && live && !endT) { endT = 1.8; if (e.id === 0) { say('Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
   }
@@ -213,7 +225,7 @@ function humanInput() {
 
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
-  const live = mode === 'play'; let run = live || mode === 'menu';
+  const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu';
   if (live) {
     turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
@@ -222,12 +234,12 @@ function frame(dt, now) {
     if (endT && (endT -= dt) <= 0) { finish(); return; }
   } else if (S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); C.step(S, live && S.carts[0].alive ? {0: humanInput()} : {}); events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net) S = net.pull(); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
-  const k = acc / C.DT, me = S.carts[0];
-  if (mode !== 'paused') S.carts.forEach((c, i) => {
+  const k = acc / C.DT, me = S.carts[0], off = net && net.off; if (net) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
+  if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; v.g.visible = c.alive; if (!c.alive) return;
-    v.g.position.set(v.px + (c.x - v.px) * k, 0, v.pz + (c.z - v.pz) * k); const h = v.ph + C.wrap(c.head - v.ph) * k; v.body.rotation.y = h; v.gun.rotation.y = h;
+    v.g.position.set(v.px + (c.x - v.px) * k, 0, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
     v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), a = L.step(v.lean, goal, dt); v.body.rotation.z = v.gun.rotation.z = a; v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
     const edge = c.ramT > 0 && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
     if (c.on === 'wet' && Math.hypot(c.vx, c.vz) > 6 && Math.random() < .8) { const s = a ? -Math.sign(a) : Math.random() < .5 ? 1 : -1; burst(c.x + Math.cos(h) * s * 1.2, .1, c.z - Math.sin(h) * s * 1.2, 0x9fe6ff, 1, 4); } // water sprays up
@@ -235,12 +247,12 @@ function frame(dt, now) {
     v.sh.visible = c.spinT <= 0; v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, COL[i], 1, 3);
   });
   for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M4.position.set(p.x, p.y, p.z); M4.rotation.set(p.t * 9, p.t * 7, 0); M4.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M4.scale.setScalar(0); M4.updateMatrix(); bits.setMatrixAt(i, M4.matrix); } bits.instanceMatrix.needsUpdate = true;
-  if (mode !== 'paused') D.tick(S, dt, now);
+  if (mode !== 'paused' || net) D.tick(S, dt, now);
   ringG.visible = S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera
   const tall = innerHeight > innerWidth; 
-  if (mode !== 'paused') {
-    if (live) { yaw = inp.aim; const p = V[0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6; eye.set(p.x - s * b, y, p.z - c * b); look.set(p.x + s * 6, .6, p.z + c * 6); }
+  if (mode !== 'paused' || net) {
+    if (live) { yaw = inp.aim; const p = V[net && !me.lives ? Math.max(0, S.carts.findIndex(c => c.alive)) : 0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6; eye.set(p.x - s * b, y, p.z - c * b); look.set(p.x + s * 6, .6, p.z + c * 6); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
@@ -257,7 +269,10 @@ function hudTick(dt, me) {
 }
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 fresh(false); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {frame, get S() { return S; }, get mode() { return mode; }, inp};
+window.bumper = {frame, startNet, stopNet, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, inp};
 }
 </script>
+<script src="cart-room.js"></script>
+<script src="cart-lobby.js"></script>
+<script src="cart-online.js"></script>
 </body></html>

@@ -14,7 +14,7 @@
   function rand(S) { const s = S.dice = S.dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair'} = {}) {
-    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: MAPS[map] ? map : 'fair', tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
     for (let i = 0; i < n; i++) {
       const c = {id: i, lives: LIVES, kills: 0, bumps: 0, crashes: 0, score: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
       S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
