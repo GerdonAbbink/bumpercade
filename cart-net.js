@@ -5,24 +5,25 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz', 'hold']; // sent as they are
+  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz', 'hold', 'y', 'vy', 'jumpT']; // sent as they are
   const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
 
+  const MIDS = S => root.CartMaps.MAPS[S.map].mids; // where the ring can close, if a map has more than one place
   const FINE = 800, OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + extra(S, S.carts.length); // after the carts: which power-ups are there, the oil, which blocks are broken, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
   const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * 9 : 0; // the crown, the bomb or the hunters: S.game, then points, side and time of infection of each cart
 
   // Byte 0 of every message is left free: the room server writes there who it is for.
   function packState(S, tick) {
     const v = new DataView(new ArrayBuffer(HEAD + S.carts.length * SIZE + more(S)));
-    v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner); v.setInt8(21, S.bounty);
+    v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner); v.setInt8(21, S.bounty); v.setUint8(22, Math.max(0, (MIDS(S) || []).indexOf(S.mid)));
     S.carts.forEach((c, i) => {
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
       for (const k of B) v.setUint8(o++, c[k]);
-      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0));
+      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0));
     });
     let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
     v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * FINE); v.setInt16(o + 2, q.z * FINE); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
@@ -38,12 +39,12 @@
   // writes the truth into a fresh state, seen from cart `me`
   function readState(v, S, me) {
     const id = i => i < 0 ? i : swap(i, me);
-    S.over = !!v.getUint8(3); S.t = v.getFloat64(12); S.winner = id(v.getInt8(20)); S.bounty = id(v.getInt8(21));
+    S.over = !!v.getUint8(3); S.t = v.getFloat64(12); S.winner = id(v.getInt8(20)); S.bounty = id(v.getInt8(21)); if (MIDS(S)) S.mid = MIDS(S)[v.getUint8(22)] || S.mid;
     for (let i = 0; i < S.carts.length; i++) {
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0;
+      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32);
     }
     let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
     const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / FINE, z: v.getInt16(o + 2) / FINE, end: S.t + v.getUint8(o + 4) / 20});
@@ -57,7 +58,7 @@
   class Host {
     // send(peer, message): text messages always arrive and in order, state messages may get lost
     constructor(opts, send) {
-      this.S = C.create(opts); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.stalled = false;
+      this.S = C.create(opts); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.stalled = false;
     }
     // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
     seat(peer) {
@@ -96,7 +97,7 @@
   class Guest {
     constructor(opts, me, send) {
       this.S = C.create({...opts, seed: 1}); this.S.guess = true; this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
-      this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.swapSpawns();
+      this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.swapSpawns();
       this.log = null; // {err, hits, real} when the lag test measures
     }
     swapSpawns() { const c = this.S.carts, a = c[0], b = c[this.me]; if (a !== b) for (const k of ['x', 'z', 'head', ...(a.team === undefined ? [] : ['team'])]) [a[k], b[k]] = [b[k], a[k]]; }
@@ -126,9 +127,9 @@
       S.ev = [];
       S.carts.forEach((c, i) => {
         const o = was.carts[i], f = this.off[i];
-        if (back.includes(c) || dead.has(i)) { f.x = f.z = f.h = 0; return; }
+        if (back.includes(c) || dead.has(i)) { f.x = f.y = f.z = f.h = 0; return; }
         const ex = o.x - c.x, ez = o.z - c.z; if (this.log) this.log.err.push(Math.hypot(ex, ez));
-        f.x += ex; f.z += ez; f.h = C.wrap(f.h + o.head - c.head); if (Math.hypot(f.x, f.z) > 7) f.x = f.z = f.h = 0;
+        f.x += ex; f.y += o.y - c.y; f.z += ez; f.h = C.wrap(f.h + o.head - c.head); if (Math.hypot(f.x, f.z) > 7) f.x = f.y = f.z = f.h = 0;
       });
       for (const c of back) S.ev.push({k: 'spawn', id: c.id});
       const now = this.evs.filter(e => e.at <= this.tick); this.evs = this.evs.filter(e => e.at > this.tick);
@@ -152,7 +153,7 @@
       l.forEach((w, i) => { const o = 8 + i * 9; v.setFloat32(o, w.mx); v.setFloat32(o + 4, w.mz); v.setUint8(o + 8, w.ram ? 1 : 0); });
       this.send(v.buffer);
     }
-    fade(dt) { const k = Math.exp(-dt * 9); for (const f of this.off) { f.x *= k; f.z *= k; f.h *= k; } }
+    fade(dt) { const k = Math.exp(-dt * 9); for (const f of this.off) { f.x *= k; f.y *= k; f.z *= k; f.h *= k; } }
   }
 
   // Fake lag, alone: a host full of bots in the same page, with slow and lossy pipes in between. ms = there and back

@@ -5,6 +5,7 @@
   // Each map is only data. items: power-up, x, z; see cart-power.js. 0, 0 is the middle, and nothing is further than 38 away from it, because the ring starts at 40.
   // edge: the wall around the map, as corners in order: x, z, and what the wall from here to the next corner is: 0 a normal wall, 1 a red one. Inner corners are fine too.
   // boxes: x, z, width, depth, and how hard it kicks. blocks: middles of the blocks that break. posts: x, z, radius, and which way it turns if it is a brush.
+  // ramps and pits: see cart-height.js. mids: where the ring can close, if that is not the middle. wide: how wide the ring starts, if that is not 40.
   // zones: floor that differs from the rest of the map. A rect is x, z, width, depth, corner radius; a disc is x, z, radius.
   const ROUND = Math.PI * 2, spin4 = l => [0, 1, 2, 3].flatMap(k => l.map(([x, z, ...r]) => { for (let i = 0; i < k; i++) [x, z] = [-z, x]; return [x, z, ...r]; })); // the same thing on all four sides
   // the big top: 24 flat sides, four of every six are red
@@ -19,6 +20,7 @@
       name: 'Fairground', edge: tent(28), floor: 'dry', zones: [],
       boxes: [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]],
       posts: [[0, 0, 2.6], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]],
+      ramps: [[6.6, -7.4, 4.6, 1.8, 0, 1, 0, 1], [-6.6, 7.4, 4.6, 1.8, 0, -1, 0, 1]], // steep and loose: fly over the carts behind it
       spawns: [0, 3, 6, 1, 4, 7, 2, 5].map(i => [Math.sin((i + .5) / 8 * ROUND) * 22, Math.cos((i + .5) / 8 * ROUND) * 22]),
       items: [['boost', 17.7, -17.7], ['charge', -17.7, 17.7], ['shield', 0, 19], ['heavy', -8, -16], ['oil', 20, 0], ['oil', -20, -3], ['ball', 0, 6.8]]
     },
@@ -42,6 +44,16 @@
       blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 10, z * 10], [x * 6, z * 10], [x * 10, z * 6]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
       spawns: [[-18, -8], [18, 8], [18, -8], [-18, 8], [0, -8], [0, 8], [7, 20], [-7, -20]],
       items: [['boost', 17, 17], ['charge', -17, -17], ['shield', 17, -17], ['heavy', -17, 17], ['oil', 0, 14], ['oil', 0, -14], ['ball', 7, 0]]
+    },
+    pier: {
+      name: 'Broken Pier', edge: [[26, -8, 1], [26, 8, 0], [26, 26, 0], [-26, 26, 0], [-26, 8, 1], [-26, -8, 0], [-26, -26, 0], [26, -26, 0]], floor: 'dry', zones: [],
+      boxes: [[12, 0, 1.8, 7], [-12, 0, 1.8, 7]], posts: [[14, 14.5, 1.3], [-14, 14.5, 1.3], [14, -14.5, 1.3], [-14, -14.5, 1.3]],
+      // the gap in the middle with a ramp on both sides, twice; and two low decks that you drive out of
+      pits: [[0, 0, 4.5, 34, 10, 0, 0], [14, 23, 12, 6, 2.4, -1, 0], [-14, -23, 12, 6, 2.4, 1, 0]],
+      ramps: [...[7, -7].flatMap(z => [[-3.75, z, 3, 5, 1, 0, 0, .8], [3.75, z, 3, 5, -1, 0, 0, .8]]), [10.5, 23, 5, 6, -1, 0, -2.4, 0], [-10.5, -23, 5, 6, 1, 0, -2.4, 0]],
+      mids: [[13, 0], [-13, 0]], wide: 48, // the ring closes on one half, never on the gap
+      spawns: [[-20, -12], [20, 12], [20, -12], [-20, 12], [8, 16], [-8, -16], [8, -16], [-8, 16]],
+      items: [['boost', 22, -22], ['charge', -22, 22], ['shield', 0, 21.5], ['heavy', 0, -21.5], ['oil', 18, 4], ['oil', -18, -4], ['ball', 0, 7]] // you have to jump for the ball
     }
   };
 
