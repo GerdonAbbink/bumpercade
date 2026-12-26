@@ -24,7 +24,7 @@ function play(ms, seeds, map = 'fair') {
   }
   out.err.sort((a, b) => a - b); return out;
 }
-for (const map of ['fair', 'ice', 'wash']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
+for (const map of ['fair', 'ice', 'wash', 'arcade']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
   const r = play(100, 8, map);
   assert.ok(r.hits > 40, `only ${r.hits} rams`);
   assert.ok(r.came / r.hits > .85, `${r.came} of ${r.hits} counted`);

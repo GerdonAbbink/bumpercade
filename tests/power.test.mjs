@@ -20,7 +20,7 @@ test('every power-up lies free on the floor, away from walls, posts and starting
   for (const m of MAPS) {
     const M = CartMaps.MAPS[m]; assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).sort());
     for (const [k, x, z] of M.items) {
-      for (const b of M.boxes) assert.ok(Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD, `${m} ${k} is in a wall`);
+      for (const b of CartMaps.walls(m, (M.blocks || []).map(() => 0))) assert.ok(Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD, `${m} ${k} is in a wall`);
       for (const p of M.posts) assert.ok(Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD, `${m} ${k} is in a post`);
       for (const s of M.spawns) assert.ok(Math.hypot(x - s[0], z - s[1]) > 2.1, `${m} ${k} is on a starting place`);
     }
@@ -79,7 +79,7 @@ test('Kingslayer: wreck the one with the wrecking ball, 300 extra', () => {
 
 test('the rare one comes twice at most, and never in a small ring', () => {
   for (const mode of Object.keys(C.MODES)) for (let seed = 1; seed <= 4; seed++) {
-    const S = C.create({n: C.MODES[mode].carts, seed, mode, human: -1, map: MAPS[seed % 3]}); let n = 0;
+    const S = C.create({n: C.MODES[mode].carts, seed, mode, human: -1, map: MAPS[seed % MAPS.length]}); let n = 0;
     while (!S.over && S.t < 300) { C.step(S); for (const e of S.ev) if (e.k === 'take' && P.KINDS[e.item].rare) { n++; assert.ok(S.zone >= 20); } S.ev.length = 0; }
     assert.ok(n > 0 && n <= 2, `${mode} ${seed}: ${n}`);
   }
