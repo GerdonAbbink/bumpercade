@@ -32,7 +32,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#hud[hidden]~#top #pause,.netopen #top{display:none}
+#style{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
+#style.in b{animation:pop .3s ease-out}
+@media (max-width:900px){#style{position:absolute;right:0;top:52px;height:38px;white-space:nowrap}#hud #feed{top:calc(112px + var(--st))}}
+#hud[hidden]~#top #style,#hud[hidden]~#top #pause,.netopen #top{display:none}
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
@@ -68,7 +71,7 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <p id="keys"></p><button id="tuneB" aria-expanded="false">Tune the feel</button>
 <div id="tune" hidden><div id="sl"></div><div class="row"><button id="reset">Reset</button><button id="copy">Copy values</button></div></div></div></div>
 
-<div id="top"><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="top"><div id="style"><b></b><span></span></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="tip" role="status" hidden></div>
 
 <style>
@@ -81,6 +84,7 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 
 <script src="lib/three.min.js"></script>
 <script src="cart-maps.js"></script>
+<script src="cart-style.js"></script>
 <script src="cart-sim.js"></script>
 <script src="cart-look.js"></script>
 <script src="map-look.js"></script>
@@ -88,7 +92,7 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <script src="cart-screen.js"></script>
 <script>
 {
-const C = CartSim, L = CartLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
+const C = CartSim, L = CartLook, ST = CartStyle, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
 const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff], css = i => '#' + COL[i].toString(16).padStart(6, '0');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let NAMES = BOTS, net = null; // net: the online match, see cart-net.js
@@ -126,7 +130,7 @@ function makeCart(i) {
   const shade = mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: 0, transparent: true, opacity: .65, depthWrite: false}), 0, .03, 0, g);
   const halo = mesh(new THREE.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: c, ...add, opacity: .3}), 0, .04, 0, g);
   const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
-  return {g, body, gun, sh, shape, stars, guard, tip, halo, px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
+  return {g, body, gun, sh, shM, shape, stars, guard, tip, halo, px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
 }
 const V = COL.map((_, i) => makeCart(i)); V.forEach(v => v.shape(53));
 
@@ -202,13 +206,16 @@ function play() { audio(); if (document.activeElement) document.activeElement.bl
   fresh(true); begin(3); }
 // start an online match, or a practice match with fake lag
 function startNet(m, names = BOTS, wait = 3) { net = m; NAMES = names; S = m.S; showMapOf(S.map); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = slow = 0; inp.aim = yaw = S.carts[0].head; inp.ram = false; $('menu').hidden = true; $('hud').hidden = false; begin(wait); }
-function stopNet(h, l) { if (net) { mode = 'menu'; freeStick(); aid = null; fresh(false); menu(h, l, 'Play'); } }
-function begin(wait) { stat = {spun: 0}; $('feed').textContent = ''; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
+function stopNet(h, l, cut) { if (net) { if (cut) pay(); // cut: the room closed, you did not leave
+  mode = 'menu'; freeStick(); aid = null; fresh(false); menu(h, l, 'Play'); } }
+// what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
+function pay() { if (net instanceof CartNet.Practice) return; const n = ST.due(S.carts[0], stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
+function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; if (net) menu('Match goes on', 'Others play on while you are here.', 'Continue'); else menu('Paused', 'Slider changes work as soon as you carry on.', 'Continue'); }
 function menu(h, l, b) { $('head').textContent = h; $('lead').textContent = l; $('play').textContent = b; $('menu').hidden = false; $('menu').scrollTop = 0; $('hud').hidden = true; $('res').hidden = true; $('skill').hidden = $('maps').hidden = mode === 'paused'; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock(); }
-function finish() { const c = S.carts[0], win = S.winner === 0; if (!win && !c.place) c.place = 2; mode = 'menu'; freeStick(); aid = null;
+function finish() { pay(); const c = S.carts[0], win = S.winner === 0; if (!win && !c.place) c.place = 2; mode = 'menu'; freeStick(); aid = null;
   menu(win ? 'You win' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.place]}`, win ? 'Last cart standing.' : S.over ? `${NAMES[S.winner]} was the last cart standing.` : 'Out of lives. The bots fight on without you.', 'Play again');
-  $('res').innerHTML = [[c.score, 'Score'], [c.kills, 'Wrecks'], [c.bumps, 'Rams landed'], [stat.spun, 'Times rammed']].map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join(''); $('res').hidden = false; demoT = 0; fresh(false); }
+  $('res').innerHTML = [[ST.show(c.style), 'Style'], [c.kills, 'Wrecks'], [c.bumps, 'Rams landed'], [stat.spun, 'Times rammed']].map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join(''); $('res').hidden = false; demoT = 0; fresh(false); }
 $('play').onclick = play;
 $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
@@ -236,7 +243,7 @@ function events() {
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (live) noise(.22, 900, .35 * near(S.carts[e.id].x, S.carts[e.id].z)); }
-    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', '', '#fff14a', .6); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', e.pts > 0 ? `+${e.pts | 0} style` : '', '#fff14a', .7); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { tone(700, 260, .2, 'square', .3 * near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8, e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) tone(420, 980, .13, 'triangle', .35 * near(e.x, e.z)); }
@@ -246,10 +253,10 @@ function events() {
     else if (e.k === 'kill') {
       burst(e.x, 1.2, e.z, COL[e.id], 46, 13); if (live) { noise(.45, 1300, .8 * near(e.x, e.z)); board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how}` : `${NAMES[e.by]} ${e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
-        if (e.by === 0) { say(e.how === 'crash' ? 'Wall crash' : 'Knocked out', `+${e.how === 'crash' ? 200 : 150}`, '#d9ff00'); [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13, i * .06)); }
-        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n && !S.over && !net) endT = 1.8; } }
+        if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13, i * .06)); }
+        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) endT = 1.8; } }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; burst(c.x, 1, c.z, COL[e.id], 16, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
-    else if (e.k === 'over' && live && !endT) { endT = 1.8; if (e.id === 0) { say('Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
+    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; if (e.id === 0) { say('Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
   }
   S.ev.length = 0;
 }
@@ -258,6 +265,15 @@ function humanInput() {
   let x = inp.x, y = inp.y; if (key.KeyW) y++; if (key.KeyS) y--; if (key.KeyD) x++; if (key.KeyA) x--;
   const s = Math.sin(inp.aim), c = Math.cos(inp.aim); 
   const I = {mx: s * y - c * x, mz: c * y + s * x, ram: inp.ram}; inp.ram = false; return I;
+}
+
+// a long chain shows on the bumper: from x2 it glows, at x3 it burns, so everyone sees who is worth hunting
+const FIRE = [0xff5a1f, 0xff9a2e, 0xffd84a];
+function chainLook(c, v, h, now) {
+  const x = ST.next(c), hot = x >= 3, p = calm ? .5 : .5 + .5 * Math.sin(now * (hot ? 17 : 7));
+  v.shM.color.set(hot ? 0xff7a1a : x >= 2 ? 0xd9ff00 : 0xffffff); if (hot) v.shM.color.lerp(K.set(0xffe07a), p * .7);
+  v.halo.material.opacity = x >= 2 ? .5 + .2 * p : .3; v.halo.scale.setScalar(x >= 2 ? 1.2 : 1);
+  if (hot && c.spinT <= 0 && Math.random() < (calm ? .15 : .5)) { const a = h + (Math.random() - .5) * 1.8; burst(c.x + Math.sin(a) * 1.4, .7, c.z + Math.cos(a) * 1.4, FIRE[Math.random() * 3 | 0], 1, 3); }
 }
 
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
@@ -281,7 +297,7 @@ function frame(dt, now) {
     const edge = c.ramT > 0 && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
     if (c.on === 'wet' && Math.hypot(c.vx, c.vz) > 6 && Math.random() < .8) { const s = a ? -Math.sign(a) : Math.random() < .5 ? 1 : -1; burst(c.x + Math.cos(h) * s * 1.2, .1, c.z - Math.sin(h) * s * 1.2, 0x9fe6ff, 1, 4); } // water sprays up
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
-    v.sh.visible = c.spinT <= 0; v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, COL[i], 1, 3);
+    v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, COL[i], 1, 3);
   });
   for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M4.position.set(p.x, p.y, p.z); M4.rotation.set(p.t * 9, p.t * 7, 0); M4.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M4.scale.setScalar(0); M4.updateMatrix(); bits.setMatrixAt(i, M4.matrix); } bits.instanceMatrix.needsUpdate = true;
   if (mode !== 'paused' || net) D.tick(S, dt, now);
@@ -296,8 +312,14 @@ function frame(dt, now) {
   if (live) hudTick(dt, me);
   R.render(scene, cam);
 }
-let zoneTxt = '';
+let zoneTxt = '', styleTxt = '', styleX = 1;
+function styleTick(me) { // the multiplier is what your next wreck pays
+  const x = ST.next(me), t = x + '|' + me.style; if (t === styleTxt) return; styleTxt = t;
+  const e = $('style'); e.firstChild.textContent = 'x' + x; e.lastChild.textContent = ST.show(me.style); e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
+  if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
+}
 function hudTick(dt, me) {
+  styleTick(me);
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
   const out = me.alive && me.out > 0 && Math.hypot(me.x, me.z) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.t < C.RING ? `Ring closes in ${Math.ceil(C.RING - S.t)}` : 'Ring is closing'; if (z !== zoneTxt) { $('zone').textContent = zoneTxt = z; $('zone').classList.toggle('hot', out || S.t >= C.RING); }
