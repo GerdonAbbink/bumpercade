@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
+import '../cart-modes.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const M = globalThis.CartMaps, C = globalThis.CartSim, P = globalThis.CartPower, N = globalThis.CartNet, MAPS = Object.keys(M.MAPS);
