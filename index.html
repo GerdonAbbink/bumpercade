@@ -74,7 +74,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{margin-top:-8px;min-height:44px;font-size:16px;font-weight:500;width:100%}#pickB::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 3px 10px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg)}#pickB[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-2px}
 #pick{display:grid;gap:8px}#home:has(#pick:not([hidden])) :is(#links){display:none}#lead{margin:0;font-size:17px}
-#links{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}#links .b{min-height:56px}
+#links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}
 /* settings */
 #opts{display:grid;gap:4px}.opt{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input,#tune input{width:100%;height:32px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}#tune{margin-top:8px}#tune label{display:grid;grid-template-columns:104px minmax(0,1fr) 48px;gap:10px;align-items:center;min-height:40px;font-size:15px}#tune output{text-align:right;font-weight:700}#tune .row{margin-top:8px}
@@ -92,7 +92,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
 <button class="b go" id="play">Play</button><button class="b line" id="pickB" aria-expanded="false" aria-controls="pick"></button>
 <div id="pick" hidden><div class="row" id="modes" role="group" aria-label="Mode"></div><div class="row" id="maps" role="group" aria-label="Map"></div><div class="row" id="skill" role="group" aria-label="Bot level"></div></div>
-<div id="links"><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div></section>
+<div id="links"><button class="b" id="garB">Garage</button><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div></section>
 
 <section class="page" id="set"><div class="bar"><button class="b back" id="setBack">Back</button><h1>Settings</h1></div>
 <div class="two"><div class="box" id="opts"></div><div><p id="keys"></p><button class="b" id="tuneB" aria-expanded="false" aria-controls="tune" style="margin-top:12px">Tune the feel</button>
@@ -119,16 +119,22 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-style.js"></script>
 <script src="cart-sim.js"></script>
 <script src="cart-look.js"></script>
+<script src="cart-looks.js"></script>
+<script src="cart-body.js"></script>
+<script src="cart-fx.js"></script>
+<script src="cart-garage.js"></script>
 <script src="map-look.js"></script>
 <script src="cart-net.js"></script>
 <script src="cart-screen.js"></script>
 <script>
 {
 const C = CartSim, L = CartLook, ST = CartStyle, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
-const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: your team, the other team
-const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].team ? 0 : 1] : COL[i], css = i => '#' + hue(i).toString(16).padStart(6, '0');
-let NAMES = BOTS, net = null; // net: the online match, see cart-net.js
+const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: your team, the other team
+const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].team ? 0 : 1] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0');
+let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
+// you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
+const LIVE = 'bumpercade.gerdon262.workers.dev'; if (/(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 500000; }
 const save = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} };
 // pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode
 const LOOK = {tilt: 6}; // Tune-the-feel values that only change the look
@@ -149,30 +155,10 @@ const ringG = new THREE.Group(); scene.add(ringG);
 const ring = mesh(cyl(1, 1, 1, 72).clone(), glow(0xff3355, {...add, opacity: .2, side: THREE.DoubleSide}), 0, 1.6, 0, ringG); ring.geometry = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); ring.scale.y = 3.2;
 const ringL = mesh(new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), glow(0xff5a74), 0, .06, 0, ringG);
 
-const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a);
-function makeCart(i) {
-  const g = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), c = COL[i]; scene.add(g); g.add(body, gun);
-  const paintM = flat(c, {emissive: new THREE.Color(c).multiplyScalar(.22)}), dark = flat(0x1a1030), pale = flat(0xf4f0ff);
-  mesh(cyl(1.18, 1.25, .5, 14), dark, 0, .4, 0, body); mesh(cyl(.92, 1.12, .5, 14), paintM, 0, .85, 0, body); mesh(box(1, .5, .7), paintM, 0, .98, .55, body); mesh(box(.24, .06, 1.1), pale, 0, 1.25, .5, body);
-  mesh(box(1.1, .95, .28), paintM, 0, 1.35, -.72, body); for (const s of [1, -1]) mesh(new THREE.SphereGeometry(.16, 8, 6), glow(0xfff1b0), s * .42, .98, .95, body);
-  mesh(cyl(.04, .04, 2.2, 5), pale, 0, 2.3, -.85, body); const lit = glow(c), tip = mesh(new THREE.SphereGeometry(.14, 8, 6), lit, 0, 3.4, -.85, body);
-  mesh(cyl(.3, .4, .65, 8), dark, 0, 1.35, -.2, body); // driver
-  mesh(new THREE.SphereGeometry(.42, 12, 10), pale, 0, 1.95, 0, gun); mesh(box(.62, .24, .3), lit, 0, 1.98, .28, gun);
-  // the white bumper marks the part you ram with
-  const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide});
-  const shape = deg => { sh.children.forEach(o => o.geometry.dispose()); sh.clear(); const a = deg * Math.PI / 180; mesh(new THREE.TorusGeometry(1.36, .13, 6, 30, a * 2).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + a), shM, 0, .5, 0, sh); mesh(new THREE.CylinderGeometry(1.42, 1.36, 1, 30, 1, true, -a, a * 2), shF, 0, 1, 0, sh); };
-  const stars = new THREE.Group(); g.add(stars); for (let k = 0; k < 4; k++) mesh(starG, starM, Math.sin(k * 1.57) * .95, 2.75, Math.cos(k * 1.57) * .95, stars);
-  const shade = mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: 0, transparent: true, opacity: .65, depthWrite: false}), 0, .03, 0, g);
-  const halo = mesh(new THREE.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: c, ...add, opacity: .3}), 0, .04, 0, g);
-  const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
-  let now = c; const tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(.22); for (const m of [lit, shF, halo.material]) m.color.set(n); };
-  return {tint, shade, g, body, gun, sh, shM, shape, stars, guard, tip, halo, px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
-}
-const V = COL.map((_, i) => makeCart(i)); V.forEach(v => v.shape(53));
-
-// sparks and chunks come from a fixed pool
-const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})), M4 = new THREE.Object3D(), K = new THREE.Color(); let bi = 0; bits.frustumCulled = false; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
-function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random()}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
+const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c));
+// looks: what the others wear, by cart, as you see them. Bots wear nothing special
+let looks = [];
+function dress(l = looks) { looks = l; const all = V.map((_, i) => i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
 
 /* ---------- sound ---------- */
 let ac, out, hum, still;
@@ -204,6 +190,14 @@ const deaf = () => !ac || document.hidden || ac.state !== 'running' && ac.curren
 function tone(a, b, d, type = 'square', v = .2, wait = 0) { if (deaf()) return; const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d); }
 let nb; function noise(d, f, v = .4) { if (deaf()) return; if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t, Math.random() * .4); s.stop(t + d); }
 const squeal = v => { if (v > .05) { tone(980, 720, .2, 'triangle', .07 * v); noise(.18, 3200, .12 * v); } };
+// horns play on a wreck. With the whole pixel set your ram, hit and wreck sound 8-bit
+const HORN = {
+  toot: v => [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13 * v, i * .06)),
+  bit: v => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, .07, 'square', .14 * v, i * .07)),
+  clown: v => { for (const w of [0, .2]) { tone(330, 210, .16, 'sawtooth', .2 * v, w); tone(495, 300, .16, 'square', .1 * v, w); } }
+};
+const BIT = {ram: v => [180, 260, 380, 560].forEach((f, i) => tone(f, f, .05, 'square', .13 * v, i * .035)), hit: v => [880, 440, 220].forEach((f, i) => tone(f, f, .05, 'square', .2 * v, i * .045)), wreck: v => [440, 330, 247, 165, 110, 82].forEach((f, i) => tone(f, f, .06, 'square', .2 * v, i * .055))};
+const cheer = v => { noise(.12, 3000, .5 * v); noise(1.1, 1500, .16 * v); };
 const sndIcon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>${mute ? '<path d="M17 10l4 4M21 10l-4 4"/>' : '<path d="M17 9q2 3 0 6"/>'}</svg>`; $('snd').setAttribute('aria-pressed', mute); }; sndIcon();
 $('snd').onclick = () => { mute = !mute; store.mute = mute; save(); sndIcon(); if (out) out.gain.value = loud(); audio(); drawOpts(); };
 
@@ -242,22 +236,23 @@ let shown = '';
 const showMapOf = id => { if (shown !== id) D.show(shown = id); };
 // what a new match needs, for the mode you picked
 const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind});
-function place() { V.forEach((v, i) => { const c = S.carts[i]; v.g.visible = !!c; if (!c) return; v.px = c.x; v.pz = c.z; v.ph = c.head; v.tint(hue(i)); }); acc = slow = 0; rest = null; }
+function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; if (!c) return; v.px = c.x; v.pz = c.z; v.ph = c.head; v.tint(hue(i)); }); acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 function play() { roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
-function startNet(m, names = BOTS, wait = 3) { audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map); place(); inp.aim = yaw = S.carts[0].head; begin(wait); }
+function startNet(m, names = BOTS, wait = 3, others = []) { audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
 function stopNet(cut) { if (!net) return; if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(c = S.carts[0]) { if (net instanceof CartNet.Practice) return; const n = ST.due(c, stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
-function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; drive(); board(); }
+function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 // open a page of the menu: home, set, stop (match menu), end, mp and room (both in cart-online.js)
 function go(p) {
+  if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
   if (p === 'home') { $('bank').textContent = `${ST.show(ST.bank(store.style))} style`; pickOpen(false); $('home').insertBefore($('pick'), $('links')); $('pick').append($('maps'), $('skill')); }
   if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
@@ -336,8 +331,8 @@ function events() {
     if (live && net && window.online) window.online.saw(e);
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
-    if (e.k === 'ram') { V[e.id].sq = 1; if (live) noise(.22, 900, .35 * near(S.carts[e.id].x, S.carts[e.id].z)); }
-    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { small(e.pts > 0 ? `Rammed +${e.pts | 0}` : 'Rammed'); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    if (e.k === 'ram') { V[e.id].sq = 1; if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else noise(.22, 900, .35 * v); } }
+    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } } if (live && e.by === 0) { small(e.pts > 0 ? `Rammed +${e.pts | 0}` : 'Rammed'); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { tone(700, 260, .2, 'square', .3 * near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8, e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) tone(420, 980, .13, 'triangle', .35 * near(e.x, e.z)); }
@@ -345,11 +340,12 @@ function events() {
     else if (e.k === 'rain') { if (live) noise(4.5, 1800, .12); }
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) tone(130, 60, .25, 'sawtooth', .25 * near(e.x, e.z)); }
     else if (e.k === 'kill') {
-      burst(e.x, 1.2, e.z, hue(e.id), 46, 13); if (live) { noise(.45, 1300, .8 * near(e.x, e.z)); board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
+      const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; dead.g.position.set(e.x, 0, e.z); FX.death(dead, {kill: by ? by.kill : ''});
+      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else noise(.45, 1300, .8 * v); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how}` : `${NAMES[e.by]} ${e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
-        if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13, i * .06)); }
+        if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
         if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', S.end ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) { endT = 1.8; rest = C.copy(S); } } }
-    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; burst(c.x, 1, c.z, hue(e.id), 16, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
+    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
     else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (S.end && !win) say('Time is up', '', '#fff', 2); if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
   }
   S.ev.length = 0;
@@ -370,6 +366,12 @@ function chainLook(c, v, h, now) {
   if (hot && c.spinT <= 0 && Math.random() < (calm ? .15 : .5)) { const a = h + (Math.random() - .5) * 1.8; burst(c.x + Math.sin(a) * 1.4, .7, c.z + Math.cos(a) * 1.4, FIRE[Math.random() * 3 | 0], 1, 3); }
 }
 
+// what hangs on the antenna: the lamp flickers, other things swing in corners and flap when you spin
+function wave(v, now, lean, spin, speed) {
+  if (v.look.top === 'ball') { if (v.look.skin !== 'pixel') v.tip.scale.setScalar(1 + Math.random() * .5); return; }
+  v.tip.rotation.z = -lean * 4 + Math.sin(now * 8) * .03 * Math.min(6, speed) + (spin ? Math.sin(now * 30) * .9 : 0); v.tip.rotation.y = v.look.top === 'heart' ? now * 1.6 : 0;
+}
+
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
   const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu' && page === 'end';
@@ -385,17 +387,17 @@ function frame(dt, now) {
   while (acc >= C.DT) { if (net) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = net && net.off; if (net) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
-  const stage = mode === 'menu' && page !== 'end'; aside(stage && page === 'home');
+  const stage = mode === 'menu' && page !== 'end'; aside(stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
-    const v = V[i]; v.g.visible = c.alive; if (!c.alive) return;
+    const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
     v.g.position.set(v.px + (c.x - v.px) * k, 0, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
-    v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), a = L.step(v.lean, goal, dt); v.body.rotation.z = v.gun.rotation.z = a; v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
+    v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), flow = L.step(v.lean, goal, dt), a = v.look.skin === 'pixel' ? L.jump(flow) : flow; v.body.rotation.z = v.gun.rotation.z = a; v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
     const edge = c.ramT > 0 && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
     if (c.on === 'wet' && Math.hypot(c.vx, c.vz) > 6 && Math.random() < .8) { const s = a ? -Math.sign(a) : Math.random() < .5 ? 1 : -1; burst(c.x + Math.cos(h) * s * 1.2, .1, c.z - Math.sin(h) * s * 1.2, 0x9fe6ff, 1, 4); } // water sprays up
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
-    v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, hue(i), 1, 3);
+    v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); wave(v, now, flow, c.spinT > 0, Math.hypot(c.vx, c.vz)); FX.pose(v, dt); FX.trail(v, dt, c.ramT > 0);
   });
-  for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M4.position.set(p.x, p.y, p.z); M4.rotation.set(p.t * 9, p.t * 7, 0); M4.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M4.scale.setScalar(0); M4.updateMatrix(); bits.setMatrixAt(i, M4.matrix); } bits.instanceMatrix.needsUpdate = true;
+  FX.tick(dt);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
   ringG.visible = !stage && S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera
@@ -420,14 +422,20 @@ $('menu').addEventListener('pointermove', e => {
   if (t > 0) { const k = Math.min(1, t / .04); grab.v += (d / t - grab.v) * k; grab.t = e.timeStamp; } // the speed of about the last 40 ms
 });
 for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
-function aside(on) { if (beside === on) return; beside = on; const w = innerWidth, h = innerHeight; if (on && w > 640) cam.setViewOffset(w, h, w * .23, 0, w, h); else if (on) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+// moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
+function aside(p) {
+  if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640;
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' ? .23 : .27), p === 'home' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+}
 function show(dt, now) {
-  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => o.g.visible = !i); v.tint(COL[0]); // the clock runs, so the map moves behind it
+  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
   if (page !== 'home') grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
   v.g.position.set(x, 0, z); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
-  v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; v.tip.scale.setScalar(1.2);
-  eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); cam.position.copy(eye); cam.lookAt(look); shake = 0;
+  v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; wave(v, now, 0, false, 2);
+  eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
+const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, calm: () => calm, audio, horn: id => HORN[id](1), cheer, tone});
+$('garB').onclick = () => { audio(); garage.open(); };
 let zoneTxt = '', styleTxt = '', styleX = 1;
 function styleTick(me) { // the multiplier is what your next wreck pays
   const x = ST.next(me), t = x + '|' + me.style; if (t === styleTxt) return; styleTxt = t;
@@ -445,7 +453,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size});
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {frame, go, showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {frame, go, dress, V, FX, garage, look: () => LK.worn(store), showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>

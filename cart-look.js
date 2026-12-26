@@ -26,5 +26,7 @@
   }
   // how far to lift the cart so that its low edge stays on the floor
   const lift = a => Math.sin(Math.abs(a)) * 1.2;
-  root.CartLook = {want, step, lift, CAP, SLOW, DEG};
+  // the pixel cart does not flow: it jumps between 0, 6 and 11 degrees
+  const jump = a => { const d = Math.abs(a) / DEG; return Math.sign(a) * (d < 3 ? 0 : d < 8.5 ? 6 : 11) * DEG; };
+  root.CartLook = {want, step, lift, jump, CAP, SLOW, DEG};
 })(typeof window !== 'undefined' ? window : globalThis);

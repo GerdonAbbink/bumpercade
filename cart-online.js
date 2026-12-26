@@ -21,6 +21,7 @@
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
+  const LK = window.CartLooks; let wears = new Map(); // peer: what that player wears
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {}, left = null, timer = 0, nextAt = 0, run = 0, pub = false;
   const cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.name) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
@@ -83,14 +84,14 @@
   const page = (why = '') => { state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); H = M = null; info = {pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', on: false};
+    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); H = M = null; info = {pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', on: false};
     return new Promise(done => {
       let up = false;
       const on = {
-        open() { up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); meta(); } draw(); done(''); },
+        open() { up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (H && G.net === H) enter(id, 0); tell(); },
-        left(id) { people.delete(id); if (H) H.unseat(id); tell(); },
-        data(id, m) { if (host) { if (m instanceof ArrayBuffer && H) H.input(id, m); } else if (id === 0) fromHost(m); },
+        left(id) { people.delete(id); wears.delete(id); if (H) H.unseat(id); tell(); },
+        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, auto: info.auto, at: Date.now()};
@@ -130,25 +131,30 @@
     const by = [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
     return by.map((n, i) => by[N.swap(i, me)]).map((n, i) => i ? n : 'You');
   }
-  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), opts: H.opts}); }
-  function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart)}); }
+  function looks(me) { // the same, but what they wear; a bot has null
+    const by = G.BOTS.map(() => null).slice(0, PEOPLE); by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
+    return by.map((n, i) => by[N.swap(i, me)]);
+  }
+  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts}); }
+  function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(looks(0)); }
   function start() {
     stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: info.auto ? {...CartSim.TUNE} : G.tune, map: info.map}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id);
     for (const id of H.seats.keys()) enter(id, 3);
-    H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3); meta(); tell();
+    H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
   }
 
   /* guest */
+  const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
     if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); const i = m.info || {}; info = {pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair'}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
-    else if (m.t === 'names' && M && Array.isArray(m.names)) m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player');
+    else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       const tune = {}; for (const k in CartSim.TUNE) if (m.opts.tune && Number.isFinite(m.opts.tune[k])) tune[k] = m.opts.tune[k];
       stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair')}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player');
-      run = 0; G.startNet(M, M.names, m.wait ? 3 : 0); draw();
+      run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }
 

@@ -1,0 +1,118 @@
+// Effects: sparks, loose cubes, and how a cart arrives, goes down, is finished off, and what it leaves behind in a ram. Only drawing.
+// Each effect is only a name (see cart-looks.js), so other players online see the same one.
+(function (root) {
+  'use strict';
+  const HIT = .35, ALONE = .9, LIFE = {drop: .5, portal: .75, pixel: .7}; // seconds: when the kill effect takes over, how a cart goes down when nobody rammed it, how long arriving takes
+  const PARTY = [0xff2a85, 0x22f0ff, 0xffd166, 0xc6ff3d, 0x9b6bff, 0xffffff];
+  // o.calm(): less motion. o.low(): simple graphics
+  root.CartFx = (THREE, scene, {glow, add, mesh, box, flat, disc}, o) => {
+    const M = new THREE.Object3D(), K = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), {cells, SIZE} = root.CartBody, rnd = (a = 1) => (Math.random() - .5) * 2 * a;
+
+    /* ---------- sparks ---------- */
+    const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
+    function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random()}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
+    // dust that runs out over the floor
+    function dust(x, z, col, n, v) { for (let i = 0; i < n; i++) { burst(x, .15, z, col, 1, 1); const b = bit[bi], a = i / n * 6.28; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1; b.t = .35; } }
+    function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
+
+    /* ---------- loose cubes, one pool for everything ---------- */
+    const MOST = 1400, loose = new THREE.InstancedMesh(box(SIZE * .94, SIZE * .94, SIZE * .94), new THREE.MeshLambertMaterial({emissive: 0x16141f}), MOST); let cube = []; loose.frustumCulled = false; loose.setColorAt(0, K.set(0)); loose.count = 0; scene.add(loose); // the colors get their room before count goes to 0
+    const cap = () => o.low() ? 500 : MOST;
+    // k: fly (falls, bounces, blinks out), paper (floats down), step (stays, shrinks in three steps), home (flies to its place on cart v), hold (sits on cart v, then falls)
+    function put(q) { if (cube.length >= cap()) cube.shift(); q.t = 0; q.rx = q.ry = 0; cube.push(q); }
+    const onCart = (v, q, s = 1) => P.set(q.x, q.y, q.z).multiplyScalar(s).applyAxisAngle(UP, v.body.rotation.y).add(v.g.position);
+    function cubes(dt) {
+      let n = 0; const keep = [];
+      for (const q of cube) {
+        q.t += dt; let s = 1, sy = 1, col = q.c;
+        if (q.k === 'home') { // fly in and snap
+          const f = (q.t - q.wait) / q.len; if (q.v.act !== q.act) continue; if (f < 0) { keep.push(q); continue; }
+          onCart(q.v, q.at); const e = Math.min(1, f), left = 1 - e * e * (3 - 2 * e); q.x = P.x + q.dx * left; q.y = P.y + q.dy * left; q.z = P.z + q.dz * left; q.rx = left * q.dx; q.ry = left * q.dz + q.v.body.rotation.y; if (f >= 1 && f < 1.35) col = 0xffffff;
+        } else if (q.k === 'hold' && q.t < q.wait) { if (q.v.act !== q.act) continue; onCart(q.v, q.at); q.x = P.x; q.y = P.y; q.z = P.z; q.ry = q.v.body.rotation.y; }
+        else if (q.k === 'step') { if (q.t > q.len) continue; s = [1, .66, .33][Math.min(2, q.t / q.len * 3 | 0)]; q.x += q.vx * dt; q.z += q.vz * dt; }
+        else {
+          if (q.t > q.len) continue; const air = q.k === 'paper';
+          q.vy -= (air ? 9 : 24) * dt; if (air) { const d = Math.exp(-dt * 3); q.vx *= d; q.vz *= d; q.vy *= d; sy = .12; }
+          q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.sx * dt; q.ry += q.sy * dt;
+          if (q.y < SIZE / 2) { q.y = SIZE / 2; if (air || (q.hops = (q.hops || 0) + 1) > 2) q.vx = q.vz = q.vy = q.sx = q.sy = 0; else { q.vy = Math.abs(q.vy) * .45; q.vx *= .6; q.vz *= .6; } q.rx = 0; }
+          if (q.len - q.t < .28 && (q.t * 18 | 0) % 2) { keep.push(q); continue; } // blinks out
+        }
+        keep.push(q); M.position.set(q.x, q.y, q.z); M.rotation.set(q.rx, q.ry, 0); M.scale.set(s, s * sy, s); M.updateMatrix(); loose.setMatrixAt(n, M.matrix); loose.setColorAt(n++, K.set(col));
+      }
+      cube = keep; loose.count = n; loose.instanceMatrix.needsUpdate = loose.instanceColor.needsUpdate = true;
+    }
+    const some = () => { const n = o.low() ? 3 : 1; return n > 1 ? cells.filter((_, i) => i % n === 0) : cells; };
+
+    /* ---------- pieces of a cart that roll away ---------- */
+    const ringG = new THREE.CylinderGeometry(1.18, 1.25, .5, 14), torusG = new THREE.TorusGeometry(.3, .08, 6, 16), headG = new THREE.SphereGeometry(.42, 12, 10), seatG = box(1.1, .95, .28), noseG = box(1, .5, .7), arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x1a1030), paleM = flat(0xf4f0ff), whiteM = glow(0xffffff);
+    const START = [[0, .4, 0], [0, .5, 0], [0, 1.35, -.72], [0, 1.95, 0], [0, 1.4, .3], [0, .98, .55]];
+    function pieces(v) {
+      if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; v.bitM = flat(0xffffff); [[ringG, darkM], [arcG, whiteM], [seatG, v.bitM], [headG, paleM], [torusG, darkM], [noseG, v.bitM]].forEach(([g, m]) => mesh(g, m, 0, 0, 0, p)); }
+      v.bitM.color.set(v.tone('paint')); v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
+      v.bits.children.forEach((b, i) => { b.visible = true; b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.05 + .3) * 5, z: Math.cos(i * 1.05 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
+    }
+
+    /* ---------- arriving and going down ---------- */
+    // puts a cart back to normal, whatever was going on
+    function reset(v) { v.act = null; v.all.visible = v.halo.visible = v.shade.visible = v.base.visible = true; v.all.position.set(0, 0, 0); v.all.rotation.set(0, 0, 0); v.all.scale.set(1, 1, 1); if (v.bits) v.bits.visible = false; if (v.hole) v.hole.visible = false; }
+    function spawn(v) {
+      reset(v); if (o.calm()) return; const name = v.look.spawn, act = v.act = {k: 'spawn', name, t: 0, len: LIFE[name]};
+      if (name === 'pixel') {
+        v.all.visible = false; const l = some(), top = 3.4;
+        for (const at of l) { const a = Math.random() * 6.28, r = 3 + Math.random() * 3; put({k: 'home', v, act, at, c: v.tone(at.p), wait: at.p === 'bump' ? Math.random() * .08 : .1 + at.y / top * .25 + Math.random() * .08, len: .24, dx: Math.sin(a) * r, dz: Math.cos(a) * r, dy: 1 + Math.random() * 3}); }
+      } else if (name === 'portal') {
+        if (!v.hole) { v.hole = new THREE.Group(); v.g.add(v.hole); v.holeM = glow(0xffffff); mesh(new THREE.CircleGeometry(1.9, 32).rotateX(-Math.PI / 2), glow(0x05030f), 0, .05, 0, v.hole); mesh(new THREE.RingGeometry(1.75, 2, 32).rotateX(-Math.PI / 2), v.holeM, 0, .07, 0, v.hole); mesh(new THREE.RingGeometry(1.2, 1.3, 5).rotateX(-Math.PI / 2), v.holeM, 0, .06, 0, v.hole); }
+        v.holeM.color.set(v.color()); v.hole.visible = true; v.halo.visible = v.shade.visible = false;
+      }
+      pose(v, 0);
+    }
+    // e = {kill: name of the kill effect, or '' when nobody rammed this cart}
+    function death(v, e) {
+      reset(v); const name = o.calm() ? 'calm' : v.look.death, act = v.act = {k: 'death', name, t: 0, kill: e.kill, at: e.kill ? HIT : ALONE, len: ALONE, done: false};
+      v.halo.visible = v.stars.visible = v.guard.visible = false;
+      if (name === 'parts') { pieces(v); v.all.visible = false; }
+      else if (name === 'pop') { pieces(v); v.bits.children.forEach((b, i) => b.visible = !i); v.base.visible = false; }
+      else if (name === 'over') { v.all.visible = false; for (const at of some()) { const g = K.set(v.tone(at.p)), m = (g.r * .3 + g.g * .6 + g.b * .1) * .75 + .08; put({k: 'hold', v, act, at, c: K.setRGB(m, m, m).getHex(), wait: act.at * (.3 + .7 * Math.random()), len: act.at + .5, vx: rnd(.6), vz: rnd(.6), vy: 0, sx: 0, sy: 0}); } }
+    }
+    function finish(v, name) {
+      const {x, z} = v.g.position, col = v.color(); if (o.calm()) return burst(x, 1.2, z, col, 12, 6);
+      if (name === 'pixel') for (const at of some()) { onCart(v, at); const out = 2 + Math.random() * 6, a = Math.atan2(P.x - x, P.z - z) + rnd(.5); put({k: 'fly', x: P.x, y: P.y, z: P.z, c: v.tone(at.p), vx: Math.sin(a) * out, vz: Math.cos(a) * out, vy: 2 + Math.random() * 8, sx: rnd(9), sy: rnd(9), len: .9 + Math.random() * .5}); }
+      else if (name === 'confetti') { burst(x, 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
+      else burst(x, 1.2, z, col, 46, 13);
+    }
+    function pose(v, dt) {
+      const a = v.act; if (!a) return; const was = a.t, t = a.t += dt, A = v.all, passed = s => was < s && t >= s, {x, z} = v.g.position;
+      if (a.k === 'spawn') {
+        if (a.name === 'drop') { const f = t / .3; A.position.y = f < 1 ? 7 * (1 - f * f) : Math.max(0, Math.sin((t - .3) / .2 * Math.PI) * .45); const q = f > 1 ? Math.max(0, 1 - (t - .3) / .15) : 0; A.scale.set(1 + q * .15, 1 - q * .22, 1 + q * .15); if (passed(.3)) dust(x, z, 0xb9aee6, 16, 6); }
+        else if (a.name === 'portal') { const f = Math.max(0, Math.min(1, (t - .12) / .43)), e = 1 - (1 - f) * (1 - f); A.position.y = -4.2 * (1 - e); A.rotation.y = (1 - e) * 9; v.hole.scale.setScalar(Math.max(.001, Math.min(1, t / .12, (a.len - t) / .18))); v.hole.children[2].rotation.y = t * 7; }
+        if (t >= a.len) { reset(v); }
+        return;
+      }
+      if (a.name === 'calm') { const s = Math.max(.001, 1 - t / .3); A.scale.set(s, s, s); if (t > .3) A.visible = false; }
+      if (a.name === 'pop') { const f = Math.max(0, t - .1); if (t < .1) A.scale.set(1.2, 1 - t * 5, 1.2); else { A.scale.set(1, 1, 1); A.position.y = .3 + 8 * f - 13 * f * f; A.rotation.x = f * 5; if (A.position.y < 0) A.position.y = 0; } }
+      if (a.name === 'parts') for (const b of v.bits.children) { const u = b.userData; u.y -= 22 * dt; b.position.x += u.x * dt; b.position.z += u.z * dt; b.position.y += u.y * dt; if (b.position.y < .3) { b.position.y = .3; u.y = Math.abs(u.y) * .4; } b.rotation.x += u.z * 1.6 * dt; b.rotation.z -= u.x * 1.6 * dt; }
+      if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; finish(v, a.kill || 'burst'); }
+      if (v.bits && v.bits.visible && t > a.len - .2) v.bits.scale.setScalar(Math.max(.001, (a.len - t) / .2));
+      if (t >= a.len) { if (v.bits) v.bits.visible = false; a.over = true; }
+    }
+
+    /* ---------- the trail of a ram ---------- */
+    const SEG = 48, FADE = .75;
+    function wall(v, dt, on) {
+      let w = v.wall; if (!w) { if (!on) return; const g = new THREE.BufferGeometry(); for (const n of ['position', 'color']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(SEG * 18), 3).setUsage(THREE.DynamicDrawUsage)); w = v.wall = {l: [], on: false, m: new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, side: THREE.DoubleSide, ...add}))}; w.m.frustumCulled = false; scene.add(w.m); }
+      for (const p of w.l) p.t += dt; w.l = w.l.filter(p => p.t < FADE);
+      if (on) { const h = v.body.rotation.y, x = v.g.position.x - Math.sin(h) * 1.1, z = v.g.position.z - Math.cos(h) * 1.1, e = w.l[w.l.length - 1]; if (!w.on || !e || Math.hypot(e.x - x, e.z - z) > .3) w.l.push({x, z, t: 0, cut: !w.on}); if (w.l.length > SEG) w.l.shift(); }
+      w.on = on; const pos = w.m.geometry.attributes.position, col = w.m.geometry.attributes.color; let n = 0; K.set(v.color());
+      for (let i = 1; i < w.l.length; i++) { const a = w.l[i - 1], b = w.l[i]; if (b.cut) continue; for (const [p, y] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { const f = (1 - p.t / FADE) * (y ? 1 : .35); pos.setXYZ(n, p.x, .05 + y * 1.15, p.z); col.setXYZ(n++, K.r * f, K.g * f, K.b * f); } }
+      w.m.geometry.setDrawRange(0, n); w.m.visible = n > 0; pos.needsUpdate = col.needsUpdate = true;
+    }
+    // called every frame for every cart that is there; on: it rams now
+    function trail(v, dt, on) {
+      const k = v.look.trail, h = v.body.rotation.y, {x, z} = v.g.position; wall(v, dt, on && k === 'wall');
+      if (!on) return; const bx = x - Math.sin(h) * 1.3, bz = z - Math.cos(h) * 1.3;
+      if (k === 'pixel') { v.owe = (v.owe || 0) + dt * (o.low() ? 45 : 90); while (v.owe > 1) { v.owe--; put({k: 'step', x: bx + rnd(.7), y: .15 + Math.random() * .7, z: bz + rnd(.7), c: Math.random() < .25 ? 0xffffff : v.color(), vx: rnd(1.5), vz: rnd(1.5), len: .45 + Math.random() * .3}); } }
+      else if (k === 'sparks' && Math.random() < .7) burst(bx, .4, bz, v.color(), 1, 3);
+    }
+    return {burst, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

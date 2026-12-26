@@ -31,6 +31,12 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 
 You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
+## Garage
+
+Spend your style on looks: skins, colors, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
+
+On a test address or your own computer you start with 500,000 style, to try everything.
+
 ## Online
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, bots take empty seats. Up to 5 carts.
@@ -43,8 +49,10 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
+- `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
+- `cart-body.js`: how a cart is built, its skins, and the cart of cubes. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: how the maps are drawn.
-- `index.html`: carts, camera, sound, menus and controls.
+- `index.html`: camera, sound, menus and controls.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
