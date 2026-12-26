@@ -9,7 +9,7 @@
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
   const MODES = {last: {name: 'Last standing', carts: 5, ring: RING, rare: [15, 45]}, ffa: {name: 'Free-for-all', carts: 5, ring: 150, end: 180, rare: [30, 95]}, team: {name: 'Teams', carts: 6, ring: 150, end: 180, rare: [30, 95]}};
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
-  const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 8}, {ram: 3, care: 1, line: .6, arc: .3, greed: 12}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 15}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up
+  const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 12}, {ram: 3, care: 1, line: .6, arc: .3, greed: 17}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 21}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // the dice live in S as one number, so a copy of S plays on in the same way

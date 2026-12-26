@@ -10,7 +10,7 @@ const still = {mx: 0, mz: 0, ram: false}, all = I => ({0: still, 1: still, 2: st
 
 // a match in which cart 0 stands in front of cart 1, and 1 stands in front of the red wall
 function duel(o = {}) {
-  const S = C.create({seed: 1, ...o}); S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 6, z: -22, prot: 0, vx: 0, vz: 0}));
+  const S = C.create({seed: 1, ...o}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 6, z: -22, prot: 0, vx: 0, vz: 0}));
   const [a, b] = S.carts, set = () => { Object.assign(a, {x: 0, z: 17, head: 0, ramCd: 0, vx: 0, vz: 0, ramT: 0}); Object.assign(b, {x: 0, z: 20.5, head: 0, vx: 0, vz: 0, spinT: 0, immT: 0, prot: 0}); };
   set(); return {S, a, b, set, go() { for (let i = 0; i < 90; i++) C.step(S, all({0: {mx: 0, mz: 1, ram: i === 0}})); }};
 }

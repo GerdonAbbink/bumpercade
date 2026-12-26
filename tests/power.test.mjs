@@ -26,6 +26,10 @@ test('every power-up lies free on the floor, away from walls, posts and starting
   }
 });
 
+test('power-ups lie far apart', () => {
+  for (const m of MAPS) { const l = CartMaps.MAPS[m].items; l.forEach((a, i) => l.slice(i + 1).forEach(b => { const d = Math.hypot(a[1] - b[1], a[2] - b[2]); assert.ok(d > 10.9, `${m}: ${a[0]} and ${b[0]} are ${d.toFixed(1)} apart`); })); }
+});
+
 test('touch it and you have it, 20 seconds later it is back, and a wreck takes all away', () => {
   const S = empty(), a = S.carts[0]; S.items = [{k: 'boost', x: 5, z: -20, n: 0, at: 0}]; Object.assign(a, {x: 5, z: -20}); C.step(S, still);
   assert.ok(a.boostT > 7.9); assert.equal(S.ev.find(e => e.k === 'take').item, 'boost'); assert.ok(!P.up(S, S.items[0])); a.x = -22;
