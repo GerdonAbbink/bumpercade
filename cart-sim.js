@@ -2,12 +2,12 @@
 // step(S, inputs, dt): inputs[i] = {mx, mz, ram}; things that happened land in S.ev.
 (function (root) {
   'use strict';
-  const HALF = 26, RAD = 1.25, HAZ = 14, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60;
-  const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11};
+  const HALF = 26, RAD = 1.25, HAZ = 14, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
+  const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const BOXES = [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]]; // x, z, width, depth
   const PYLONS = [[0, 0, 2], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]]; // x, z, radius
   const SPAWNS = [[0, -20], [20, -9], [9, 20], [-20, 9], [-20, -20], [20, 20], [-9, 20], [20, 9]];
-  const SKILL = [{ram: 1.2, care: .5, line: .9}, {ram: 3, care: 1, line: .6}, {ram: 8, care: 1.6, line: .4}]; // eagerness, fear of red, how straight a shot must be
+  const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22}, {ram: 3, care: 1, line: .6, arc: .3}, {ram: 8, care: 1.6, line: .4, arc: .4}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -21,7 +21,7 @@
     return S;
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1});
     c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -87,7 +87,8 @@
     const off = Math.abs(wrap(Math.atan2(D.nx, D.nz) - to)), ready = c.ramCd <= .3 && T.prot <= 0;
     // get to the inside of the target first, so that a hit sends it to the wall
     let want = to;
-    if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
+    if (c.ramT > 0) want = to; // mid-ram: curve onto the target
+    else if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
     else if (off > K.line + .3 && D.d < 16) want = Math.atan2(tx - D.nx * 7, tz - D.nz * 7);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
@@ -98,7 +99,7 @@
     }
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
     const good = off < K.line + .5 || D.d > 14 || c.ai.think < .3;
-    if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > 2.6 && Math.abs(wrap(to - c.head)) < .22 && solidDist(c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > 2.6 && Math.abs(wrap(to - c.head)) < K.arc && solidDist(c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     return I;
   }
 
@@ -111,14 +112,14 @@
       const I = inputs[c.id] || bot(S, c, dt);
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); c.byT = Math.max(0, c.byT - dt);
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt);
-      let fx = Math.sin(c.head), fz = Math.cos(c.head), drag = 1.8, grip = U.grip;
+      let fx = Math.sin(c.head), fz = Math.cos(c.head), drag = 1.8, grip = c.ramT > 0 ? U.ramGrip : U.grip; c.turn = 0;
       if (c.spinT > 0) {
         c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = .9;
         if (c.spinT <= 0) { c.spinT = 0; c.immT = 1; c.head = wrap(c.head); }
       } else {
         const m = Math.min(1, Math.hypot(I.mx, I.mz));
         if (m > .08) {
-          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = (c.ramT > 0 ? 1.5 : 6) * dt; c.head = wrap(c.head + clamp(df, -tr, tr));
+          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = c.ramT > 0 ? U.ramTurn : TURN, by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
           const a = U.speed * 1.8 * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
         }
@@ -189,5 +190,5 @@
       if (d < r) { c.x = p[0] + nx / d * r; c.z = p[1] + nz / d * r; bounce(S, c, nx / d, nz / d, .6, 5); }
     }
   }
-  root.CartSim = {HALF, RAD, HAZ, RING, OUT, LIVES, DT, TUNE, BOXES, PYLONS, create, step, wrap, clamp};
+  root.CartSim = {HALF, RAD, HAZ, RING, OUT, LIVES, DT, TURN, TUNE, BOXES, PYLONS, create, step, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
