@@ -245,7 +245,7 @@
     // the rule "All ice": a sheet of ice over the floor of any map. What it covers (snow, wet floor) is in the group `soft` of that map
     let marks = null; // color and strength of the lines on the floor that is shown now
     function freeze(id, ice) {
-      if (ice && !now.sheet) now.sheet = mesh(new THREE.PlaneGeometry(W * 2, W * 2).rotateX(UP), new THREE.MeshBasicMaterial({transparent: true, opacity: .72, depthWrite: false, map: paint(1024, 1024, g => {
+      if (ice && !now.sheet) now.sheet = mesh(M.MAPS[id].pits ? holes(M.MAPS[id]) : new THREE.PlaneGeometry(W * 2, W * 2).rotateX(UP), new THREE.MeshBasicMaterial({transparent: true, opacity: .72, depthWrite: false, map: paint(1024, 1024, g => {
         g.scale(PX, PX); g.translate(W, W); g.fillStyle = '#6fb1dc'; g.fillRect(-W, -W, W * 2, W * 2);
         for (let i = 0; i < 300; i++) { const x = (Math.random() - .5) * W * 2, y = (Math.random() - .5) * W * 2, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff50' : '#2f6f9f60'; g.lineWidth = .08 + Math.random() * .12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
         const haz = M.MAPS[id].haz; for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.clearRect(-haz, 22.6, haz * 2, 3.4); g.restore(); } // the striped danger zones stay easy to see
