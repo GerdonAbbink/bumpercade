@@ -1,0 +1,107 @@
+// The modes, and the rules that only some of them have: the crown, the bomb, and the hunters. No drawing.
+// S.game holds all of it as plain numbers, so a copy or an online message can carry it. Loaded before cart-sim.js, which calls this.
+(function (root) {
+  'use strict';
+  // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
+  // rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file
+  const LONG = {ring: 150, end: 180, rare: [30, 95]};
+  const MODES = {
+    last: {name: 'Last standing', carts: 5, ring: 30, rare: [15, 45], goal: 'Ram them into the red'},
+    ffa: {name: 'Free-for-all', carts: 5, ...LONG, goal: 'Most wrecks wins'},
+    team: {name: 'Teams', carts: 6, ...LONG, goal: 'Blue against pink. Most wrecks wins'},
+    crown: {name: 'Crown', carts: 5, ...LONG, game: true, goal: 'Hold the crown for 45 seconds'},
+    bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, rare: [30, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
+    infect: {name: 'Infected', carts: 6, ring: 40, end: 60, rare: [20, 45], game: true, goal: 'Wrecked is infected. Last clean cart wins'}
+  };
+  const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
+  const BOMB = {first: 3, next: 3, fuse: 16, least: 8, quicker: 1, pass: 3, fast: 1.12, blast: 8, push: 13}; // each new bomb is a bit quicker. pass: you always get at least this long
+  const HUNT = {fast: 1.1, clean: 1.08}; // how fast the first hunter is as long as it is alone, and how fast a clean cart is once there are more hunters
+  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clean = S => S.carts.filter(c => c.team === 0);
+
+  // own: who has the crown or the bomb. from: who passed the bomb. x, z: where the crown lies. at: when it can be taken, or when the next bomb comes. t: seconds left on the bomb. n: bombs so far. first: the first hunter
+  function match(S) {
+    S.game = {own: -1, from: -1, first: -1, x: 0, z: 0, at: 0, t: 0, n: 0}; for (const c of S.carts) { c.pts = 0; c.sickAt = -1; }
+    if (S.mode === 'crown') home(S);
+    if (S.mode === 'bomb') S.game.at = BOMB.first;
+    if (S.mode === 'infect') { const i = S.game.first = Math.min(S.carts.length - 1, root.CartSim.rand(S) * S.carts.length | 0); S.carts.forEach(c => c.team = c.id === i ? 1 : 0); S.carts[i].sickAt = 0; } // 0 is clean, 1 hunts. Two of the same kind only push each other
+  }
+  // the crown starts where the wrecking ball lies: near the middle, and every cart can get there
+  function home(S) { const it = root.CartMaps.MAPS[S.map].items.find(i => i[0] === 'ball'); Object.assign(S.game, {own: -1, x: it[1], z: it[2]}); }
+  const rethink = S => { for (const c of S.carts) c.ai.think = 0; };
+  const inWall = (S, x, z) => (S.walls || root.CartMaps.MAPS[S.map].boxes).some(b => Math.abs(x - b[0]) < b[2] / 2 && Math.abs(z - b[1]) < b[3] / 2);
+
+  // once per step, after the carts moved
+  function step(S, dt) {
+    const G = S.game, C = root.CartSim; if (S.guess || S.over) return;
+    if (S.mode === 'crown') {
+      if (G.own >= 0) { const c = S.carts[G.own]; c.pts += dt; if (c.pts >= CROWN.win) C.timeUp(S); return; }
+      if (Math.hypot(G.x, G.z) > S.zone - 2 || inWall(S, G.x, G.z)) home(S); // never where nobody can get it
+      if (S.t < G.at) return;
+      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && far(c, G) < CROWN.reach).sort((a, b) => far(a, G) - far(b, G))[0]; if (!c) return;
+      G.own = c.id; c.prot = CROWN.safe; rethink(S); S.ev.push({k: 'crown', id: c.id});
+    }
+    if (S.mode === 'bomb') {
+      if (G.own >= 0) { if ((G.t -= dt) <= 0) C.kill(S, S.carts[G.own], G.from, 'bomb'); return; }
+      if (S.t < G.at) return;
+      const l = S.carts.filter(c => c.alive); if (!l.length) return;
+      const c = l[Math.min(l.length - 1, C.rand(S) * l.length | 0)]; Object.assign(G, {own: c.id, from: -1, t: Math.max(BOMB.least, BOMB.fuse - G.n * BOMB.quicker), n: G.n + 1});
+      c.prot = 0; rethink(S); S.ev.push({k: 'bomb', id: c.id});
+    }
+  }
+  // w rammed v into a spin
+  function rammed(S, w, v) {
+    const G = S.game; if (S.guess) return;
+    if (S.mode === 'crown' && G.own === v.id) drop(S, v);
+    if (S.mode === 'bomb' && G.own === w.id) { Object.assign(G, {own: v.id, from: w.id, t: Math.max(G.t, BOMB.pass)}); v.ramCd = 0; rethink(S); S.ev.push({k: 'pass', id: v.id, by: w.id}); } // the new one can hit back as soon as it stops spinning
+  }
+  function drop(S, v) { Object.assign(S.game, {own: -1, x: v.x, z: v.z, at: S.t + CROWN.wait}); rethink(S); S.ev.push({k: 'drop', id: v.id}); }
+  // does this wreck take a life? With the bomb around, only the cart that has it can lose one
+  const costs = (S, v) => !S.end && (S.mode !== 'bomb' || S.game.own === v.id);
+  // v was wrecked
+  function lost(S, v) {
+    const G = S.game;
+    if (S.mode === 'crown' && G.own === v.id) drop(S, v);
+    if (S.mode === 'bomb' && G.own === v.id) { // however it was wrecked, the bomb goes off and throws the others back
+      Object.assign(G, {own: -1, from: -1, t: 0, at: S.t + BOMB.next}); S.ev.push({k: 'boom', id: v.id, x: v.x, z: v.z});
+      for (const o of S.carts) { const d = far(o, v) || .01; if (!o.alive || d > BOMB.blast) continue; const p = BOMB.push * (1 - d / BOMB.blast) / d; o.vx += (o.x - v.x) * p; o.vz += (o.z - v.z) * p; }
+    }
+    if (S.mode === 'infect' && v.team === 0) { v.team = 1; v.sickAt = S.t; rethink(S); S.ev.push({k: 'sick', id: v.id}); if (clean(S).length <= 1) root.CartSim.timeUp(S); }
+  }
+  const speed = (S, c) => {
+    if (S.mode === 'bomb') return S.game.own === c.id ? BOMB.fast : 1;
+    if (S.mode !== 'infect') return 1;
+    const alone = clean(S).length === S.carts.length - 1; return c.team === 0 ? alone ? 1 : HUNT.clean : alone ? HUNT.fast : 1;
+  };
+
+  // who is better, a or b? 0 when this mode has nothing to say about it
+  function better(S, a, b) {
+    if (S.mode === 'crown') return b.pts - a.pts;
+    if (S.mode !== 'infect') return 0;
+    const n = c => c.team === 0 ? 2 : huntWon(S, c) ? 1 : 0; return n(b) - n(a) || (n(a) ? 0 : b.kills - a.kills || b.sickAt - a.sickAt);
+  }
+  const huntWon = (S, c) => c.id === S.game.first && clean(S).length <= 1; // the first hunter also wins, if it leaves only one clean cart
+  const won = (S, c) => S.mode === 'infect' && (c.team === 0 || huntWon(S, c));
+
+  /* ---------- what the bots need to know ---------- */
+  // less is a better target
+  function like(S, c, o) {
+    if (S.mode === 'crown') return o.id === S.game.own ? -16 : 0;
+    if (S.mode === 'bomb') return S.game.own === c.id ? 0 : o.id === S.game.own ? 8 : 0;
+    return 0;
+  }
+  // where to drive first, or null
+  const goal = (S, c) => S.mode === 'crown' && S.game.own < 0 ? S.game : null;
+  // which way to run, or null: away from everyone who is after this cart
+  function flee(S, c) {
+    const near = S.mode === 'crown' ? S.game.own === c.id ? 14 : 0 : S.mode === 'bomb' ? S.game.own === c.id ? 0 : 11 : S.mode === 'infect' && c.team === 0 ? 9 : 0; if (!near) return null;
+    let x = 0, z = 0;
+    for (const o of S.carts) {
+      if (o === c || !o.alive || o.spinT > 0 || S.mode === 'bomb' && o.id !== S.game.own || S.mode === 'infect' && o.team === 0) continue;
+      const d = far(o, c) || .01; if (d > near) continue; const w = (near - d) / near / d; x += (c.x - o.x) * w; z += (c.z - o.z) * w;
+    }
+    if (!x && !z) return null;
+    const r = Math.min(S.zone, root.CartMaps.HALF); return {x: x - c.x / r * .5, z: z - c.z / r * .5}; // and not into a corner
+  }
+  const rush = (S, c) => S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
+  root.CartModes = {MODES, CROWN, BOMB, HUNT, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush};
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
+import '../cart-modes.js';
 import '../cart-sim.js';
 const C = globalThis.CartSim;
 
