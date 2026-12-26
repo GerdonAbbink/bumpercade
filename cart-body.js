@@ -27,8 +27,9 @@
   })();
 
   root.CartBody = {cells, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
-    const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), DARK = 0x1a1030, PALE = 0xf4f0ff, LAMP = 0xfff1b0;
+    const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE} = root.CartModel, LAMP = 0xfff1b0;
     const skins = root.CartSkins(THREE, paint);
+    const kit = root.CartModel(THREE), rubberM = new THREE.MeshPhongMaterial({color: 0x241740, shininess: 25, specular: 0x4a3c78}), trimM = new THREE.MeshPhongMaterial({vertexColors: true, shininess: 50, specular: 0x55506a}), stripeM = flat(PALE), lampM = glow(LAMP);
     const cubeG = box(S * .94, S * .94, S * .94), M4 = new THREE.Matrix4(), K = new THREE.Color(), parts = cells.filter(c => c.p !== 'bump'), bump = cells.filter(c => c.p === 'bump');
     const heartG = (() => { const s = new THREE.Shape(); s.moveTo(0, -.34); s.bezierCurveTo(-.5, .02, -.36, .42, 0, .18); s.bezierCurveTo(.36, .42, .5, .02, 0, -.34); return new THREE.ExtrudeGeometry(s, {depth: .16, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2, curveSegments: 8}).translate(0, 0, -.08); })();
     const dieM = new THREE.MeshLambertMaterial({map: paint(32, 32, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#ff2a85'; for (const [x, y] of [[8, 8], [24, 8], [16, 16], [8, 24], [24, 24]]) { g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); } }), emissive: 0x303038});
@@ -37,12 +38,10 @@
     // g stands on the floor. all holds everything that an animation may throw around; body and gun lean in corners
     const make = c => {
       const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round); body.rotation.order = gun.rotation.order = 'YXZ'; // so that x is always nose up or down
-      const paintM = flat(c, {emissive: new THREE.Color(c).multiplyScalar(.22)}), dark = flat(DARK), pale = flat(PALE), lit = glow(c);
-      const base = mesh(cyl(1.18, 1.25, .5, 14), dark, 0, .4, 0, round), hull = [mesh(cyl(.92, 1.12, .5, 14), paintM, 0, .85, 0, round), mesh(box(1, .5, .7), paintM, 0, .98, .55, round), mesh(box(1.1, .95, .28), paintM, 0, 1.35, -.72, round)]; mesh(box(.24, .06, 1.1), pale, 0, 1.25, .5, round);
-      for (const s of [1, -1]) mesh(new THREE.SphereGeometry(.16, 8, 6), glow(LAMP), s * .42, .98, .95, round);
-      mesh(cyl(.04, .04, 2.2, 5), pale, 0, 2.3, -.85, round); mesh(cyl(.3, .4, .65, 8), dark, 0, 1.35, -.2, round); // antenna, driver
-      const trim = mesh(new THREE.TorusGeometry(1.16, .05, 5, 28).rotateX(Math.PI / 2), lit, 0, .66, 0, round); // keeps your color on a skin without paint
-      mesh(new THREE.SphereGeometry(.42, 12, 10), pale, 0, 1.95, 0, gun); mesh(box(.62, .24, .3), lit, 0, 1.98, .28, gun);
+      const paintM = skins.gloss(c), lit = glow(c);
+      const base = mesh(kit.rubber, rubberM, 0, 0, 0, round), hull = mesh(kit.shell, paintM, 0, 0, 0, round), stripes = mesh(kit.stripes, stripeM, 0, 0, 0, round); mesh(kit.trim, trimM, 0, 0, 0, round); mesh(kit.lamps, lampM, 0, 0, 0, round);
+      mesh(kit.lights, lit, 0, 0, 0, round); // keeps your color on a skin without paint
+      mesh(kit.helmet, trimM, 0, 0, 0, gun); mesh(kit.visor, lit, 0, 0, 0, gun);
       const tip = new THREE.Group(); tip.position.set(0, 3.4, -.85); body.add(tip);
       const tops = {ball: mesh(new THREE.SphereGeometry(.14, 8, 6), lit, 0, 0, 0, tip), cube: mesh(box(.42, .42, .42), lit, 0, 0, 0, tip), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
       tip.add(tops.dice); mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
@@ -59,13 +58,14 @@
       v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff}[p];
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };
       const cubes = (l, m, p) => { const o = new THREE.InstancedMesh(cubeG, m, l.length); l.forEach((q, i) => o.setMatrixAt(i, M4.makeTranslation(q.x, q.y, q.z))); o.frustumCulled = false; p.add(o); return o; };
-      v.tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(.22); for (const m of [lit, shF, halo.material]) m.color.set(n); dye(); };
+      v.tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(skins.GLOW); for (const m of [lit, shF, halo.material]) m.color.set(n); dye(); };
       v.color = () => now;
+      v.paint = () => hull.material; v.kit = kit; // for pieces that roll away
       v.wear = l => {
         const k = v.look = root.CartLooks.clean(l), pix = k.skin === 'pixel';
         if (pix && !vox) { vox = cubes(parts, new THREE.MeshLambertMaterial({emissive: 0x16141f}), body); const m = new THREE.MeshLambertMaterial(); voxB = cubes(bump, m, sh); voxB.onBeforeRender = () => { m.color.copy(shM.color); m.emissive.copy(shM.color).multiplyScalar(.4); }; }
         if (vox) vox.visible = voxB.visible = pix; round.visible = gun.visible = arcO.visible = !pix; dye();
-        const m = skins.mats[k.skin] || paintM; hull.forEach(o => o.material = m); trim.visible = m !== paintM;
+        const m = skins.mats[k.skin] || paintM; hull.material = m; stripes.visible = m === paintM;
         for (const t in tops) tops[t].visible = t === (pix && k.top === 'ball' ? 'cube' : k.top); tip.position.z = pix ? -1 : -.85; tip.scale.setScalar(1); tip.rotation.set(0, 0, 0);
       };
       v.wear(null); return v;
