@@ -1,0 +1,16 @@
+# One Worker does both: it serves the game page and connects players.
+# Its own thing: BeamCade has another Worker, and this file must never use that name.
+name = "bumpercade-p2p"
+main = "server/worker.js"
+compatibility_date = "2025-12-01"
+
+[assets]
+directory = "."
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
