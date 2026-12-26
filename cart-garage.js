@@ -15,20 +15,20 @@
 #garL{display:flex;align-items:end;min-width:0}#garBar{display:flex;gap:12px;align-items:center;width:100%;padding:8px 8px 8px 16px;border-radius:14px;background:#0d0e20e6;border:2px solid #0e6b7c}#garBar b{flex:1;font-size:19px;line-height:1.15}#garBar small{display:block;color:var(--mut);font-size:14px;font-weight:500}
 #garDo{min-width:130px}#garDo.buy{background:var(--l);box-shadow:none}#garDo:disabled{opacity:1;background:#1c1d36;color:var(--mut);box-shadow:none}
 #garR{overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:8px;padding:2px}#garR h2{margin:0;font-size:15px;font-weight:500;color:var(--mut)}#garR h2:not(:first-child){margin-top:6px}
-.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}.shelf .b{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;min-height:92px;font-size:15px;line-height:1.15;letter-spacing:0}.shelf .b.slim{min-height:64px}.shelf .b[aria-pressed=true]{border-color:var(--c);background:#123244}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.shelf .b{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;min-height:92px;font-size:15px;line-height:1.15;letter-spacing:0}.shelf .b.slim{min-height:64px}.shelf .b[aria-pressed=true]{border-color:var(--c);background:#123244}
 .shelf i{width:32px;height:32px;border-radius:50%;background:var(--k)}.shelf small{font-size:14px;font-weight:500;color:var(--mut)}.shelf .on small{color:var(--c)}.shelf .have small{color:var(--ink)}
 @media (max-width:640px){#menu[data-page=garage]{background:linear-gradient(0deg,#070712f2 48%,#07071200 58%)}#garage{grid-template:auto minmax(0,1fr) minmax(0,1.1fr)/minmax(0,1fr)}#garH{flex-wrap:wrap}}
 </style>`);
     menu.insertAdjacentHTML('beforeend', `<section class="page" id="garage"><div id="garH"><button class="b back">Back</button>${Object.entries(TABS).map(([k, t]) => `<button class="b" data-tab="${k}">${t[0]}</button>`).join('')}<span id="garBank"></span></div><div id="garL"><div id="garBar"><b></b><button class="b go" id="garDo"></button></div></div><div id="garR"></div></section>`);
     const $ = s => menu.querySelector(s), page = $('#garage'), right = $('#garR'), act = $('#garDo');
-    const PIC = {skin: {bumper: 'var(--me)', carbon: 'repeating-conic-gradient(#3d414e 0 25%,#14151b 0 50%) 0/10px 10px', chrome: 'linear-gradient(#fff,#b9c4e8 45%,#ff5ea8 50%,#30205c 55%,#8a90c0)', pixel: 'conic-gradient(var(--p) 25%,var(--c) 0 50%,var(--p) 0 75%,#fff 0) 0/16px 16px'}};
+    const PIC = {skin: {bumper: 'var(--me)', carbon: 'repeating-conic-gradient(#3d414e 0 25%,#14151b 0 50%) 0/10px 10px', chrome: 'linear-gradient(#fff,#b9c4e8 45%,#ff5ea8 50%,#30205c 55%,#8a90c0)', gold: 'linear-gradient(#fff6cf,#ffc23d 45%,#ff9a2e 50%,#7a4412 55%,#d99a2b)', lava: 'radial-gradient(circle at 40% 40%,#ffe070,#ff5a00 40%,#2a0c04 80%)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)', rainbow: 'conic-gradient(#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3b3b)', pixel: 'conic-gradient(var(--p) 25%,var(--c) 0 50%,var(--p) 0 75%,#fff 0) 0/16px 16px'}};
     let tab = 'cart', on = null, t = 0, open = false; // on: the thing you tapped
 
     const mine = () => LK.worn(store), trying = () => on ? {...mine(), [on.slot]: on.id} : mine();
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
-      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} style`;
+      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} ${store.gift ? 'test style' : 'style'}`;
       for (const b of page.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
       page.style.setProperty('--me', hex(LK.find('color', w.color).hex));
       right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].map(i => {
