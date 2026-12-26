@@ -1,12 +1,12 @@
 // Style: what you earn by ramming. Only numbers, no drawing. The rules in cart-sim.js call this when a ram lands or a cart is wrecked.
-// Needs nothing, but reads c.ballT from cart-power.js. Loaded before cart-sim.js.
+// Needs nothing, but reads c.ballT from cart-power.js and S.bounty from cart-rules.js. Loaded before cart-sim.js.
 (function (root) {
   'use strict';
   const RAM = 25, WRECK = 100, HOW = {crash: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
   const AGAIN = 3, RUSH = 3; // seconds before the same victim pays ram points again; seconds between two wrecks of a double
   const TIGHT = .6, DRIFT = 1, SIDE = 3; // how far a ram has to turn (radians) for a sidewinder; seconds of drifting for a slide on ice; how fast it has to go sideways for that
   // tricks, biggest first; the first one is the name you see
-  const TRICKS = {king: ['Kingslayer', 300], two: ['Two for one', 300], photo: ['Photo finish', 200], pin: ['Pinball', 150], slip: ['Slip and slide', 150], rush: ['Double wreck', 100], side: ['Sidewinder', 100], back: ['Revenge', 50]};
+  const TRICKS = {bounty: ['Bounty', 300], king: ['Kingslayer', 300], two: ['Two for one', 300], photo: ['Photo finish', 200], pin: ['Pinball', 150], slip: ['Slip and slide', 150], rush: ['Double wreck', 100], side: ['Sidewinder', 100], back: ['Revenge', 50]};
   // the n-th wreck in one life pays x1, x1.5, x2, x2.5, and x3 from the fifth on
   const mult = n => Math.min(3, 1 + Math.max(0, n - 1) * .5);
   // what the next wreck of this cart pays; this is what the screen shows
@@ -27,6 +27,7 @@
   function wreck(S, k, v, how) {
     const h = v.hit && v.hit.by === k.id ? v.hit : null, got = {};
     if (v.ballT > 0 || h && h.king) got.king = 1; // it held the rare power-up when it was hit, or still does
+    if (S.bounty === v.id) got.bounty = 1; // it was the leader, see cart-rules.js
     if (h && h.ram === k.wreckRam) got.two = 1;
     if (k.alive && Math.hypot(k.x, k.z) > S.zone) got.photo = 1;
     if (h && v.pin && how === 'crash') got.pin = 1;
