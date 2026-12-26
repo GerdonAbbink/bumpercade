@@ -31,7 +31,7 @@
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.score = v.getUint16(o); c.by = id(v.getInt8(o + 2)); c.outBy = id(v.getInt8(o + 3)); const b = v.getUint8(o + 4); c.alive = !!(b & 1); c.slide = !!(b & 2); if ('on' in c) c.on = c.slide ? 'wet' : '';
+      c.score = v.getUint16(o); c.by = id(v.getInt8(o + 2)); c.outBy = id(v.getInt8(o + 3)); const b = v.getUint8(o + 4); c.alive = !!(b & 1); c.slide = !!(b & 2);
     }
   }
 
