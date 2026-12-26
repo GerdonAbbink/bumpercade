@@ -1,8 +1,8 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
-// /room/CODE?role=host|guest&name=X is a WebSocket. /ice gives the addresses for a direct link.
+// /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
 // /lobbies is the list of public rooms. All else is the game page.
 import {DurableObject} from 'cloudflare:workers';
-import {MAX_PEERS, cleanCode, cleanName, freeId} from './room.js';
+import {MAX_PEERS, cleanCode, cleanId, cleanMode, cleanName, freeId} from './room.js';
 import {Lobby} from './lobby.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
@@ -52,12 +52,12 @@ export class RoomDO extends DurableObject {
   peers() { return this.ctx.getWebSockets().map(ws => ({ws, ...ws.deserializeAttachment()})).filter(p => p.id >= 0 && p.ws.readyState === 1); }
 
   async fetch(request) {
-    const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanName(url.searchParams.get('name'));
+    const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanName(url.searchParams.get('name')), who = cleanId(url.searchParams.get('who'));
     const [client, ws] = Object.values(new WebSocketPair()), all = this.peers(), boss = all.find(p => p.id === 0);
-    const id = host ? 0 : freeId(all.map(p => p.id)), no = host ? boss && 'taken' : !boss ? 'no-room' : id < 0 && 'full';
+    const id = host ? 0 : freeId(all.map(p => p.id)), no = host ? boss && 'taken' : !boss ? 'no-room' : who && (boss.out || []).includes(who) ? 'kicked' : id < 0 && 'full';
     this.ctx.acceptWebSocket(ws);
     if (no) { ws.serializeAttachment({id: -1}); ws.send(JSON.stringify({t: 'no', why: no})); ws.close(4001, no); return new Response(null, {status: 101, webSocket: client}); }
-    ws.serializeAttachment({id, name, code: cleanCode(url.pathname.split('/')[2])});
+    ws.serializeAttachment({id, name, who, code: cleanCode(url.pathname.split('/')[2])});
     ws.send(JSON.stringify({t: 'hello', id, max: MAX_PEERS}));
     if (!host) { boss.ws.send(JSON.stringify({t: 'join', from: id, name})); await this.tell(); }
     return new Response(null, {status: 101, webSocket: client});
@@ -66,7 +66,7 @@ export class RoomDO extends DurableObject {
   // keeps the public list right. Private is the default: a room is only listed after its host said so
   async tell(host = this.peers().find(p => p.id === 0)) {
     if (!host || !host.pub) return;
-    try { await lobby(this.env).set({code: host.code, map: host.map, players: this.peers().length}); } catch (e) {}
+    try { await lobby(this.env).set({code: host.code, map: host.map, mode: host.mode, players: this.peers().length}); } catch (e) {}
   }
   async hide(host) { try { await lobby(this.env).drop(host.code); } catch (e) {} }
 
@@ -79,10 +79,11 @@ export class RoomDO extends DurableObject {
       if (!m || typeof m !== 'object' || ['hello', 'join', 'left', 'no'].includes(m.t)) return; // those come from the room only
       if (m.t === 'meta') { // the host says if the room is public, and calls again every 20 seconds
         if (id !== 0) return;
-        const was = ws.deserializeAttachment(), now = {...was, pub: m.pub === true, map: cleanName(m.map)}; ws.serializeAttachment(now);
+        const was = ws.deserializeAttachment(), now = {...was, pub: m.pub === true, map: cleanName(m.map), mode: cleanMode(m.mode)}; ws.serializeAttachment(now);
         if (now.pub) await this.tell(); else if (was.pub) await this.hide(was);
         return;
       }
+      if (m.t === 'kick') { if (id === 0) await this.kick(ws, m.id); return; }
       if (id === 0) to = m.to;
       delete m.to; out = JSON.stringify({...m, from: id});
     } else {
@@ -92,6 +93,14 @@ export class RoomDO extends DurableObject {
     }
     if (to === id) return;
     const p = this.peers().find(q => q.id === to); if (p) try { p.ws.send(out); } catch (e) {}
+  }
+
+  // The host removes a player, who can not come back as long as this room is open. The list is kept on the host's socket
+  async kick(boss, id) {
+    const p = this.peers().find(q => q.id === id && id !== 0); if (!p) return;
+    const was = boss.deserializeAttachment(); if (p.who) boss.serializeAttachment({...was, out: [...was.out || [], p.who].slice(-30)});
+    try { p.ws.close(4002, 'kicked'); } catch (e) {}
+    await this.gone(p.ws);
   }
 
   webSocketClose(ws) { return this.gone(ws); }

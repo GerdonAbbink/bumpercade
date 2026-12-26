@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   // each cart has its own instrument, so you hear who hit whom: kind of wave, lowest note, how long, how loud
-  const OWN = [['sawtooth', 50, .34, .2], ['square', 57, .2, .13], ['triangle', 62, .32, .3], ['square', 69, .13, .1], ['sawtooth', 45, .4, .2], ['triangle', 74, .3, .24]];
+  const OWN = [['sawtooth', 50, .34, .2], ['square', 57, .2, .13], ['triangle', 62, .32, .3], ['square', 69, .13, .1], ['sawtooth', 45, .4, .2], ['triangle', 74, .3, .24], ['square', 50, .26, .13], ['sawtooth', 66, .18, .16]];
   // M: the band from cart-music.js, or null before the first tap. tone and noise: the simple sounds in index.html. v is how loud, from 0 to 1: softer when it is far away
   root.CartSfx = ({band, out, tone, noise, deaf}) => {
     const go = (v, f) => { const M = band(); if (!M || !(v > 0) || deaf()) return; f(M, out().context.currentTime, out()); };
