@@ -256,20 +256,32 @@
         pits(map, 0x3a231d, new THREE.MeshBasicMaterial({map: paint(512, 256, g => { g.scale(512 / 12, 256 / 6); g.fillStyle = '#120a14'; g.fillRect(0, 0, 12, 6); boards(g, 0, 0, 12, 6, ['#4a3345', '#523a4c', '#432e40']); })}));
         ramps(map, 0x3f2620, 0x4d3228); const posts = map.posts.map(p => post(p, 0xffb35c, 0xff5e4a)); walls(map, [0x5b3a2c], 0xffb35c, 0x452a22); lowWalls(map, 0x5b3a2c, 0xffd166, 0x7d5644);
         // the legs under it, and the sea
-        for (let i = -2; i <= 2; i++) for (const s of [1, -1]) for (const x of [2.9, 9, 25]) mesh(cyl(.38, .45, -SEA + 1, 7), old, s * x, SEA / 2 - .6, i * 8); for (const s of [1, -1]) { for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, 9.6), old, s * 2.9, SEA / 2 - 1, i * 8 + 4); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, 36), wood, s * 2.8, -.75, 0); }
+        const under = group(), leg = (x, z) => mesh(cyl(.38, .45, -SEA + 1, 7), old, x, SEA / 2 - .6, z, under), gapZ = map.pits[0][3];
+        map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .4, under), n = Math.max(1, Math.round(long / 7)); for (let k = 0; k < n; k++) mesh(cyl(.38, .45, -SEA + 1, 7), old, (k / n - .5) * long, SEA / 2 - .6, 0, g); mesh(box(long, .5, .7), wood, 0, -.8, 0, g); });
+        for (const s of [1, -1]) { for (let i = -2; i <= 2; i++) leg(s * 2.9, i * gapZ / 4); for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, gapZ / 4 + 1.6), old, s * 2.9, SEA / 2 - 1, (i + .5) * gapZ / 4, under); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, gapZ + 2), wood, s * 2.8, -.75, 0, under); }
+        // where it broke: loose ends of planks over the gap, and planks that hang down or drift in the sea
+        const plank = [0x6b4636, 0x745040, 0x613f33].map(c => flat(c)); for (const s of [1, -1]) for (let i = 0; i < gapZ - 1; i++) { const l = .25 + (i * 37 + s * 5) % 11 / 16; mesh(box(l, .12, .8), plank[i % 3], s * (2.25 - l / 2), -.12, i + 1 - gapZ / 2, under); }
+        for (const [x, z, y, a, b] of [[1.9, -11, -1.6, .2, 1.3], [-1.9, 2, -1.7, -.1, -1.35], [1.9, 12, -1.5, .1, 1.4]]) { const q = mesh(box(3.2, .14, .8), plank[1], x, y, z, under); q.rotation.set(0, a, b); }
+        fuse(under);
+        // rowing boats and buoys around the docks
+        const hull = [0xff5e4a, 0x22a8d8, 0xffd166, 0xf4e6ff].map(c => flat(c)), afloat = [[41, 14, .3], [-41, -14, 3.4], [39, -14, 1.2], [-39, 14, 4.2]].map(([x, z, a], i) => { const g = group(x, SEA, z); g.rotation.y = a; if (i < 2) { mesh(box(2.2, 1, 5), hull[i], 0, .3, 0, g); const p = mesh(cyl(1.1, 1.1, 1, 3), hull[i], 0, .3, 2.9, g); p.scale.z = 1.4; mesh(box(1.7, .1, 4.4), old, 0, .82, 0, g); for (const q of [1, -1]) mesh(box(1.9, .14, .5), hull[3], 0, .95, q, g); } else { mesh(cyl(.5, 1.1, 1.6, 8), hull[0], 0, .6, 0, g); mesh(cyl(.35, .5, .8, 8), hull[3], 0, 1.8, 0, g); mesh(ball(.3), glow(0xfff1b0), 0, 2.4, 0, g); } return g; });
         const waves = paint(256, 256, g => { g.fillStyle = '#2b2a6e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { const x = i * 97 % 256, y = i * 61 % 256, l = 14 + i * 7 % 40; g.strokeStyle = ['#ff9a6a55', '#5a5ac0aa', '#ffd0a033', '#1c1b52'][i % 4]; g.lineWidth = 2 + i % 3; for (const q of [0, -256]) { g.beginPath(); g.moveTo(x + q, y); g.quadraticCurveTo(x + q + l / 2, y - 5, x + q + l, y); g.stroke(); } } }); waves.wrapS = waves.wrapT = THREE.RepeatWrapping; waves.repeat.set(26, 26);
         const sea = mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: waves}), 0, SEA, 0), glint = mesh(new THREE.PlaneGeometry(16, 150).rotateX(UP), glow(0xffb070, {...add, opacity: .5, map: disc}), 0, SEA + .1, 110); mesh(new THREE.CircleGeometry(15, 40).rotateY(Math.PI), glow(0xffe9b0), 0, 1, 185);
         // the fair on the shore, far behind
         const wheel = group(-52, 16, 130), shore = flat(0x2a1a4a); mesh(new THREE.TorusGeometry(22, .5, 6, 36), glow(0xff5ea8), 0, 0, 0, wheel); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, s = mesh(box(.3, 22, .3), shore, Math.sin(a) * 11, Math.cos(a) * 11, 0, wheel); s.rotation.z = -a; mesh(ball(1.3), glow([0xffd166, 0x22f0ff, 0xc6ff3d][i % 3]), Math.sin(a) * 22, Math.cos(a) * 22, 0, wheel); }
         for (const s of [1, -1]) { const l = mesh(box(1, 34, 1), shore, -52 + s * 8, 3, 131); l.rotation.z = s * .45; } mesh(cyl(60, 74, 9, 12), shore, -52, SEA + 1, 150); [[-88, 0xff2a85], [-20, 0x22a8d8], [-4, 0xffb03a]].forEach(([x, c]) => { mesh(cyl(6, 6, 5, 8), flat(0xf4e6ff), x, -2, 128); mesh(cyl(.2, 8, 7, 8), flat(c), x, 4, 128); });
         // lamps on strings, and gulls
-        const lamps = []; for (const s of [1, -1]) for (let i = 0; i <= 24; i++) { const z = -W + i / 24 * W * 2; lamps.push(s * (W + 1.6), 8 - Math.sin(i / 24 * Math.PI * 4 % Math.PI) * 1.8, z); } points(lamps, {color: 0xffd9a0, size: 1.5}); for (const s of [1, -1]) for (let i = 0; i <= 4; i++) mesh(cyl(.14, .2, 8.4, 6), old, s * (W + 1.6), 4, -W + i * W / 2);
+        const lamps = [], masts = group(); map.sides.forEach((s, i) => { // from corner to corner, all the way around
+          const {g, long} = outside(map, i, 2.2, masts), a = g.rotation.y, n = Math.max(2, Math.round(long / 1.9)), low = Math.min(1.8, long / 7); mesh(cyl(.14, .2, 8.4, 6), old, -long / 2, 4, 0, g);
+          for (let k = 0; k < n; k++) { const x = (k / n - .5) * long; lamps.push(g.position.x + x * Math.cos(a), 8 - Math.sin(k / n * Math.PI) * low, g.position.z - x * Math.sin(a)); }
+        }); fuse(masts); points(lamps, {color: 0xffd9a0, size: 1.5});
         const wing = new THREE.MeshBasicMaterial({color: 0xf4e6ff, side: THREE.DoubleSide}), wingG = new THREE.PlaneGeometry(1.5, .5).rotateX(UP).translate(.75, 0, 0), gulls = [0, 1, 2, 3, 4].map(i => { const g = group(), l = mesh(wingG, wing, 0, 0, 0, g), r = mesh(wingG, wing, 0, 0, 0, g); r.rotation.y = Math.PI; return {g, l, r, i}; });
         // where the ring will close
         const goal = mesh(new THREE.RingGeometry(8.6, 9, 56).rotateX(UP), glow(0xff3355, {...add, opacity: .5}), 0, .03, 0);
         return {posts, fog: 0x6a3a6c, tick(S, dt, now) {
           wheel.rotation.z = now * .05; waves.offset.set(now * .012, Math.sin(now * .5) * .02); glint.material.opacity = .42 + .08 * Math.sin(now * 2);
-          gulls.forEach(({g, l, r, i}) => { const a = now * (.16 + i * .02) + i * 1.9, R = 34 + i * 7; g.position.set(Math.sin(a) * R, 11 + i * 1.6 + Math.sin(now + i), Math.cos(a) * R); g.rotation.y = a + Math.PI / 2; l.rotation.z = .25 + Math.sin(now * 7 + i) * .4; r.rotation.z = -l.rotation.z; });
+          gulls.forEach(({g, l, r, i}) => { const a = now * (.16 + i * .02) + i * 1.9, R = 42 + i * 6; g.position.set(Math.sin(a) * R, 11 + i * 1.6 + Math.sin(now + i), Math.cos(a) * R); g.rotation.y = a + Math.PI / 2; l.rotation.z = .25 + Math.sin(now * 7 + i) * .4; r.rotation.z = -l.rotation.z; });
+          afloat.forEach((g, i) => { g.position.y = SEA + Math.sin(now * 1.3 + i * 2) * .18; g.rotation.z = Math.sin(now * 1.1 + i) * .07; });
           goal.position.x = S.mid[0]; goal.position.z = S.mid[1]; goal.material.opacity = S.t > S.ring ? .5 + .3 * Math.sin(now * 5) : .28;
         }};
       }
