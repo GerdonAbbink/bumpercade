@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-style.js';
 import '../cart-looks.js';
+import '../cart-model.js';
 import '../cart-body.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
 
@@ -48,4 +49,13 @@ test('no two carts have the same color, and you always get your own', () => {
 test('the cube cart is as big as the round one', () => {
   const l = globalThis.CartBody.cells; assert.ok(l.length > 250 && l.length < 600);
   assert.ok(Math.max(...l.map(c => Math.hypot(c.x, c.z))) < 1.6); for (const p of ['bump', 'paint', 'dark', 'pale', 'lit', 'lamp']) assert.ok(l.some(c => c.p === p), p);
+});
+
+test('the round cart stays inside its hit circle, and its hull closes round the back', () => {
+  const {hull, reach} = globalThis.CartModel, RAD = 1.25; // RAD in cart-sim.js
+  for (let i = 0; i < 90; i++) for (let j = 0; j <= 20; j++) {
+    const a = i / 90 * 2 * Math.PI, [x, y, z] = hull(a, j / 20); assert.ok([x, y, z].every(Number.isFinite)); assert.ok(Math.hypot(x, z) < RAD, 'hull'); assert.ok(y > .5 && y < 1.6);
+  }
+  for (let i = 0; i < 90; i++) assert.ok(reach(i / 90 * 2 * Math.PI, 1.08, 1.11) + .15 < RAD + .12, 'rubber');
+  hull(-Math.PI, .5).forEach((n, i) => assert.ok(Math.abs(n - hull(Math.PI, .5)[i]) < 1e-9));
 });

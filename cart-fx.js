@@ -50,12 +50,14 @@
     }
 
     /* ---------- pieces of a cart that roll away ---------- */
-    const ringG = new THREE.CylinderGeometry(1.18, 1.25, .5, 14), torusG = new THREE.TorusGeometry(.3, .08, 6, 16), headG = new THREE.SphereGeometry(.42, 12, 10), seatG = box(1.1, .95, .28), noseG = box(1, .5, .7), arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x1a1030), paleM = flat(0xf4f0ff), whiteM = glow(0xffffff);
-    const START = [[0, .4, 0], [0, .5, 0], [0, 1.35, -.72], [0, 1.95, 0], [0, 1.4, .3], [0, .98, .55]];
+    const arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x241740, {side: THREE.DoubleSide}), insideM = flat(0x1a1030, {side: THREE.BackSide}), trimM = flat(0xffffff, {vertexColors: true}), whiteM = glow(0xffffff);
+    let set = null; // the parts of the round cart, each around its own middle: [shape, material or null for the skin, middle]
+    const START = [[0, .4, 0], [0, .5, 0], [0, .95, 0], [0, 1.95, 0], [0, 1.45, .35]];
     function pieces(v) {
-      if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; v.bitM = flat(0xffffff); [[ringG, darkM], [arcG, whiteM], [seatG, v.bitM], [headG, paleM], [torusG, darkM], [noseG, v.bitM]].forEach(([g, m]) => mesh(g, m, 0, 0, 0, p)); }
-      v.bitM.color.set(v.tone('paint')); v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
-      v.bits.children.forEach((b, i) => { b.visible = true; b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.05 + .3) * 5, z: Math.cos(i * 1.05 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
+      if (!set) { const at = (g, i) => g.clone().translate(...START[i].map(n => -n)), k = v.kit; set = [[at(k.rubber, 0), darkM], [arcG, whiteM], [at(k.shell, 2), null], [at(k.helmet, 3), trimM], [k.wheel, darkM]]; }
+      if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(([g, m]) => mesh(g, m || v.paint(), 0, 0, 0, p)); mesh(set[2][0], insideM, 0, 0, 0, p.children[2]); }
+      v.bits.children[2].material = v.paint(); v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
+      v.bits.children.forEach((b, i) => { b.visible = true; b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
     }
 
     /* ---------- arriving and going down ---------- */
