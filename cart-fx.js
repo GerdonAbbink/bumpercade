@@ -121,4 +121,5 @@
     }
     return {burst, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
   };
+  root.CartFx.LIFE = LIFE;
 })(typeof window !== 'undefined' ? window : globalThis);
