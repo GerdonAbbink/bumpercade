@@ -49,6 +49,10 @@ Spend your style on looks: skins, colors, ram trails, how you come in, how you g
 
 On a test address or your own computer you start with 500,000 style, to try everything.
 
+## Music and sound
+
+One funky fairground tune, played live by the game. No sound files, nothing taken from elsewhere. The band follows the fight: a chain brings in claps and then the whole band, getting wrecked muffles it, the closing ring makes it faster and higher, and with two carts left only drums and bass stay. Hits play in the chord of that moment. Each map has its own instruments. Music and effects have their own slider in Settings.
+
 ## Online
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, bots take empty seats. Up to 5 carts.
@@ -65,7 +69,8 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
 - `cart-body.js`: how a cart is built, its skins, and the cart of cubes. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: how the maps are drawn.
-- `index.html`: camera, sound, menus and controls.
+- `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
+- `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
