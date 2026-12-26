@@ -1,0 +1,57 @@
+// How the crown, the bomb and the hunters look, and the arrow that points to what matters. Only drawing; the rules are in cart-modes.js.
+(function (root) {
+  'use strict';
+  const COL = {crown: 0xffd23a, bomb: 0xff4a2e, sick: 0x5dff2e, clean: 0x22f0ff}, css = k => '#' + COL[k].toString(16).padStart(6, '0');
+  // which cart or place your arrow points at, or null: {x, z, col}
+  function aim(S, me) {
+    const G = S.game, near = l => l.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], to = (o, k) => o && {x: o.x, z: o.z, col: COL[k]}, others = S.carts.filter(c => c !== me && c.alive);
+    if (S.mode === 'crown') return G.own === me.id ? null : to(G.own < 0 ? G : S.carts[G.own], 'crown');
+    if (S.mode === 'bomb') return G.own < 0 ? null : G.own === me.id ? to(near(others), 'clean') : to(S.carts[G.own], 'bomb');
+    if (S.mode === 'infect') return me.team ? to(near(others.filter(c => !c.team)), 'clean') : to(near(others.filter(c => c.team)), 'sick');
+    return null;
+  }
+  function look(THREE, scene, D) {
+    const {mesh, glow, flat, add, paint, disc, cyl} = D, UP = -Math.PI / 2, group = () => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; };
+    const gold = flat(0xffc21f, {emissive: new THREE.Color(0x7a4c00)}), crown = group(), top = new THREE.Group(); crown.add(top);
+    mesh(new THREE.CylinderGeometry(.62, .56, .36, 20, 1, true), flat(0xffc21f, {emissive: new THREE.Color(0x7a4c00), side: THREE.DoubleSide}), 0, 0, 0, top); mesh(new THREE.TorusGeometry(.57, .07, 6, 24).rotateX(Math.PI / 2), gold, 0, -.18, 0, top);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.sin(a) * .6, z = Math.cos(a) * .6; mesh(new THREE.ConeGeometry(.2, .5, 4), gold, x, .38, z, top); mesh(new THREE.SphereGeometry(.09, 8, 6), glow(i % 2 ? 0xff2a85 : 0x22f0ff), x, .68, z, top); }
+    const fade = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); }), lightM = glow(0xffffff, {...add, opacity: .4, map: fade, side: THREE.DoubleSide}), light = mesh(new THREE.CylinderGeometry(.9, 1.2, 16, 20, 1, true), lightM, 0, 8, 0, group());
+    const spotM = new THREE.MeshBasicMaterial({map: disc, color: COL.crown, ...add, opacity: .6}), spot = mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(UP), spotM, 0, .055, 0, light.parent), beam = light.parent;
+    const bomb = group(), skin = flat(0x23263a, {emissive: new THREE.Color(0)}); mesh(new THREE.SphereGeometry(.72, 16, 12), skin, 0, 0, 0, bomb); mesh(cyl(.2, .24, .24, 10), flat(0x8b93b0), 0, .74, 0, bomb); const cord = mesh(cyl(.05, .05, .5, 6), flat(0xe8d9b0), .1, 1.05, 0, bomb); cord.rotation.z = -.4; const spark = mesh(new THREE.OctahedronGeometry(.2), glow(0xfff14a), .2, 1.3, 0, bomb);
+    const arrow = group(), arrowM = glow(0xffffff, {transparent: true, opacity: .9, depthWrite: false}), tri = new THREE.Shape(); tri.moveTo(0, .75); tri.lineTo(-.55, -.4); tri.lineTo(0, -.12); tri.lineTo(.55, -.4); mesh(new THREE.ShapeGeometry(tri).rotateX(Math.PI / 2), arrowM, 0, .09, 2.7, arrow); arrowM.side = THREE.DoubleSide;
+
+    // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
+    function tick(S, V, now, calm, burst, arrows) {
+      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = false; light.visible = G.own !== 0; // your own light would be in your face
+      if (S.mode === 'crown') {
+        const p = own || G; crown.visible = beam.visible = true; crown.position.set(p.x, own ? 3.25 + bob * .5 : 1.3 + bob, p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
+        beam.position.set(p.x, 0, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, 3.4, p.z, COL.crown, 1, 2);
+      } else if (S.mode === 'bomb' && own) {
+        const hot = 1 - Math.min(1, G.t / 8), on = Math.sin(G.t * G.t * -.25 + G.t * 12 * (1 + hot)) > 0; // blinks quicker near the end
+        bomb.visible = beam.visible = true; bomb.position.set(own.x, 3.3, own.z); bomb.scale.setScalar(1 + (on ? .12 * (1 + hot) : 0)); skin.emissive.set(on ? 0xc02010 : 0x000000); spark.rotation.y = now * 9; spark.scale.setScalar(.7 + Math.random() * .8);
+        beam.position.set(own.x, 0, own.z); lightM.color.set(COL.bomb); spotM.color.set(COL.bomb); if (Math.random() < .5) burst(own.x + .2, 4.6, own.z, 0xffd84a, 1, 2.5);
+      } else if (S.mode === 'infect') for (const c of S.carts) if (c.alive && c.team && Math.random() < (calm ? .08 : .3)) { const p = V[c.id].g.position; burst(p.x + (Math.random() - .5) * 2, .9, p.z + (Math.random() - .5) * 2, COL.sick, 1, 2); }
+      const me = S.carts[0], a = arrows && me.alive ? aim(S, me) : null; if (!a) return; const p = V[0].g.position; if (Math.hypot(a.x - p.x, a.z - p.z) < 4) return;
+      arrow.visible = true; arrow.position.set(p.x, 0, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
+    }
+    const hide = () => { for (const g of [crown, beam, bomb, arrow]) g.visible = false; };
+    return {tick, hide};
+  }
+
+  // the words behind the clock (the bomb has its own clock), or ''. hot: it is about you, and it is bad
+  function words(S, names) {
+    const G = S.game, me = S.carts[0], n = Math.max(0, Math.ceil(G.t));
+    if (S.mode === 'crown') return {t: G.own < 0 ? 'crown is free' : G.own === 0 ? `you have the crown: ${Math.floor(me.pts)} of ${root.CartModes.CROWN.win}` : `${names[G.own]} has the crown: ${Math.floor(S.carts[G.own].pts)}`, hot: false};
+    if (S.mode === 'bomb') return {t: G.own < 0 ? 'Next bomb is coming' : G.own === 0 ? `Pass the bomb: ${n}` : `${names[G.own]} has the bomb: ${n}`, hot: G.own === 0};
+    if (S.mode === 'infect') return {t: me.team ? 'you hunt' : 'stay clean', hot: false};
+    return {t: '', hot: false};
+  }
+  // the line under the result, for the modes of this file
+  function why(S, names) {
+    const me = S.carts[0], win = me.place === 1, top = names[S.winner];
+    if (S.mode === 'crown') { const s = Math.floor(S.carts[S.winner].pts); return win ? `You held the crown for ${s} seconds.` : `${top} held the crown for ${s} seconds, you for ${Math.floor(me.pts)}.`; }
+    if (S.mode === 'bomb') return win ? 'Everyone else blew up.' : S.over ? `${top} won.` : '';
+    const left = root.CartModes.clean(S).length; return me.id === S.game.first ? win ? 'You left only one clean.' : `${left} got away from you.` : win ? left > 1 ? 'You stayed clean.' : 'Last clean cart.' : 'You got infected.';
+  }
+  root.CartModeLook = {COL, css, look, words, why, aim};
+})(typeof window !== 'undefined' ? window : globalThis);

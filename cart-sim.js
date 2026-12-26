@@ -1,13 +1,11 @@
 // BumperCade: cart rules only, no drawing. Fixed 60 Hz steps, same input gives the same result.
 // step(S, inputs, dt): inputs[i] = {mx, mz, ram}; things that happened land in S.ev.
-// Needs cart-maps.js, cart-style.js and cart-power.js, loaded first.
+// Needs cart-maps.js, cart-style.js, cart-power.js and cart-modes.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
-  const RAD = 1.25, RING = 30, OUT = 1.5, HOLD = .75, LIVES = 3, DT = 1 / 60, TURN = 6;
+  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, GAME = root.CartModes, {MODES} = GAME, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const RAD = 1.25, OUT = 1.5, HOLD = .75, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
-  // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
-  const MODES = {last: {name: 'Last standing', carts: 5, ring: RING, rare: [15, 45]}, ffa: {name: 'Free-for-all', carts: 5, ring: 150, end: 180, rare: [30, 95]}, team: {name: 'Teams', carts: 6, ring: 150, end: 180, rare: [30, 95]}};
   const BREAK = 5; // how fast a rammed cart has to go to break a block
   // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
@@ -27,7 +25,7 @@
       if (mode === 'team') c.team = i % 2;
       STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
-    return S;
+    GAME.match(S); return S;
   }
   // S.blocks: 0 for a whole block, else the time at which it may come back. Never changed inside, only replaced, so a copy keeps its own
   function setBlocks(S, l) { S.blocks = l; S.walls = walls(S.map, l); }
@@ -38,7 +36,7 @@
     if (due.includes(true)) setBlocks(S, S.blocks.map((b, i) => due[i] ? 0 : b));
   }
   // a copy that can play on by itself; the tuning and the map are shared
-  const copy = S => ({...S, ev: [], items: S.items.map(i => ({...i})), carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
+  const copy = S => ({...S, ev: [], game: {...S.game}, items: S.items.map(i => ({...i})), carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
   const mates = (a, b) => a.team !== undefined && a.team === b.team;
   // wrecks of a whole team
   const teamKills = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.kills : 0), 0);
@@ -46,12 +44,13 @@
   function ranks(S) {
     const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {kills: 0, deaths: 0, bumps: 0});
     if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
-    const first = S.mode === 'team' && by(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads
+    if (S.mode !== 'team') return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
+    const first = by(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads
     return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : by(a, b) || a.id - b.id);
   }
-  // time is up. In Teams the whole team that won is first
+  // the match is over, because time is up or somebody reached the goal. In Teams the whole team that won is first
   function timeUp(S) {
-    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : i + 1);
+    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : GAME.won(S, c) ? 1 : i + 1);
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
@@ -95,12 +94,12 @@
   }
   function kill(S, v, by, how) {
     if (!v.alive || S.over) return;
-    v.alive = false; v.deaths++; if (!S.end) v.lives--; v.respT = 1.6; v.spinT = 0;
+    v.alive = false; v.deaths++; const cost = GAME.costs(S, v); if (cost) v.lives--; v.respT = 1.6; v.spinT = 0;
     const k = by >= 0 && by !== v.id ? S.carts[by] : null;
     if (k) { k.kills++; if (how === 'crash') k.crashes++; }
     const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0; POWER.life(v);
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
-    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, ...pay});
+    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, cost, ...pay}); GAME.lost(S, v); if (S.over) return;
     const left = S.carts.filter(c => c.lives > 0);
     if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id, pts: STYLE.win(S)}); }
   }
@@ -128,7 +127,7 @@
     let T = S.carts[a.tgt];
     if (a.think <= 0 || !T || !T.alive) {
       let bs = 1e9;
-      for (const o of foes) { const s = Math.hypot(o.x - c.x, o.z - c.z) + 9 * S.carts.filter(q => q !== c && q.alive && q.ai.tgt === o.id).length + danger(S, o).d * .5 + (o.prot > 0 ? 10 : 0) - (POWER.king(o) ? 5 : 0) + r() * 6; if (s < bs) { bs = s; T = o; } }
+      for (const o of foes) { const s = Math.hypot(o.x - c.x, o.z - c.z) + 9 * S.carts.filter(q => q !== c && q.alive && q.ai.tgt === o.id).length + danger(S, o).d * .5 + (o.prot > 0 ? 10 : 0) - (POWER.king(o) ? 5 : 0) + GAME.like(S, c, o) + r() * 6; if (s < bs) { bs = s; T = o; } }
       a.tgt = T.id; a.think = 1.2 + r(); if (r() < .3) a.side *= -1;
       a.item = wish(S, c, K);
     }
@@ -145,6 +144,9 @@
     const it = S.items[a.item];
     if (it && c.ramT <= 0 && POWER.up(S, it) && (POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9)) want = Math.atan2(it.x - c.x, it.z - c.z);
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
+    // what this mode is about goes first: get the crown, or run from who is after you
+    const go = GAME.goal(S, c), run = GAME.flee(S, c), rush = GAME.rush(S, c);
+    if (c.ramT <= 0 && go) want = Math.atan2(go.x - c.x, go.z - c.z); else if (c.ramT <= 0 && run) want = Math.atan2(run.x, run.z); else if (rush && ready) want = to;
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
@@ -154,7 +156,7 @@
       if (s > best) { best = s; bw = w; }
     }
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
-    const good = off < K.line + .5 || D.d > 14 || c.ai.think < .3;
+    const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
     if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > 2.6 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     return I;
@@ -164,7 +166,7 @@
     if (S.over) return;
     const U = S.tune; S.t += dt;
     if (S.end && S.t >= S.end && !S.guess) return timeUp(S); // a guest waits until the host says so
-    const q = S.t - S.ring; S.zone = q < 0 ? 40 : S.end ? Math.max(14, 40 - q / (S.end - S.ring) * 26) : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
+    const q = S.t - S.ring, shut = MODES[S.mode].shut || S.end; S.zone = q < 0 ? 40 : shut ? Math.max(14, 40 - q / (shut - S.ring) * 26) : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
@@ -188,7 +190,7 @@
         if (m > .08) {
           const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = (c.ramT > 0 && !c.slide ? U.ramTurn : TURN) * (c.heavyT > 0 ? HEAVY.turn : 1), by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; if (c.ramT > 0) c.arc += by; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
-          const a = U.speed * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
+          const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
         }
         if (I.ram && c.ramCd <= 0) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
       }
@@ -212,6 +214,7 @@
       c.out = outside ? c.out + dt : Math.max(0, c.out - dt * 2);
       if (c.out > OUT) { kill(S, c, c.outBy, 'zone'); if (S.over) return; }
     }
+    GAME.step(S, dt);
   }
 
   function hitCarts(S, a, b) {
@@ -245,7 +248,7 @@
     const k = S.tune.knock * (w.heavyT > 0 && !ball ? HEAVY.push : 1) * (v.heavyT > 0 ? HEAVY.still : 1);
     v.vx += nx * k; v.vz += nz * k; if (ball) w.ramNo++; else { w.vx *= .5; w.vz *= .5; w.ramT = 0; }
     v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, pts: STYLE.ram(S, w, v, ball)});
+    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, pts: STYLE.ram(S, w, v, ball)}); GAME.rammed(S, w, v);
   }
 
   function bounce(S, c, nx, nz, e, kick = 0) {
@@ -291,5 +294,5 @@
       }
     }
   }
-  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, rand, kill, timeUp, ranks, teamKills, mates, HALF, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -17,7 +17,12 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 
 - **Last standing:** 3 lives, the ring closes, last cart wins.
 - **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
-- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Only against bots for now.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin.
+- **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
+- **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
+- **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
+
+Online is only Last standing for now, the rest is against bots.
 
 Play starts your last mode at once. Tap the line under it to change mode, map and bots.
 
@@ -64,6 +69,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-maps.js`: the maps and their floors: walls, red walls, grip, the ice machine, the sprinklers. Only data and small sums.
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
+- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb and Infected. `cart-mode-look.js`: the crown, the bomb, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
