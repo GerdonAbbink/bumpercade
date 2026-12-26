@@ -3,7 +3,7 @@
   'use strict';
   const HALF = 26, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Each map is only data. items: power-up, x, z; see cart-power.js. x and z run from -HALF to HALF.
-  // haz: half the length of each red wall. boxes: x, z, width, depth. posts: x, z, radius, and which way it turns if it is a brush.
+  // haz: half the length of each red wall. boxes: x, z, width, depth, and how hard it kicks. blocks: middles of the blocks that break. posts: x, z, radius, and which way it turns if it is a brush.
   // zones: floor that differs from the rest of the map. A rect is x, z, width, depth, corner radius; a disc is x, z, radius.
   const MAPS = {
     fair: {
@@ -27,6 +27,13 @@
       spawns: [[-11, -20], [20, -11], [11, 20], [-20, 11], [-20, -11], [11, -20], [20, 11], [-11, 20]],
       items: [['boost', 21, 21], ['charge', -21, -21], ['shield', 21, -21], ['heavy', -21, 21], ['oil', 11, 0], ['oil', -11, 0], ['ball', 0, 0]],
       rain: {every: 40, last: 5, grow: 1.2, bell: 2} // the sprinklers: wet patches grow for a while, a bell rings first
+    },
+    arcade: {
+      name: 'Pixel Arcade', haz: 12, floor: 'dry', zones: [], posts: [], boxes: [[0, 0, 4, 4, 5]],
+      blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 10, z * 10], [x * 6, z * 10], [x * 10, z * 6]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
+      spawns: [[-18, -8], [18, 8], [18, -8], [-18, 8], [0, -8], [0, 8], [7, 20], [-7, -20]],
+      items: [['boost', 22.5, 22.5], ['charge', -22.5, -22.5], ['shield', 22.5, -22.5], ['heavy', -22.5, 22.5], ['oil', 0, 14], ['oil', 0, -14], ['ball', 7, 0]],
+      aliens: {n: 4, gap: 6, w: 2.6, d: 2, speed: 3, side: 10.5, rows: [21, 19.5, 18], drop: .5, away: 2.5} // side: how far the row slides; away: seconds before it is back on the other side
     }
   };
   // drag slows a cart along its nose, grip stops the sideways slide, ram is the grip during a ram, push is the motor, spin is both drag and grip while spinning.
@@ -50,6 +57,18 @@
     for (let i = 0; i < k; i++) { [x, z] = [-z, x]; [dx, dz] = [-dz, dx]; }
     return {x, z, dx, dz};
   }
+  // Where the row of aliens is at time t. It slides from side to side, one row closer each time, and then starts again across the map.
+  // x: the x of each one. vx, vz: how it moves. solid: false while it is being built up, and grow goes from 0 to 1
+  function aliens(map, t) {
+    const a = MAPS[map].aliens; if (!a) return null;
+    const slide = a.side * 2 / a.speed, leg = slide + a.drop, on = leg * a.rows.length - a.drop, all = on + a.away; let n = Math.floor(Math.max(0, t) / all), u = Math.max(0, t) - n * all, grow = 1;
+    if (u >= on) { grow = (u - on) / a.away; n++; u = 0; }
+    const i = Math.min(a.rows.length - 1, Math.floor(u / leg)), w = u - i * leg, s = n % 2 ? 1 : -1, way = (i + n) % 2 ? -1 : 1, down = w > slide ? (w - slide) / a.drop : 0, next = a.rows[i + 1] ?? a.rows[i];
+    const mid = way * Math.min(a.side, w * a.speed - a.side), row = a.rows[i] + (next - a.rows[i]) * down;
+    return {x: Array.from({length: a.n}, (_, k) => mid + (k - (a.n - 1) / 2) * a.gap), z: s * row, vx: grow < 1 || down ? 0 : way * a.speed, vz: down ? s * (next - a.rows[i]) / a.drop : 0, w: a.w, d: a.d, solid: grow === 1, grow};
+  }
+  // all that is square and solid now: x, z, width, depth, kick, number of the block. broken: one value for each block, 0 means whole
+  const walls = (map, broken) => { const M = MAPS[map]; return !M.blocks ? M.boxes : [...M.boxes, ...M.blocks.map(([x, z], i) => [x, z, M.block, M.block, 0, i]).filter((_, i) => !broken[i])]; };
   // how much wider the wet patches are now, on every side
   function wetGrow(map, t) {
     const r = MAPS[map].rain; if (!r || t < r.every) return 0;
@@ -64,5 +83,5 @@
     if (M.machine && far > M.machine.loop - 5 && far < M.machine.loop + 2) for (let k = 0; k <= M.machine.fresh; k += .5) { if (k > t) break; const p = machine(map, t - k); if (Math.hypot(x - p.x, z - p.z) < M.machine.wide / 2) return 'fresh'; }
     return M.floor;
   }
-  root.CartMaps = {HALF, MAPS, FLOOR, machine, wetGrow, floorAt};
+  root.CartMaps = {HALF, MAPS, FLOOR, machine, aliens, walls, wetGrow, floorAt};
 })(typeof window !== 'undefined' ? window : globalThis);

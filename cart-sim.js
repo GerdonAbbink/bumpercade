@@ -3,11 +3,12 @@
 // Needs cart-maps.js, cart-style.js and cart-power.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {HALF, MAPS, FLOOR, machine, aliens, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
   const MODES = {last: {name: 'Last standing', carts: 5, ring: RING, rare: [15, 45]}, ffa: {name: 'Free-for-all', carts: 5, ring: 150, end: 180, rare: [30, 95]}, team: {name: 'Teams', carts: 6, ring: 150, end: 180, rare: [30, 95]}};
+  const BREAK = 5; // how fast a rammed cart has to go to break a block
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
   const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 12}, {ram: 3, care: 1, line: .6, arc: .3, greed: 17}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 21}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,13 +19,21 @@
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last'} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
     const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
-    POWER.match(S, MODES[mode].rare);
+    POWER.match(S, MODES[mode].rare); setBlocks(S, (MAPS[S.map].blocks || []).map(() => 0));
     for (let i = 0; i < n; i++) {
       const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, item: -1, think: 0, side: i % 2 ? 1 : -1}};
       if (mode === 'team') c.team = i % 2;
       STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
     return S;
+  }
+  // S.blocks: 0 for a whole block, else the time at which it may come back. Never changed inside, only replaced, so a copy keeps its own
+  function setBlocks(S, l) { S.blocks = l; S.walls = walls(S.map, l); }
+  function smash(S, i, x, z) { setBlocks(S, S.blocks.map((b, k) => k === i ? (Math.floor(S.t / MAPS[S.map].back) + 1) * MAPS[S.map].back : b)); S.ev.push({k: 'break', i, x, z}); }
+  // blocks come back, but never on top of a cart
+  function rebuild(S) {
+    const M = MAPS[S.map], due = S.blocks.map((b, i) => b && S.t >= b && S.carts.every(c => !c.alive || Math.abs(c.x - M.blocks[i][0]) > M.block / 2 + RAD + .2 || Math.abs(c.z - M.blocks[i][1]) > M.block / 2 + RAD + .2));
+    if (due.includes(true)) setBlocks(S, S.blocks.map((b, i) => due[i] ? 0 : b));
   }
   // a copy that can play on by itself; the tuning and the map are shared
   const copy = S => ({...S, ev: [], items: S.items.map(i => ({...i})), carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
@@ -58,8 +67,9 @@
     put(S, c, best || [0, -4]); S.ev.push({k: 'spawn', id: c.id});
   }
   function free(S, x, z) {
-    const M = MAPS[S.map], m = machine(S.map, S.t);
-    return M.boxes.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+    const M = MAPS[S.map], m = machine(S.map, S.t), A = aliens(S.map, S.t);
+    if (A && Math.abs(z - A.z) < A.d / 2 + RAD + 1.5 && A.x.some(q => Math.abs(x - q) < A.w / 2 + RAD + 3)) return false;
+    return S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
@@ -67,7 +77,8 @@
     const H = HALF - pad; let t = 99;
     if (dx) t = Math.min(t, ((dx > 0 ? H : -H) - x) / dx);
     if (dz) t = Math.min(t, ((dz > 0 ? H : -H) - z) / dz);
-    for (const b of MAPS[S.map].boxes) {
+    const A = aliens(S.map, S.t), moving = A && A.solid ? A.x.map(q => [q, A.z, A.w, A.d]) : [];
+    for (const b of moving.length ? [...S.walls, ...moving] : S.walls) {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
       const a = (b[0] - hx - x) * ix, c = (b[0] + hx - x) * ix, d = (b[1] - hz - z) * iz, e = (b[1] + hz - z) * iz;
       const n = Math.max(Math.min(a, c), Math.min(d, e)), f = Math.min(Math.max(a, c), Math.max(d, e));
@@ -154,7 +165,7 @@
     const U = S.tune; S.t += dt;
     if (S.end && S.t >= S.end && !S.guess) return timeUp(S); // a guest waits until the host says so
     const q = S.t - S.ring; S.zone = q < 0 ? 40 : S.end ? Math.max(14, 40 - q / (S.end - S.ring) * 26) : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
-    POWER.step(S, dt);
+    POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
@@ -188,6 +199,7 @@
     }
     const L = S.carts.filter(c => c.alive);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) hitCarts(S, L[i], L[j]);
+    if (S.blocks.length) for (const c of L) if (c.ballT > 0 && Math.hypot(c.bvx, c.bvz) > POWER.BALL.hit) { const b = S.walls.find(b => b[5] !== undefined && Math.abs(c.bx - b[0]) < b[2] / 2 && Math.abs(c.bz - b[1]) < b[3] / 2); if (b) smash(S, b[5], c.bx, c.bz); } // the ball goes right through blocks
     for (const c of L) if (c.ballT > 0) for (const o of L) if (o !== c && !mates(o, c) && o.spinT <= 0) {
       const h = POWER.struck(c, o); if (!h) continue;
       c.bvx -= h.nx * h.v * 1.2; c.bvz -= h.nz * h.v * 1.2; land(S, c, o, h.nx, h.nz, h.v, o.x - h.nx * RAD, o.z - h.nz * RAD, true);
@@ -251,13 +263,22 @@
       }
       bounce(S, c, ax === 'x' ? -s : 0, ax === 'z' ? -s : 0, .6);
     }
-    for (const b of MAPS[S.map].boxes) {
+    for (const b of S.walls) {
       const px = clamp(c.x, b[0] - b[2] / 2, b[0] + b[2] / 2), pz = clamp(c.z, b[1] - b[3] / 2, b[1] + b[3] / 2);
       let nx = c.x - px, nz = c.z - pz; const d = Math.hypot(nx, nz);
       if (d >= RAD) continue;
+      // a cart that was rammed goes through a block and loses speed. A guest does not know who rammed, but sees the spin
+      if (b[5] !== undefined && (c.byT > 0 || S.guess && c.spinT > 0) && Math.hypot(c.vx, c.vz) > BREAK && c.vx * (b[0] - c.x) + c.vz * (b[1] - c.z) > 0) { smash(S, b[5], px, pz); c.vx *= .7; c.vz *= .7; continue; }
       if (d < 1e-4) { nx = c.x - b[0] || 1; nz = 0; c.x = b[0] + Math.sign(nx) * (b[2] / 2 + RAD); nx = Math.sign(nx); }
       else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
-      bounce(S, c, nx, nz, .6);
+      if (b[4] && c.byT > 0 && c.vx * nx + c.vz * nz < 0) c.pin = true; bounce(S, c, nx, nz, .6, b[4]);
+    }
+    const A = aliens(S.map, S.t);
+    if (A && A.solid && Math.abs(c.z - A.z) < A.d / 2 + RAD) for (const q of A.x) { // aliens push you along, and that is all they do
+      const px = clamp(c.x, q - A.w / 2, q + A.w / 2), pz = clamp(c.z, A.z - A.d / 2, A.z + A.d / 2); let nx = c.x - px, nz = c.z - pz, d = Math.hypot(nx, nz);
+      if (d >= RAD) continue;
+      if (d < 1e-4) { nx = 0; nz = c.z < A.z ? -1 : 1; c.z = A.z + nz * (A.d / 2 + RAD); } else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
+      c.vx -= A.vx; c.vz -= A.vz; bounce(S, c, nx, nz, .4); c.vx += A.vx; c.vz += A.vz;
     }
     for (const p of M.posts) {
       let nx = c.x - p[0], nz = c.z - p[1]; const d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;
@@ -277,5 +298,5 @@
       }
     }
   }
-  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
+  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {match} from './bots.mjs';
 const C = globalThis.CartSim;
 
-for (const map of ['fair', 'ice', 'wash']) test(`same seed, same match: ${map}`, () => {
+for (const map of ['fair', 'ice', 'wash', 'arcade']) test(`same seed, same match: ${map}`, () => {
   const a = match(7, 1, map).S, b = match(7, 1, map).S;
   assert.deepEqual(a.carts, b.carts);
   assert.equal(a.t, b.t);

@@ -43,6 +43,12 @@
     }
     const some = () => { const n = o.low() ? 3 : 1; return n > 1 ? cells.filter((_, i) => i % n === 0) : cells; };
 
+    // a block of w wide that falls apart, all cubes from the same pool
+    function crumble(x, z, w, cols, vx = 0, vz = 0) {
+      const n = o.calm() ? 16 : o.low() ? 30 : 90;
+      for (let i = 0; i < n; i++) { const a = rnd(w / 2), b = rnd(w / 2); put({k: 'fly', x: x + a, y: Math.random() * 2, z: z + b, c: cols[i % cols.length], vx: a * 2 + vx * .4 + rnd(2), vz: b * 2 + vz * .4 + rnd(2), vy: 2 + Math.random() * 7, sx: rnd(9), sy: rnd(9), len: .7 + Math.random() * .6}); }
+    }
+
     /* ---------- pieces of a cart that roll away ---------- */
     const ringG = new THREE.CylinderGeometry(1.18, 1.25, .5, 14), torusG = new THREE.TorusGeometry(.3, .08, 6, 16), headG = new THREE.SphereGeometry(.42, 12, 10), seatG = box(1.1, .95, .28), noseG = box(1, .5, .7), arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x1a1030), paleM = flat(0xf4f0ff), whiteM = glow(0xffffff);
     const START = [[0, .4, 0], [0, .5, 0], [0, 1.35, -.72], [0, 1.95, 0], [0, 1.4, .3], [0, .98, .55]];
@@ -113,6 +119,6 @@
       if (k === 'pixel') { v.owe = (v.owe || 0) + dt * (o.low() ? 45 : 90); while (v.owe > 1) { v.owe--; put({k: 'step', x: bx + rnd(.7), y: .15 + Math.random() * .7, z: bz + rnd(.7), c: Math.random() < .25 ? 0xffffff : v.color(), vx: rnd(1.5), vz: rnd(1.5), len: .45 + Math.random() * .3}); } }
       else if (k === 'sparks' && Math.random() < .7) burst(bx, .4, bz, v.color(), 1, 3);
     }
-    return {burst, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+    return {burst, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
   };
 })(typeof window !== 'undefined' ? window : globalThis);

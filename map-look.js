@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   root.MapLook = (THREE, scene) => {
+    const BLOCK = [0x7d5cf0, 0x9b7bff, 0x4a35a8]; // colors of the cubes in a block that breaks
     const M = root.CartMaps, W = M.HALF, UP = -Math.PI / 2, PX = 1024 / (W * 2);
     let into = scene; // the group that new things land in
     const flat = (c, o) => new THREE.MeshLambertMaterial({color: c, flatShading: true, ...o}), glow = (c, o) => new THREE.MeshBasicMaterial({color: c, fog: false, ...o}), add = {transparent: true, blending: THREE.AdditiveBlending, depthWrite: false};
@@ -123,6 +124,52 @@
           const b = bubbles.geometry.attributes.position; bub.forEach((q, i) => { b.setXYZ(i, q.x + Math.sin(now * q.v + i), (q.s + now * q.v) % 12, q.z); }); b.needsUpdate = true;
           const map = M.MAPS.wash, on = S.t > map.rain.every && S.t % map.rain.every < map.rain.last; rain.visible = on; if (on) { const r = rain.geometry.attributes.position; for (let i = 0; i < RN; i++) { const y = (r.getY(i * 2) - dt * 16 + 9) % 9; r.setY(i * 2, y); r.setY(i * 2 + 1, y + .9); } r.needsUpdate = true; }
         }};
+      },
+
+      // you drive inside an old arcade machine: everything is made of cubes
+      arcade(map) {
+        const cubes = (n, m, w, h, d) => { const o = new THREE.InstancedMesh(box(w, h, d), m, n); o.frustumCulled = false; into.add(o); return o; }, O = new THREE.Object3D(), K = new THREE.Color();
+        const set = (o, i, x, y, z, s = 1) => { O.position.set(x, y, z); O.scale.setScalar(s); O.updateMatrix(); o.setMatrixAt(i, O.matrix); };
+        sky([[0, '#03030c'], [.4, '#0b0a2a'], [.5, '#2a1470'], [.53, '#06060f']]);
+        floor(map.haz, g => {
+          g.fillStyle = '#12122c'; g.fillRect(-W, -W, W * 2, W * 2); g.fillStyle = '#17173a'; for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) if ((i + j) % 2) g.fillRect(i * 2 - W, j * 2 - W, 2, 2);
+          g.fillStyle = '#4a46a0'; for (let i = -24; i <= 24; i += 4) { g.fillRect(i - .06, -W, .12, W * 2); g.fillRect(-W, i - .06, W * 2, .12); }
+          g.fillStyle = '#22f0ff'; for (const s of [1, -1]) for (let i = -6; i <= 6; i++) { g.fillRect(i - .15, s * 4 - .15, .3, .3); if (i > -5 && i < 5) g.fillRect(s * 6 - .15, i * .8 - .15, .3, .3); } // dots around the middle
+          g.fillStyle = '#ffffff30'; for (const [x, y] of map.blocks) g.fillRect(x - 1.9, y - 1.9, 3.8, 3.8);
+          g.fillStyle = '#12122c'; for (const [x, y] of map.blocks) g.fillRect(x - 1.7, y - 1.7, 3.4, 3.4); // where a block comes back
+        });
+        mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x07071a), 0, -.6, 0); walls(map.haz, 0x2a2470, 0x9b6bff, 0x3b3490);
+
+        // the blocks: each one is 4 x 2 x 4 cubes, that come back one by one
+        const nB = map.blocks.length, block = cubes(nB * 32, flat(0xffffff, {emissive: 0x150b38}), .94, .94, .94), grow = map.blocks.map(() => 1), drawn = map.blocks.map(() => -1);
+        const cell = i => [i % 4 - 1.5, i >> 4, (i >> 2) % 4 - 1.5];
+        for (let i = 0; i < nB * 32; i++) { const [x, y, z] = cell(i % 32); block.setColorAt(i, K.set(y ? BLOCK[(x + z + 9) % 2 ? 0 : 1] : BLOCK[2])); }
+        const lay = (b, up) => { const [bx, bz] = map.blocks[b]; for (let i = 0; i < 32; i++) { const [x, y, z] = cell(i), f = Math.max(0, Math.min(1, up * 34 - i)); set(block, b * 32 + i, bx + x, y + .5 + (1 - f) * 5, bz + z, f || .0001); } block.instanceMatrix.needsUpdate = true; };
+
+        // the block in the middle kicks and never breaks
+        const mid = group(), midM = glow(0x22f0ff); mesh(box(3.9, .7, 3.9), flat(0x1b8fb8), 0, .35, 0, mid); mesh(box(4.1, .5, 4.1), midM, 0, .95, 0, mid); mesh(box(3.9, .8, 3.9), flat(0x1fb6d8), 0, 1.6, 0, mid); for (const x of [1, -1]) for (const z of [1, -1]) mesh(box(.8, .3, .8), glow(0xffffff), x, 2.1, z, mid);
+        const posts = [{g: mid, x: 0, z: 0, t: 0, c: 0x22f0ff}];
+
+        // the aliens: our own shape, one big eye and three feet, two pictures that take turns
+        const BODY = ['...##...', '..####..', '.##oo##.', '###oo###', '########'], FEET = ['.#.##.#.', '#..##..#'], pics = FEET.map(f => [...BODY, f].flatMap((r, y) => [...r].flatMap((q, x) => q === '.' ? [] : [[x - 3.5, 5 - y, q]]))), A = map.aliens, u = A.w / 8, most = pics[0].length;
+        const crew = cubes(A.n * most, glow(0xffffff), u * .95, u * .95, 1.5), tone = [0x25ffa8, 0xffd166]; const shade = flat(0x07071a, {transparent: true, opacity: .5}), dark = Array.from({length: A.n}, () => mesh(new THREE.PlaneGeometry(A.w + .4, A.d + .2).rotateX(UP), shade, 0, .03, 0));
+        for (let a = 0; a < A.n; a++) for (let i = 0; i < most; i++) crew.setColorAt(a * most + i, K.set(pics[0][i][2] === 'o' ? 0xffffff : tone[a % 2]));
+
+        // outside: the frame of the machine with its glass, stars of cubes, sign, stick and buttons
+        const wood = flat(0x1a1650), edge = glow(0xff2a85); for (const s of [1, -1]) { mesh(box(4, 40, 70), wood, s * 58, 14, 0); mesh(box(.5, 40, .5), edge, s * 55.8, 14, 35); mesh(box(.5, 40, .5), edge, s * 55.8, 14, -35); }
+        mesh(new THREE.PlaneGeometry(112, 70).rotateX(Math.PI / 2), glow(0x6f7bff, {...add, opacity: .06, side: THREE.DoubleSide}), 0, 33, 0); for (let i = 0; i < 3; i++) { const l = mesh(new THREE.PlaneGeometry(5 + i * 3, 74).rotateX(Math.PI / 2), glow(0xbfd0ff, {...add, opacity: .06, side: THREE.DoubleSide}), -24 + i * 20, 32.8, 0); l.rotation.y = .5; }
+        const star = cubes(150, glow(0xffffff), .8, .8, .8), SC = [0xffffff, 0x22f0ff, 0xff2a85, 0xffd166]; for (let i = 0; i < 150; i++) { const a = i * 2.4, r = 75 + i * 37 % 60; set(star, i, Math.sin(a) * r, 4 + i * 53 % 70, Math.cos(a) * r, .5 + i % 3 * .4); star.setColorAt(i, K.set(SC[i % 4])); }
+        const sign = paint(1024, 192, g => { g.fillStyle = '#0a0820'; g.fillRect(0, 0, 1024, 192); g.fillStyle = '#ff2a85'; for (let i = 0; i < 64; i++) for (const y of [0, 176]) if (i % 2) g.fillRect(i * 16, y, 16, 16); g.font = '700 118px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.fillStyle = '#9b6bff'; g.fillText('PIXEL ARCADE', 518, 140, 940); g.fillStyle = '#d9ff00'; g.fillText('PIXEL ARCADE', 512, 134, 940); });
+        for (const s of [1, -1]) {
+          const b = mesh(new THREE.PlaneGeometry(44, 8.25), glow(0xffffff, {map: sign}), 0, 15, s * (W + 24)); b.rotation.y = s > 0 ? Math.PI : 0; mesh(box(46, 9.6, 1), wood, 0, 15, s * (W + 24.7)); for (const x of [18, -18]) mesh(box(1.4, 12, 1.4), wood, x, 5, s * (W + 24.7));
+          mesh(cyl(1, 1, 12, 8), flat(0xc9cfe6), s * 36, 6, s * 18); mesh(ball(3.4, 12), flat(0xff2a4f), s * 36, 13.5, s * 18); [0xffd166, 0x22f0ff, 0x25ffa8].forEach((c, i) => { mesh(cyl(3, 3.4, 1.6, 16), wood, s * 38, .6, s * (-4 - i * 9)); mesh(cyl(2.5, 2.5, 1.6, 16), flat(c), s * 38, 1.9, s * (-4 - i * 9)); });
+        }
+        return {posts, fog: 0x0b0a2a, tick(S, dt, now) {
+          for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) lay(b, drawn[b] = grow[b]); }
+          const q = M.aliens('arcade', S.t), pic = pics[S.t * 2.5 % 2 | 0], hop = q.solid && S.t * 2.5 % 1 < .5 ? .12 : 0;
+          for (let a = 0; a < A.n; a++) { dark[a].visible = q.solid; dark[a].position.set(q.x[a], .03, q.z); for (let i = 0; i < most; i++) { const [x, y] = pic[i], f = Math.max(0, Math.min(1, q.grow * (most + 4) / 4 - i / 4)); set(crew, a * most + i, q.x[a] + x * u, .2 + hop + (y + .5) * u + (1 - f) * 4, q.z, f || .0001); } }
+          crew.instanceMatrix.needsUpdate = true; midM.color.set(S.t * 1.5 % 1 < .5 ? 0x22f0ff : 0x9ff8ff);
+        }};
       }
     };
 
@@ -150,7 +197,7 @@
 
     const made = {}; let now = null;
     return {
-      flat, glow, add, mesh, box, cyl, paint, disc,
+      flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       // makes a map the first time it is shown, then keeps it
       show(id) {
         if (now) now.g.visible = false;
