@@ -6,6 +6,8 @@
   const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps;
   const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
+  // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close
+  const MODES = {last: {name: 'Last standing', carts: 5, ring: RING}, ffa: {name: 'Free-for-all', carts: 5, ring: 150, end: 180}, team: {name: 'Teams', carts: 6, ring: 150, end: 180}};
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
   const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22}, {ram: 3, care: 1, line: .6, arc: .3}, {ram: 8, care: 1.6, line: .4, arc: .4}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,16 +15,33 @@
   // the dice live in S as one number, so a copy of S plays on in the same way
   function rand(S) { const s = S.dice = S.dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair'} = {}) {
-    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
+  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last'} = {}) {
+    if (!Object.keys(MODES).includes(mode)) mode = 'last';
+    const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
     for (let i = 0; i < n; i++) {
-      const c = {id: i, lives: LIVES, kills: 0, bumps: 0, crashes: 0, score: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
+      const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, score: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
+      if (mode === 'team') c.team = i % 2;
       S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
     return S;
   }
   // a copy that can play on by itself; the tuning and the map are shared
   const copy = S => ({...S, ev: [], carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
+  const mates = (a, b) => a.team !== undefined && a.team === b.team;
+  // wrecks of a whole team
+  const teamKills = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.kills : 0), 0);
+  // the carts from best to worst. Same wrecks: who was wrecked less often is better, then who landed more rams
+  function ranks(S) {
+    const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {kills: 0, deaths: 0, bumps: 0});
+    if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
+    const first = S.mode === 'team' && by(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads
+    return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : by(a, b) || a.id - b.id);
+  }
+  // time is up. In Teams the whole team that won is first
+  function timeUp(S) {
+    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : i + 1);
+    S.ev.push({k: 'over', id: S.winner});
+  }
   function put(S, c, p) {
     Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
     c.head = Math.atan2(-p[0], -p[1]);
@@ -64,7 +83,7 @@
   }
   function kill(S, v, by, how) {
     if (!v.alive || S.over) return;
-    v.alive = false; v.lives--; v.respT = 1.6; v.spinT = 0;
+    v.alive = false; v.deaths++; if (!S.end) v.lives--; v.respT = 1.6; v.spinT = 0;
     const k = by >= 0 && by !== v.id ? S.carts[by] : null;
     if (k) { k.kills++; k.score += how === 'crash' ? 200 : 150; if (how === 'crash') k.crashes++; }
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
@@ -81,7 +100,7 @@
     return {d, nx, nz};
   }
   function bot(S, c, dt) {
-    const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive), I = {mx: 0, mz: 0, ram: false};
+    const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c)), I = {mx: 0, mz: 0, ram: false};
     if (!foes.length) return I;
     a.think -= dt;
     let T = S.carts[a.tgt];
@@ -117,7 +136,8 @@
   function step(S, inputs = {}, dt = DT) {
     if (S.over) return;
     const U = S.tune; S.t += dt;
-    const q = S.t - RING; S.zone = q < 0 ? 40 : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
+    if (S.end && S.t >= S.end && !S.guess) return timeUp(S); // a guest waits until the host says so
+    const q = S.t - S.ring; S.zone = q < 0 ? 40 : S.end ? Math.max(14, 40 - q / (S.end - S.ring) * 26) : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     const rain = MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
@@ -168,6 +188,11 @@
     const A = hits(a, va, 1), B = hits(b, vb, -1), j = cl * .95;
     a.vx -= nx * j; a.vz -= nz * j; b.vx += nx * j; b.vz += nz * j;
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    if (mates(a, b)) { // a teammate is pushed, but never spins
+      if (A !== B) { const w = A ? a : b, v = A ? b : a, s = A ? 1 : -1; v.vx += nx * s * S.tune.knock * .4; v.vz += nz * s * S.tune.knock * .4; w.ramT = 0; }
+      if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
+      return;
+    }
     if (A && B) S.ev.push({k: 'clash', x: mx, z: mz, a: a.id, b: b.id});
     else if (A || B) {
       const w = A ? a : b, v = A ? b : a, s = A ? 1 : -1;
@@ -221,5 +246,5 @@
       }
     }
   }
-  root.CartSim = {HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
+  root.CartSim = {MODES, ranks, teamKills, mates, HALF, RAD, RING, OUT, LIVES, DT, TURN, TUNE, create, copy, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,21 +7,18 @@
   const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = location.origin;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-#goOn{width:100%;height:50px;margin-top:10px;border-radius:14px;border:2px solid var(--c);background:#101026d0;font-size:18px}
-#net{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}#net p{margin:0 0 10px;font-size:15px}#net p:last-child{margin:0}
-#net input{height:48px;min-width:0;border-radius:12px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
-#net label,#net .cap{font-size:14px;color:var(--mut)}#net .big{border:0;border-radius:12px;background:var(--p);font-size:18px;height:48px}#net button:disabled{opacity:.5}
-#acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#acts button{height:48px;border-radius:12px;border:2px solid var(--c);background:#123244}#acts .big{border:0;background:var(--p)}#incode{text-transform:uppercase;letter-spacing:.2em;text-align:center}
-.vis{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}.vis button{height:40px;padding:0 16px;border-radius:12px;border:2px solid #ffffff2e;background:#101026d0}.vis button[aria-pressed=true]{border-color:var(--c);background:#123244}.vis span{font-size:14px;color:var(--mut)}
-#pub{display:flex;align-items:center;gap:8px;border-top:1px solid #ffffff1f;padding-top:8px}#pub b{flex:1}#pub b small{color:var(--mut);font-weight:500;margin-left:8px}#pub button{height:40px;padding:0 14px;border-radius:12px;border:2px solid #ffffff2e;background:#101026d0}#pub #quick{border-color:var(--l);color:var(--l)}
-#list{max-height:40vh;overflow:auto}#list div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px 118px;gap:8px;align-items:center;min-height:44px;font-size:15px}#list b small{color:var(--c);margin-left:8px}#list span{color:var(--mut);font-size:14px}#list i{font-style:normal;font-weight:700;color:var(--l)}#list button{height:38px;border-radius:10px;border:2px solid #ffffff2e;background:#101026d0}#list .on button{border-color:var(--l);color:var(--l)}
-#rec{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff1f;margin-top:8px;padding-top:8px;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}#net #myname{width:130px;height:40px;font-size:16px;margin-left:8px}
-#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:10px 0;padding:0;font-size:17px}#who small{color:var(--mut)}#oops{color:#ff8ba0}#net #start{width:100%;margin-bottom:10px}
-#mpTop{display:none;align-items:center;justify-content:space-between}#mpTop h1{font-size:clamp(30px,8vw,44px);margin:0 0 8px}#mpTop button{background:#101026cc;border:0;border-radius:12px;color:var(--c);height:40px;padding:0 16px}
-.netopen #mpTop{display:flex}.netopen #card{max-width:720px}
-.inroom #play,.inroom #tuneB,.inroom #tune,.inroom #goOn,.netopen #play,.netopen #goOn,.netopen #tuneB,.netopen #tune{display:none}.inmatch #play{display:block}.guest #skill,.guest #maps,.autoroom #maps,.netopen #maps,.netopen #head,.netopen #skill,.netopen #lead,.netopen #res,.netopen #keys,.inroom #keys,.inroom:has(#res[hidden]) #lead{display:none}
-@media (max-height:480px){.netopen #menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#net{padding:10px 14px;margin:0}#mpTop h1{font-size:28px;margin:0}#net input,#acts button,#net .big{height:44px}#code{font-size:34px}#list div{min-height:40px}#list button,.vis button,#pub button,#net #myname{height:36px}.vis{margin:6px 0}}</style>`);
-  $('play').insertAdjacentHTML('afterend', '<button id="goOn">Multiplayer</button>'); $('play').insertAdjacentHTML('beforebegin', '<div id="net" hidden></div>'); $('head').insertAdjacentHTML('beforebegin', '<div id="mpTop"><h1>Multiplayer</h1><button id="back">Back</button></div>');
+#mp input,#room input{height:48px;min-width:0;width:100%;border-radius:4px 14px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
+#mpL{display:grid;gap:10px}#mpL .b,#mpL .row{width:100%}#quick{min-height:clamp(60px,15vh,110px);font-size:26px}#joinR{display:grid;grid-template-columns:1fr 1fr;gap:10px}#incode{text-transform:uppercase;letter-spacing:.2em;text-align:center}
+.cap{font-size:14px;color:var(--mut)}.vis{display:grid;gap:6px}#oops{color:#ff8ba0;margin:0}#mp #wait{margin:20px 0;font-size:20px}
+#pub{display:flex;align-items:center;gap:10px}#pub b{flex:1;font-size:18px}#pub b small{color:var(--mut);font-weight:500;font-size:14px;margin-left:8px}#pub button{min-height:40px;font-size:15px;padding:0 14px}
+#list{max-height:44vh;overflow:auto;margin-top:6px}#list div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}#list b{font-size:17px;line-height:1.2}#list small{display:block;font-size:14px;font-weight:500;color:var(--mut)}#list i{font-style:normal;color:var(--mut);font-size:15px}#list button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}#list button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
+#rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}#nameR{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px}
+#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:flex;flex-wrap:wrap;gap:2px 18px}#who small{color:var(--mut)}
+.rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inroom #maps [data-m=any],.guest #skill,.guest #maps,.autoroom #skill,.autoroom #maps{display:none}
+@media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}#list{max-height:calc(100dvh - 134px)}.bar .b{min-height:42px}}
+@media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
+  $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {}, left = null, timer = 0, nextAt = 0, run = 0, pub = false;
@@ -30,43 +27,50 @@
 
   function visRow() {
     const pick = v => () => { pub = v; if (R && host) { info.pub = v; meta(); tell(); } draw(); }, b = (t, v) => { const e = el('button', t, {onclick: pick(v)}); e.setAttribute('aria-pressed', pub === v); return e; };
-    return el('div', '', {className: 'vis'}, el('span', 'Room'), b('Private', false), b('Public', true), el('span', pub ? 'In the list, everyone can join' : 'Only with the code'));
+    return el('div', '', {className: 'vis'}, el('div', '', {className: 'row'}, b('Private', false), b('Public', true)), el('span', pub ? 'Your room is in the list, everyone can join' : 'Your room only opens with the code', {className: 'cap'}));
   }
   function draw() {
-    const box = $('net'), code = $('incode') && $('incode').value; box.hidden = state === 'off'; cls('netopen', state === 'page' || state === 'wait'); cls('inroom', state === 'room'); cls('guest', state === 'room' && !host); cls('autoroom', state === 'room' && info.auto); cls('inmatch', state === 'room' && !!G.net); box.textContent = '';
+    const inside = state === 'room'; cls('inroom', inside); cls('guest', inside && !host); cls('autoroom', inside && info.auto);
     if (state === 'off') return;
-    if (oops) box.append(el('p', oops, {id: 'oops'}));
-    if (state === 'wait') { box.append(el('p', 'Connecting...')); return; }
-    if (state === 'page') {
-      const c = el('input', '', {id: 'incode', maxLength: 4, value: code != null ? code : (q.get('room') || '').slice(0, 4), placeholder: 'XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
-      c.setAttribute('aria-label', 'Room code'); c.onkeydown = e => e.key === 'Enter' && go();
-      const n = el('input', '', {id: 'myname', maxLength: 10, value: clean(G.store.name), placeholder: 'Player', autocomplete: 'off', spellcheck: false}); n.oninput = () => { G.store.name = clean(n.value); G.save(); };
-      const r = Y.record(G.store.mp), num = (v, t) => el('span', '', {}, el('b', v), t);
-      box.append(el('div', '', {id: 'acts'}, el('button', 'Host Room', {id: 'host', className: 'big', onclick: hostRoom}), c, el('button', 'Join Room', {id: 'join', onclick: go})), visRow(),
-        el('div', '', {id: 'pub'}, el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Quick Play', {id: 'quick', onclick: quick}), el('button', 'Refresh', {id: 'fresh', onclick: refresh})), el('div', '', {id: 'list'}),
-        el('div', '', {id: 'rec'}, num(r.wins, 'Wins'), num(r.kills, 'Wrecks'), num(Y.kd(r), 'W/D'), num(r.streak, 'Best streak'), el('label', 'Name', {}, n)));
-      drawList(); return;
-    }
-    box.append(el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}));
-    box.append(el('ul', '', {id: 'who'}, ...[...people].map(([id, n]) => el('li', n, {}, el('small', id === 0 ? ' (host)' : '')))));
-    if (!G.net) {
-      if (nextAt) box.append(el('p', '', {id: 'next'}));
-      else if (host) box.append(el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'big', onclick: start}));
-      else box.append(el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.'));
-    }
-    if (host && !info.auto) box.append(visRow());
-    const sh = el('button', 'Send link', {id: 'share'});
+    if (inside) return drawRoom();
+    if (G.page !== 'mp') G.go('mp');
+    const box = $('net'), code = $('incode') && $('incode').value; box.textContent = ''; box.className = '';
+    if (state === 'wait') { box.append(el('p', 'Connecting...', {id: 'wait'})); return; }
+    const c = el('input', '', {id: 'incode', maxLength: 4, value: code != null ? code : (q.get('room') || '').slice(0, 4), placeholder: 'XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
+    c.setAttribute('aria-label', 'Room code'); c.onkeydown = e => e.key === 'Enter' && go();
+    const n = el('input', '', {id: 'myname', maxLength: 10, value: clean(G.store.name), placeholder: 'Player', autocomplete: 'off', spellcheck: false}); n.oninput = () => { G.store.name = clean(n.value); G.save(); };
+    const r = Y.record(G.store.mp), num = (v, t) => el('span', '', {}, el('b', v), t);
+    $('rec').textContent = ''; $('rec').append(num(r.wins, 'Wins'), num(r.kills, 'Wrecks'), num(Y.kd(r), 'W/D'), num(r.streak, 'Best streak'));
+    box.className = 'two'; box.append(
+      el('div', '', {id: 'mpL'}, ...oops ? [el('p', oops, {id: 'oops'})] : [], el('button', 'Quick Play', {id: 'quick', className: 'b go', onclick: quick}), el('div', '', {id: 'joinR'}, c, el('button', 'Join Room', {id: 'join', className: 'b', onclick: go})), el('button', 'Host Room', {id: 'host', className: 'b', onclick: hostRoom}), visRow(), el('label', 'Your name', {id: 'nameR'}, n)),
+      el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick: refresh})), el('div', '', {id: 'list'})));
+    drawList();
+  }
+  // a room shows on its own page, and next to the match menu while you play
+  function drawRoom() {
+    const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end'].includes(G.page)) G.go('room');
+    const keep = [$('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
+    const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = `${base}/?room=${R.code}`; try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
-    box.append(el('div', '', {className: 'row'}, sh, el('button', 'Leave', {id: 'leave', onclick: leave})));
-    if (host) box.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.')));
-    clock();
+    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), el('ul', '', {id: 'who'}, ...[...people].map(([id, n]) => el('li', n, {}, el('small', id === 0 ? ' (host)' : ''))))));
+    const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
+    if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
+    top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
+    if (host && !info.auto) sets.append(visRow());
+    if (!playing) sets.prepend(...keep);
+    if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? 'The next map is a surprise.' : `Map: ${mapName(info.map)}`));
+    if (host) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
+    $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
+    if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room')), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
+    if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
+    G.showMap(); clock();
   }
   function drawList() {
     const box = $('list'); if (!box) return; $('live').textContent = busy ? 'Refreshing' : rooms.length ? `${rooms.length} live` : '';
     const back = left && Date.now() - left.at < KEEP && !rooms.some(r => r.code === left.code) ? left : null; box.textContent = '';
-    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', r.code)), el('span', 'Last standing'), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
+    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `Last standing, ${r.code}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
     if (back) row(back, 'Open', 'Keep playing', () => playOpen(back), true);
-    for (const r of rooms) row({...r, live: true}, Y.seat(r) ? `${r.players}/${r.max}` : 'Full', 'Join', () => join(r.code));
+    for (const r of rooms) row({...r, live: true}, Y.seat(r) ? `${r.players} of ${r.max}` : 'Full', 'Join', () => join(r.code));
     for (const r of Y.fill(rooms, Y.openRooms(MAPS)).filter(r => !back || r.code !== back.code)) row(r, 'Open', 'Play', () => playOpen(r));
   }
   async function refresh() {
@@ -90,7 +94,7 @@
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, auto: info.auto, at: Date.now()};
-          R = H = null; stopClock(); state = 'page'; G.stopNet('BumperCade', ''); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
+          R = H = null; stopClock(); state = 'page'; G.stopNet(); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
       R = CartRoom.room({base, code, host: asHost, name: myName(), on});
@@ -110,10 +114,10 @@
     if (r && !await connect(false, r.code)) return;
     playOpen(Y.openRooms(MAPS)[0]);
   }
-  function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet('BumperCade', ''); page(); }
+  function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet(); page(); }
 
   /* between two rounds of an open room */
-  function clock() { const e = $('next'); if (e) e.textContent = `Next round in ${Math.max(0, Math.ceil((nextAt - Date.now()) / 1000))}`; }
+  function clock() { if (nextAt) for (const e of document.querySelectorAll('.next')) e.textContent = `Next round in ${Math.max(0, Math.ceil((nextAt - Date.now()) / 1000))}`; }
   function stopClock() { clearInterval(timer); timer = nextAt = 0; }
   function wait() { stopClock(); nextAt = Date.now() + NEXT * 1000; timer = setInterval(() => { clock(); if (Date.now() >= nextAt) { stopClock(); if (host && R) { info.map = MAPS[Math.random() * MAPS.length | 0]; start(); } else draw(); } }, 250); }
   function ended() { if (info.auto) wait(); info.on = false; H = M = null; if (host) { meta(); tell(); } }
@@ -149,11 +153,11 @@
   }
 
   $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.map !== G.map) { info.map = G.map; meta(); tell(); } }); // the host picks the map
-  $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); };
+  $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room' || $('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
-  window.online = {get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
+  window.online = {start, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
     saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
   if (q.get('room')) page();
 })();

@@ -6,7 +6,7 @@
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
   const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz']; // sent as they are
-  const B = ['lives', 'kills', 'bumps', 'crashes', 'place'], HEAD = 24, SIZE = F.length * 4 + B.length + 5;
+  const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place'], HEAD = 24, SIZE = F.length * 4 + B.length + 5;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
@@ -75,11 +75,11 @@
 
   class Guest {
     constructor(opts, me, send) {
-      this.S = C.create({...opts, seed: 1}); this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
+      this.S = C.create({...opts, seed: 1}); this.S.guess = true; this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
       this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.swapSpawns();
       this.log = null; // {err, hits, real} when the lag test measures
     }
-    swapSpawns() { const c = this.S.carts, a = c[0], b = c[this.me]; if (a !== b) for (const k of ['x', 'z', 'head']) [a[k], b[k]] = [b[k], a[k]]; }
+    swapSpawns() { const c = this.S.carts, a = c[0], b = c[this.me]; if (a !== b) for (const k of ['x', 'z', 'head', ...(a.team === undefined ? [] : ['team'])]) [a[k], b[k]] = [b[k], a[k]]; }
     state(buf) {
       const v = new DataView(buf); if (v.byteLength < HEAD || v.getUint8(1) !== SNAP) return;
       const n = v.getUint8(2), tick = v.getUint32(4); if (n !== this.S.carts.length || v.byteLength < HEAD + n * SIZE || tick <= (this.news ? this.news.getUint32(4) : this.tick)) return;
