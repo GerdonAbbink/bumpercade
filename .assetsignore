@@ -5,3 +5,5 @@
 !map-look.js
 !lib
 !lib/**
+!manifest.webmanifest
+!icon-*.png

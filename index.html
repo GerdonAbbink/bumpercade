@@ -3,13 +3,21 @@
 <title>BumperCade</title>
 <meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Three maps: a fairground, an ice rink where everything drifts, and a car wash with wet floor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070712">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BumperCade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(lib/chakra-petch-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(lib/chakra-petch-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#070712;--panel:#101026;--ink:#f4f7ff;--mut:#a9b0d2;--c:#22f0ff;--p:#ff2a85;--l:#d9ff00;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+html,body{margin:0;height:100%;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;height:100vh;height:100dvh;touch-action:none;display:block}
 button{font:700 16px "Chakra Petch",system-ui,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
@@ -22,8 +30,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #carts{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
-#top{position:absolute;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
+#top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#hud[hidden]~#top #pause,.netopen #top{display:none}
+#tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
 #feed{position:absolute;right:calc(12px + var(--sr));top:calc(66px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
@@ -37,8 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 </style>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
-<div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div>
-<div id="top"><button id="snd" aria-label="Sound"></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div></div>
+<div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
 <style>
 #menu{position:fixed;inset:0;display:flex;align-items:flex-end;background:linear-gradient(0deg,#070712f2 0,#070712b0 45%,#07071200 80%);overflow:auto;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(24px + var(--sb)) calc(20px + var(--sl))}
@@ -59,6 +68,9 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <p id="keys"></p><button id="tuneB" aria-expanded="false">Tune the feel</button>
 <div id="tune" hidden><div id="sl"></div><div class="row"><button id="reset">Reset</button><button id="copy">Copy values</button></div></div></div></div>
 
+<div id="top"><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="tip" role="status" hidden></div>
+
 <style>
 #turn{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:22px;background:var(--bg);font-weight:700;font-size:24px;text-align:center}
 #turn svg{width:120px;height:120px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:turn 2.4s ease-in-out infinite}
@@ -73,6 +85,7 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <script src="cart-look.js"></script>
 <script src="map-look.js"></script>
 <script src="cart-net.js"></script>
+<script src="cart-screen.js"></script>
 <script>
 {
 const C = CartSim, L = CartLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
@@ -122,18 +135,42 @@ const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff)
 function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random()}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
 
 /* ---------- sound ---------- */
-let ac, out, hum;
-function audio() { if (ac) { ac.resume && ac.resume().catch(() => {}); return; } try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createGain(); out.gain.value = mute ? 0 : .5; out.connect(ac.destination); hum = {o: ac.createOscillator(), g: ac.createGain()}; hum.o.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.frequency.value = 260; hum.g.gain.value = 0; hum.o.connect(f); f.connect(hum.g); hum.g.connect(out); hum.o.start(); } catch (e) { ac = null; } }
-function tone(a, b, d, type = 'square', v = .2, wait = 0) { if (!ac) return; const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d); }
-let nb; function noise(d, f, v = .4) { if (!ac) return; if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t, Math.random() * .4); s.stop(t + d); }
+let ac, out, hum, still;
+const IOS = CartScreen.ios(navigator), VOL = .56;
+// iPhone: without this the silent switch also turns the game off. Muted, the game leaves your own music alone
+function session() {
+  try { if (navigator.audioSession) navigator.audioSession.type = mute ? 'ambient' : 'playback'; } catch (e) {}
+  if (!IOS) return;
+  try { // home screen apps and older iPhones only listen to a normal audio element, so a silent clip plays along
+    if (mute || document.hidden) { if (still) still.pause(); return; }
+    if (!still) { still = new Audio(CartScreen.silence()); still.loop = true; still.setAttribute('playsinline', ''); }
+    if (still.paused) still.play().catch(() => {});
+  } catch (e) {}
+}
+const wake = () => { try { const p = ac && ac.state !== 'running' && ac.state !== 'closed' && ac.resume(); if (p) p.catch(() => {}); } catch (e) {} };
+function audio() {
+  session();
+  if (ac) return wake();
+  try {
+    ac = new (window.AudioContext || webkitAudioContext)(); const even = ac.createDynamicsCompressor(); even.connect(ac.destination);
+    out = ac.createGain(); out.gain.value = mute ? 0 : VOL; out.connect(even); hum = {o: ac.createOscillator(), g: ac.createGain()}; hum.o.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.frequency.value = 260; hum.g.gain.value = 0; hum.o.connect(f); f.connect(hum.g); hum.g.connect(out); hum.o.start();
+    ac.onstatechange = () => { if (ac.state === 'interrupted' && !document.hidden) wake(); }; wake(); // a phone call or Siri stops the sound
+  } catch (e) { ac = null; }
+}
+// browsers keep sound off until you touch the page, and a phone can stop it at any time: every touch, click or key wakes it up
+for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!ac || ac.state !== 'running' || still && still.paused && !mute) audio(); }, {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => { if (!ac) return; session(); if (document.hidden) ac.suspend().catch(() => {}); else wake(); });
+const deaf = () => !ac || document.hidden || ac.state !== 'running' && ac.currentTime > 0; // sounds made now would all come at once later
+function tone(a, b, d, type = 'square', v = .2, wait = 0) { if (deaf()) return; const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d); }
+let nb; function noise(d, f, v = .4) { if (deaf()) return; if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t, Math.random() * .4); s.stop(t + d); }
 const squeal = v => { if (v > .05) { tone(980, 720, .2, 'triangle', .07 * v); noise(.18, 3200, .12 * v); } };
 const sndIcon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>${mute ? '<path d="M17 10l4 4M21 10l-4 4"/>' : '<path d="M17 9q2 3 0 6"/>'}</svg>`; $('snd').setAttribute('aria-pressed', mute); }; sndIcon();
-$('snd').onclick = () => { mute = !mute; store.mute = mute; save(); sndIcon(); if (out) out.gain.value = mute ? 0 : .5; };
+$('snd').onclick = () => { mute = !mute; store.mute = mute; save(); sndIcon(); if (out) out.gain.value = mute ? 0 : VOL; audio(); };
 
 /* ---------- input ---------- */
 const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'menu', touch = matchMedia('(pointer:coarse)').matches, locked = false;
 const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? 'Left thumb drives, Ram on the right. Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around.'; }; setTouch(touch);
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP') && !locked) { if (mode === 'play') pause(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP') && !locked) { if (mode === 'play') pause(); } });
 addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 const view = $('view'), knob = $('stick').firstChild, turn = dx => { if (dx) { inp.aim -= dx; inp.look = 1; } }; let sid = null, sx = 0, sy = 0, aid = null, ax = 0;
 function stick(x, y) { let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy), m = 52; if (d > m) { dx *= m / d; dy *= m / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; inp.x = dx / m; inp.y = -dy / m; }
@@ -267,7 +304,8 @@ function hudTick(dt, me) {
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .05 + v * .006 : 0, ac.currentTime, .08); }
 }
-function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
+function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size});
 fresh(false); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
 window.bumper = {frame, startNet, stopNet, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, inp};
 }
