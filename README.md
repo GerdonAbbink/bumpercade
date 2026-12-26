@@ -52,7 +52,7 @@ You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every w
 
 Spend your style on looks: skins, colors, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
 
-On a test address or your own computer you start with 2,000,000 test style, to try everything. That never counts in the real game.
+On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
 ## Music and sound
 
@@ -73,7 +73,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
-- `cart-body.js`: how a cart is built, its skins, and the cart of cubes. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
+- `cart-body.js`: how a cart is built, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: how the maps are drawn.
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.

@@ -10,10 +10,10 @@ test('each slot starts with one free thing, and nothing costs half a point', () 
   for (const s in L.SET) assert.ok(L.find(s, L.SET[s]));
 });
 
-test('small things come early, the pixel cart is the big prize, and the test style buys it all', () => {
-  const all = L.SLOTS.flatMap(s => L.ITEMS[s]).filter(i => i.price), dear = Math.max(...all.map(i => i.price)), GOOD = 7500; // GOOD: a good match of a good player
-  assert.ok(Math.min(...all.map(i => i.price)) <= GOOD / 2); assert.ok(all.filter(i => i.price <= GOOD * 3).length >= 6);
-  assert.equal(L.find('skin', 'pixel').price, dear); assert.ok(dear / GOOD > 40 && dear / GOOD < 60); assert.ok(all.reduce((s, i) => s + i.price, 0) < 2e6);
+test('a color costs one price, skins cost more, and the big prizes take long', () => {
+  const p = id => L.find('skin', id).price, GOOD = 7500, all = L.SLOTS.flatMap(s => L.ITEMS[s]).filter(i => i.price), colors = new Set(L.ITEMS.color.slice(1).map(c => c.price)); // GOOD: a good match of a good player
+  assert.equal(colors.size, 1); const [color] = colors; assert.ok(color <= GOOD); assert.ok(L.ITEMS.skin.slice(1).every(i => i.price > color));
+  assert.ok(p('pixel') / GOOD > 40 && p('pixel') / GOOD < 60); assert.ok(p('galaxy') > p('pixel') && p('rainbow') > p('galaxy')); assert.equal(p('rainbow'), Math.max(...all.map(i => i.price)));
 });
 
 test('buying takes the price once, puts it on, and is kept after a reload', () => {

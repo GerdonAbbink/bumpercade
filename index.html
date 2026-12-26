@@ -124,6 +124,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-sim.js"></script>
 <script src="cart-look.js"></script>
 <script src="cart-looks.js"></script>
+<script src="cart-skins.js"></script>
 <script src="cart-body.js"></script>
 <script src="cart-fx.js"></script>
 <script src="cart-garage.js"></script>
@@ -142,7 +143,7 @@ const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].te
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
-const LIVE = 'bumpercade.gerdon262.workers.dev'; if (/(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 2000000; }
+const LIVE = 'bumpercade.gerdon262.workers.dev'; if (/(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
 const save = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} };
 // pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode
 const LOOK = {tilt: 6}; // Tune-the-feel values that only change the look
@@ -426,7 +427,7 @@ function frame(dt, now) {
     v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); wave(v, now, flow, c.spinT > 0, Math.hypot(c.vx, c.vz)); FX.pose(v, dt); FX.trail(v, dt, c.ramT > 0);
   });
   if (stage) { PW.hide(); GAME.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect') S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
-  FX.tick(dt);
+  FX.tick(dt); newCart.move(now, calm);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
   ringG.visible = !stage && S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera

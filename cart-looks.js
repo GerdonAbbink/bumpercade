@@ -2,11 +2,12 @@
 (function (root) {
   'use strict';
   // Prices: a good player makes about 4,500 style in Last standing and 7,500 in Free-for-all, a bot 1,500 to 3,000.
-  // So the first color comes after a match, and the pixel cart after about 50 good ones
+  // So a color comes after a match, the pixel cart after about 50 good ones, and galaxy and rainbow last.
+  // All colors cost the same (G)
   // each slot: id, name, price; the first one is free
   const LIST = {
-    skin: [['bumper', 'Bumper', 0], ['carbon', 'Carbon', 10000], ['chrome', 'Chrome', 50000], ['pixel', 'Pixel cart', 350000]],
-    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 2500, 0xc6ff3d], ['orange', 'Orange', 6000, 0xff9a2e], ['red', 'Red', 10000, 0xff3b4e], ['pink', 'Pink', 20000, 0xff2bd6], ['violet', 'Violet', 30000, 0x9b6bff]],
+    skin: [['bumper', 'Bumper', 0], ['carbon', 'Carbon', 25000], ['chrome', 'Chrome', 75000], ['gold', 'Gold', 150000], ['lava', 'Lava', 250000], ['pixel', 'Pixel cart', 350000], ['galaxy', 'Galaxy', 450000], ['rainbow', 'Rainbow', 500000]],
+    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 5000, 0xc6ff3d], ['orange', 'Orange', 5000, 0xff9a2e], ['red', 'Red', 5000, 0xff3b4e], ['pink', 'Pink', 5000, 0xff2bd6], ['violet', 'Violet', 5000, 0x9b6bff]],
     trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 40000], ['wall', 'Light wall', 60000]],
     spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 120000], ['pixel', 'Pixel build', 250000]],
     kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000]],
