@@ -2,6 +2,7 @@
 // One test file per bot level, because the runner plays separate files side by side.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../cart-maps.js';
 import '../cart-sim.js';
 const C = globalThis.CartSim;
 
