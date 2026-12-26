@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>BumperCade</title>
-<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Last standing, Free-for-all and Teams. Three maps: a fairground, an ice rink where everything drifts, and a car wash with wet floor.">
+<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Last standing, Free-for-all and Teams. Four maps: a fairground, an ice rink where everything drifts, a car wash with wet floor, and a pixel arcade with blocks that break.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070712">
@@ -75,7 +75,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;text-shadow:0 1px 4px #000}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{margin-top:-8px;min-height:44px;font-size:16px;font-weight:500;width:100%}#pickB::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 3px 10px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg)}#pickB[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-2px}
-#pick{display:grid;gap:8px}#home:has(#pick:not([hidden])) :is(#links){display:none}#lead{margin:0;font-size:17px}
+#pick{display:grid;gap:8px}#maps{flex-wrap:wrap}#maps button{flex:1 0 30%}#home:has(#pick:not([hidden])) :is(#links){display:none}#lead{margin:0;font-size:17px}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}
 /* settings */
 #opts{display:grid;gap:4px}.opt{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input,#tune input{width:100%;height:32px;margin:0;accent-color:var(--c)}
@@ -359,6 +359,7 @@ function events() {
         if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', S.end ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) { endT = 1.8; rest = C.copy(S); if (band) band.end(false); } } }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
     else if (e.k === 'block') { burst(e.x, 1.2, e.z, CartPowerLook.COL.shield, 26, 9); if (live) { sfx.bell(6, near(e.x, e.z)); if (e.id === 0) small('Shield blocked it'); if (e.by === 0) small('Blocked'); if (me) kick(.5); } }
+    else if (e.k === 'break') { const b = (MAPS[S.map].blocks || [])[e.i]; if (!b) continue; FX.crumble(b[0], b[1], MAPS[S.map].block, D.BLOCK); if (live) { const v = near(b[0], b[1]); noise(.3, 1600, .5 * v); sfx.run([5, 3, 2, 0], 60, .045, .06, 'square', .16 * v); } }
     else if (e.k === 'rare' && live) { say('Wrecking ball', 'Follow the gold light', CartPowerLook.css('ball'), 1.8); sfx.run([0, 2, 4], 62, .14, .3, 'triangle', .22); }
     else if (e.k === 'take' && Object.hasOwn(CartPower.KINDS, e.item)) { // the item can come from another player
       const c = S.carts[e.id], K = CartPower.KINDS[e.item]; burst(c.x, 1.2, c.z, CartPowerLook.COL[e.item], 18, 7); if (!live) continue;
@@ -431,7 +432,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
