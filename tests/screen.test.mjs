@@ -28,3 +28,9 @@ test('the home screen app has its pictures, and they go on the web', () => {
   for (const i of m.icons) assert.ok(existsSync(new URL('../' + i.src, import.meta.url)), i.src);
   for (const l of ['!manifest.webmanifest', '!icon-*.png', '!cart-*.js']) assert.ok(web.includes(l), l);
 });
+
+test('nothing on the page may zoom', () => {
+  const src = ['index.html', 'cart-online.js'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  assert.match(src, /\*\{[^}]*touch-action:pan-x pan-y\}/);
+  for (const [, v] of src.matchAll(/touch-action:([^;}]+)/g)) assert.ok(/^(none|pan-x|pan-y|pan-x pan-y)$/.test(v), v); // manipulation, auto and pinch-zoom all let a pinch through
+});

@@ -28,6 +28,9 @@
     }
     const side = () => { if (phone) try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }; // Android only, an iPhone shows the turn-your-phone picture
 
+    // no zoom: an iPhone ignores the viewport tag, so stop its pinch and double tap here too. The style sheet does the rest
+    for (const e of ['gesturestart', 'gesturechange', 'dblclick']) doc.addEventListener(e, x => x.preventDefault(), {passive: false});
+
     $('fs').hidden = !kind;
     $('fs').onclick = () => {
       if (kind === 'full') { if (!isFs()) { left = false; enter(); } else { left = true; try { const p = exit.call(doc); if (p && p.catch) p.catch(() => {}); } catch (e) {} } return; }
