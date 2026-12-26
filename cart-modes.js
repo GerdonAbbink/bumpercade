@@ -100,7 +100,7 @@
       const d = far(o, c) || .01; if (d > near) continue; const w = (near - d) / near / d; x += (c.x - o.x) * w; z += (c.z - o.z) * w;
     }
     if (!x && !z) return null;
-    const r = Math.min(S.zone, root.CartMaps.HALF); return {x: x - c.x / r * .5, z: z - c.z / r * .5}; // and not into a corner
+    const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - c.x / r * .3 + w.nx * k, z: z - c.z / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
   root.CartModes = {MODES, CROWN, BOMB, HUNT, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush};

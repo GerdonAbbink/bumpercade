@@ -26,7 +26,7 @@ function play(ms, seeds, map = 'fair') {
   out.err.sort((a, b) => a - b); return out;
 }
 for (const map of ['fair', 'ice', 'wash', 'arcade']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
-  const r = play(100, 8, map);
+  const r = play(100, 10, map); // enough matches for more than 40 rams
   assert.ok(r.hits > 40, `only ${r.hits} rams`);
   assert.ok(r.came / r.hits > .85, `${r.came} of ${r.hits} counted`);
   assert.ok(r.err[r.err.length * .95 | 0] < .4, 'carts jump too far');

@@ -36,11 +36,11 @@ test('touch it and you have it, 20 seconds later it is back, and a wreck takes a
   const S = empty(), a = S.carts[0]; S.items = [{k: 'boost', x: 5, z: -20, n: 0, at: 0}]; Object.assign(a, {x: 5, z: -20}); C.step(S, still);
   assert.ok(a.boostT > 7.9); assert.equal(S.ev.find(e => e.k === 'take').item, 'boost'); assert.ok(!P.up(S, S.items[0])); a.x = -22;
   S.t += 19; assert.ok(!P.up(S, S.items[0])); S.t += 1.1; assert.ok(P.up(S, S.items[0]));
-  Object.assign(a, {shield: 1, x: 5, z: 24.7, vz: 9, by: 1, byT: 2}); C.step(S, still); assert.ok(!a.alive); for (const k of [...P.CLOCKS, 'shield']) assert.equal(a[k], 0);
+  Object.assign(a, {shield: 1, x: 5, z: 26, vz: 9, by: 1, byT: 2}); C.step(S, still); assert.ok(!a.alive); for (const k of [...P.CLOCKS, 'shield']) assert.equal(a[k], 0);
 });
 
 test('speed boost is about 30% faster, overcharge fills the ram twice as fast', () => {
-  const run = T => { const S = empty(), a = S.carts[0]; Object.assign(a, {x: 22, z: -24, boostT: T}); go(S, 100, {0: {mx: 0, mz: 1}}); return a.vz; }, r = run(8) / run(0); assert.ok(r > 1.27 && r < 1.33, r);
+  const run = T => { const S = empty(), a = S.carts[0]; Object.assign(a, {x: 6, z: -25, boostT: T}); go(S, 100, {0: {mx: 0, mz: 1}}); return a.vz; }, r = run(8) / run(0); assert.ok(r > 1.27 && r < 1.33, r);
   const S = empty(); S.carts[0].ramCd = S.carts[1].ramCd = 2; S.carts[0].chargeT = 9; go(S, 61); assert.equal(S.carts[0].ramCd, 0); assert.ok(S.carts[1].ramCd > .9);
 });
 
@@ -58,7 +58,7 @@ test('a heavy bumper pushes harder, and hardly moves when hit', () => {
 });
 
 test('oil: a trail for 3 seconds that is slippery and dries up', () => {
-  const S = empty(), a = S.carts[0], b = S.carts[1]; Object.assign(a, {x: 22, z: -22, oilT: 3}); go(S, 150, {0: {mx: 0, mz: 1}}); assert.ok(S.oil.length > 8 && S.oil.length <= P.OIL.most);
+  const S = empty(), a = S.carts[0], b = S.carts[1]; Object.assign(a, {x: 17, z: -20, oilT: 3}); go(S, 150, {0: {mx: 0, mz: 1}}); assert.ok(S.oil.length > 8 && S.oil.length <= P.OIL.most);
   const q = S.oil[2]; Object.assign(b, {x: q.x, z: q.z, vz: 15, ramT: .3}); C.step(S, still); assert.equal(b.on, 'oil'); assert.ok(b.slide);
   go(S, 700); assert.equal(S.oil.length, 0);
 });
