@@ -20,7 +20,7 @@
     const cap = () => o.low() ? 500 : MOST;
     // k: fly (falls, bounces, blinks out), paper (floats down), step (stays, shrinks in three steps), home (flies to its place on cart v), hold (sits on cart v, then falls)
     function put(q) { if (cube.length >= cap()) cube.shift(); q.t = 0; q.rx = q.ry = 0; cube.push(q); }
-    const onCart = (v, q, s = 1) => P.set(q.x, q.y, q.z).multiplyScalar(s).applyAxisAngle(UP, v.body.rotation.y).add(v.g.position);
+    const onCart = (v, q, s = 1) => P.set(q.x, q.y, q.z).multiplyScalar(s * v.g.scale.x).applyAxisAngle(UP, v.body.rotation.y).add(v.g.position);
     function cubes(dt) {
       let n = 0; const keep = [];
       for (const q of cube) {

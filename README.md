@@ -41,7 +41,11 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+
+## Bounty
+
+Wreck two or more in one life and have the longest chain of all, and you wear the pink crown. Whoever wrecks you gets 300 extra, times their own chain. With the same chain, the first one keeps the crown.
 
 ## Garage
 
@@ -57,6 +61,10 @@ One funky fairground tune, played live by the game. No sound files, nothing take
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, bots take empty seats. Up to 5 carts.
 
+The host can pick extra rules for the room, one or more: double knockback, tiny carts, all ice, one life. Everybody in the room sees which ones are on. Open rooms that start by themselves have none.
+
+To test with lag, alone: put `?lag=100` behind the address (50, 100, 150 or 200) and press Play. Such a match pays no style.
+
 Online needs the room server. On your own computer: `npm run online`, then open the address it prints. A push to `main` puts it on Cloudflare.
 
 ## Files
@@ -64,6 +72,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-maps.js`: the maps and their floors: walls, red walls, grip, the ice machine, the sprinklers. Only data and small sums.
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
+- `cart-rules.js`: the bounty, and the extra rules of a room. `cart-bounty-look.js`: the pink crown.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
