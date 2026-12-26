@@ -51,11 +51,19 @@ test('the cube cart is as big as the round one', () => {
   assert.ok(Math.max(...l.map(c => Math.hypot(c.x, c.z))) < 1.6); for (const p of ['bump', 'paint', 'dark', 'pale', 'lit', 'lamp']) assert.ok(l.some(c => c.p === p), p);
 });
 
-test('the round cart is as big as its hit circle, and its hull closes round the back', () => {
-  const {hull, reach} = globalThis.CartModel, RAD = 1.25; // RAD in cart-sim.js
-  for (let i = 0; i < 90; i++) for (let j = 0; j <= 20; j++) {
-    const a = i / 90 * 2 * Math.PI, [x, y, z] = hull(a, j / 20); assert.ok([x, y, z].every(Number.isFinite)); assert.ok(Math.hypot(x, z) < RAD, 'hull'); assert.ok(y > .5 && y < 1.6);
+test('every cart is as big as its hit circle, and its hull closes round the back', () => {
+  const {hull, reach, BODY} = globalThis.CartModel, RAD = 1.25; // RAD in cart-sim.js
+  assert.deepEqual(Object.keys(BODY).sort(), L.ITEMS.skin.map(i => i.id).filter(id => id !== 'pixel').sort());
+  for (const k in BODY) {
+    for (let i = 0; i < 90; i++) for (let j = 0; j <= 20; j++) { const [x, y, z] = hull(i / 90 * 2 * Math.PI, j / 20, k); assert.ok([x, y, z].every(Number.isFinite)); assert.ok(Math.hypot(x, z) < RAD, k); assert.ok(y > .5 && y < 1.6, k); }
+    hull(-Math.PI, .5, k).forEach((n, i) => assert.ok(Math.abs(n - hull(Math.PI, .5, k)[i]) < 1e-9));
   }
   for (let i = 0; i < 90; i++) assert.ok(reach(i / 90 * 2 * Math.PI, 1.08, 1.11) + .15 < RAD + .12, 'rubber');
-  hull(-Math.PI, .5).forEach((n, i) => assert.ok(Math.abs(n - hull(Math.PI, .5)[i]) < 1e-9));
+});
+
+test('carbon and lava are gone, and who bought them gets the price back once', () => {
+  const st = {style: 100, own: {skin: ['carbon', 'gold', 'lava'], trail: ['pixel']}, look: {skin: 'lava'}};
+  assert.ok(L.payBack(st)); assert.equal(st.style, 275100); assert.deepEqual(st.own, {skin: ['gold'], trail: ['pixel']}); assert.equal(L.worn(st).skin, 'bumper');
+  assert.equal(L.payBack(st), false); assert.equal(st.style, 275100);
+  for (const s of [{}, {own: null}, {own: {skin: 'lava'}}, {style: 5, own: {skin: ['gold']}}]) assert.equal(L.payBack(s), false);
 });

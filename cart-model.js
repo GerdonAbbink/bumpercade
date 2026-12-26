@@ -1,5 +1,7 @@
-// The shape of the round cart: a fairground bumper car with a fat rubber ring, a round nose and two tail fins.
-// Made once and shared by all carts, so a cart is only seven things to draw. The driver looks along z. Only drawing.
+// The shapes of the carts, all but the one of cubes. They share the rubber ring, the driver and the size, the rest is their own:
+// bumper: a fairground car with tail fins. chrome: a hot rod with an open motor. gold: a fair coach with a shell for a seat.
+// galaxy: a flying saucer under glass. rainbow: a cloud with an arch.
+// Each shape is made once and shared by all carts that wear it, so a cart is only seven to ten things to draw. The driver looks along z. Only drawing.
 (function (root) {
   'use strict';
   const DARK = 0x1a1030, SUIT = 0x3b2a66, PALE = 0xf4f0ff, STEEL = 0xa9b2d6, AROUND = 7; // AROUND: about how far it is round the cart, so that a skin is as big on every side
@@ -9,14 +11,23 @@
   // how far the middle line of an almost round shape is at angle a (0 = front); w and l: half its width and length
   const reach = (a, w, l) => Math.pow(Math.pow(Math.abs(Math.sin(a)) / w, 2.4) + Math.pow(Math.abs(Math.cos(a)) / l, 2.4), -1 / 2.4);
   const RIM = {w: .57, l: .62, z: -.12}; // the hole that the driver sits in
+  // the body of each cart. side: how high it stands at the outside, edge: at the hole (f, b: how much this is the front or the back),
+  // more: extra height at x, z, wave: folds in the side, round: how far the side bends in before it goes over the top
+  const BODY = {
+    bumper: {side: (f, b) => .98 + .06 * f + .16 * b * b, edge: (f, b) => 1.13 + .17 * f * f + .3 * b * b, more: (x, z) => z > 0 ? .1 * bell(x, .2) + .13 * bell(Math.abs(x) - .56, .2) : 0, round: .16}, // a ridge on the nose, and a wing over each lamp
+    chrome: {side: (f, b) => .86 + .02 * f + .2 * b * b, edge: (f, b) => 1.1 + .02 * f + .2 * b * b, round: .1},
+    gold: {side: (f, b) => 1 + .1 * f * f + .1 * b * b, edge: (f, b) => 1.14 + .1 * f * f + .1 * b * b, wave: .035, round: .1},
+    galaxy: {side: () => .8, edge: () => 1.2, round: .04},
+    rainbow: {side: (f, b) => 1 + .08 * f + .08 * b, edge: (f, b) => 1.16 + .12 * f * f + .12 * b * b, more: (x, z) => z > 0 ? .06 * bell(x, .3) : 0, round: .2}
+  };
   // a point on the hull: a = the angle, s = 0 at the rubber, 1 at the edge of the hole
-  function hull(a, s) {
-    const c = Math.cos(a), front = Math.max(0, c), back = Math.max(0, -c), out = reach(a, 1.09, 1.12), hole = reach(a, RIM.w, RIM.l);
-    const shoulder = .98 + .06 * front + .16 * back * back, edge = 1.13 + .17 * front * front + .3 * back * back;
+  function hull(a, s, k = 'bumper') {
+    const o = BODY[k], c = Math.cos(a), front = Math.max(0, c), back = Math.max(0, -c), out = reach(a, 1.09, 1.12) * (1 + (o.wave ? o.wave * (Math.cos(a * 16) - 1) : 0)), hole = reach(a, RIM.w, RIM.l);
+    const shoulder = o.side(front, back), edge = o.edge(front, back);
     // from the rubber straight up, round the shoulder, then over the top to the hole
-    let r, y; if (s < .4) { const q = s / .4 * Math.PI / 2; r = 1 - .16 * (1 - Math.cos(q)); y = mix(.56, shoulder, Math.sin(q)); } else { const q = (s - .4) / .6; r = .84 * (1 - q); y = mix(shoulder, edge, q * q * (3 - 2 * q) * .55 + q * .45); }
+    let r, y; if (s < .4) { const q = s / .4 * Math.PI / 2; r = 1 - o.round * (1 - Math.cos(q)); y = mix(.56, shoulder, Math.sin(q)); } else { const q = (s - .4) / .6; r = (1 - o.round) * (1 - q); y = mix(shoulder, edge, q * q * (3 - 2 * q) * .55 + q * .45); }
     const x0 = Math.sin(a) * out, z0 = c * out, x1 = Math.sin(a) * hole, z1 = c * hole + RIM.z, x = mix(x1, x0, r), z = mix(z1, z0, r), top = Math.sin(Math.min(1, s / .4) * Math.PI / 2) * (1 - s * s);
-    y += top * (z > 0 ? .1 * bell(x, .2) + .13 * bell(Math.abs(x) - .56, .2) : 0); // a ridge on the nose, and a wing over each lamp
+    if (o.more) y += top * o.more(x, z);
     return [x, y, z];
   }
 
@@ -43,43 +54,95 @@
     // a band round the cart: pts = [out from the middle line, height]
     const band = (pts, w, l, z = 0) => sheet((u, v) => { const a = Math.PI + u * 2 * Math.PI, q = v * (pts.length - 1), i = Math.min(pts.length - 2, q | 0), o = mix(pts[i][0], pts[i + 1][0], q - i), y = mix(pts[i][1], pts[i + 1][1], q - i), r = reach(a, w, l) + o; return [Math.sin(a) * r, y, Math.cos(a) * r + z]; }, 44, pts.length - 1, true);
     // a sticker on the hull, from angle a to b and from s to t, a little above the paint
-    const patch = (a, b, s, t, up = .012, nu = 4, nv = 8) => { const g = sheet((u, v) => hull(mix(a, b, u), mix(s, t, v)), nu, nv), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * up, p.getY(i) + n.getY(i) * up, p.getZ(i) + n.getZ(i) * up); return g; };
+    const patch = (a, b, s, t, up = .012, nu = 4, nv = 8, k) => { const g = sheet((u, v) => hull(mix(a, b, u), mix(s, t, v), k), nu, nv), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * up, p.getY(i) + n.getY(i) * up, p.getZ(i) + n.getZ(i) * up); return g; };
     const sides = f => [1, -1].flatMap(f);
 
-    /* ---------- the parts ---------- */
+    /* ---------- parts that every cart has ---------- */
     const rubber = band([[-.1, .14], [.06, .15], [.13, .22], [.15, .33], [.1, .37], [.1, .43], [.15, .47], [.13, .57], [.05, .63], [-.1, .64]], 1.08, 1.11); // with a groove for the light
     const glowBand = band([[.105, .36], [.135, .38], [.135, .42], [.105, .44]], 1.08, 1.11);
 
-    const fin = s => { const f = new THREE.Shape(); f.moveTo(.05, .98); f.quadraticCurveTo(.62, 1.14, 1.1, 1.66); f.quadraticCurveTo(1.17, 1.68, 1.15, 1.56); f.lineTo(1.0, .86); f.lineTo(.05, .86); return new THREE.ExtrudeGeometry(f, {depth: .07, bevelEnabled: true, bevelSize: .03, bevelThickness: .035, bevelSegments: 2, curveSegments: 6}).translate(0, 0, -.035).rotateY(Math.PI / 2).rotateZ(-s * .16).translate(s * .5, 0, 0); };
-    // the fins get the same skin as the hull beside them
+    const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r, h, x, y, z, tilt = 0) => new THREE.CylinderGeometry(r, r, h, 10).rotateX(tilt).translate(x, y, z);
+    const tub = k => sheet((u, v) => hull(Math.PI + u * 2 * Math.PI, v, k), k === 'gold' ? 128 : 56, 14, true);
+    // parts that stand on the hull get the same skin as the hull beside them
     const onHull = g => { const p = g.attributes.position, t = g.attributes.uv; for (let i = 0; i < p.count; i++) t.setXY(i, (Math.atan2(p.getX(i), p.getZ(i)) / (2 * Math.PI) + 1.5) % 1, p.getY(i) / AROUND); return g; };
-    const shell = join([[sheet((u, v) => hull(Math.PI + u * 2 * Math.PI, v), 56, 14, true)], ...sides(s => [[onHull(fin(s))]])]);
-
-    const lampAt = hull(.56, .27), nose = [];
-    for (let i = 0; i < 4; i++) nose.push([patch(-.2, .2, .1 + i * .055, .125 + i * .055, .03, 5, 1), STEEL]);
-    const cushion = (() => { const w = .36, h = .3, r = .16, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ExtrudeGeometry(f, {depth: .06, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 5}); })();
-    const trim = join([
-      [band([[0, 0], [-.05, -.2], [-.08, -.6]].map(([o, y]) => [o, 1.2 + y]), RIM.w, RIM.l, RIM.z), DARK], [new THREE.CircleGeometry(.62, 18).rotateX(-Math.PI / 2).translate(0, .72, RIM.z), DARK], [new THREE.CircleGeometry(1.08, 24).rotateX(Math.PI / 2).translate(0, .57, 0), DARK], // inside, and the bottom that you see when the cart jumps out of its ring
-      [pipe(Array.from({length: 24}, (_, i) => hull(i / 24 * 2 * Math.PI, 1)).concat([hull(0, 1)]), .05, 40), SUIT], // soft edge of the hole
-      [patch(-.24, .24, .07, .32, .018, 6, 5), DARK], ...nose, // the grille
-      [cushion.rotateX(-.16).translate(0, 1.42, -.68), SUIT],
-      [turn([[0, .8], [.3, .82], [.34, 1.2], [.34, 1.46], [.27, 1.6], [.12, 1.68], [0, 1.7]]).scale(1, 1, .8).translate(0, 0, -.2), SUIT], // the driver
+    const cushion = (() => { const w = .36, h = .3, r = .16, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ExtrudeGeometry(f, {depth: .06, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 5}).rotateX(-.16).translate(0, 1.42, -.68); })();
+    const driver = [
+      [turn([[0, .8], [.3, .82], [.34, 1.2], [.34, 1.46], [.27, 1.6], [.12, 1.68], [0, 1.7]]).scale(1, 1, .8).translate(0, 0, -.2), SUIT],
       ...sides(s => [[pipe([[s * .29, 1.53, -.2], [s * .43, 1.36, .06], [s * .21, 1.44, .34]], .085), SUIT], [ball(.1, s * .2, 1.46, .36, 1, 1, 1, 8), PALE]]),
       [new THREE.TorusGeometry(.22, .035, 6, 18).rotateX(-.75).translate(0, 1.46, .38), DARK], [pipe([[0, 1.44, .37], [0, 1.22, .56]], .035, 2), STEEL], // the wheel
-      ...sides(s => [[new THREE.TorusGeometry(.17, .035, 6, 18).rotateY(s * .3).translate(s * lampAt[0], lampAt[1], lampAt[2] + .03), STEEL]]),
       [turn([[.13, 0], [.1, .06], [.045, .12], [.035, 2.18], [0, 2.18]], 8).translate(0, 1.2, -.85), PALE] // the antenna
-    ]);
-    const lamps = join(sides(s => [[ball(.155, s * lampAt[0], lampAt[1], lampAt[2] + .02, 1, 1, .65)]]));
-    const lights = join([[glowBand], ...sides(s => [[new THREE.CylinderGeometry(.045, .045, .34, 8).rotateX(-.2).translate(s * .625, 1.36, -1.13)], [ball(.075, s * .665, 1.62, -1.12, 1, 1, 1, 8)]])]); // round the rubber, and on the fins
-    const stripes = join(sides(s => [[patch(s > 0 ? .05 : -.2, s > 0 ? .2 : -.05, .36, .97)], [patch(Math.PI + (s > 0 ? .06 : -.2), Math.PI + (s > 0 ? .2 : -.06), .12, .97)]]));
+    ];
+    const inside = k => [
+      [band([[0, 0], [-.05, -.2], [-.08, -.6]].map(([o, y]) => [o, 1.14 + y]), RIM.w, RIM.l, RIM.z), DARK], [new THREE.CircleGeometry(.62, 18).rotateX(-Math.PI / 2).translate(0, .72, RIM.z), DARK], [new THREE.CircleGeometry(1.08, 24).rotateX(Math.PI / 2).translate(0, .57, 0), DARK], // and the bottom that you see when the cart jumps out of its ring
+      [pipe(Array.from({length: 25}, (_, i) => hull(i / 24 * 2 * Math.PI, 1, k)), .05, 40), SUIT], [cushion, SUIT] // soft edge of the hole, seat
+    ];
+    const rings = (at, r) => sides(s => [[new THREE.TorusGeometry(r, .035, 6, 18).rotateY(s * .3).translate(s * at[0], at[1], at[2] + .03), STEEL]]), bulbs = (at, r) => join(sides(s => [[ball(r, s * at[0], at[1], at[2] + .02, 1, 1, .65)]]));
+
+    /* ---------- the carts ---------- */
+    const MAKE = {
+      bumper() {
+        const fin = s => { const f = new THREE.Shape(); f.moveTo(.05, .98); f.quadraticCurveTo(.62, 1.14, 1.1, 1.66); f.quadraticCurveTo(1.17, 1.68, 1.15, 1.56); f.lineTo(1.0, .86); f.lineTo(.05, .86); return new THREE.ExtrudeGeometry(f, {depth: .07, bevelEnabled: true, bevelSize: .03, bevelThickness: .035, bevelSegments: 2, curveSegments: 6}).translate(0, 0, -.035).rotateY(Math.PI / 2).rotateZ(-s * .16).translate(s * .5, 0, 0); };
+        const at = hull(.56, .27), nose = [[patch(-.24, .24, .07, .32, .018, 6, 5), DARK]]; for (let i = 0; i < 4; i++) nose.push([patch(-.2, .2, .1 + i * .055, .125 + i * .055, .03, 5, 1), STEEL]);
+        return {
+          shell: join([[tub('bumper')], ...sides(s => [[onHull(fin(s))]])]), trim: join([...inside('bumper'), ...driver, ...nose, ...rings(at, .17)]), lamps: bulbs(at, .155),
+          lights: join([[glowBand], ...sides(s => [[rod(.045, .34, s * .625, 1.36, -1.13, -.2)], [ball(.075, s * .665, 1.62, -1.12, 1, 1, 1, 8)]])]), // round the rubber, and on the fins
+          stripes: join(sides(s => [[patch(s > 0 ? .05 : -.2, s > 0 ? .2 : -.05, .36, .97)], [patch(Math.PI + (s > 0 ? .06 : -.2), Math.PI + (s > 0 ? .2 : -.06), .12, .97)]]))
+        };
+      },
+      chrome() {
+        const at = [.76, 1.16, .74], wing = new THREE.Shape(); wing.moveTo(-.2, -.02); wing.quadraticCurveTo(-.05, .07, .2, .1); wing.quadraticCurveTo(0, .02, -.2, -.02);
+        return {
+          shell: join([[tub('chrome')],
+            ...sides(s => [...[0, 1, 2].map(i => [pipe([[s * .24, 1.2, .9 - i * .17], [s * .5, 1.24, .86 - i * .18], [s * .74, 1.06, .62 - i * .2], [s * .93, .98, .3 - i * .2]], .06, 10)]), [pipe([[s * .9, .98, .34], [s * .98, 1, 0], [s * .94, 1.02, -.4], [s * .8, 1.06, -.86]], .085, 12)], // three pipes into one
+              [new THREE.CylinderGeometry(.09, .1, .5, 10).rotateX(Math.PI / 2).rotateZ(s * .5).scale(1, .8, 1).translate(s * .2, 1.32, .76)], // tops of the motor
+              [rod(.035, .5, s * .5, 1.4, -1.0, .1)], [ball(.17, s * at[0], at[1], at[2] - .04, 1, 1, 1.25)]]),
+            [new THREE.ExtrudeGeometry(wing, {depth: 1.6, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1, curveSegments: 5}).translate(0, 0, -.8).rotateY(Math.PI / 2).translate(0, 1.64, -1.02)], // the wing at the back
+            [new THREE.CylinderGeometry(.2, .15, .16, 14).scale(1, 1, 1.15).translate(0, 1.5, .74)]]),
+          trim: join([...inside('chrome'), ...driver, [box(.44, .34, .56, 0, 1.12, .74), DARK], [box(.2, .16, .44, 0, 1.38, .74), SUIT], [new THREE.CylinderGeometry(.16, .16, .02, 14).translate(0, 1.58, .74), DARK], ...sides(s => [[rod(.03, .3, s * .7, 1.02, .68), STEEL], [new THREE.CylinderGeometry(.065, .065, .02, 10).rotateX(Math.PI / 2).translate(s * .785, 1.065, -.9), DARK]])]),
+          lamps: bulbs([at[0], at[1], at[2] + .13], .14),
+          lights: join([[glowBand], [new THREE.TorusGeometry(.18, .022, 6, 18).rotateX(Math.PI / 2).translate(0, 1.58, .74)], ...sides(s => [[new THREE.CylinderGeometry(.11, .11, .05, 14).rotateX(Math.PI / 2).translate(s * .36, .86, -1.09)], [box(.03, .16, .4, s * .84, 1.68, -1.02)]])]) // on the motor, at the back, and the ends of the wing
+        };
+      },
+      gold() {
+        // the seat: a big shell, with folds from the middle to the edge
+        const fan = back => sheet((u, v) => { const a = (back ? .5 - u : u - .5) * 3.3, f = Math.cos(a * 17), r = .12 + v * (.92 + .045 * f), z = -.04 * v * f - .3 * v * v - (back ? .05 : 0) * Math.sin(Math.min(1, (1 - v) * 9) * 1.57); return [Math.sin(a) * r * .95, 1.12 + Math.cos(a) * r, -.72 + z]; }, 80, 8);
+        const curl = s => { const l = []; for (let i = 0; i <= 26; i++) { const k = i / 26, a = -2.2 + k * 7.6, r = .27 - .2 * k; l.push([s * (.5 + .1 * k), 1.24 + Math.sin(a) * r, .86 + Math.cos(a) * r]); } return pipe(l, .05, 44); }, at = [.62, 1.24, .87];
+        const gem = (r, x, y, z) => new THREE.OctahedronGeometry(r).scale(1, 1.25, .7).rotateY(Math.atan2(x, z)).translate(x, y, z);
+        return {
+          shell: join([[tub('gold')], [fan(false)], [fan(true)], ...sides(s => [[curl(s)]]), [pipe(Array.from({length: 41}, (_, i) => { const p = hull(i / 40 * 2 * Math.PI, .4, 'gold'); return [p[0], p[1] + .02, p[2]]; }), .045, 60)], [ball(.15, 0, 1.16, -.86, 1, 1, .7)]]),
+          trim: join([...inside('gold'), ...driver]), lamps: join(sides(s => [[ball(.12, s * at[0], at[1], at[2], .8, 1, 1)]])),
+          lights: join([[glowBand], [gem(.15, 0, 1.24, 1.0)], ...[.8, 1.57, 2.35, -.8, -1.57, -2.35, Math.PI].map(a => { const p = hull(a, .2, 'gold'); return [gem(.095, p[0] * 1.02, p[1] - .06, p[2] * 1.02)]; }), ...[-1.1, -.55, 0, .55, 1.1].map(a => [ball(.055, Math.sin(a) * .98, 1.12 + Math.cos(a) * 1.05, -1.04, 1, 1, 1, 8)])]) // gems, and pearls on the shell
+        };
+      },
+      galaxy() {
+        const spot = (a, s, r) => { const p = hull(a, s, 'galaxy'); return ball(r, p[0], p[1], p[2], 1, .55, 1, 8); }, at = hull(.5, .3, 'galaxy'), up = [0, 1.42, -.06], G = .98;
+        const world = (a, r, c) => [ball(r, Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3, 1, 1, 1, 10), c];
+        return {
+          shell: join([[tub('galaxy')], [band([[-.08, .7], [.06, .74], [.1, .79], [.06, .84], [-.1, .88]], 1.09, 1.12)]]), trim: join([...inside('galaxy'), ...driver, [new THREE.TorusGeometry(.93, .035, 6, 40).rotateX(Math.PI / 2).translate(0, 1.11, -.06), STEEL], ...rings(at, .13)]), lamps: bulbs(at, .12),
+          lights: join([[glowBand], ...Array.from({length: 9}, (_, i) => [spot(1.05 + i * (2 * Math.PI - 2.1) / 8, .42, .075)])]),
+          dome: new THREE.SphereGeometry(G, 28, 12, 0, Math.PI * 2, 0, 1.9).scale(1, 1.04, 1).translate(...up),
+          orbit: join([world(0, .13, 0xffb04a), world(2.3, .09, 0x6fe0ff), world(4.1, .11, 0xff6fb5), [new THREE.TorusGeometry(.2, .018, 4, 18).rotateX(1.2).translate(0, 0, 1.3), 0xffe6b0], [new THREE.TorusGeometry(1.3, .012, 4, 56).rotateX(Math.PI / 2), 0x8f7ae0]])
+        };
+      },
+      rainbow() {
+        const hue = (g, u) => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, u, 0); return g; }, star = (r, x, y, z) => { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .5 : r; f[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(f, {depth: .05, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1}).rotateY(Math.atan2(x, z) * .6).translate(x, y, z); };
+        const puff = (r, x, y, z) => [ball(r, x, y, z, 1, .85, 1, 10), 0xffffff], round = [], at = hull(.52, .3, 'rainbow');
+        for (let i = 0; i < 16; i++) { const a = .22 + (i + .5) / 16 * (2 * Math.PI - .44), p = reach(a, 1.0, 1.02), r = [.23, .17, .26, .19][i % 4]; round.push(puff(r, Math.sin(a) * p, .7 + r * .3, Math.cos(a) * p)); }
+        return {
+          shell: join([[tub('rainbow')], ...Array.from({length: 6}, (_, i) => [hue(new THREE.TorusGeometry(.5 + i * .078, .045, 6, 26, Math.PI).translate(0, 1.3, -.78), .86 - i * .145)])]), // the arch
+          trim: join([...inside('rainbow'), ...driver, ...round, ...sides(s => [puff(.24, s * .7, 1.22, -.78), puff(.17, s * .92, 1.14, -.66), puff(.17, s * .5, 1.18, -.9)])]),
+          lamps: join(sides(s => [[star(.2, s * at[0], at[1] + .06, at[2] + .05)]])), lights: join([[glowBand], [star(.13, 0, 1.0, 1.08)], ...sides(s => [[star(.11, s * .36, .98, -1.1).rotateY(0)]])])
+        };
+      }
+    };
 
     const R = .42, HEAD = [0, 1.95, 0];
     const shield = (r, a, h, y) => new THREE.SphereGeometry(r, 14, 6, Math.PI / 2 - a, a * 2, y, h); // a piece of a ball, looking along z
     const helmet = join([[ball(R, ...HEAD, 1, 1, 1.05, 18), PALE], [shield(R + .015, 1.2, 1.0, 1.1).scale(1, 1, 1.05).translate(...HEAD), DARK], [new THREE.TorusGeometry(R * .84, .045, 6, 20).rotateX(Math.PI / 2).translate(0, 1.72, 0), STEEL], ...sides(s => [[new THREE.CylinderGeometry(.11, .11, .06, 10).rotateZ(Math.PI / 2).translate(s * .41, 1.95, 0), STEEL]])]);
     const visor = join([[shield(R + .03, 1.08, .56, 1.28).scale(1, 1, 1.05).translate(...HEAD)], [new THREE.TorusGeometry(R, .032, 5, 14, 2.1).rotateY(-Math.PI / 2).rotateX(-1.95).translate(...HEAD)]]); // the glass, and a stripe over the top
     const wheel = new THREE.TorusGeometry(.26, .06, 6, 16);
-    return {rubber, shell, trim, lamps, lights, stripes, helmet, visor, wheel};
+    const made = {}; // a shape is only built when somebody wears it
+    return {rubber, helmet, visor, wheel, of: k => { if (!MAKE[k]) k = 'bumper'; return made[k] || (made[k] = MAKE[k]()); }};
   };
-  root.CartModel.hull = hull; root.CartModel.reach = reach;
-  Object.assign(root.CartModel, {DARK, PALE});
+  Object.assign(root.CartModel, {hull, reach, BODY, DARK, PALE});
 })(typeof window !== 'undefined' ? window : globalThis);
