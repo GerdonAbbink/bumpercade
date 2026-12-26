@@ -15,7 +15,7 @@ for (const mode of ['ffa', 'team']) test(`${C.MODES[mode].name}: ends on time, n
   let kills = 0, n = 0;
   for (const map of MAPS) for (let seed = 1; seed <= 6; seed++) {
     const S = make(mode, {seed, map}); let spin = 0;
-    while (!S.over && S.t < 300) { C.step(S); if (S.t < S.ring) assert.equal(S.zone, 40); }
+    while (!S.over && S.t < 300) { C.step(S); if (S.t < S.ring) assert.equal(S.zone, S.wide); }
     assert.ok(S.over && Math.abs(S.t - S.end) < .1, `${map} ${seed} stopped at ${S.t}`);
     for (const c of S.carts) { assert.equal(c.lives, C.LIVES); assert.ok(c.place > 0 && Number.isFinite(c.x + c.z)); }
     for (const e of S.ev) if (e.k === 'spin' || e.k === 'kill' && e.by >= 0) { spin++; if (mode === 'team') assert.notEqual(S.carts[e.id].team, S.carts[e.by].team); }
