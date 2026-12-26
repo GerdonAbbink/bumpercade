@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>BumperCade</title>
 <meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Last standing, Free-for-all and Teams. Three maps: a fairground, an ice rink where everything drifts, and a car wash with wet floor.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070712">
 <link rel="icon" href="icon-192.png">
@@ -15,10 +15,10 @@
 @font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(lib/chakra-petch-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(lib/chakra-petch-latin-700-normal.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#070712;--panel:#101026;--ink:#f4f7ff;--mut:#a9b0d2;--c:#22f0ff;--p:#ff2a85;--l:#d9ff00;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y} /* scrolling only: no zoom by double tap or pinch */
 html,body{margin:0;height:100%;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;height:100vh;height:100dvh;touch-action:none;display:block}
-button{font:700 16px "Chakra Petch",system-ui,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button{font:700 16px "Chakra Petch",system-ui,sans-serif;color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
