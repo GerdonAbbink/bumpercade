@@ -17,7 +17,7 @@
   // Byte 0 of every message is left free: the room server writes there who it is for.
   function packState(S, tick) {
     const v = new DataView(new ArrayBuffer(HEAD + S.carts.length * SIZE + more(S)));
-    v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner);
+    v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner); v.setInt8(21, S.bounty);
     S.carts.forEach((c, i) => {
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
@@ -38,7 +38,7 @@
   // writes the truth into a fresh state, seen from cart `me`
   function readState(v, S, me) {
     const id = i => i < 0 ? i : swap(i, me);
-    S.over = !!v.getUint8(3); S.t = v.getFloat64(12); S.winner = id(v.getInt8(20));
+    S.over = !!v.getUint8(3); S.t = v.getFloat64(12); S.winner = id(v.getInt8(20)); S.bounty = id(v.getInt8(21));
     for (let i = 0; i < S.carts.length; i++) {
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
@@ -63,7 +63,7 @@
     seat(peer) {
       const used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), free = this.S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || a.id - b.id);
       if (this.S.over || !free.length) return -1;
-      root.CartStyle.match(free[0]); // what the bot earned is not yours
+      root.CartStyle.match(free[0]); root.CartRules.bounty(this.S); // what the bot earned is not yours, and neither is its bounty
       this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;
     }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on
@@ -86,7 +86,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }
