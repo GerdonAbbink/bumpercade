@@ -150,11 +150,6 @@
         const mid = group(), midM = glow(0x22f0ff); mesh(box(3.9, .7, 3.9), flat(0x1b8fb8), 0, .35, 0, mid); mesh(box(4.1, .5, 4.1), midM, 0, .95, 0, mid); mesh(box(3.9, .8, 3.9), flat(0x1fb6d8), 0, 1.6, 0, mid); for (const x of [1, -1]) for (const z of [1, -1]) mesh(box(.8, .3, .8), glow(0xffffff), x, 2.1, z, mid);
         const posts = [{g: mid, x: 0, z: 0, t: 0, c: 0x22f0ff}];
 
-        // the aliens: our own shape, one big eye and three feet, two pictures that take turns
-        const BODY = ['...##...', '..####..', '.##oo##.', '###oo###', '########'], FEET = ['.#.##.#.', '#..##..#'], pics = FEET.map(f => [...BODY, f].flatMap((r, y) => [...r].flatMap((q, x) => q === '.' ? [] : [[x - 3.5, 5 - y, q]]))), A = map.aliens, u = A.w / 8, most = pics[0].length;
-        const crew = cubes(A.n * most, glow(0xffffff), u * .95, u * .95, 1.5), tone = [0x25ffa8, 0xffd166]; const shade = flat(0x07071a, {transparent: true, opacity: .5}), dark = Array.from({length: A.n}, () => mesh(new THREE.PlaneGeometry(A.w + .4, A.d + .2).rotateX(UP), shade, 0, .03, 0));
-        for (let a = 0; a < A.n; a++) for (let i = 0; i < most; i++) crew.setColorAt(a * most + i, K.set(pics[0][i][2] === 'o' ? 0xffffff : tone[a % 2]));
-
         // outside: the frame of the machine with its glass, stars of cubes, sign, stick and buttons
         const wood = flat(0x1a1650), edge = glow(0xff2a85); for (const s of [1, -1]) { mesh(box(4, 40, 70), wood, s * 58, 14, 0); mesh(box(.5, 40, .5), edge, s * 55.8, 14, 35); mesh(box(.5, 40, .5), edge, s * 55.8, 14, -35); }
         mesh(new THREE.PlaneGeometry(112, 70).rotateX(Math.PI / 2), glow(0x6f7bff, {...add, opacity: .06, side: THREE.DoubleSide}), 0, 33, 0); for (let i = 0; i < 3; i++) { const l = mesh(new THREE.PlaneGeometry(5 + i * 3, 74).rotateX(Math.PI / 2), glow(0xbfd0ff, {...add, opacity: .06, side: THREE.DoubleSide}), -24 + i * 20, 32.8, 0); l.rotation.y = .5; }
@@ -166,9 +161,7 @@
         }
         return {posts, fog: 0x0b0a2a, tick(S, dt, now) {
           for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) lay(b, drawn[b] = grow[b]); }
-          const q = M.aliens('arcade', S.t), pic = pics[S.t * 2.5 % 2 | 0], hop = q.solid && S.t * 2.5 % 1 < .5 ? .12 : 0;
-          for (let a = 0; a < A.n; a++) { dark[a].visible = q.solid; dark[a].position.set(q.x[a], .03, q.z); for (let i = 0; i < most; i++) { const [x, y] = pic[i], f = Math.max(0, Math.min(1, q.grow * (most + 4) / 4 - i / 4)); set(crew, a * most + i, q.x[a] + x * u, .2 + hop + (y + .5) * u + (1 - f) * 4, q.z, f || .0001); } }
-          crew.instanceMatrix.needsUpdate = true; midM.color.set(S.t * 1.5 % 1 < .5 ? 0x22f0ff : 0x9ff8ff);
+          midM.color.set(S.t * 1.5 % 1 < .5 ? 0x22f0ff : 0x9ff8ff);
         }};
       }
     };

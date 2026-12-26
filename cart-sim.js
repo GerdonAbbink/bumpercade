@@ -3,7 +3,7 @@
 // Needs cart-maps.js, cart-style.js and cart-power.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, aliens, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {HALF, MAPS, FLOOR, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close. rare: when a rare power-up comes
@@ -67,8 +67,7 @@
     put(S, c, best || [0, -4]); S.ev.push({k: 'spawn', id: c.id});
   }
   function free(S, x, z) {
-    const M = MAPS[S.map], m = machine(S.map, S.t), A = aliens(S.map, S.t);
-    if (A && Math.abs(z - A.z) < A.d / 2 + RAD + 1.5 && A.x.some(q => Math.abs(x - q) < A.w / 2 + RAD + 3)) return false;
+    const M = MAPS[S.map], m = machine(S.map, S.t);
     return S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + RAD || Math.abs(z - b[1]) > b[3] / 2 + RAD) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + RAD) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
@@ -77,8 +76,7 @@
     const H = HALF - pad; let t = 99;
     if (dx) t = Math.min(t, ((dx > 0 ? H : -H) - x) / dx);
     if (dz) t = Math.min(t, ((dz > 0 ? H : -H) - z) / dz);
-    const A = aliens(S.map, S.t), moving = A && A.solid ? A.x.map(q => [q, A.z, A.w, A.d]) : [];
-    for (const b of moving.length ? [...S.walls, ...moving] : S.walls) {
+    for (const b of S.walls) {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
       const a = (b[0] - hx - x) * ix, c = (b[0] + hx - x) * ix, d = (b[1] - hz - z) * iz, e = (b[1] + hz - z) * iz;
       const n = Math.max(Math.min(a, c), Math.min(d, e)), f = Math.min(Math.max(a, c), Math.max(d, e));
@@ -272,13 +270,6 @@
       if (d < 1e-4) { nx = c.x - b[0] || 1; nz = 0; c.x = b[0] + Math.sign(nx) * (b[2] / 2 + RAD); nx = Math.sign(nx); }
       else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
       if (b[4] && c.byT > 0 && c.vx * nx + c.vz * nz < 0) c.pin = true; bounce(S, c, nx, nz, .6, b[4]);
-    }
-    const A = aliens(S.map, S.t);
-    if (A && A.solid && Math.abs(c.z - A.z) < A.d / 2 + RAD) for (const q of A.x) { // aliens push you along, and that is all they do
-      const px = clamp(c.x, q - A.w / 2, q + A.w / 2), pz = clamp(c.z, A.z - A.d / 2, A.z + A.d / 2); let nx = c.x - px, nz = c.z - pz, d = Math.hypot(nx, nz);
-      if (d >= RAD) continue;
-      if (d < 1e-4) { nx = 0; nz = c.z < A.z ? -1 : 1; c.z = A.z + nz * (A.d / 2 + RAD); } else { nx /= d; nz /= d; c.x = px + nx * RAD; c.z = pz + nz * RAD; }
-      c.vx -= A.vx; c.vz -= A.vz; bounce(S, c, nx, nz, .4); c.vx += A.vx; c.vz += A.vz;
     }
     for (const p of M.posts) {
       let nx = c.x - p[0], nz = c.z - p[1]; const d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;

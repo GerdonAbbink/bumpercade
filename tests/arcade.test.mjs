@@ -1,4 +1,4 @@
-// Pixel Arcade: blocks that break, and the row of aliens.
+// Pixel Arcade: blocks that break.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-maps.js';
@@ -6,7 +6,7 @@ import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, M = globalThis.CartMaps, A = M.MAPS.arcade;
+const C = globalThis.CartSim, N = globalThis.CartNet, A = globalThis.CartMaps.MAPS.arcade;
 const still = Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, N.REST]));
 // everybody stands still, cart 0 flies at the block on 10, 10
 function fly(o = {}, map = {}) { const S = C.create({seed: 1, map: 'arcade', ...map}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -23 + i * 3, z: 23, prot: 99, vx: 0, vz: 0})); Object.assign(S.carts[0], {x: 10, z: 15, head: 0, vx: 0, vz: -16, prot: 0, ...o}); return S; }
@@ -27,19 +27,6 @@ test('the block in the middle kicks and never breaks', () => {
 });
 
 test('the wrecking ball smashes blocks', () => { const S = fly({x: 20, z: 0, vz: 0, ballT: 9, bx: 14, bz: 10, bvx: -12, bvz: 0}); let hit = false; for (let i = 0; i < 10 && !hit; i++) { Object.assign(S.carts[0], {bx: 11, bz: 10, bvx: -12, x: 14.5, z: 10}); C.step(S, still); hit = S.blocks.some(Boolean); } assert.ok(hit); });
-
-test('aliens: never jump while they are solid, keep room at the walls, and use both sides', () => {
-  let was = null; const sides = new Set();
-  for (let t = 0; t < 180; t += C.DT) {
-    const a = M.aliens('arcade', t); if (was && was.solid && a.solid) assert.ok(Math.abs(a.x[0] - was.x[0]) < .06 && Math.abs(a.z - was.z) < .06, `jump at ${t}`);
-    for (const x of a.x) assert.ok(Math.abs(x) + A.aliens.w / 2 + C.RAD * 2 < C.HALF); assert.ok(Math.abs(a.z) - A.aliens.d / 2 > 12 + C.RAD * 2); sides.add(Math.sign(a.z)); was = a;
-  }
-  assert.equal(sides.size, 2);
-});
-
-test('an alien pushes a cart along, but does not hurt', () => {
-  const S = fly({x: -14, z: 23}), q = M.aliens('arcade', 0); Object.assign(S.carts[0], {x: q.x[3] + 2.6, z: q.z, vz: 0}); const x = S.carts[0].x; go(S, 180); const c = S.carts[0]; assert.ok(c.x > x + 4, `moved ${c.x - x}`); assert.ok(c.alive); assert.equal(c.spinT, 0);
-});
 
 test('the map is the same from both sides, and nobody starts in something solid', () => {
   for (const [x, z] of A.blocks) for (const [a, b] of [[-x, z], [x, -z]]) assert.ok(A.blocks.some(q => q[0] === a && q[1] === b));
