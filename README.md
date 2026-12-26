@@ -28,9 +28,10 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 
 ## Maps
 
-- **Fairground:** dry floor. The one to learn on.
+- **Fairground:** dry floor, and two loose ramps to jump over other carts. The one to learn on.
 - **Ice Rink:** everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
 - **Car Wash:** wet floor in front of the red walls. Ram over it and you slide straight on, whatever way you turn.
+- **Broken Pier:** ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
 - **Pixel Arcade:** ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
 ## Power-ups
@@ -46,7 +47,7 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Garage
 
@@ -68,6 +69,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 
 - `cart-maps.js`: the maps and their floors: walls, red walls, grip, the ice machine, the sprinklers. Only data and small sums.
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
+- `cart-height.js`: ramps, jumps, pits, landing, and how bots cross a gap.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb and Infected. `cart-mode-look.js`: the crown, the bomb, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
