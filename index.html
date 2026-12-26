@@ -358,7 +358,7 @@ function humanInput() {
 }
 
 // a long chain shows on the bumper: from x2 it glows, at x3 it burns, so everyone sees who is worth hunting
-const FIRE = [0xff5a1f, 0xff9a2e, 0xffd84a];
+const K = new THREE.Color(), FIRE = [0xff5a1f, 0xff9a2e, 0xffd84a];
 function chainLook(c, v, h, now) {
   const x = ST.next(c), hot = x >= 3, p = calm ? .5 : .5 + .5 * Math.sin(now * (hot ? 17 : 7));
   v.shM.color.set(hot ? 0xff7a1a : x >= 2 ? 0xd9ff00 : 0xffffff); if (hot) v.shM.color.lerp(K.set(0xffe07a), p * .7);
