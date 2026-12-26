@@ -148,6 +148,7 @@ let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
 const LIVE = 'bumpercade.gerdon262.workers.dev'; if (/(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
 const save = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} };
+if (LK.payBack(store)) save(); // carbon and lava left the shop
 // pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode
 const tune = {...C.TUNE, tilt: 6}; // tilt only changes the look
 const lag = [50, 100, 150, 200].find(n => n === +new URLSearchParams(location.search).get('lag')) || 0; // only for testing: ?lag=100 behind the address plays alone with 100 ms of fake lag
