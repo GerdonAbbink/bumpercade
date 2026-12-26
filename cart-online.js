@@ -19,7 +19,7 @@
 #code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:10px 0;padding:0;font-size:17px}#who small{color:var(--mut)}#oops{color:#ff8ba0}#net #start{width:100%;margin-bottom:10px}
 #mpTop{display:none;align-items:center;justify-content:space-between}#mpTop h1{font-size:clamp(30px,8vw,44px);margin:0 0 8px}#mpTop button{background:#101026cc;border:0;border-radius:12px;color:var(--c);height:40px;padding:0 16px}
 .netopen #mpTop{display:flex}.netopen #card{max-width:720px}
-.inroom #play,.inroom #tuneB,.inroom #tune,.inroom #goOn,.netopen #play,.netopen #goOn,.netopen #tuneB,.netopen #tune{display:none}.inmatch #play{display:block}.guest #skill,.netopen #head,.netopen #skill,.netopen #lead,.netopen #res,.netopen #keys,.inroom #keys,.inroom:has(#res[hidden]) #lead{display:none}
+.inroom #play,.inroom #tuneB,.inroom #tune,.inroom #goOn,.netopen #play,.netopen #goOn,.netopen #tuneB,.netopen #tune{display:none}.inmatch #play{display:block}.guest #skill,.guest #maps,.autoroom #maps,.netopen #maps,.netopen #head,.netopen #skill,.netopen #lead,.netopen #res,.netopen #keys,.inroom #keys,.inroom:has(#res[hidden]) #lead{display:none}
 @media (max-height:480px){.netopen #menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#net{padding:10px 14px;margin:0}#mpTop h1{font-size:28px;margin:0}#net input,#acts button,#net .big{height:44px}#code{font-size:34px}#list div{min-height:40px}#list button,.vis button,#pub button,#net #myname{height:36px}.vis{margin:6px 0}}</style>`);
   $('play').insertAdjacentHTML('afterend', '<button id="goOn">Multiplayer</button>'); $('play').insertAdjacentHTML('beforebegin', '<div id="net" hidden></div>'); $('head').insertAdjacentHTML('beforebegin', '<div id="mpTop"><h1>Multiplayer</h1><button id="back">Back</button></div>');
 
@@ -33,7 +33,7 @@
     return el('div', '', {className: 'vis'}, el('span', 'Room'), b('Private', false), b('Public', true), el('span', pub ? 'In the list, everyone can join' : 'Only with the code'));
   }
   function draw() {
-    const box = $('net'), code = $('incode') && $('incode').value; box.hidden = state === 'off'; cls('netopen', state === 'page' || state === 'wait'); cls('inroom', state === 'room'); cls('guest', state === 'room' && !host); cls('inmatch', state === 'room' && !!G.net); box.textContent = '';
+    const box = $('net'), code = $('incode') && $('incode').value; box.hidden = state === 'off'; cls('netopen', state === 'page' || state === 'wait'); cls('inroom', state === 'room'); cls('guest', state === 'room' && !host); cls('autoroom', state === 'room' && info.auto); cls('inmatch', state === 'room' && !!G.net); box.textContent = '';
     if (state === 'off') return;
     if (oops) box.append(el('p', oops, {id: 'oops'}));
     if (state === 'wait') { box.append(el('p', 'Connecting...')); return; }
@@ -97,7 +97,7 @@
     });
   }
   async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } const why = await connect(false, code); if (why) page(WHY[why]); }
-  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub}); if (why) page(WHY[why]); }
+  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: G.map}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
     const o = {pub: true, auto: r.auto !== false, map: r.map}; let why = await connect(true, r.code, o);
@@ -148,6 +148,7 @@
     }
   }
 
+  $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.map !== G.map) { info.map = G.map; meta(); tell(); } }); // the host picks the map
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens

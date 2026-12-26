@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../cart-maps.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
 // a bot drives the lagging cart, and only sees what a person with that lag would see
-function play(ms, seeds) {
+function play(ms, seeds, map = 'fair') {
   const out = {hits: 0, came: 0, err: []}, late = 40 + ms / 8, rnd = dice(5);
   for (let seed = 1; seed <= seeds; seed++) {
-    const p = new N.Practice({n: 5, seed, skill: 1}, ms, {rnd}), brain = C.create({n: 5, seed}); p.log = {err: [], hits: [], real: []};
+    const p = new N.Practice({n: 5, seed, skill: 1, map}, ms, {rnd}), brain = C.create({n: 5, seed, map}); p.log = {err: [], hits: [], real: []};
     for (let i = 0; !p.S.over && i < 12000; i++) {
       const S = p.pull(); brain.t = S.t; brain.zone = S.zone; S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
       p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
@@ -20,8 +21,8 @@ function play(ms, seeds) {
   }
   out.err.sort((a, b) => a - b); return out;
 }
-test('with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump', () => {
-  const r = play(100, 8);
+for (const map of ['fair', 'ice', 'wash']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
+  const r = play(100, 8, map);
   assert.ok(r.hits > 40, `only ${r.hits} rams`);
   assert.ok(r.came / r.hits > .85, `${r.came} of ${r.hits} counted`);
   assert.ok(r.err[r.err.length * .95 | 0] < .4, 'carts jump too far');
@@ -35,6 +36,8 @@ test('a guest sees itself as cart 0, with the same truth as the host', () => {
   assert.ok(Math.abs(S.carts[0].x - h.S.carts[1].x) < 1e-4 && Math.abs(S.carts[1].z - h.S.carts[0].z) < 1e-4);
   assert.equal(S.carts[2].lives, h.S.carts[2].lives);
 });
+
+test('a map that does not exist becomes the fairground', () => { for (const map of ['nope', 'toString', '__proto__', null]) assert.equal(C.create({map}).map, 'fair'); });
 
 test('broken or strange messages change nothing', () => {
   const h = new N.Host({n: 5, seed: 3}, () => {}); h.seat(1);
