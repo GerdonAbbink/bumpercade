@@ -27,7 +27,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
-#carts{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
+#left{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:6px;justify-items:start}
+#small{font-size:14px;font-weight:700;color:#d5d9f0;padding:0 10px;text-shadow:0 1px 3px #000;transition:opacity .25s}#small.off{opacity:0}
+#carts{display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
@@ -48,7 +50,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
-<div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
+<div id="hud" hidden><div id="edge"></div><div id="left"><div id="carts"></div><div id="small" class="off"></div></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
 <div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
@@ -197,6 +199,8 @@ matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('chan
 /* ---------- match ---------- */
 let S, heard = {}, acc = 0, slow = 0, shake = 0, yaw = 0, stat, lastN = 0, cd = 0, sayT = 0, endT = 0, demoT = 0;
 const say = (t, s = '', c = '#fff', d = 1.1) => { const e = $('say'); e.textContent = t; e.style.color = c; if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayT = d; };
+// little things go top left, so the middle is only for the big ones
+let smallT = 0; const small = t => { $('small').textContent = t; $('small').classList.remove('off'); smallT = 1.2; };
 let shown = '';
 const showMapOf = id => { if (shown !== id) D.show(shown = id); };
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, human: 0, map}); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = 0; slow = 0; if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
@@ -210,7 +214,7 @@ function stopNet(h, l, cut) { if (net) { if (cut) pay(); // cut: the room closed
   mode = 'menu'; freeStick(); aid = null; fresh(false); menu(h, l, 'Play'); } }
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay() { if (net instanceof CartNet.Practice) return; const n = ST.due(S.carts[0], stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
-function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
+function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; if (net) menu('Match goes on', 'Others play on while you are here.', 'Continue'); else menu('Paused', 'Slider changes work as soon as you carry on.', 'Continue'); }
 function menu(h, l, b) { $('head').textContent = h; $('lead').textContent = l; $('play').textContent = b; $('menu').hidden = false; $('menu').scrollTop = 0; $('hud').hidden = true; $('res').hidden = true; $('skill').hidden = $('maps').hidden = mode === 'paused'; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock(); }
 function finish() { pay(); const c = S.carts[0], win = S.winner === 0; if (!win && !c.place) c.place = 2; mode = 'menu'; freeStick(); aid = null;
@@ -243,7 +247,7 @@ function events() {
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (live) noise(.22, 900, .35 * near(S.carts[e.id].x, S.carts[e.id].z)); }
-    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', e.pts > 0 ? `+${e.pts | 0} style` : '', '#fff14a', .7); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { small(e.pts > 0 ? `Rammed +${e.pts | 0}` : 'Rammed'); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { tone(700, 260, .2, 'square', .3 * near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8, e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) tone(420, 980, .13, 'triangle', .35 * near(e.x, e.z)); }
@@ -319,7 +323,7 @@ function styleTick(me) { // the multiplier is what your next wreck pays
   if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
 }
 function hudTick(dt, me) {
-  styleTick(me);
+  styleTick(me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
   const out = me.alive && me.out > 0 && Math.hypot(me.x, me.z) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.t < C.RING ? `Ring closes in ${Math.ceil(C.RING - S.t)}` : 'Ring is closing'; if (z !== zoneTxt) { $('zone').textContent = zoneTxt = z; $('zone').classList.toggle('hot', out || S.t >= C.RING); }
