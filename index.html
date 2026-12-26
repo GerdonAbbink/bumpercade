@@ -217,6 +217,7 @@ function feed(t) { const d = document.createElement('div'); d.textContent = t; $
 function events() {
   const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[0].x, z - S.carts[0].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
+    if (live && net && window.online) window.online.saw(e);
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'ram') { V[e.id].sq = 1; if (live) noise(.22, 900, .35 * near(S.carts[e.id].x, S.carts[e.id].z)); }
     else if (e.k === 'spin') { burst(e.x, 1, e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { noise(.16, 2400, .7 * v); tone(220, 60, .25, 'square', .3 * v); } if (live && e.by === 0) { say('Rammed', '', '#fff14a', .6); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
@@ -289,5 +290,6 @@ window.bumper = {frame, startNet, stopNet, audio, store, save, BOTS, get net() {
 }
 </script>
 <script src="cart-room.js"></script>
+<script src="cart-lobby.js"></script>
 <script src="cart-online.js"></script>
 </body></html>

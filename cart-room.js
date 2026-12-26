@@ -52,6 +52,7 @@
         if (this.direct(id)) { const dc = links.get(id).dc; if (dc.bufferedAmount < FULL) dc.send(m); return; }
         if (ws.readyState === 1 && ws.bufferedAmount < FULL) { new Uint8Array(m)[0] = id; ws.send(m); }
       },
+      tell(m) { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, // for the room server itself
       leave() { on.close = () => {}; end('bye'); }
     };
   }
