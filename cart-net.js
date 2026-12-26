@@ -6,7 +6,7 @@
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
   const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz']; // sent as they are
-  const B = ['lives', 'kills', 'bumps', 'crashes', 'place'], HEAD = 24, SIZE = F.length * 4 + B.length + 5;
+  const B = ['lives', 'kills', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
@@ -19,7 +19,7 @@
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
       for (const k of B) v.setUint8(o++, c[k]);
-      v.setUint16(o, c.score); v.setInt8(o + 2, c.by); v.setInt8(o + 3, c.outBy); v.setUint8(o + 4, (c.alive ? 1 : 0) | (c.slide ? 2 : 0));
+      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0));
     });
     return v.buffer;
   }
@@ -31,7 +31,7 @@
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.score = v.getUint16(o); c.by = id(v.getInt8(o + 2)); c.outBy = id(v.getInt8(o + 3)); const b = v.getUint8(o + 4); c.alive = !!(b & 1); c.slide = !!(b & 2);
+      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2);
     }
   }
 
@@ -44,6 +44,7 @@
     seat(peer) {
       const used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), free = this.S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || a.id - b.id);
       if (this.S.over || !free.length) return -1;
+      root.CartStyle.match(free[0]); // what the bot earned is not yours
       this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;
     }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on
@@ -75,7 +76,7 @@
 
   class Guest {
     constructor(opts, me, send) {
-      this.S = C.create({...opts, seed: 1}); this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
+      this.S = C.create({...opts, seed: 1}); this.S.guess = true; this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
       this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.swapSpawns();
       this.log = null; // {err, hits, real} when the lag test measures
     }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-maps.js';
+import '../cart-style.js';
 import '../cart-sim.js';
 const M = globalThis.CartMaps, C = globalThis.CartSim, DEG = Math.PI / 180, still = {mx: 0, mz: 0};
 const go = (deg, ram = false) => ({mx: Math.sin(deg * DEG), mz: Math.cos(deg * DEG), ram});
