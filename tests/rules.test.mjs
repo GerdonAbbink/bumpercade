@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
+import '../cart-modes.js';
 import '../cart-rules.js';
 import '../cart-sim.js';
 import '../cart-net.js';
@@ -72,4 +73,8 @@ test('a guest plays with the rules of the host, and sees the same bounty', () =>
 
 test('whoever takes the cart of a bot does not get its bounty', () => {
   const h = new N.Host({n: 5, seed: 3}, () => {}); h.S.carts[1].chain = 3; R.bounty(h.S); assert.equal(h.S.bounty, 1); assert.equal(h.seat(7), 1); assert.equal(h.S.bounty, -1);
+});
+
+test('Crown, Tag Bomb and Infected have no bounty, they have their own target', () => {
+  for (const mode of ['crown', 'bomb', 'infect']) { const S = C.create({n: C.MODES[mode].carts, mode, seed: 3, human: -1}); while (!S.over && S.t < 300) { C.step(S); assert.equal(S.bounty, -1); } assert.ok(S.over); }
 });

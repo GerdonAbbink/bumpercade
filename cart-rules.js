@@ -12,7 +12,7 @@
   // S.bounty: the living cart with the longest chain, or -1. With the same chain the first one keeps it.
   // Called when a chain changes. Modes with rules of their own have no bounty, and a guest hears from the host who has it
   function bounty(S) {
-    if (S.guess || root.CartSim.MODES[S.mode].game) return;
+    if (S.guess || root.CartModes.MODES[S.mode].game) return;
     const l = S.carts.filter(c => c.alive && c.chain >= LEAST), top = Math.max(0, ...l.map(c => c.chain)), was = S.carts[S.bounty];
     if (was && l.includes(was) && was.chain === top) return;
     const c = l.filter(c => c.chain === top).sort((a, b) => b.style - a.style || a.id - b.id)[0];

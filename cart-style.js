@@ -2,7 +2,7 @@
 // Needs nothing, but reads c.ballT from cart-power.js and S.bounty from cart-rules.js. Loaded before cart-sim.js.
 (function (root) {
   'use strict';
-  const RAM = 25, WRECK = 100, HOW = {crash: 100, zone: 50}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
+  const RAM = 25, WRECK = 100, HOW = {crash: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
   const AGAIN = 3, RUSH = 3; // seconds before the same victim pays ram points again; seconds between two wrecks of a double
   const TIGHT = .6, DRIFT = 1, SIDE = 3; // how far a ram has to turn (radians) for a sidewinder; seconds of drifting for a slide on ice; how fast it has to go sideways for that
   // tricks, biggest first; the first one is the name you see
@@ -23,7 +23,7 @@
     if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return 0;
     w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM;
   }
-  // k wrecked v; how is crash or zone. Gives {pts, mult, tricks}
+  // k wrecked v; how is crash, zone or bomb. Gives {pts, mult, tricks}
   function wreck(S, k, v, how) {
     const h = v.hit && v.hit.by === k.id ? v.hit : null, got = {};
     if (v.ballT > 0 || h && h.king) got.king = 1; // it held the rare power-up when it was hit, or still does
