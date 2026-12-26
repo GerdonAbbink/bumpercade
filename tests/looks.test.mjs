@@ -51,7 +51,7 @@ test('the cube cart is as big as the round one', () => {
   assert.ok(Math.max(...l.map(c => Math.hypot(c.x, c.z))) < 1.6); for (const p of ['bump', 'paint', 'dark', 'pale', 'lit', 'lamp']) assert.ok(l.some(c => c.p === p), p);
 });
 
-test('the round cart stays inside its hit circle, and its hull closes round the back', () => {
+test('the round cart is as big as its hit circle, and its hull closes round the back', () => {
   const {hull, reach} = globalThis.CartModel, RAD = 1.25; // RAD in cart-sim.js
   for (let i = 0; i < 90; i++) for (let j = 0; j <= 20; j++) {
     const a = i / 90 * 2 * Math.PI, [x, y, z] = hull(a, j / 20); assert.ok([x, y, z].every(Number.isFinite)); assert.ok(Math.hypot(x, z) < RAD, 'hull'); assert.ok(y > .5 && y < 1.6);
