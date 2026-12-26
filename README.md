@@ -33,7 +33,7 @@ Every map has its own shape.
 - **Fairground:** a round circus ring with a merry-go-round in the middle. Dry floor, and two loose ramps to jump over other carts. The one to learn on.
 - **Ice Rink:** a long hockey rink with two goals. Everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
 - **Car Wash:** a cross with four wash bays, and wet floor in front of the red wall at the end of each. Ram over it and you slide straight on, whatever way you turn.
-- **Broken Pier:** ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
+- **Broken Pier:** two halves of a pier that slid apart, with a dock at each end. ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
 - **Pixel Arcade:** a circle drawn in big pixels, with steps for walls. Ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
 ## Power-ups

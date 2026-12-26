@@ -15,6 +15,8 @@
     ...Array.from({length: n}, (_, i) => { const a = i / n * ROUND / 4; return [s * (l - r + r * Math.cos(a)), s * (w - r + r * Math.sin(a)), i ? 0 : 1]; }), [s * (l - r), s * w, 0], [s * red, s * w, 1], [s * -red, s * w, 0],
     ...Array.from({length: n}, (_, i) => { const a = (1 + i / n) * ROUND / 4; return [s * (r - l + r * Math.cos(a)), s * (w - r + r * Math.sin(a)), i === n - 1 ? 1 : 0]; }), [s * -l, s * (w - r), 1]
   ]);
+  // two halves of a pier that slid apart: you give the right one, the left one is the same, turned around. A dock with a red end sticks out of each
+  const broken = l => [...l, ...l.map(([x, z, k]) => [-x, -z, k])];
   const MAPS = {
     fair: {
       name: 'Fairground', edge: tent(28), floor: 'dry', zones: [],
@@ -46,14 +48,14 @@
       items: [['boost', 17, 17], ['charge', -17, -17], ['shield', 17, -17], ['heavy', -17, 17], ['oil', 0, 14], ['oil', 0, -14], ['ball', 7, 0]]
     },
     pier: {
-      name: 'Broken Pier', edge: [[26, -8, 1], [26, 8, 0], [26, 26, 0], [-26, 26, 0], [-26, 8, 1], [-26, -8, 0], [-26, -26, 0], [26, -26, 0]], floor: 'dry', zones: [],
+      name: 'Broken Pier', edge: broken([[-4, 21, 0], [3, 26, 0], [24, 26, 0], [32, 18, 0], [32, 10, 0], [36, 10, 1], [36, -6, 0], [32, -6, 0], [32, -13, 0], [24, -21, 0], [22, -21, 1], [8, -21, 0]]), floor: 'dry', zones: [],
       boxes: [[12, 0, 1.8, 7], [-12, 0, 1.8, 7]], posts: [[14, 14.5, 1.3], [-14, 14.5, 1.3], [14, -14.5, 1.3], [-14, -14.5, 1.3]],
       // the gap in the middle with a ramp on both sides, twice; and two low decks that you drive out of
-      pits: [[0, 0, 4.5, 34, 10, 0, 0], [14, 23, 12, 6, 2.4, -1, 0], [-14, -23, 12, 6, 2.4, 1, 0]],
+      pits: [[0, 0, 4.5, 30, 10, 0, 0], [14, 23, 12, 6, 2.4, -1, 0], [-14, -23, 12, 6, 2.4, 1, 0]],
       ramps: [...[7, -7].flatMap(z => [[-3.75, z, 3, 5, 1, 0, 0, .8], [3.75, z, 3, 5, -1, 0, 0, .8]]), [10.5, 23, 5, 6, -1, 0, -2.4, 0], [-10.5, -23, 5, 6, 1, 0, -2.4, 0]],
-      mids: [[13, 0], [-13, 0]], wide: 48, // the ring closes on one half, never on the gap
+      mids: [[13, 0], [-13, 0]], wide: 52, // the ring closes on one half, never on the gap
       spawns: [[-20, -12], [20, 12], [20, -12], [-20, 12], [8, 16], [-8, -16], [8, -16], [-8, 16]],
-      items: [['boost', 22, -22], ['charge', -22, 22], ['shield', 0, 21.5], ['heavy', 0, -21.5], ['oil', 18, 4], ['oil', -18, -4], ['ball', 0, 7]] // you have to jump for the ball
+      items: [['boost', 25, -15], ['charge', -25, 15], ['shield', 0, 18.2], ['heavy', 0, -18.2], ['oil', 18, 4], ['oil', -18, -4], ['ball', 0, 7]] // you have to jump for the ball
     }
   };
 
