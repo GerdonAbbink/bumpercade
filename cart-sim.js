@@ -1,9 +1,9 @@
 // BumperCade: cart rules only, no drawing. Fixed 60 Hz steps, same input gives the same result.
 // step(S, inputs, dt): inputs[i] = {mx, mz, ram}; things that happened land in S.ev.
-// Needs cart-maps.js, loaded first.
+// Needs cart-maps.js and cart-style.js, loaded first.
 (function (root) {
   'use strict';
-  const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps;
+  const {HALF, MAPS, FLOOR, machine, floorAt} = root.CartMaps, STYLE = root.CartStyle;
   const RAD = 1.25, RING = 30, OUT = 1.5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   // carts: how many drive. end: seconds a match takes, with endless lives and most wrecks wins; without it you have LIVES. ring: when it starts to close
@@ -19,9 +19,9 @@
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
     const S = {t: 0, over: false, winner: -1, zone: 40, ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, carts: []};
     for (let i = 0; i < n; i++) {
-      const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, score: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
+      const c = {id: i, lives: LIVES, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, think: 0, side: i % 2 ? 1 : -1}};
       if (mode === 'team') c.team = i % 2;
-      S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
+      STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
     }
     return S;
   }
@@ -40,11 +40,11 @@
   // time is up. In Teams the whole team that won is first
   function timeUp(S) {
     const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : i + 1);
-    S.ev.push({k: 'over', id: S.winner});
+    S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
     Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
-    c.head = Math.atan2(-p[0], -p[1]);
+    STYLE.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
     let best = null, bd = -1;
@@ -85,11 +85,12 @@
     if (!v.alive || S.over) return;
     v.alive = false; v.deaths++; if (!S.end) v.lives--; v.respT = 1.6; v.spinT = 0;
     const k = by >= 0 && by !== v.id ? S.carts[by] : null;
-    if (k) { k.kills++; k.score += how === 'crash' ? 200 : 150; if (how === 'crash') k.crashes++; }
+    if (k) { k.kills++; if (how === 'crash') k.crashes++; }
+    const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0;
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
-    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z});
+    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, ...pay});
     const left = S.carts.filter(c => c.lives > 0);
-    if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id}); }
+    if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id, pts: STYLE.win(S)}); }
   }
 
   // way from a cart to the nearest thing that wrecks it: a red wall, or the edge of the ring
@@ -157,13 +158,14 @@
       } else {
         const m = Math.min(1, Math.hypot(I.mx, I.mz));
         if (m > .08) {
-          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = c.ramT > 0 && !c.slide ? U.ramTurn : TURN, by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; c.head = wrap(c.head + by);
+          const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = c.ramT > 0 && !c.slide ? U.ramTurn : TURN, by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; if (c.ramT > 0) c.arc += by; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
           const a = U.speed * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); c.vx += fx * a * dt; c.vz += fz * a * dt;
         }
-        if (I.ram && c.ramCd <= 0) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; S.ev.push({k: 'ram', id: c.id}); }
+        if (I.ram && c.ramCd <= 0) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
       }
       let f = c.vx * fx + c.vz * fz, l = c.vx * fz - c.vz * fx; f *= Math.exp(-drag * dt); l *= Math.exp(-grip * dt);
+      c.drift = (c.on === 'ice' || c.on === 'fresh') && c.spinT <= 0 && Math.abs(l) > STYLE.SIDE ? Math.min(2, c.drift + dt) : Math.max(0, c.drift - dt * 4);
       c.vx = f * fx + l * fz; c.vz = f * fz - l * fx; c.x += c.vx * dt; c.z += c.vz * dt;
     }
     const L = S.carts.filter(c => c.alive);
@@ -200,7 +202,7 @@
       else {
         v.vx += nx * s * S.tune.knock; v.vz += nz * s * S.tune.knock; w.vx *= .5; w.vz *= .5; w.ramT = 0;
         v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-        S.ev.push({k: 'spin', id: v.id, by: w.id, x: mx, z: mz});
+        S.ev.push({k: 'spin', id: v.id, by: w.id, x: mx, z: mz, pts: STYLE.ram(S, w, v)});
       }
     } else if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
   }
@@ -232,7 +234,7 @@
       let nx = c.x - p[0], nz = c.z - p[1]; const d = Math.hypot(nx, nz) || .01, r = p[2] + RAD;
       if (d >= r) continue;
       nx /= d; nz /= d; c.x = p[0] + nx * r; c.z = p[1] + nz * r;
-      const v = c.vx * nx + c.vz * nz; bounce(S, c, nx, nz, .6, 5);
+      const v = c.vx * nx + c.vz * nz; if (v < 0 && c.byT > 0) c.pin = true; bounce(S, c, nx, nz, .6, 5);
       if (p[3] && v < 0) { c.vx += nz * p[3] * 6; c.vz -= nx * p[3] * 6; } // a brush also throws you the way it turns
     }
     const m = machine(S.map, S.t);

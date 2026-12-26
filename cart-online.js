@@ -94,7 +94,7 @@
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, auto: info.auto, at: Date.now()};
-          R = H = null; stopClock(); state = 'page'; G.stopNet(); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
+          R = H = null; stopClock(); state = 'page'; G.stopNet(true); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
       R = CartRoom.room({base, code, host: asHost, name: myName(), on});

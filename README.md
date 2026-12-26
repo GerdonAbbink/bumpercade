@@ -13,11 +13,23 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 | Phone, sideways | Left thumb | Ram button | Drag on the right |
 | Computer | WASD | Click or Space | Mouse or arrow keys |
 
+## Modes
+
+- **Last standing:** 3 lives, the ring closes, last cart wins.
+- **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Only against bots for now.
+
+Play starts your last mode at once. Tap the line under it to change mode, map and bots.
+
 ## Maps
 
 - **Fairground:** dry floor. The one to learn on.
 - **Ice Rink:** everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
 - **Car Wash:** wet floor in front of the red walls. Ram over it and you slide straight on, whatever way you turn.
+
+## Style
+
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Online
 
@@ -29,6 +41,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 
 - `cart-maps.js`: the maps and their floors: walls, red walls, grip, the ice machine, the sprinklers. Only data and small sums.
 - `cart-sim.js`: the rules. No drawing, fixed 60 steps a second, same input gives the same result.
+- `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `map-look.js`: how the maps are drawn.
 - `index.html`: carts, camera, sound, menus and controls.
