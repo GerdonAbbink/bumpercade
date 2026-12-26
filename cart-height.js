@@ -3,7 +3,7 @@
 // and pits: x, z, width, depth, how deep, and the way out (x, z) if a ramp leads out of it.
 (function (root) {
   'use strict';
-  const {MAPS} = root.CartMaps, RAD = 1.25;
+  const {MAPS} = root.CartMaps;
   const FALL = 30, DROP = 6; // how hard carts fall; a pit deeper than DROP is a wreck, any other pit is only a landing
   const STEP = .3, SLIDE = .2; // a cart still gets over an edge this high; how far an edge can push a cart in one step
   const TALL = 1.7, OVER = .6, BOX = 1.6, POST = 2.2; // carts touch until one is TALL higher; from OVER it is on top; how high low walls and bumper posts are
@@ -49,19 +49,19 @@
     const M = MAPS[S.map];
     for (const r of M.ramps || []) {
       const px = clamp(c.x, r[0] - r[2] / 2, r[0] + r[2] / 2), pz = clamp(c.z, r[1] - r[3] / 2, r[1] + r[3] / 2); let nx = c.x - px, nz = c.z - pz; const d = Math.hypot(nx, nz);
-      if (d >= RAD || rise(r, px, pz) <= c.y + STEP) continue;
+      if (d >= S.rad || rise(r, px, pz) <= c.y + STEP) continue;
       if (d < 1e-4) { nx = r[4]; nz = r[5]; } else { nx /= d; nz /= d; } // somehow under it: out at the back
-      push(S, c, nx, nz, RAD - d);
+      push(S, c, nx, nz, S.rad - d);
     }
     if (c.y > -STEP) return;
-    for (const p of M.pits || []) if (Math.abs(c.x - p[0]) < p[2] / 2 + RAD && Math.abs(c.z - p[1]) < p[3] / 2 + RAD) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const p of M.pits || []) if (Math.abs(c.x - p[0]) < p[2] / 2 + S.rad && Math.abs(c.z - p[1]) < p[3] / 2 + S.rad) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (p[5] === -nx && p[6] === -nz && (nx ? p[5] : p[6])) continue; // here a ramp leads out
-      const o = RAD - ((c.x - p[0]) * nx + (c.z - p[1]) * nz + (nx ? p[2] : p[3]) / 2); if (o > 0) push(S, c, nx, nz, o);
+      const o = S.rad - ((c.x - p[0]) * nx + (c.z - p[1]) * nz + (nx ? p[2] : p[3]) / 2); if (o > 0) push(S, c, nx, nz, o);
     }
   }
   function push(S, c, nx, nz, o) {
     o = Math.min(o, SLIDE); c.x += nx * o; c.z += nz * o; const v = c.vx * nx + c.vz * nz; if (v >= 0) return;
-    c.vx -= nx * v * 1.4; c.vz -= nz * v * 1.4; if (v < -4) S.ev.push({k: 'wall', x: c.x - nx * RAD, z: c.z - nz * RAD, y: c.y, v: -v});
+    c.vx -= nx * v * 1.4; c.vz -= nz * v * 1.4; if (v < -4) S.ev.push({k: 'wall', x: c.x - nx * S.rad, z: c.z - nz * S.rad, y: c.y, v: -v});
   }
 
   // how two carts that are over each other touch: 0 not at all, 1 side by side, 2 when a comes down on b, -2 when b comes down on a

@@ -6,6 +6,7 @@ import '../cart-style.js';
 import '../cart-power.js';
 import '../cart-modes.js';
 import '../cart-height.js';
+import '../cart-rules.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, H = globalThis.CartHeight, N = globalThis.CartNet, T = globalThis.CartStyle, M = globalThis.CartMaps, still = {mx: 0, mz: 0, ram: false}, east = {mx: 1, mz: 0, ram: false};
