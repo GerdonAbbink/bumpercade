@@ -27,22 +27,21 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
-#left{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:6px;justify-items:start}
-#small{font-size:14px;font-weight:700;color:#d5d9f0;padding:0 10px;text-shadow:0 1px 3px #000;transition:opacity .25s}#small.off{opacity:0}
-#carts{display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
+#small{position:absolute;right:14px;top:calc(100% + 5px);font-size:16px;line-height:20px;white-space:nowrap;color:var(--l);text-shadow:0 0 10px #d9ff0080,0 1px 3px #000;transition:opacity .25s ease-out,transform .25s ease-out}#small.off{opacity:0;transform:translateY(-22px)}
+#carts{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #menu:not([hidden])~#top #pause,#menu[hidden]~#top :is(#snd,#fs),#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
 #menu[data-page=home]:not([hidden])~#top{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(18px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb))}
-#style{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
+#style{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
 #style.in b{animation:pop .3s ease-out}
 #menu:not([hidden])~#top #style{display:none}
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
-#feed{position:absolute;right:calc(12px + var(--sr));top:calc(66px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
+#feed{position:absolute;right:calc(12px + var(--sr));top:calc(92px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
 #bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;width:100%;transform-origin:0 50%;background:var(--k)}
 .touch :is(#bars,#feed){display:none}#carts .n{min-width:22px;text-align:right;margin-left:auto}
 #pad{display:none}.touch #pad{display:block}
@@ -52,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
-<div id="hud" hidden><div id="edge"></div><div id="left"><div id="carts"></div><div id="small" class="off"></div></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
+<div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
 <div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
@@ -104,7 +103,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
 </div>
 
-<div id="top"><div id="style"><b></b><span></span></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="top"><div id="style"><b></b><span></span><div id="small" class="off"></div></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="tip" role="status" hidden></div>
 
 <style>
@@ -237,7 +236,7 @@ matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('chan
 /* ---------- match ---------- */
 let S, heard = {}, acc = 0, slow = 0, shake = 0, yaw = 0, stat, lastN = 0, cd = 0, sayT = 0, endT = 0, demoT = 0;
 const say = (t, s = '', c = '#fff', d = 1.1) => { const e = $('say'); e.textContent = t; e.style.color = c; if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayT = d; };
-// little things go top left, so the middle is only for the big ones
+// little things drop out of your style and go back up, so the middle is only for the big ones
 let smallT = 0; const small = t => { $('small').textContent = t; $('small').classList.remove('off'); smallT = 1.2; };
 let shown = '';
 const showMapOf = id => { if (shown !== id) D.show(shown = id); };
@@ -432,7 +431,7 @@ function show(dt, now) {
 let zoneTxt = '', styleTxt = '', styleX = 1;
 function styleTick(me) { // the multiplier is what your next wreck pays
   const x = ST.next(me), t = x + '|' + me.style; if (t === styleTxt) return; styleTxt = t;
-  const e = $('style'); e.firstChild.textContent = 'x' + x; e.lastChild.textContent = ST.show(me.style); e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
+  const e = $('style'); e.firstChild.textContent = 'x' + x; e.children[1].textContent = ST.show(me.style); e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
   if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
 }
 function hudTick(dt, me) {
