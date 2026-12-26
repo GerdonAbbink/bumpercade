@@ -37,8 +37,8 @@
       give(c, it.k); S.ev.push({k: 'take', id: c.id, item: it.k});
     }
     for (const c of S.carts) if (c.alive && c.oilT > 0 && c.y === 0) {
-      const x = c.x - Math.sin(c.head) * 2.6, z = c.z - Math.cos(c.head) * 2.6, H = root.CartMaps.HALF - .5;
-      if (Math.abs(x) > H || Math.abs(z) > H || S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.gap) || root.CartHeight.ground(S.map, x, z)) continue;
+      const x = c.x - Math.sin(c.head) * 2.6, z = c.z - Math.cos(c.head) * 2.6;
+      if (root.CartMaps.near(S.map, x, z).d < .5 || S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.gap) || root.CartHeight.ground(S.map, x, z)) continue;
       S.oil = [...S.oil.slice(-(OIL.most - 1)), {x, z, end: S.t + OIL.stay}];
     }
   }
@@ -46,9 +46,9 @@
   const oily = (S, x, z) => S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.r);
 
   // The ball hangs on a chain: it rolls by itself, and the chain only pulls when it is tight
-  function swing(c, dt) {
-    const f = Math.exp(-BALL.drag * dt), H = root.CartMaps.HALF - BALL.r; c.bvx *= f; c.bvz *= f; c.bx += c.bvx * dt; c.bz += c.bvz * dt;
-    for (const a of ['x', 'z']) if (Math.abs(c['b' + a]) > H) { const s = Math.sign(c['b' + a]); c['b' + a] = s * H; if (c['bv' + a] * s > 0) c['bv' + a] *= -.5; }
+  function swing(S, c, dt) {
+    const f = Math.exp(-BALL.drag * dt); c.bvx *= f; c.bvz *= f; c.bx += c.bvx * dt; c.bz += c.bvz * dt;
+    const w = root.CartMaps.near(S.map, c.bx, c.bz), o = BALL.r - w.d; if (o > 0) { c.bx += w.nx * o; c.bz += w.nz * o; const v = c.bvx * w.nx + c.bvz * w.nz; if (v < 0) { c.bvx -= w.nx * v * 1.5; c.bvz -= w.nz * v * 1.5; } }
     const x = c.bx - c.x, z = c.bz - c.z, d = Math.hypot(x, z) || .01; if (d <= BALL.chain) return;
     const nx = x / d, nz = z / d, out = (c.bvx - c.vx) * nx + (c.bvz - c.vz) * nz; c.bx = c.x + nx * BALL.chain; c.bz = c.z + nz * BALL.chain;
     if (out > 0) { c.bvx -= nx * out; c.bvz -= nz * out; }

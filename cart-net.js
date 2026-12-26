@@ -12,7 +12,7 @@
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
 
   const MIDS = S => root.CartMaps.MAPS[S.map].mids; // where the ring can close, if a map has more than one place
-  const OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + extra(S, S.carts.length); // after the carts: which power-ups are there, the oil, which blocks are broken, and what the mode needs
+  const FINE = 800, OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + extra(S, S.carts.length); // after the carts: which power-ups are there, the oil, which blocks are broken, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
   const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * 9 : 0; // the crown, the bomb or the hunters: S.game, then points, side and time of infection of each cart
 
   // Byte 0 of every message is left free: the room server writes there who it is for.
@@ -26,7 +26,7 @@
       v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0));
     });
     let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
-    v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * 1000); v.setInt16(o + 2, q.z * 1000); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
+    v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * FINE); v.setInt16(o + 2, q.z * FINE); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
     v.setUint16(o, S.blocks.reduce((n, b, i) => b ? n | 1 << i : n, 0)); o += 2;
     if (extra(S, 0)) {
       const G = S.game; for (const k of ['own', 'from', 'first']) v.setInt8(o++, G[k]); v.setUint8(o++, G.n); for (const k of ['x', 'z', 'at', 't']) { v.setFloat32(o, G[k]); o += 4; }
@@ -47,7 +47,7 @@
       c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32);
     }
     let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
-    const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / 1000, z: v.getInt16(o + 2) / 1000, end: S.t + v.getUint8(o + 4) / 20});
+    const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / FINE, z: v.getInt16(o + 2) / FINE, end: S.t + v.getUint8(o + 4) / 20});
     const b = v.getUint16(o); if (S.blocks.length) C.setBlocks(S, S.blocks.map((_, i) => b >> i & 1 ? 1e9 : 0)); o += 2;
     if (extra(S, 0)) {
       const G = S.game = {}; for (const k of ['own', 'from', 'first']) G[k] = id(v.getInt8(o++)); G.n = v.getUint8(o++); for (const k of ['x', 'z', 'at', 't']) { G[k] = v.getFloat32(o); o += 4; }
