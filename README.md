@@ -13,6 +13,14 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 | Phone, sideways | Left thumb | Ram button | Drag on the right |
 | Computer | WASD | Click or Space | Mouse or arrow keys |
 
+## Modes
+
+- **Last standing:** 3 lives, the ring closes, last cart wins.
+- **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Only against bots for now.
+
+Play starts your last mode at once. Tap the line under it to change mode, map and bots.
+
 ## Maps
 
 - **Fairground:** dry floor. The one to learn on.

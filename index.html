@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>BumperCade</title>
-<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Three maps: a fairground, an ice rink where everything drifts, and a car wash with wet floor.">
+<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse, and has sliders to tune the feel. Last standing, Free-for-all and Teams. Three maps: a fairground, an ice rink where everything drifts, and a car wash with wet floor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070712">
@@ -21,7 +21,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;height:100vh;height:10
 button{font:700 16px "Chakra Petch",system-ui,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
 </style></head><body>
 <canvas id="view" aria-label="BumperCade arena"></canvas>
 
@@ -33,20 +33,22 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#menu:not([hidden])~#top #pause,#menu[hidden]~#top :is(#snd,#fs),#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
+#menu[data-page=home]:not([hidden])~#top{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(18px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb))}
 #style{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
 #style.in b{animation:pop .3s ease-out}
-@media (max-width:900px){#style{position:absolute;right:0;top:52px;height:38px;white-space:nowrap}#hud #feed{top:calc(136px + var(--st))}}
-#hud[hidden]~#top #style,#hud[hidden]~#top #pause,.netopen #top{display:none}
+#menu:not([hidden])~#top #style{display:none}
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
 #feed{position:absolute;right:calc(12px + var(--sr));top:calc(92px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
 #bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;width:100%;transform-origin:0 50%;background:var(--k)}
-.touch #bars{display:none}
+.touch :is(#bars,#feed){display:none}#carts .n{min-width:22px;text-align:right;margin-left:auto}
 #pad{display:none}.touch #pad{display:block}
 #stick{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff10;transform:translate(-50%,-50%);left:calc(86px + var(--sl));top:calc(100% - 100px - var(--sb))}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffb0}
 .ab{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-weight:700;border:0;background:conic-gradient(var(--k) calc(var(--v,1)*360deg),#ffffff30 0)}.ab::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#101026}.ab span{position:relative}.ab.go::before{background:color-mix(in srgb,var(--k) 38%,#101026)}
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
+body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="feed"></div><div id="say" role="status"></div>
@@ -54,23 +56,52 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 <div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
 <style>
-#menu{position:fixed;inset:0;display:flex;align-items:flex-end;background:linear-gradient(0deg,#070712f2 0,#070712b0 45%,#07071200 80%);overflow:auto;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(24px + var(--sb)) calc(20px + var(--sl))}
-#menu:has(#tune:not([hidden])){background:#070712d9}
-#card{width:100%;max-width:440px;margin:auto 0 0}
-h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700;text-shadow:0 0 26px #22f0ff88}
-#lead{margin:0 0 16px;font-size:17px;max-width:38ch}
-#res{display:grid;grid-template-columns:repeat(4,auto);gap:4px 20px;justify-content:start;margin:0 0 16px;font-size:14px;color:var(--mut)}#res b{display:block;font-size:26px;line-height:1.1;color:var(--ink)}
-.row{display:flex;gap:8px;margin-bottom:10px}.row button{flex:1;height:46px;border-radius:12px;border:2px solid #ffffff2e;background:#101026d0}.row button[aria-pressed=true]{border-color:var(--c);background:#123244}
-#play{width:100%;height:58px;border:0;border-radius:14px;background:var(--p);font-size:21px;color:#fff;box-shadow:0 0 30px #ff2a8566}#play:active{transform:scale(.98)}
-#keys{color:var(--mut);font-size:14px;margin:12px 0 0}
-#tuneB{background:none;border:0;color:var(--c);height:44px;padding:0;margin-top:4px}
-#tune{background:var(--panel);border-radius:14px;padding:14px;margin-top:6px}#tune label{display:grid;grid-template-columns:104px minmax(0,1fr) 48px;gap:10px;align-items:center;min-height:40px;font-size:15px}#tune output{text-align:right;font-weight:700}#tune input{width:100%;accent-color:var(--c);height:32px;margin:0}#tune .row{margin:8px 0 0}
-@media (max-height:480px){h1{font-size:36px}#card{max-width:560px;margin-left:0}#menu{background:linear-gradient(90deg,#070712f5 0,#070712c8 55%,#07071200 90%)}#lead{margin-bottom:10px}}
+.b{position:relative;min-height:48px;padding:0 18px;border:2px solid #0e6b7c;border-radius:4px 20px;background:#0d0e20e6;font-size:17px;letter-spacing:.03em;color:var(--ink)}
+.b:active{transform:scale(.98)}.b:disabled{opacity:.5}.b.go{border:0;background:var(--c);color:#04060f;box-shadow:0 0 30px #22f0ff55}.b.line{border-color:transparent;background:none;color:var(--mut)}
+@media (hover:hover){.b:not(.go):not(:disabled):hover{border-color:var(--c)}.b.go:hover{filter:brightness(1.1)}}
+#menu{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;padding:calc(18px + var(--st)) calc(28px + var(--sr)) calc(18px + var(--sb)) calc(28px + var(--sl));background:#070712e8;display:grid}
+.page{display:none;width:100%;max-width:1080px;margin:auto;gap:14px;min-height:0}
+#menu[data-page=home] #home,#menu[data-page=set] #set,#menu[data-page=stop] #stop,#menu[data-page=end] #end,#menu[data-page=mp] #mp,#menu[data-page=room] #room{display:grid}
+h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-shadow:0 0 26px #22f0ff66}h1 em{font-style:normal;color:var(--c)}
+.bar{display:flex;align-items:center;gap:16px}.bar h1{font-size:28px;flex:1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.box{border:2px solid #0e6b7c;border-radius:14px;background:#0d0e20e6;padding:12px 16px}
+.row{display:flex;gap:8px}.row button{flex:1;min-width:0;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:15px;white-space:nowrap}.row button[aria-pressed=true]{border-color:var(--p);background:var(--p);color:#fff}
+/* home: your cart on the left, everything to press on the right */
+#menu[data-page=home]{touch-action:pan-y;background:linear-gradient(90deg,#07071200 34%,#070712d9 56%,#070712 72%)}
+#home{max-width:none;margin:0;align-self:center;justify-content:end;grid-template-columns:min(430px,46vw)}
+#bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;text-shadow:0 1px 4px #000}
+#play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
+#pickB{margin-top:-8px;min-height:44px;font-size:16px;font-weight:500;width:100%}#pickB::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 3px 10px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg)}#pickB[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-2px}
+#pick{display:grid;gap:8px}#home:has(#pick:not([hidden])) :is(#links){display:none}#lead{margin:0;font-size:17px}
+#links{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}#links .b{min-height:56px}
+/* settings */
+#opts{display:grid;gap:4px}.opt{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input,#tune input{width:100%;height:32px;margin:0;accent-color:var(--c)}
+#keys{margin:0;color:var(--mut);font-size:15px}#tune{margin-top:8px}#tune label{display:grid;grid-template-columns:104px minmax(0,1fr) 48px;gap:10px;align-items:center;min-height:40px;font-size:15px}#tune output{text-align:right;font-weight:700}#tune .row{margin-top:8px}
+/* match menu */
+#stop{max-width:420px}#stop .b{width:100%}.inroom #stop{max-width:860px;grid-template-columns:1fr 1fr;align-items:start}#stop>div{display:grid;gap:10px}#stop p{margin:0;color:var(--mut)}
+/* match end */
+#menu[data-page=end]{background:#070712c4}#end{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:stretch}
+#endL{display:flex;flex-direction:column;gap:8px}#endL p{margin:0;font-size:17px;color:#c9cfeb}#endPay{color:var(--l)!important;font-weight:700;font-size:30px!important;line-height:1.1}
+#endB{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding-top:12px}#endB #endNote{grid-column:1/-1}#endB .b{min-height:68px}#again{font-size:22px}
+#tab{border-collapse:collapse;width:100%;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#tab td,#tab th{padding:0 12px;height:46px;text-align:right;border-bottom:1px solid #ffffff17}#tab tr:last-child td{border:0}#tab th{height:34px;font-weight:500;font-size:14px;color:var(--mut)}#tab :is(td,th):first-child{width:36px;text-align:left}#tab :is(td,th):nth-child(2){text-align:left}#tab .me td{background:#123244}
+@media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#home{grid-template-columns:min(380px,46vw)}#home:has(#pick:not([hidden])) h1{display:none}.opt{min-height:46px}}
+@media (max-width:640px){#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
 </style>
-<div id="menu"><div id="card"><h1 id="head">BumperCade</h1><p id="lead">Ram carts into the red walls to wreck them. Later, knock them out of the closing ring. Last cart standing wins.</p>
-<div id="res" hidden></div><div class="row" id="maps" role="group" aria-label="Map"></div><div class="row" id="skill" role="group" aria-label="Bot level"></div><button id="play">Play</button>
-<p id="keys"></p><button id="tuneB" aria-expanded="false">Tune the feel</button>
-<div id="tune" hidden><div id="sl"></div><div class="row"><button id="reset">Reset</button><button id="copy">Copy values</button></div></div></div></div>
+<div id="menu" data-page="home">
+<section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
+<button class="b go" id="play">Play</button><button class="b line" id="pickB" aria-expanded="false" aria-controls="pick"></button>
+<div id="pick" hidden><div class="row" id="modes" role="group" aria-label="Mode"></div><div class="row" id="maps" role="group" aria-label="Map"></div><div class="row" id="skill" role="group" aria-label="Bot level"></div></div>
+<div id="links"><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div></section>
+
+<section class="page" id="set"><div class="bar"><button class="b back" id="setBack">Back</button><h1>Settings</h1></div>
+<div class="two"><div class="box" id="opts"></div><div><p id="keys"></p><button class="b" id="tuneB" aria-expanded="false" aria-controls="tune" style="margin-top:12px">Tune the feel</button>
+<div class="box" id="tune" hidden><div id="sl"></div><div class="row"><button id="reset">Reset</button><button id="copy">Copy values</button></div></div></div></div></section>
+
+<section class="page" id="stop"><div><h1 id="stopT">Paused</h1><p id="stopN" hidden>Others play on while you are here.</p><button class="b go" id="resume">Resume</button><button class="b" id="restart">Restart</button><button class="b" id="stopSet">Settings</button><button class="b" id="exit">Exit</button></div><div class="box" id="stopRoom" hidden></div></section>
+
+<section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
+</div>
 
 <div id="top"><div id="style"><b></b><span></span><div id="small" class="off"></div></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="tip" role="status" hidden></div>
@@ -94,18 +125,21 @@ h1{font-size:clamp(40px,11vw,60px);line-height:1;margin:0 0 10px;font-weight:700
 <script>
 {
 const C = CartSim, L = CartLook, ST = CartStyle, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
-const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff], css = i => '#' + COL[i].toString(16).padStart(6, '0');
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz'], COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: your team, the other team
+const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].team ? 0 : 1] : COL[i], css = i => '#' + hue(i).toString(16).padStart(6, '0');
 let NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} };
+// pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode
 const LOOK = {tilt: 6}; // Tune-the-feel values that only change the look
-let map = MAPS[store.map] ? store.map : 'fair', skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, tune = {...C.TUNE, ...LOOK}, lag = [50, 100, 150, 200].includes(store.lag) ? store.lag : 0, mute = !!store.mute; for (const k in tune) if (store.tune && typeof store.tune[k] === 'number') tune[k] = store.tune[k];
+const known = (o, k, or) => Object.keys(o).includes(k) ? k : or;
+let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, tune = {...C.TUNE, ...LOOK}, lag = [50, 100, 150, 200].includes(store.lag) ? store.lag : 0, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, lefty = !!store.lefty, low = !!store.low; for (const k in tune) if (store.tune && typeof store.tune[k] === 'number') tune[k] = store.tune[k];
 
 /* ---------- picture ---------- */
-let R; if (!window.THREE) { $('lead').textContent = 'The 3D library did not load. Reload the page to try again.'; $('play').disabled = true; }
-try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, powerPreference: 'high-performance'}); } catch (e) { $('lead').textContent = 'This game needs 3D graphics (WebGL), and this browser has it turned off.'; $('play').disabled = true; throw e; }
-R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+const fail = t => { $('lead').textContent = t; $('lead').hidden = false; $('play').disabled = true; };
+let R; if (!window.THREE) fail('The 3D library did not load. Reload the page to try again.');
+try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, powerPreference: 'high-performance'}); } catch (e) { fail('This game needs 3D graphics (WebGL), and this browser has it turned off.'); throw e; }
+const sharp = () => R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); sharp();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 400); scene.fog = new THREE.Fog(0x1a0b33, 60, 170);
 scene.add(new THREE.HemisphereLight(0xb8a8ff, 0x2a1450, .95)); const sun = new THREE.DirectionalLight(0xffe2c4, .75); sun.position.set(18, 40, -12); scene.add(sun);
 const D = MapLook(THREE, scene), {flat, glow, add, mesh, box, cyl, paint, disc} = D;
@@ -121,9 +155,9 @@ function makeCart(i) {
   const paintM = flat(c, {emissive: new THREE.Color(c).multiplyScalar(.22)}), dark = flat(0x1a1030), pale = flat(0xf4f0ff);
   mesh(cyl(1.18, 1.25, .5, 14), dark, 0, .4, 0, body); mesh(cyl(.92, 1.12, .5, 14), paintM, 0, .85, 0, body); mesh(box(1, .5, .7), paintM, 0, .98, .55, body); mesh(box(.24, .06, 1.1), pale, 0, 1.25, .5, body);
   mesh(box(1.1, .95, .28), paintM, 0, 1.35, -.72, body); for (const s of [1, -1]) mesh(new THREE.SphereGeometry(.16, 8, 6), glow(0xfff1b0), s * .42, .98, .95, body);
-  mesh(cyl(.04, .04, 2.2, 5), pale, 0, 2.3, -.85, body); const tip = mesh(new THREE.SphereGeometry(.14, 8, 6), glow(c), 0, 3.4, -.85, body);
+  mesh(cyl(.04, .04, 2.2, 5), pale, 0, 2.3, -.85, body); const lit = glow(c), tip = mesh(new THREE.SphereGeometry(.14, 8, 6), lit, 0, 3.4, -.85, body);
   mesh(cyl(.3, .4, .65, 8), dark, 0, 1.35, -.2, body); // driver
-  mesh(new THREE.SphereGeometry(.42, 12, 10), pale, 0, 1.95, 0, gun); mesh(box(.62, .24, .3), glow(c), 0, 1.98, .28, gun);
+  mesh(new THREE.SphereGeometry(.42, 12, 10), pale, 0, 1.95, 0, gun); mesh(box(.62, .24, .3), lit, 0, 1.98, .28, gun);
   // the white bumper marks the part you ram with
   const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide});
   const shape = deg => { sh.children.forEach(o => o.geometry.dispose()); sh.clear(); const a = deg * Math.PI / 180; mesh(new THREE.TorusGeometry(1.36, .13, 6, 30, a * 2).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + a), shM, 0, .5, 0, sh); mesh(new THREE.CylinderGeometry(1.42, 1.36, 1, 30, 1, true, -a, a * 2), shF, 0, 1, 0, sh); };
@@ -131,7 +165,8 @@ function makeCart(i) {
   const shade = mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: 0, transparent: true, opacity: .65, depthWrite: false}), 0, .03, 0, g);
   const halo = mesh(new THREE.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: c, ...add, opacity: .3}), 0, .04, 0, g);
   const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
-  return {g, body, gun, sh, shM, shape, stars, guard, tip, halo, px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
+  let now = c; const tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(.22); for (const m of [lit, shF, halo.material]) m.color.set(n); };
+  return {tint, shade, g, body, gun, sh, shM, shape, stars, guard, tip, halo, px: 0, pz: 0, ph: 0, sq: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
 }
 const V = COL.map((_, i) => makeCart(i)); V.forEach(v => v.shape(53));
 
@@ -141,7 +176,7 @@ function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi 
 
 /* ---------- sound ---------- */
 let ac, out, hum, still;
-const IOS = CartScreen.ios(navigator), VOL = .56;
+const IOS = CartScreen.ios(navigator), VOL = .56, loud = () => mute ? 0 : VOL * vol / 100;
 // iPhone: without this the silent switch also turns the game off. Muted, the game leaves your own music alone
 function session() {
   try { if (navigator.audioSession) navigator.audioSession.type = mute ? 'ambient' : 'playback'; } catch (e) {}
@@ -158,7 +193,7 @@ function audio() {
   if (ac) return wake();
   try {
     ac = new (window.AudioContext || webkitAudioContext)(); const even = ac.createDynamicsCompressor(); even.connect(ac.destination);
-    out = ac.createGain(); out.gain.value = mute ? 0 : VOL; out.connect(even); hum = {o: ac.createOscillator(), g: ac.createGain()}; hum.o.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.frequency.value = 260; hum.g.gain.value = 0; hum.o.connect(f); f.connect(hum.g); hum.g.connect(out); hum.o.start();
+    out = ac.createGain(); out.gain.value = loud(); out.connect(even); hum = {o: ac.createOscillator(), g: ac.createGain()}; hum.o.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.frequency.value = 260; hum.g.gain.value = 0; hum.o.connect(f); f.connect(hum.g); hum.g.connect(out); hum.o.start();
     ac.onstatechange = () => { if (ac.state === 'interrupted' && !document.hidden) wake(); }; wake(); // a phone call or Siri stops the sound
   } catch (e) { ac = null; }
 }
@@ -170,12 +205,15 @@ function tone(a, b, d, type = 'square', v = .2, wait = 0) { if (deaf()) return; 
 let nb; function noise(d, f, v = .4) { if (deaf()) return; if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t, Math.random() * .4); s.stop(t + d); }
 const squeal = v => { if (v > .05) { tone(980, 720, .2, 'triangle', .07 * v); noise(.18, 3200, .12 * v); } };
 const sndIcon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>${mute ? '<path d="M17 10l4 4M21 10l-4 4"/>' : '<path d="M17 9q2 3 0 6"/>'}</svg>`; $('snd').setAttribute('aria-pressed', mute); }; sndIcon();
-$('snd').onclick = () => { mute = !mute; store.mute = mute; save(); sndIcon(); if (out) out.gain.value = mute ? 0 : VOL; audio(); };
+$('snd').onclick = () => { mute = !mute; store.mute = mute; save(); sndIcon(); if (out) out.gain.value = loud(); audio(); drawOpts(); };
 
 /* ---------- input ---------- */
 const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'menu', touch = matchMedia('(pointer:coarse)').matches, locked = false;
-const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? 'Left thumb drives, Ram on the right. Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around.'; }; setTouch(touch);
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP') && !locked) { if (mode === 'play') pause(); } });
+const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around. Esc or P pauses.'; }; setTouch(touch);
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
+  if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
+  if (e.code === 'Escape' && mode !== 'play' && !e.repeat) { const b = $('menu').querySelector(`#${page} .back`); if (b) return b.click(); if (page === 'home' && !$('pick').hidden) return $('pickB').click(); }
+  if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (e.code === 'KeyP' && !e.repeat) pause(); });
 addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 const view = $('view'), knob = $('stick').firstChild, turn = dx => { if (dx) { inp.aim -= dx; inp.look = 1; } }; let sid = null, sx = 0, sy = 0, aid = null, ax = 0;
 function stick(x, y) { let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy), m = 52; if (d > m) { dx *= m / d; dy *= m / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; inp.x = dx / m; inp.y = -dy / m; }
@@ -184,7 +222,7 @@ view.addEventListener('pointerdown', e => {
   if (mode !== 'play') return; e.preventDefault();
   if (e.pointerType === 'mouse') { if (touch) setTouch(false); inp.ram = true; lock(); return; }
   if (!touch) setTouch(true); try { view.setPointerCapture(e.pointerId); } catch (x) {}
-  if (e.clientX < innerWidth * .45 && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; $('stick').style.left = sx + 'px'; $('stick').style.top = sy + 'px'; stick(sx, sy); } else if (aid === null) { aid = e.pointerId; ax = e.clientX; }
+  if ((lefty ? e.clientX > innerWidth * .55 : e.clientX < innerWidth * .45) && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; $('stick').style.left = sx + 'px'; $('stick').style.top = sy + 'px'; stick(sx, sy); } else if (aid === null) { aid = e.pointerId; ax = e.clientX; }
 });
 view.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (!touch) turn(e.movementX * .0032); return; } if (e.pointerId === sid) stick(e.clientX, e.clientY); else if (e.pointerId === aid) { turn((e.clientX - ax) * .0085); ax = e.clientX; } });
@@ -202,31 +240,78 @@ const say = (t, s = '', c = '#fff', d = 1.1) => { const e = $('say'); e.textCont
 let smallT = 0; const small = t => { $('small').textContent = t; $('small').classList.remove('off'); smallT = 1.2; };
 let shown = '';
 const showMapOf = id => { if (shown !== id) D.show(shown = id); };
-function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, human: 0, map}); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = 0; slow = 0; if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
-function play() { audio(); if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false;
-  if (mode === 'paused') { mode = 'play'; return; }
-  if (lag) return startNet(new CartNet.Practice({n: 5, seed: Math.random() * 1e9 | 0, skill, tune, map}, lag));
-  fresh(true); begin(3); }
+// what a new match needs, for the mode you picked
+const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind});
+function place() { V.forEach((v, i) => { const c = S.carts[i]; v.g.visible = !!c; if (!c) return; v.px = c.x; v.pz = c.z; v.ph = c.head; v.tint(hue(i)); }); acc = slow = 0; rest = null; }
+function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
+function play() { roll(); round(); }
+function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
-function startNet(m, names = BOTS, wait = 3) { net = m; NAMES = names; S = m.S; showMapOf(S.map); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); acc = slow = 0; inp.aim = yaw = S.carts[0].head; inp.ram = false; $('menu').hidden = true; $('hud').hidden = false; begin(wait); }
-function stopNet(h, l, cut) { if (net) { if (cut) pay(); // cut: the room closed, you did not leave
-  mode = 'menu'; freeStick(); aid = null; fresh(false); menu(h, l, 'Play'); } }
+function startNet(m, names = BOTS, wait = 3) { audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map); place(); inp.aim = yaw = S.carts[0].head; begin(wait); }
+function stopNet(cut) { if (!net) return; if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
-function pay() { if (net instanceof CartNet.Practice) return; const n = ST.due(S.carts[0], stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
-function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; mode = 'play'; board(); }
-function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; if (net) menu('Match goes on', 'Others play on while you are here.', 'Continue'); else menu('Paused', 'Slider changes work as soon as you carry on.', 'Continue'); }
-function menu(h, l, b) { $('head').textContent = h; $('lead').textContent = l; $('play').textContent = b; $('menu').hidden = false; $('menu').scrollTop = 0; $('hud').hidden = true; $('res').hidden = true; $('skill').hidden = $('maps').hidden = mode === 'paused'; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock(); }
-function finish() { pay(); const c = S.carts[0], win = S.winner === 0; if (!win && !c.place) c.place = 2; mode = 'menu'; freeStick(); aid = null;
-  menu(win ? 'You win' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth'][c.place]}`, win ? 'Last cart standing.' : S.over ? `${NAMES[S.winner]} was the last cart standing.` : 'Out of lives. The bots fight on without you.', 'Play again');
-  $('res').innerHTML = [[ST.show(c.style), 'Style'], [c.kills, 'Wrecks'], [c.bumps, 'Rams landed'], [stat.spun, 'Times rammed']].map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join(''); $('res').hidden = false; demoT = 0; fresh(false); }
+function pay(c = S.carts[0]) { if (net instanceof CartNet.Practice) return; const n = ST.due(c, stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
+function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
+function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
+function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; drive(); board(); }
+const inRoom = () => !!window.online && window.online.state === 'room';
+function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
+// open a page of the menu: home, set, stop (match menu), end, mp and room (both in cart-online.js)
+function go(p) {
+  page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
+  if (p === 'home') { $('bank').textContent = `${ST.show(ST.bank(store.style))} style`; pickOpen(false); $('home').insertBefore($('pick'), $('links')); $('pick').append($('maps'), $('skill')); }
+  if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
+}
+// you are out, the bots fight on: a copy plays the rest of the match ahead, a bit each frame, so the end shows who won
+let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
+function finish() {
+  if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner]; pay(me); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
+  $('endT').textContent = E.mode === 'team' ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][me.place]}`;
+  $('endPay').hidden = !stat.paid; $('endPay').textContent = `+${ST.show(stat.paid)} style`;
+  const why = E.mode === 'team' ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
+  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}` : ''].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th><th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td><td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
+  [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
+  $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
+}
 $('play').onclick = play;
+$('resume').onclick = () => { audio(); drive(); };
+$('restart').onclick = round;
+$('exit').onclick = quit;
+$('again').onclick = () => inRoom() ? window.online.start() : play();
+$('endM').onclick = () => go(inRoom() ? 'room' : 'home');
+$('setB').onclick = $('stopSet').onclick = () => go('set');
+$('setBack').onclick = () => go(mode === 'paused' ? 'stop' : 'home');
 $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribute('aria-pressed', i === skill)); showSkill();
 $('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); };
-$('maps').innerHTML = Object.entries(MAPS).map(([k, m]) => `<button data-m="${k}">${m.name}</button>`).join('');
-const showMap = () => [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === map)); showMap();
-$('maps').onclick = e => { const m = e.target.dataset.m; if (!m || m === map) return; map = m; store.map = map; save(); showMap(); demoT = 0; fresh(false); };
+$('maps').innerHTML = '<button data-m="any">Random</button>' + Object.entries(MAPS).map(([k, m]) => `<button data-m="${k}">${m.name}</button>`).join('');
+$('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
+const showMap = () => {
+  [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
+  $('pickB').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
+}; showMap();
+// a random map is never the one you just had
+function roll() { if (pick !== 'any') { map = pick; return; } const l = Object.keys(MAPS).filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
+$('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
+$('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; save(); showMap(); fresh(false); };
+const pickOpen = on => { $('pick').hidden = !on; $('pickB').setAttribute('aria-expanded', on); showMap(); };
+$('pickB').onclick = () => pickOpen($('pick').hidden);
+
+/* ---------- settings ---------- */
+const OPTS = { // name, choices, what is on now, what a choice does
+  mute: ['Sound', ['On', 'Off'], () => +mute, i => { if (i !== +mute) $('snd').onclick(); }],
+  low: ['Graphics', ['High', 'Low'], () => +low, i => { store.low = low = !!i; sharp(); size(); }],
+  lefty: ['Ram button', ['Right', 'Left'], () => +lefty, i => { store.lefty = lefty = !!i; body(); }],
+  calm: ['Motion', ['Full', 'Less'], () => +calm, i => { store.calm = calm = !!i; body(); }]
+};
+const body = () => { document.body.classList.toggle('lefty', lefty); document.body.classList.toggle('calm', calm); setTouch(touch); }; body();
+$('opts').innerHTML = Object.entries(OPTS).map(([k, o]) => `<div class="opt"><span id="l-${k}">${o[0]}</span><div class="row" role="group" aria-labelledby="l-${k}">${o[1].map((n, i) => `<button data-o="${k}" data-i="${i}">${n}</button>`).join('')}</div></div>`).join('');
+$('opts').firstChild.insertAdjacentHTML('afterend', `<label class="opt" for="vol">Volume<input type="range" id="vol" min="0" max="100" step="5" value="${vol}"></label>`);
+function drawOpts() { for (const b of $('opts').querySelectorAll('button')) b.setAttribute('aria-pressed', OPTS[b.dataset.o][2]() === +b.dataset.i); $('vol').disabled = mute; } drawOpts();
+$('opts').onclick = e => { const o = e.target.dataset.o; if (!o) return; OPTS[o][3](+e.target.dataset.i); save(); drawOpts(); };
+$('vol').oninput = () => { store.vol = vol = +$('vol').value; if (out) out.gain.value = loud(); save(); };
+$('vol').onchange = () => tone(520, 520, .12, 'square', .13); // hear how loud it is now
 const SL = [['ram', 'Ram power', 6, 26, 1, ''], ['knock', 'Knockback', 4, 26, 1, ''], ['spin', 'Spin time', .3, 2, .1, ' s'], ['grip', 'Tyre grip', 1, 10, .5, ''], ['speed', 'Top speed', 7, 18, .5, ''], ['ramCd', 'Ram recharge', .6, 4, .1, ' s'], ['ramTurn', 'Ram turning', 1, 6, .25, ''], ['ramGrip', 'Ram grip', 2, 20, 1, ''], ['tilt', 'Corner tilt', 0, 12, 1, '°']];
 const drawTune = () => { $('sl').innerHTML = SL.map(([k, n, a, b, s, u]) => `<label for="t-${k}">${n}<input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}" value="${tune[k]}"><output id="o-${k}">${tune[k]}${u}</output></label>`).join(''); }; drawTune();
 const applyTune = () => { store.tune = tune; save(); if (S && !net) Object.assign(S.tune, tune); };
@@ -236,7 +321,13 @@ $('copy').onclick = async () => { let ok = true; try { await navigator.clipboard
 $('sl').insertAdjacentHTML('afterend', `<label for="lag">Fake lag<input type="range" id="lag" min="0" max="200" step="50" value="${lag}"><output id="o-lag">${lag} ms</output></label>`);
 $('lag').oninput = () => { store.lag = lag = +$('lag').value; $('o-lag').textContent = lag + ' ms'; save(); }; // counts from the next match, alone against bots
 $('tuneB').onclick = () => { const h = $('tune').hidden = !$('tune').hidden; $('tuneB').setAttribute('aria-expanded', !h); if (!h) $('tune').scrollIntoView({block: 'end'}); };
-function board() { $('carts').innerHTML = S.carts.map(c => `<div style="color:${css(c.id)}" class="${c.lives ? '' : 'dead'}"><b>${NAMES[c.id]}</b><span>${[0, 1, 2].map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span></div>`).join(''); }
+const clockOf = t => { const n = Math.max(0, Math.ceil(t)); return `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`; };
+function board() { // who is in: lives, or wrecks when there is a clock
+  const row = (c, name, n, dead) => `<div style="color:${c}" class="${dead ? 'dead' : ''}"><b>${name}</b>${n}</div>`, num = n => `<span class="n">${n}</span>`;
+  $('carts').innerHTML = S.mode === 'team' ? [0, 1].map(k => row(css(k), k ? 'Other team' : 'Your team', num(C.teamKills(S, S.carts[k].team)))).join('')
+    : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(c.kills))).join('')
+    : S.carts.map(c => row(css(c.id), NAMES[c.id], `<span>${[0, 1, 2].map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span>`, !c.lives)).join('');
+}
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 4500); }
 
 function events() {
@@ -254,12 +345,12 @@ function events() {
     else if (e.k === 'rain') { if (live) noise(4.5, 1800, .12); }
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) tone(130, 60, .25, 'sawtooth', .25 * near(e.x, e.z)); }
     else if (e.k === 'kill') {
-      burst(e.x, 1.2, e.z, COL[e.id], 46, 13); if (live) { noise(.45, 1300, .8 * near(e.x, e.z)); board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
+      burst(e.x, 1.2, e.z, hue(e.id), 46, 13); if (live) { noise(.45, 1300, .8 * near(e.x, e.z)); board(); const how = e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how}` : `${NAMES[e.by]} ${e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); [520, 780, 1040].forEach((f, i) => tone(f, f, .12, 'square', .13, i * .06)); }
-        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) endT = 1.8; } }
-    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; burst(c.x, 1, c.z, COL[e.id], 16, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
-    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; if (e.id === 0) { say('Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
+        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(n ? 'Wrecked' : 'You’re out', S.end ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) { endT = 1.8; rest = C.copy(S); } } }
+    } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].pz = c.z; burst(c.x, 1, c.z, hue(e.id), 16, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; }
+    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (S.end && !win) say('Time is up', '', '#fff', 2); if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .3, 'square', .14, i * .12)); } }
   }
   S.ev.length = 0;
 }
@@ -281,39 +372,61 @@ function chainLook(c, v, h, now) {
 
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
-  const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu';
+  const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu' && page === 'end';
   if (live) {
     turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const m = S.carts[0], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
-    if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, 'Ram them into the red', '#fff', 1); tone(440, 440, .1, 'square', .15); } else { say('Go', '', '#d9ff00', .6); tone(880, 880, .25, 'square', .18); } } }
+    if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, {last: 'Ram them into the red', ffa: 'Most wrecks wins', team: 'Blue against pink. Most wrecks wins'}[S.mode], '#fff', 1); tone(440, 440, .1, 'square', .15); } else { say('Go', '', '#d9ff00', .6); tone(880, 880, .25, 'square', .18); } } }
+    if (rest) ahead(100);
     if (endT && (endT -= dt) <= 0) { finish(); return; }
-  } else if (S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
+  } else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { if (net) S = net.pull(); V.forEach((v, i) => { const c = S.carts[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = net && net.off; if (net) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
-  if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
+  const stage = mode === 'menu' && page !== 'end'; aside(stage && page === 'home');
+  if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; v.g.visible = c.alive; if (!c.alive) return;
     v.g.position.set(v.px + (c.x - v.px) * k, 0, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
     v.sq = Math.max(0, v.sq - dt * 3.5); v.body.scale.set(1 - v.sq * .12, 1 - v.sq * .1, 1 + v.sq * .25); const goal = L.want(c, S.tune, calm ? Math.min(2, tune.tilt) : tune.tilt), a = L.step(v.lean, goal, dt); v.body.rotation.z = v.gun.rotation.z = a; v.gun.position.y = L.lift(a); v.body.position.y = L.lift(a) + Math.sin(now * 9 + i) * .02;
     const edge = c.ramT > 0 && Math.abs(a) > 4 * L.DEG; if (edge) { const s = -Math.sign(a) * 1.25; burst(c.x + Math.cos(h) * s, .1, c.z - Math.sin(h) * s, 0xffd166, 1, 3); if (!v.scrape && live) squeal(i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1); } v.scrape = edge; // the low edge scrapes the floor
     if (c.on === 'wet' && Math.hypot(c.vx, c.vz) > 6 && Math.random() < .8) { const s = a ? -Math.sign(a) : Math.random() < .5 ? 1 : -1; burst(c.x + Math.cos(h) * s * 1.2, .1, c.z - Math.sin(h) * s * 1.2, 0x9fe6ff, 1, 4); } // water sprays up
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
-    v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, COL[i], 1, 3);
+    v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); v.tip.scale.setScalar(1 + Math.random() * .5); if (c.ramT > 0 && Math.random() < .7) burst(c.x - Math.sin(h) * 1.3, .4, c.z - Math.cos(h) * 1.3, hue(i), 1, 3);
   });
   for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .1) { p.y = .1; p.vy *= -.4; } M4.position.set(p.x, p.y, p.z); M4.rotation.set(p.t * 9, p.t * 7, 0); M4.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M4.scale.setScalar(0); M4.updateMatrix(); bits.setMatrixAt(i, M4.matrix); } bits.instanceMatrix.needsUpdate = true;
   if (mode !== 'paused' || net) D.tick(S, dt, now);
-  ringG.visible = S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
+  ringG.visible = !stage && S.zone < 37; ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera
   const tall = innerHeight > innerWidth; 
-  if (mode !== 'paused' || net) {
+  if (!stage && (mode !== 'paused' || net)) {
     if (live) { yaw = inp.aim; const p = V[net && !me.lives ? Math.max(0, S.carts.findIndex(c => c.alive)) : 0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6; eye.set(p.x - s * b, y, p.z - c * b); look.set(p.x + s * 6, .6, p.z + c * 6); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
   if (live) hudTick(dt, me);
   R.render(scene, cam);
+}
+/* ---------- your cart on the home screen ---------- */
+const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5]}; // where it stands: x, z, and the way the camera looks at it
+let beside = null;
+// swipe the cart: it follows your finger, spins on when you let go, and slows down to its own speed
+const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
+let spinA = 0, spinV = idle(), grab = null;
+$('menu').addEventListener('pointerdown', e => { if (page !== 'home' || grab || e.button || e.target.closest('button')) return; grab = {id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0}; try { $('menu').setPointerCapture(e.pointerId); } catch (x) {} });
+$('menu').addEventListener('pointermove', e => {
+  if (!grab || e.pointerId !== grab.id) return; const d = (e.clientX - grab.x) * SWIPE.px, t = (e.timeStamp - grab.t) / 1000; spinA += d; grab.x = e.clientX;
+  if (t > 0) { const k = Math.min(1, t / .04); grab.v += (d / t - grab.v) * k; grab.t = e.timeStamp; } // the speed of about the last 40 ms
+});
+for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
+function aside(on) { if (beside === on) return; beside = on; const w = innerWidth, h = innerHeight; if (on && w > 640) cam.setViewOffset(w, h, w * .23, 0, w, h); else if (on) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+function show(dt, now) {
+  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => o.g.visible = !i); v.tint(COL[0]); // the clock runs, so the map moves behind it
+  if (page !== 'home') grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
+  v.g.position.set(x, 0, z); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
+  v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; v.tip.scale.setScalar(1.2);
+  eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
 let zoneTxt = '', styleTxt = '', styleX = 1;
 function styleTick(me) { // the multiplier is what your next wreck pays
@@ -325,14 +438,14 @@ function hudTick(dt, me) {
   styleTick(me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
-  const out = me.alive && me.out > 0 && Math.hypot(me.x, me.z) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.t < C.RING ? `Ring closes in ${Math.ceil(C.RING - S.t)}` : 'Ring is closing'; if (z !== zoneTxt) { $('zone').textContent = zoneTxt = z; $('zone').classList.toggle('hot', out || S.t >= C.RING); }
+  const out = me.alive && me.out > 0 && Math.hypot(me.x, me.z) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing'; if (z !== zoneTxt) { $('zone').textContent = zoneTxt = z; $('zone').classList.toggle('hot', out || S.t >= S.ring); }
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .05 + v * .006 : 0, ac.currentTime, .08); }
 }
-function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); }
+function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size});
-fresh(false); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {frame, startNet, stopNet, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, inp};
+fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
+window.bumper = {frame, go, showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get tune() { return tune; }, get S() { return S; }, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>

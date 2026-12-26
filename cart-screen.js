@@ -35,7 +35,7 @@
       $('tip').hidden = !$('tip').hidden; clearTimeout(tipT); tipT = setTimeout(() => $('tip').hidden = true, 9000);
     };
     if (phone) { // a phone goes full screen by itself when you start or join, a PC only with the button
-      addEventListener('click', e => { const b = e.target.closest && e.target.closest('#play,#goOn,#host,#join,#quick,#start,#list button'); if (b) { left = false; $('tip').hidden = true; enter(); } }, true);
+      addEventListener('click', e => { const b = e.target.closest && e.target.closest('#play,#again,#resume,#restart,#goOn,#host,#join,#quick,#start,#list button'); if (b) { left = false; $('tip').hidden = true; enter(); } }, true);
       for (const id of ['view', 'ram']) $(id).addEventListener('touchend', () => { if (playing() && !left) enter(); }, {passive: true});
       side(); addEventListener('touchend', side, {passive: true});
     }
