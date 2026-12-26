@@ -23,7 +23,7 @@
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
       for (const k of B) v.setUint8(o++, c[k]);
-      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0));
+      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0));
     });
     let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
     v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * 1000); v.setInt16(o + 2, q.z * 1000); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
@@ -44,7 +44,7 @@
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16);
+      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32);
     }
     let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
     const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / 1000, z: v.getInt16(o + 2) / 1000, end: S.t + v.getUint8(o + 4) / 20});

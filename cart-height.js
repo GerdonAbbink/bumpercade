@@ -5,6 +5,7 @@
   'use strict';
   const {MAPS} = root.CartMaps;
   const FALL = 30, DROP = 6; // how hard carts fall; a pit deeper than DROP is a wreck, any other pit is only a landing
+  const SOAR = 15.5, LIFT = 7, LIGHT = 22; // leave a ramp in a ram, or still faster than SOAR after it, and you fly: at least LIFT up, and you fall only this hard until you land
   const STEP = .3, SLIDE = .2; // a cart still gets over an edge this high; how far an edge can push a cart in one step
   const TALL = 1.7, OVER = .6, BOX = 1.6, POST = 2.2; // carts touch until one is TALL higher; from OVER it is on top; how high low walls and bumper posts are
   const JUMP = .35, HOP = 6, FAST = 5; // seconds after landing in which a hit still counts as a jump; how hard you bounce off a cart you land on; how fast you have to go for that
@@ -25,7 +26,7 @@
   const rest = (map, x, z) => deep(map, x, z) ? 1.2 : ground(map, x, z);
   const deep = (map, x, z) => { const p = pitAt(map, x, z); return !!p && p[4] > DROP && !rampAt(map, x, z); };
 
-  function life(c) { Object.assign(c, {y: 0, vy: 0, air: false, jumpT: 0, ramQ: false}); }
+  function life(c) { Object.assign(c, {y: 0, vy: 0, air: false, jumpT: 0, ramQ: false, fly: false}); }
 
   // After a cart moved: up a ramp, off an edge, through the air, or down on the floor. Gives true when it fell too deep
   function move(S, c, dt) {
@@ -36,13 +37,13 @@
       c.jumpT = Math.max(0, c.jumpT - dt);
       if (g >= c.y - STEP) { const r = rampAt(S.map, c.x, c.z); c.y = g; c.vy = r ? (c.vx * r[4] + c.vz * r[5]) * slope(r) : 0; c.tan = r ? slope(r) : 0; return false; }
       // no floor any more: the speed up the ramp becomes the jump
-      const k = 1 / Math.hypot(1, c.vy > 0 ? c.tan : 0); c.vx *= k; c.vz *= k; c.vy = Math.max(0, c.vy) * k; c.air = true; c.jumpT = JUMP;
+      const k = 1 / Math.hypot(1, c.vy > 0 ? c.tan : 0); c.vx *= k; c.vz *= k; c.fly = c.vy > 0 && (c.ramT > 0 || c.vy > c.tan * SOAR); c.vy = c.fly ? Math.max(LIFT, c.vy * k) : Math.max(0, c.vy) * k; c.air = true; c.jumpT = JUMP;
       S.ev.push({k: 'jump', id: c.id, v: c.vy});
     }
-    c.vy -= FALL * dt; c.y += c.vy * dt; if (c.y > g) return false;
+    c.vy -= (c.fly ? LIGHT : FALL) * dt; c.y += c.vy * dt; if (c.y > g) return false;
     const p = g < 0 && pitAt(S.map, c.x, c.z);
     if (p && p[4] > DROP && g === -p[4]) { c.y = g; c.vy = 0; return true; }
-    S.ev.push({k: 'land', id: c.id, v: -c.vy, y: g}); c.y = g; c.vy = 0; c.air = false; return false;
+    S.ev.push({k: 'land', id: c.id, v: -c.vy, y: g}); c.y = g; c.vy = 0; c.air = c.fly = false; return false;
   }
   // the side of a ramp and the wall of a pit stop a cart that is too low to get over it
   function edges(S, c) {
@@ -106,8 +107,8 @@
     for (const r of MAPS[S.map].ramps || []) {
       const top = [r[0] + r[4] * r[2] / 2, r[1] + r[5] * r[3] / 2]; if (r[6] < 0 || deep(S.map, top[0] + r[4], top[1] + r[5])) continue;
       const at = o => [(top[0] - o.x) * r[4] + (top[1] - o.z) * r[5], r[4] ? o.z - r[1] : o.x - r[0]], [f, l] = at(c), [tf, tl] = at({x: T.x + T.vx * .5, z: T.z + T.vz * .5});
-      if (f < 0 || f > 11 || Math.abs(l) > 1 + f * .3 || tf > -5 || tf < -15 || Math.abs(tl) > 3) continue;
-      const ok = Math.abs(l) < 1.6 && Math.cos(c.head - Math.atan2(r[4], r[5])) > .92; return f < 5 && !ok ? null : {x: top[0] + r[4] * (ok ? 4 : -2), z: top[1] + r[5] * (ok ? 4 : -2), ram: ok && f < 4 + (tf + 15) * -.1};
+      if (f < 0 || f > 11 || Math.abs(l) > 1 + f * .3 || tf > -8 || tf < -20 || Math.abs(tl) > 3) continue;
+      const ok = Math.abs(l) < 1.6 && Math.cos(c.head - Math.atan2(r[4], r[5])) > .92; return f < 5 && !ok ? null : {x: top[0] + r[4] * (ok ? 4 : -2), z: top[1] + r[5] * (ok ? 4 : -2), ram: ok && f < 4 + (tf + 20) * -.1};
     }
     return null;
   }

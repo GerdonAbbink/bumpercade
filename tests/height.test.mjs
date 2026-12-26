@@ -22,8 +22,12 @@ test('ram up the ramp and you fly over the gap; normal speed or only a speed boo
   for (const v of [17, 20, 25]) { const {S, c} = jump(v); assert.ok(c.alive && c.x > 2.25, `speed ${v}`); assert.ok(S.ev.some(e => e.k === 'land')); }
   for (const v of [11, 14]) assert.ok(!jump(v).c.alive, `speed ${v}`);
 });
+test('a ram gives real air time, and more lift than driving up without one', () => {
+  const air = v => { const {c, run} = alone({x: -2.9, y: H.ground('pier', -2.9, 7), vx: v}); let n = 0, top = 0; for (let i = 0; i < 60 && c.y > -2; i++) { run(1); if (c.air) { n++; top = Math.max(top, c.y); } } return {t: n / 60, top}; };
+  const a = air(20), b = air(11); assert.ok(a.t > .6 && a.t < .9, `${a.t} s`); assert.ok(a.top > 1.6 && a.top > b.top + .8, `${a.top} high`);
+});
 test('the same with the buttons: full speed and a ram before the ramp gets you over, without the ram you fall', () => {
-  for (const ram of [true, false]) { const {c, run} = alone(); run(400, east, () => c.x > -9); run(1, {...east, ram}); run(200, east, () => !c.alive || c.x > 5.6); assert.equal(c.alive, ram); if (ram) assert.equal(c.y, 0); }
+  for (const ram of [true, false]) { const {c, run} = alone(); run(400, east, () => c.x > -9); run(1, {...east, ram}); run(200, east, () => !c.alive || c.x > 5.6 && !c.air); assert.equal(c.alive, ram); if (ram) assert.equal(c.y, 0); }
 });
 test('a deep fall costs a life, and whoever rammed you gets the wreck, also when the fall takes long', () => {
   const {S, c, run} = alone({x: -3, z: 0, vx: 6, by: 2, byT: .4}); run(120, still, () => !c.alive); const k = S.ev.find(e => e.k === 'kill');
