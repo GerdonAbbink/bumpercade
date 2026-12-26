@@ -21,7 +21,7 @@
     return S;
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, out: 0, by: -1, byT: 0, outBy: -1, mx: 0, mz: 0});
     c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -109,7 +109,7 @@
     const q = S.t - RING; S.zone = q < 0 ? 40 : q < 50 ? 40 - q / 50 * 31 : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = inputs[c.id] || bot(S, c, dt);
+      const I = inputs[c.id] || bot(S, c, dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); c.byT = Math.max(0, c.byT - dt);
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt);
       let fx = Math.sin(c.head), fz = Math.cos(c.head), drag = 1.8, grip = c.ramT > 0 ? U.ramGrip : U.grip; c.turn = 0;
@@ -190,5 +190,5 @@
       if (d < r) { c.x = p[0] + nx / d * r; c.z = p[1] + nz / d * r; bounce(S, c, nx / d, nz / d, .6, 5); }
     }
   }
-  root.CartSim = {HALF, RAD, HAZ, RING, OUT, LIVES, DT, TURN, TUNE, BOXES, PYLONS, create, step, wrap, clamp};
+  root.CartSim = {HALF, RAD, HAZ, RING, OUT, LIVES, DT, TURN, TUNE, BOXES, PYLONS, create, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,156 @@
+// Online play without the internet part: what the host sends, and how a guest hides the lag.
+// The host's game runs the true match. A guest gets the truth a moment late, so it plays that truth forward with its own
+// steering that the host did not see yet. So a guest sees all carts where they will be when its steering gets there.
+// Wrecks, points and new lives are only ever decided by the host.
+(function (root) {
+  'use strict';
+  const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
+  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz']; // sent as they are
+  const B = ['lives', 'kills', 'bumps', 'crashes', 'place'], HEAD = 24, SIZE = F.length * 4 + B.length + 5;
+  const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
+  const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
+  const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
+
+  // Byte 0 of every message is left free: the room server writes there who it is for.
+  function packState(S, tick) {
+    const v = new DataView(new ArrayBuffer(HEAD + S.carts.length * SIZE));
+    v.setUint8(1, SNAP); v.setUint8(2, S.carts.length); v.setUint8(3, S.over ? 1 : 0); v.setUint32(4, tick); v.setFloat64(12, S.t); v.setInt8(20, S.winner);
+    S.carts.forEach((c, i) => {
+      let o = HEAD + i * SIZE;
+      for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
+      for (const k of B) v.setUint8(o++, c[k]);
+      v.setUint16(o, c.score); v.setInt8(o + 2, c.by); v.setInt8(o + 3, c.outBy); v.setUint8(o + 4, (c.alive ? 1 : 0) | (c.slide ? 2 : 0));
+    });
+    return v.buffer;
+  }
+  // writes the truth into a fresh state, seen from cart `me`
+  function readState(v, S, me) {
+    const id = i => i < 0 ? i : swap(i, me);
+    S.over = !!v.getUint8(3); S.t = v.getFloat64(12); S.winner = id(v.getInt8(20));
+    for (let i = 0; i < S.carts.length; i++) {
+      const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
+      for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
+      for (const k of B) c[k] = v.getUint8(o++);
+      c.score = v.getUint16(o); c.by = id(v.getInt8(o + 2)); c.outBy = id(v.getInt8(o + 3)); const b = v.getUint8(o + 4); c.alive = !!(b & 1); c.slide = !!(b & 2); if ('on' in c) c.on = c.slide ? 'wet' : '';
+    }
+  }
+
+  class Host {
+    // send(peer, message): text messages always arrive and in order, state messages may get lost
+    constructor(opts, send) {
+      this.S = C.create(opts); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.stalled = false;
+    }
+    // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
+    seat(peer) {
+      const used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), free = this.S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || a.id - b.id);
+      if (this.S.over || !free.length) return -1;
+      this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;
+    }
+    unseat(peer) { this.seats.delete(peer); } // a bot drives on
+    input(peer, buf) {
+      const s = this.seats.get(peer), v = new DataView(buf); if (!s || v.byteLength < 8 || v.getUint8(1) !== INPUT) return;
+      const n = v.getUint8(2), first = v.getUint32(4); if (n > KEEP || v.byteLength < 8 + n * 9) return;
+      for (let i = 0; i < n; i++) {
+        const seq = first + i, o = 8 + i * 9; if (seq <= s.ack || s.q.some(q => q.seq === seq)) continue;
+        s.q.push({seq, mx: num(v.getFloat32(o), 1), mz: num(v.getFloat32(o + 4), 1), ram: !!v.getUint8(o + 8)});
+      }
+      s.q.sort((a, b) => a.seq - b.seq); if (s.q.length > 60) s.q.splice(0, s.q.length - 60);
+    }
+    pull() { return this.S; }
+    step(own) {
+      const S = this.S, I = own ? {0: own} : {};
+      for (const s of this.seats.values()) {
+        let q = s.q.shift();
+        s.long = s.q.length > 3 ? s.long + 1 : 0; // too much waiting is extra lag, so take two at once now and then
+        if (q && s.long > 20) { const r = s.q.shift(); r.ram = r.ram || q.ram; q = r; s.long = 0; }
+        if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
+        else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
+      }
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'kill', 'over'].includes(e.k));
+      if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
+      if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
+    }
+    fade() {}
+  }
+
+  class Guest {
+    constructor(opts, me, send) {
+      this.S = C.create({...opts, seed: 1}); this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
+      this.off = this.S.carts.map(() => ({x: 0, z: 0, h: 0})); this.swapSpawns();
+      this.log = null; // {err, hits, real} when the lag test measures
+    }
+    swapSpawns() { const c = this.S.carts, a = c[0], b = c[this.me]; if (a !== b) for (const k of ['x', 'z', 'head']) [a[k], b[k]] = [b[k], a[k]]; }
+    state(buf) {
+      const v = new DataView(buf); if (v.byteLength < HEAD || v.getUint8(1) !== SNAP) return;
+      const n = v.getUint8(2), tick = v.getUint32(4); if (n !== this.S.carts.length || v.byteLength < HEAD + n * SIZE || tick <= (this.news ? this.news.getUint32(4) : this.tick)) return;
+      this.news = v;
+    }
+    events(m) {
+      const id = i => Number.isInteger(i) && i >= 0 && i < this.S.carts.length ? swap(i, this.me) : -1;
+      for (const e of m.ev) { const o = {...e}; for (const k of ['id', 'by', 'a', 'b']) if (k in o) o[k] = id(o[k]); if ('id' in o && o.id < 0) continue; this.evs.push({at: m.at, e: o}); }
+    }
+    // One step in which only movement is real. A cart can not be wrecked or come back here: the host says that.
+    guess(S, own) {
+      const I = {};
+      for (const c of S.carts) { c.byT = 0; c.out = Math.min(c.out, C.OUT - 2 * C.DT); if (!c.alive) c.respT = 9; I[c.id] = c.id === 0 ? own : {mx: c.mx, mz: c.mz, ram: false}; }
+      C.step(S, I);
+    }
+    // the newest truth, played forward; the jump that this gives goes into `off` and fades out
+    pull() {
+      if (!this.news) { this.stalled = ++this.quiet > 60; return this.S; }
+      const v = this.news, was = this.S, S = {...was, ev: [], carts: was.carts.map(c => ({...c}))}; this.news = null; this.quiet = 0; this.stalled = false;
+      this.tick = v.getUint32(4); const ack = v.getUint32(8); readState(v, S, this.me);
+      this.wait = this.wait.filter(w => w.seq > ack);
+      const back = S.carts.filter(c => c.alive && !was.carts[c.id].alive), dead = new Set(S.carts.filter(c => !c.alive).map(c => c.id));
+      for (const w of S.over ? [] : this.wait.slice(-AHEAD)) this.guess(S, w);
+      S.ev = [];
+      S.carts.forEach((c, i) => {
+        const o = was.carts[i], f = this.off[i];
+        if (back.includes(c) || dead.has(i)) { f.x = f.z = f.h = 0; return; }
+        const ex = o.x - c.x, ez = o.z - c.z; if (this.log) this.log.err.push(Math.hypot(ex, ez));
+        f.x += ex; f.z += ez; f.h = C.wrap(f.h + o.head - c.head); if (Math.hypot(f.x, f.z) > 7) f.x = f.z = f.h = 0;
+      });
+      for (const c of back) S.ev.push({k: 'spawn', id: c.id});
+      const now = this.evs.filter(e => e.at <= this.tick); this.evs = this.evs.filter(e => e.at > this.tick);
+      for (const {e} of now) { if (e.k === 'ram' && e.id === 0) continue; if (this.log && e.k === 'spin' && e.by === 0) this.log.real.push(this.seq); S.ev.push(e); }
+      return this.S = S;
+    }
+    step(own) {
+      const S = this.S; if (S.over || this.stalled) return;
+      const w = {...(own || REST), seq: ++this.seq}; this.wait.push(w); if (this.wait.length > 120) this.wait.shift();
+      if (this.seq % 2 === 0 || w.ram) this.sendInput();
+      const old = S.ev.length; this.guess(S, w); const mine = S.ev.splice(old);
+      for (const e of mine) {
+        if (this.log && e.k === 'spin' && e.by === 0) this.log.hits.push(this.seq);
+        if (e.k === 'spin' || e.k === 'clash') S.ev.push({k: 'bump', x: e.x, z: e.z, v: 14}); // you feel the hit at once, the host says who won it
+        else if (e.k === 'ram' ? e.id === 0 : e.k === 'zap' ? S.carts[e.id].spinT <= 0 : e.k !== 'kill' && e.k !== 'over' && e.k !== 'spawn') S.ev.push(e);
+      }
+    }
+    sendInput() {
+      const l = this.wait.slice(-KEEP), v = new DataView(new ArrayBuffer(8 + l.length * 9)); if (!l.length) return;
+      v.setUint8(1, INPUT); v.setUint8(2, l.length); v.setUint32(4, l[0].seq);
+      l.forEach((w, i) => { const o = 8 + i * 9; v.setFloat32(o, w.mx); v.setFloat32(o + 4, w.mz); v.setUint8(o + 8, w.ram ? 1 : 0); });
+      this.send(v.buffer);
+    }
+    fade(dt) { const k = Math.exp(-dt * 9); for (const f of this.off) { f.x *= k; f.z *= k; f.h *= k; } }
+  }
+
+  // Fake lag, alone: a host full of bots in the same page, with slow and lossy pipes in between. ms = there and back
+  class Practice extends Guest {
+    constructor(opts, ms, {jitter = .15, loss = .01, rnd = Math.random, me = 1} = {}) {
+      super(opts, me, b => this.post(this.up, b));
+      Object.assign(this, {ms, jitter, loss, rnd, up: [], down: [], time: 0});
+      this.host = new Host(opts, (p, m) => this.post(this.down, m)); this.host.seats.set(1, {cart: me, q: [], ack: 0, last: REST, quiet: 0, long: 0});
+    }
+    post(pipe, m) {
+      const text = !(m instanceof ArrayBuffer); if (!text && this.rnd() < this.loss) return;
+      let at = this.time + this.ms / 2 * (1 + this.rnd() * this.jitter); if (text) at = this.textAt = Math.max(at, this.textAt || 0);
+      pipe.push({at, m});
+    }
+    take(pipe, f) { for (let i = 0; i < pipe.length;) if (pipe[i].at <= this.time) f(pipe.splice(i, 1)[0].m); else i++; }
+    pull() { this.take(this.down, m => m instanceof ArrayBuffer ? this.state(m) : this.events(m)); return super.pull(); }
+    step(own) { super.step(own); this.time += C.DT * 1000; this.take(this.up, b => this.host.input(1, b)); this.host.step(); this.host.S.ev.length = 0; }
+  }
+
+  root.CartNet = {Host, Guest, Practice, packState, readState, swap, REST};
+})(typeof window !== 'undefined' ? window : globalThis);
