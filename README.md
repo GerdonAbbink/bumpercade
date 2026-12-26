@@ -33,6 +33,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `map-look.js`: how the maps are drawn.
 - `index.html`: carts, camera, sound, menus and controls.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
+- `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
 - `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
 - `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.

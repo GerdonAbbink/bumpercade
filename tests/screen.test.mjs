@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const S = createRequire(import.meta.url)('../cart-screen.js');
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+
+test('knows an iPhone and an iPad, also when they say they are a Mac', () => {
+  assert.equal(S.ios({userAgent: IPHONE, maxTouchPoints: 5}), true);
+  assert.equal(S.ios({userAgent: MAC, maxTouchPoints: 5}), true);
+  assert.equal(S.ios({userAgent: MAC, maxTouchPoints: 0}), false);
+  assert.equal(S.ios({userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9)', maxTouchPoints: 5}), false);
+});
+
+test('the full screen button only shows where it does something', () => {
+  assert.equal(S.offer({can: true}), 'full');
+  assert.equal(S.offer({can: true, ios: true}), 'full'); // iPad
+  assert.equal(S.offer({can: false, ios: true}), 'tip'); // iPhone: tells about the home screen
+  assert.equal(S.offer({can: false, ios: true, framed: true}), '');
+  assert.equal(S.offer({can: false}), '');
+  assert.equal(S.offer({can: true, app: true}), ''); // already an app
+});
+
+test('the home screen app has its pictures, and they go on the web', () => {
+  const m = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url))), web = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8').split('\n');
+  assert.equal(m.display, 'fullscreen'); assert.equal(m.orientation, 'landscape');
+  for (const i of m.icons) assert.ok(existsSync(new URL('../' + i.src, import.meta.url)), i.src);
+  for (const l of ['!manifest.webmanifest', '!icon-*.png', '!cart-*.js']) assert.ok(web.includes(l), l);
+});
