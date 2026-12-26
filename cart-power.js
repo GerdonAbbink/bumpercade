@@ -54,8 +54,8 @@
     if (out > 0) { c.bvx -= nx * out; c.bvz -= nz * out; }
   }
   // which cart the ball of c hits now: {nx, nz, v} is the way it is pushed and how hard
-  function struck(c, o) {
-    const x = o.x - c.bx, z = o.z - c.bz, d = Math.hypot(x, z) || .01; if (d >= root.CartSim.RAD + BALL.r) return null;
+  function struck(c, o, rad = root.CartSim.RAD) { // rad: how big the cart is
+    const x = o.x - c.bx, z = o.z - c.bz, d = Math.hypot(x, z) || .01; if (d >= rad + BALL.r) return null;
     const nx = x / d, nz = z / d, v = (c.bvx - o.vx) * nx + (c.bvz - o.vz) * nz; return v > BALL.hit ? {nx, nz, v} : null;
   }
   root.CartPower = {KINDS, CLOCKS, OIL, BALL, BACK, match, life, up, king, give, step, tick, oily, swing, struck};

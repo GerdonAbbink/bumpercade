@@ -28,17 +28,22 @@
     const miter = (map, i) => { const l = map.sides, n = l.length; return [bend(l[(i + n - 1) % n], l[i]), bend(l[i], l[(i + 1) % n])]; };
     // a group that stands `off` outside wall i: x runs along the wall from its middle, z away from the arena. long: how long the wall is out there
     function outside(map, i, off, p) { const s = map.sides[i], [a, b] = miter(map, i), m = (s.len + (b - a) * off) / 2, g = group(s.x + s.ux * m - s.nx * off, 0, s.z + s.uz * m - s.nz * off, p); g.rotation.y = Math.atan2(-s.nx, -s.nz); return {g, long: s.len + (a + b) * off}; }
-    // the painted floor in the shape of the map, with striped danger zones in front of the red walls. f draws in arena units, 0,0 in the middle
+    // a flat piece in the shape of the map, and a picture for it. f draws in arena units, 0,0 in the middle
+    function slab(map, f) {
+      const size = 1280, geo = new THREE.ShapeGeometry(new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z)))), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
+      return [geo.rotateX(UP), paint(size, size, g => { g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g); })];
+    }
+    // the danger zone in front of every red wall: f fills it, with x along the wall, y inward, and L how long the wall is
+    const DEEP = 3.4, zones = (map, g, f) => map.sides.forEach((s, n) => {
+      if (s.kind !== 1) return; const [a, b] = miter(map, n).map(v => Math.max(0, v) * DEEP), L = s.len; g.save(); g.transform(s.ux, s.uz, s.nx, s.nz, s.x, s.z);
+      g.beginPath(); g.moveTo(-.1, -.1); g.lineTo(L + .1, -.1); g.lineTo(L - b, DEEP); g.lineTo(a, DEEP); g.clip(); f(L); g.restore();
+    });
+    // the painted floor, with stripes in the danger zones
     function floor(map, f) {
-      const size = 1280, deep = 3.4, geo = new THREE.ShapeGeometry(new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z)))), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
-      return mesh(geo.rotateX(UP), new THREE.MeshBasicMaterial({map: paint(size, size, g => {
-        g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g);
-        map.sides.forEach((s, n) => {
-          if (s.kind !== 1) return; const [a, b] = miter(map, n).map(v => Math.max(0, v) * deep), L = s.len; g.save(); g.transform(s.ux, s.uz, s.nx, s.nz, s.x, s.z); // from here on y runs inward
-          g.beginPath(); g.moveTo(-.1, -.1); g.lineTo(L + .1, -.1); g.lineTo(L - b, deep); g.lineTo(a, deep); g.fillStyle = '#4a1030'; g.fill(); g.clip(); g.fillStyle = '#ff3355';
-          const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, deep); g.lineTo(x + 2, deep); g.fill(); } g.restore();
-        });
-      })}));
+      const [geo, pic] = slab(map, g => { f(g); zones(map, g, L => {
+        g.fillStyle = '#4a1030'; g.fillRect(-1, -1, L + 2, DEEP + 2); g.fillStyle = '#ff3355';
+        const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, DEEP); g.lineTo(x + 2, DEEP); g.fill(); }
+      }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic}));
     }
     const tiles = (g, a, b) => { for (let i = 0; i < 18; i++) for (let j = 0; j < 18; j++) { const x = i * 4 - 36, y = j * 4 - 36; g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(x, y, 4.05, 4.05); g.fillStyle = '#ffffff09'; g.fillRect(x + .15, y + .15, 3.7, 3.7); } };
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
@@ -97,8 +102,8 @@
         });
         mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x0b2038), 0, -.6, 0);
         walls(map, [0xdfeaf6], 0x22f0ff, 0x35557a); const posts = map.posts.map(p => post(p, 0x22f0ff, 0x1fb6d8));
-        const snowM = flat(0xffffff, {emissive: 0x3a4a60});
-        for (const q of map.zones) if (q.on === 'snow') { const [x, z, r] = q.disc; const s = mesh(new THREE.SphereGeometry(r, 14, 8, 0, 7, 0, Math.PI / 2), snowM, x, 0, z); s.scale.y = .11; for (let i = 0; i < 5; i++) { const a = i * 1.3 + x, b = mesh(new THREE.DodecahedronGeometry(.45 + i * .1), snowM, x + Math.sin(a) * r * .72, .2, z + Math.cos(a) * r * .72); b.scale.y = .7; } }
+        const soft = group(), snowM = flat(0xffffff, {emissive: 0x3a4a60});
+        for (const q of map.zones) if (q.on === 'snow') { const [x, z, r] = q.disc; const s = mesh(new THREE.SphereGeometry(r, 14, 8, 0, 7, 0, Math.PI / 2), snowM, x, 0, z, soft); s.scale.y = .11; for (let i = 0; i < 5; i++) { const a = i * 1.3 + x, b = mesh(new THREE.DodecahedronGeometry(.45 + i * .1), snowM, x + Math.sin(a) * r * .72, .2, z + Math.cos(a) * r * .72, soft); b.scale.y = .7; } }
         // stands with people, and a scoreboard
         // the goals
         const net = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }), transparent: true, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
@@ -120,7 +125,7 @@
         mesh(box(m.wide, 1.2, m.long), amber, 0, 1, 0, car); mesh(box(m.wide - .3, 1, 2.2), amber, 0, 2, .9, car); mesh(box(1.9, 1.1, 1.2), dark, 0, 2.1, -1.2, car); mesh(ball(.42), flat(0xf4f0ff), 0, 3, -1.2, car); mesh(box(m.wide + .2, .5, .7), dark, 0, .35, -m.long / 2, car); mesh(box(m.wide + .04, .2, m.long + .04), glow(0xffffff), 0, .75, 0, car);
         for (const x of [1, -1]) { for (const z of [1.5, -1.3]) mesh(cyl(.5, .5, .4, 12).rotateZ(Math.PI / 2), dark, x * (m.wide / 2), .5, z, car); mesh(ball(.2), glow(0xfff1b0), x * 1, 1.1, m.long / 2, car); } const lamp = mesh(ball(.3), glow(0xff8a1e), 0, 2.75, 1.4, car);
         const wetM = [], trail = []; for (let i = 0; i < 10; i++) { wetM.push(glow(0xbfeaff, {...add, opacity: .34 * (1 - i / 10)})); trail.push(mesh(new THREE.PlaneGeometry(m.wide, m.speed * m.fresh / 10 + .05).rotateX(UP), wetM[i], 0, .025, 0)); }
-        return {posts, fog: 0x0b2038, line: [0xffffff, .55], tick(S, dt, now) {
+        return {posts, soft, fog: 0x0b2038, line: [0xffffff, .55], tick(S, dt, now) {
           const p = M.machine('ice', S.t); car.position.set(p.x, 0, p.z); car.rotation.y = Math.atan2(p.dx, p.dz); lamp.visible = now * 2 % 1 < .5;
           trail.forEach((q, i) => { const b = (i + .5) * m.fresh / 10, o = M.machine('ice', S.t - b); q.visible = S.t > b; q.position.x = o.x; q.position.z = o.z; q.rotation.y = Math.atan2(o.dx, o.dz); });
           cheer(now);
@@ -134,7 +139,7 @@
         mesh(new THREE.PlaneGeometry(360, 360).rotateX(UP), flat(0x101a40), 0, -.6, 0);
         walls(map, [0x1f6f9f], 0xff5ec4, 0x3b4a8f);
         // wet floor: darker and shiny, with a clear edge and fake reflections of the lights
-        const wet = map.zones.map(({rect: [x, z, w, d, r]}, n) => {
+        const soft = group(), wet = map.zones.map(({rect: [x, z, w, d, r]}, n) => {
           const k = 32, t = paint((w + .5) * k, (d + .5) * k, g => {
             g.scale(k, k); g.translate(.25, .25); const path = () => { g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, d, r); g.arcTo(w, d, 0, d, r); g.arcTo(0, d, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.closePath(); };
             path(); g.fillStyle = '#0a3f7cf2'; g.fill(); g.save(); g.clip();
@@ -142,7 +147,7 @@
             g.strokeStyle = '#ffffff70'; g.lineWidth = .09; for (let i = 0; i < 16; i++) { g.beginPath(); g.ellipse((i * 5.3 + n) % w, (i * 3.7 + n) % d, .5 + i % 4 * .25, .2 + i % 3 * .1, 0, 0, 7); g.stroke(); }
             g.restore(); path(); g.strokeStyle = '#7fe9ff'; g.lineWidth = .22; g.stroke();
           });
-          return {o: mesh(new THREE.PlaneGeometry(w + .5, d + .5).rotateX(UP), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}), x, .02, z), w, d};
+          return {o: mesh(new THREE.PlaneGeometry(w + .5, d + .5).rotateX(UP), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}), x, .02, z, soft), w, d};
         });
         // brushes: they throw you the way they turn
         const posts = map.posts.map(([x, z, r, way], i) => { const c = i % 3 ? 0xff4fb0 : 0x35b6ff, g = group(x, 0, z), s = group(0, 0, 0, g); mesh(cyl(r * .55, r * .55, 4.2, 10), flat(0xe8f4ff), 0, 2.1, 0, s); for (let k = 0; k < 9; k++) { const b = mesh(box(r * .62, 3.2, .34), flat(k % 3 ? c : 0xffffff), Math.sin(k * .698) * r * .66, 1.85, Math.cos(k * .698) * r * .66, s); b.rotation.y = k * .698 - Math.PI / 2 + way * .35; } mesh(cyl(r * .7, r * .9, .5, 12), flat(0x3b4a8f), 0, 4.3, 0, g); mesh(new THREE.TorusGeometry(r * .95, .1, 6, 24).rotateX(Math.PI / 2), glow(0xffd166), 0, .12, 0, g); return {g, s, x, z, t: 0, way, c}; });
@@ -165,10 +170,10 @@
         for (const s of [1, -1]) { const b = mesh(new THREE.PlaneGeometry(30, 9.4), glow(0xffffff, {map: sign, transparent: true, depthWrite: false}), 0, 12.5, s * (W + 34)); b.rotation.y = s > 0 ? Math.PI : 0; for (const x of [13, -13]) mesh(cyl(.35, .35, 11, 6), pipe, x, 4.8, s * (W + 34.4)); }
         // soap bubbles, foam near the wet edges, and the sprinkler rain
         const bub = Array.from({length: 26}, () => ({x: (Math.random() - .5) * 60, z: (Math.random() - .5) * 60, s: Math.random() * 12, v: .5 + Math.random()})), bubbles = points(bub.flatMap(b => [b.x, b.s, b.z]), {color: 0xbfefff, size: 1.1, opacity: .55});
-        const foamM = new THREE.MeshBasicMaterial({map: disc, color: 0xffffff, transparent: true, opacity: .38, depthWrite: false}), foam = wet.flatMap((q, n) => [0, 1, 2].map(i => ({o: mesh(new THREE.PlaneGeometry(2.4 + i * .7, 1.8 + i * .5).rotateX(UP), foamM, 0, .04, 0), q, a: n * 1.7 + i * 2.1})));
+        const foamM = new THREE.MeshBasicMaterial({map: disc, color: 0xffffff, transparent: true, opacity: .38, depthWrite: false}), foam = wet.flatMap((q, n) => [0, 1, 2].map(i => ({o: mesh(new THREE.PlaneGeometry(2.4 + i * .7, 1.8 + i * .5).rotateX(UP), foamM, 0, .04, 0, soft), q, a: n * 1.7 + i * 2.1})));
         const drops = [], RN = 220; for (let i = 0; i < RN; i++) { const [x, z, w, d] = map.zones[i % 4].rect, px = x + (Math.random() - .5) * (w + 2), pz = z + (Math.random() - .5) * (d + 2), y = Math.random() * 9; drops.push(px, y, pz, px, y + .9, pz); }
-        const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({color: 0xaeeaff, ...add, opacity: .7})); rain.frustumCulled = false; into.add(rain);
-        return {posts, fog: 0x0c1c48, line: [0x4fb8ff, .5], tick(S, dt, now) {
+        const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({color: 0xaeeaff, ...add, opacity: .7})); rain.frustumCulled = false; soft.add(rain);
+        return {posts, soft, fog: 0x0c1c48, line: [0x4fb8ff, .5], tick(S, dt, now) {
           const g = M.wetGrow('wash', S.t); wet.forEach(q => q.o.scale.set(1 + 2 * g / q.w, 1, 1 + 2 * g / q.d));
           posts.forEach(p => { p.s.rotation.y += p.way * dt * 5; });
           foam.forEach(f => { const a = f.a + now * .05, e = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); f.o.position.x = f.q.o.position.x + Math.cos(a) * e * (f.q.w / 2 + g); f.o.position.z = f.q.o.position.z + Math.sin(a) * e * (f.q.d / 2 + g); });
@@ -229,7 +234,7 @@
     const pen = [];
     // m remembers per cart where the last bit of line ended
     function track(S, dt) {
-      const L = now && now.line; if (!L) return;
+      const L = marks; if (!L) return;
       for (const c of S.carts) {
         const m = pen[c.id] = pen[c.id] || {wet: 0}, v = Math.hypot(c.vx, c.vz), side = Math.abs(c.vx * Math.cos(c.head) - c.vz * Math.sin(c.head)), wetFloor = c.on === 'wet';
         m.wet = !c.alive ? 0 : wetFloor && v > 3 ? 2 : Math.max(0, m.wet - dt);
@@ -242,14 +247,28 @@
       K.set(L[0]); const r = K.r, g = K.g, b = K.b; for (let i = 0; i < N; i++) { const l = line[i]; if (l.t > 0) { l.t -= dt; const k = Math.max(0, l.t / l.life) * L[1]; lines.setColorAt(i, K.setRGB(r * k, g * k, b * k)); } } lines.instanceColor.needsUpdate = true;
     }
 
+    // the rule "All ice": a sheet of ice over the floor of any map. What it covers (snow, wet floor) is in the group `soft` of that map
+    let marks = null; // color and strength of the lines on the floor that is shown now
+    function freeze(id, ice) {
+      if (ice && !now.sheet) {
+        const map = M.MAPS[id], [geo, pic] = slab(map, g => {
+          g.fillStyle = '#6fb1dc'; g.fillRect(-W, -W, W * 2, W * 2);
+          for (let i = 0; i < 300; i++) { const x = (Math.random() - .5) * W * 2, y = (Math.random() - .5) * W * 2, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff50' : '#2f6f9f60'; g.lineWidth = .08 + Math.random() * .12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
+          zones(map, g, L => g.clearRect(-1, -1, L + 2, DEEP + 2)); // the striped danger zones stay easy to see
+        });
+        now.sheet = mesh(geo, new THREE.MeshBasicMaterial({transparent: true, opacity: .72, depthWrite: false, map: pic}), 0, .012, 0, now.g);
+      }
+      if (now.sheet) now.sheet.visible = ice; if (now.soft) now.soft.visible = !ice; marks = ice ? [0xffffff, .55] : now.line;
+    }
+
     const made = {}; let now = null;
     return {
       flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       // makes a map the first time it is shown, then keeps it
-      show(id) {
+      show(id, ice = false) {
         if (now) now.g.visible = false;
-        if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; W = M.MAPS[id].span; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
-        now = made[id]; now.g.visible = true; scene.fog.color.set(now.fog); lines.visible = !!now.line; clear(); pen.length = 0;
+        W = M.MAPS[id].span; if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
+        now = made[id]; now.g.visible = true; freeze(id, ice); scene.fog.color.set(now.fog); lines.visible = !!marks; clear(); pen.length = 0;
       },
       tick(S, dt, t) { pops(now.posts, dt); now.tick(S, dt, t); track(S, dt); hazF.opacity = .22 + .12 * Math.sin(t * 7); },
       // the post or brush at a spot was hit: pops it, and gives its color
