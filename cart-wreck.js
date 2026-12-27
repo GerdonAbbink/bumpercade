@@ -21,18 +21,18 @@
     C.step(n, I); n.ev = []; return n;
   }
   function recorder() {
-    let past = [], open = [], last = null, mine = null; // open: films that still need their end
+    let past = [], open = [], last = null; // open: films that still need their end
     return {
-      clear() { past = []; open = []; last = mine = null; },
+      clear() { past = []; open = []; last = null; },
       // after every step of play, before its events are shown
       add(S, off) {
         const f = still(S, off); open = open.filter(m => m.frames.push(f) <= m.at + steps(AFTER));
         past.push(f); if (past.length > steps(BEFORE) + 1) past.shift();
-        for (const e of f.ev) if (e.k === 'kill') { last = {e, at: past.length - 1, frames: [...past]}; if (e.id === 0) mine = last; if (!open.some(m => m.frames === last.frames)) open.push(last); }
+        for (const e of f.ev) if (e.k === 'kill') { last = {e, at: past.length - 1, frames: [...past]}; if (!open.some(m => m.frames === last.frames)) open.push(last); }
       },
-      // the film to show, or null when nobody was wrecked. own: the last time that you were wrecked yourself
-      take(own) {
-        const m = own ? mine : last; if (!m) return null; const frames = [...m.frames];
+      // the film to show, or null when nobody was wrecked.
+      take() {
+        const m = last; if (!m) return null; const frames = [...m.frames];
         while (frames.length <= m.at + steps(AFTER)) frames.push(roll(frames[frames.length - 1]));
         return {e: m.e, at: m.at, frames};
       }

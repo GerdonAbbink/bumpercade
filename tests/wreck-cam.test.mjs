@@ -21,7 +21,7 @@ const all = f => f.frames.every(q => q.carts.every(c => Number.isFinite(c.x + c.
 
 for (const map of Object.keys(M.MAPS)) test(`the film shows the last wreck of the match, and the camera sees it: ${map}`, () => {
   for (const mode of ['last', 'team', 'bomb']) for (let seed = 1; seed <= 3; seed++) {
-    const {S, tape, kills} = match({n: C.MODES[mode].carts, seed, map, mode}), before = JSON.stringify(S), f = tape.take(false), e = kills.pop();
+    const {S, tape, kills} = match({n: C.MODES[mode].carts, seed, map, mode}), before = JSON.stringify(S), f = tape.take(), e = kills.pop();
     assert.equal(f.e, e); assert.equal(f.frames.length, LONG); assert.ok(all(f));
     assert.ok(f.frames[f.at - 1].carts[e.id].alive && !f.frames[f.at].carts[e.id].alive);
     for (let i = 1; i < LONG; i++) for (const c of f.frames[i].carts) { const o = f.frames[i - 1].carts[c.id]; if (c.alive && o.alive) assert.ok(Math.hypot(c.x - o.x, c.z - o.z) < 2.5, 'a cart jumps'); }
@@ -31,20 +31,15 @@ for (const map of Object.keys(M.MAPS)) test(`the film shows the last wreck of th
   }
 });
 
-test('when you are out first, you see your own wreck, with what came after it', () => {
-  const {tape, kills} = match({n: 5, seed: 2}), mine = kills.filter(e => e.id === 0).pop(), f = tape.take(true);
-  assert.equal(f.e, mine); assert.equal(f.frames.length, LONG);
-});
-
 test('no wreck, no film; and a new match starts with an empty tape', () => {
-  const tape = W.recorder(), S = C.create({seed: 1}); C.step(S); tape.add(S); assert.equal(tape.take(false), null);
-  const m = match({n: 5, seed: 1}); assert.ok(m.tape.take(false)); m.tape.clear(); assert.equal(m.tape.take(false), null);
+  const tape = W.recorder(), S = C.create({seed: 1}); C.step(S); tape.add(S); assert.equal(tape.take(), null);
+  const m = match({n: 5, seed: 1}); assert.ok(m.tape.take()); m.tape.clear(); assert.equal(m.tape.take(), null);
 });
 
 test('a guest with lag gets a film too', () => {
   let s = 5; const p = new N.Practice({n: 5, seed: 3}, 100, {rnd: () => (s = s * 16807 % 2147483647) / 2147483647}), tape = W.recorder(); let last = null;
   for (let i = 0; !p.S.over && i < 12000; i++) { const S = p.pull(); p.step(N.REST); tape.add(p.S, p.off); last = S.ev.filter(e => e.k === 'kill').pop() || last; S.ev.length = 0; }
-  const f = tape.take(false); assert.ok(p.S.over && f && all(f)); assert.equal(f.e, last); assert.equal(f.frames.length, LONG);
+  const f = tape.take(); assert.ok(p.S.over && f && all(f)); assert.equal(f.e, last); assert.equal(f.frames.length, LONG);
 });
 
 test('it is slow around the hit and short as a whole', () => {
