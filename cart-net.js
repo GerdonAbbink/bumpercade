@@ -98,7 +98,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }

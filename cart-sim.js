@@ -246,6 +246,7 @@
       if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
       return;
     }
+    if (cl > 4 && A === B) for (const [w, v] of [[a, b], [b, a]]) { const pts = STYLE.bump(S, w, v); if (pts) S.ev.push({k: 'airbump', id: v.id, by: w.id, pts}); } // nobody spins, but a bump in the air still pays
     if (A && B) S.ev.push({k: 'clash', x: mx, z: mz, a: a.id, b: b.id});
     else if (A || B) {
       const s = A ? 1 : -1; land(S, A ? a : b, A ? b : a, nx * s, nz * s, cl, mx, mz);
