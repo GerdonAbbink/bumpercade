@@ -2,8 +2,9 @@
 (function () {
   'use strict';
   const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, $ = id => document.getElementById(id); if (!G) return;
-  const PEOPLE = 5, NEXT = 15, KEEP = 120000; // carts; seconds between two rounds of an open room; how long you can go on without the host
+  const PEOPLE = 8, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = window.CartMaps ? Object.keys(CartMaps.MAPS) : ['fair'], mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
+  const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
   const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = location.origin;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -13,17 +14,17 @@
 #pub{display:flex;align-items:center;gap:10px}#pub b{flex:1;font-size:18px}#pub b small{color:var(--mut);font-weight:500;font-size:14px;margin-left:8px}#pub button{min-height:40px;font-size:15px;padding:0 14px}
 #list{max-height:44vh;overflow:auto;margin-top:6px}#list div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}#list b{font-size:17px;line-height:1.2}#list small{display:block;font-size:14px;font-weight:500;color:var(--mut)}#list i{font-style:normal;color:var(--mut);font-size:15px}#list button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}#list button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
 #rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}#nameR{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px}
-#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:flex;flex-wrap:wrap;gap:2px 18px}#who small{color:var(--mut)}
+#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:30px}#who li button{margin-left:auto}#who button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.inroom #maps [data-m=any],.guest #skill,.guest #maps,.autoroom #skill,.autoroom #maps{display:none}
+.inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
 @media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}#list{max-height:calc(100dvh - 134px)}.bar .b{min-height:42px}}
 @media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks; let wears = new Map(); // peer: what that player wears
-  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false;
-  const cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.name) || 'Player';
+  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, sure = 0; // sure: the player you want to remove, after the first tap
+  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.name) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
   function visRow() {
@@ -32,7 +33,7 @@
   }
   // extra rules, only the host of a room can pick them
   function ruleRow() {
-    const has = k => info.rules.includes(k), b = ([k, n]) => { const e = el('button', n, {onclick() { info.rules = RU.clean(has(k) ? info.rules.filter(r => r !== k) : [...info.rules, k]); tell(); }}); e.dataset.r = k; e.setAttribute('aria-pressed', has(k)); return e; }, row = el('div', '', {id: 'rules', className: 'row'}, ...Object.entries(RU.RULES).map(b));
+    const has = k => info.rules.includes(k), b = ([k, n]) => { const e = el('button', n, {onclick() { info.rules = RU.clean(has(k) ? info.rules.filter(r => r !== k) : [...info.rules, k]); tell(); }}); e.dataset.r = k; e.disabled = !RU.fits([k], info.mode).length; e.setAttribute('aria-pressed', has(k)); return e; }, row = el('div', '', {id: 'rules', className: 'row'}, ...Object.entries(RU.RULES).map(b));
     row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Extra rules'); return el('div', '', {className: 'vis'}, el('span', 'Extra rules', {className: 'cap'}), row);
   }
   function draw() {
@@ -55,71 +56,75 @@
   // a room shows on its own page, and next to the match menu while you play
   function drawRoom() {
     const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end'].includes(G.page)) G.go('room');
-    const keep = [$('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
+    const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = `${base}/?room=${R.code}`; try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
-    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), el('ul', '', {id: 'who'}, ...[...people].map(([id, n]) => el('li', n, {}, el('small', id === 0 ? ' (host)' : ''))))));
+    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), el('ul', '', {id: 'who'}, ...[...people].map(([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', '(host)')] : host && !info.auto ? [kickB(id, n)] : [])))));
     const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
     if (host && !info.auto) sets.append(...playing ? [] : [ruleRow()], visRow());
     if (!playing) sets.prepend(...keep);
-    if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? 'The next map is a surprise.' : `Map: ${mapName(info.map)}`));
-    if ((playing || !host) && info.rules.length) sets.append(el('p', `Extra rules: ${RU.names(info.rules).join(', ')}`));
+    if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? `${modeName(info.mode)}. The next map is a surprise.` : `${modeName(info.mode)}, ${mapName(info.map)}`));
+    if ((playing || !host) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
     if (host) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
     $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
     if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room')), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
     if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
     G.showMap(); clock();
   }
+  // two taps, because a removed player can not come back in this room
+  function kickB(id, name) {
+    const b = el('button', sure === id ? 'Sure?' : 'Remove', {onclick() { if (sure === id) { sure = 0; R.tell({t: 'kick', id}); b.disabled = true; } else { sure = id; drawRoom(); } }}); b.setAttribute('aria-label', `Remove ${name}`); return b;
+  }
   function drawList() {
     const box = $('list'); if (!box) return; $('live').textContent = busy ? 'Refreshing' : rooms.length ? `${rooms.length} live` : '';
     const back = left && Date.now() - left.at < KEEP && !rooms.some(r => r.code === left.code) ? left : null; box.textContent = '';
-    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `Last standing, ${r.code}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
+    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `${modeName(r.mode)}, ${r.code}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
     if (back) row(back, 'Open', 'Keep playing', () => playOpen(back), true);
     for (const r of rooms) row({...r, live: true}, Y.seat(r) ? `${r.players} of ${r.max}` : 'Full', 'Join', () => join(r.code));
-    for (const r of Y.fill(rooms, Y.openRooms(MAPS)).filter(r => !back || r.code !== back.code)) row(r, 'Open', 'Play', () => playOpen(r));
+    for (const r of Y.fill(rooms, Y.openRooms(MAPS, KINDS)).filter(r => !back || r.code !== back.code)) row(r, 'Open', 'Play', () => playOpen(r));
   }
   async function refresh() {
     busy = true; drawList();
-    try { const d = await (await fetch(base + '/lobbies')).json(); rooms = (Array.isArray(d.lobbies) ? d.lobbies : []).filter(r => /^[A-Z0-9]{4}$/.test(r.code)).map(r => ({code: r.code, map: String(r.map).slice(0, 16), players: r.players | 0, max: r.max | 0})); } catch (e) { rooms = []; }
+    try { const d = await (await fetch(base + '/lobbies')).json(); rooms = (Array.isArray(d.lobbies) ? d.lobbies : []).filter(r => /^[A-Z0-9]{4}$/.test(r.code)).map(r => ({code: r.code, map: String(r.map).slice(0, 16), mode: String(r.mode), players: r.players | 0, max: r.max | 0})); } catch (e) { rooms = []; }
     busy = false; drawList(); return rooms;
   }
 
-  const WHY = {'no-room': 'No room with that code.', full: 'That room is full.', taken: 'That code is in use. Try again.', 'host-left': 'The host left, so the room is closed.', lost: 'The connection was lost.', unreachable: 'The online server can not be reached.'};
+  const WHY = {'no-room': 'No room with that code.', full: 'That room is full.', taken: 'That code is in use. Try again.', kicked: 'The host removed you from that room.', version: 'You and the host have different versions of the game. Both close it and open it again.', 'host-left': 'The host left, so the room is closed.', lost: 'The connection was lost.', unreachable: 'The online server can not be reached.'};
   const page = (why = '') => { state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); H = M = null; info = {pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', rules: RU.clean(o.rules), on: false};
+    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), on: false};
     return new Promise(done => {
       let up = false;
       const on = {
         open() { up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (H && G.net === H) enter(id, 0); tell(); },
-        left(id) { people.delete(id); wears.delete(id); if (H) H.unseat(id); tell(); },
+        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); if (H) H.unseat(id); tell(); },
         data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
-          if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, auto: info.auto, rules: info.rules, at: Date.now()};
+          if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, at: Date.now()};
           R = H = null; stopClock(); state = 'page'; G.stopNet(true); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
-      R = CartRoom.room({base, code, host: asHost, name: myName(), on});
+      R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), on});
     });
   }
   async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } const why = await connect(false, code); if (why) page(WHY[why]); }
-  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: G.map}); if (why) page(WHY[why]); }
+  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: G.map, mode: G.kind}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
-    const o = {pub: true, auto: r.auto !== false, map: r.map, rules: r.rules}; let why = await connect(true, r.code, o);
-    if (why === 'taken') { why = await connect(false, r.code); if (why === 'full' || why === 'no-room') why = await connect(true, Y.code(), o); }
+    const o = {pub: true, auto: r.auto !== false, map: r.map, mode: r.mode, rules: r.rules}; let why = await connect(true, r.code, o);
+    if (why === 'taken') { why = await connect(false, r.code); if (['full', 'no-room', 'kicked'].includes(why)) why = await connect(true, Y.code(), o); }
     if (why) return page(WHY[why]);
     if (host && info.auto) start();
   }
   async function quick() {
     state = 'wait'; oops = ''; draw(); const r = Y.best(await refresh());
     if (r && !await connect(false, r.code)) return;
-    playOpen(Y.openRooms(MAPS)[0]);
+    playOpen(Y.openRooms(MAPS, KINDS)[0]);
   }
   function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet(); page(); }
 
@@ -130,7 +135,7 @@
   function ended() { if (info.auto) wait(); info.on = false; H = M = null; if (host) { meta(); tell(); } }
 
   /* host */
-  const meta = () => { if (R && host) R.tell({t: 'meta', pub: info.pub, map: mapName(info.map)}); };
+  const meta = () => { if (R && host) R.tell({t: 'meta', pub: info.pub, map: mapName(info.map), mode: info.mode}); };
   setInterval(meta, 20000); setInterval(() => { if (state === 'page' && !document.hidden) refresh(); }, 10000);
   function tell() { for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], info}); draw(); }
   function names(me) { // by cart, as seen from cart `me`
@@ -141,10 +146,10 @@
     const by = G.BOTS.map(() => null).slice(0, PEOPLE); by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
     return by.map((n, i) => by[N.swap(i, me)]);
   }
-  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts}); }
+  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
   function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(looks(0)); }
   function start() {
-    stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, rules: info.rules}, (id, m) => R && R.send(id, m));
+    stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn()}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id);
     for (const id of H.seats.keys()) enter(id, 3);
     H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
@@ -154,22 +159,23 @@
   const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
-    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); const i = m.info || {}; info = {pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair', rules: RU.clean(i.rules)}; draw(); }
+    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair', mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules)}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       const tune = {}; for (const k in CartSim.TUNE) if (m.opts.tune && Number.isFinite(m.opts.tune[k])) tune[k] = m.opts.tune[k];
-      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair'), rules: m.opts.rules}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player');
+      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair'), mode: String(m.opts.mode), rules: m.opts.rules}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }
 
   $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.map !== G.map) { info.map = G.map; meta(); tell(); } }); // the host picks the map
+  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; meta(); tell(); } }); // and the mode
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room' || $('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
   window.online = {start, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
-    saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
+    saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
   if (q.get('room')) page();
 })();

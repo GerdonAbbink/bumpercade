@@ -5,8 +5,11 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const F = ['x', 'z', 'vx', 'vz', 'head', 'spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'mx', 'mz', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'bx', 'bz', 'bvx', 'bvz', 'hold', 'y', 'vy', 'jumpT']; // sent as they are
-  const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + B.length + 7;
+  const VERSION = 2; // goes up when the messages change; a host and a guest need the same one
+  const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
+  // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
+  const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT'], 30000: ['mx', 'mz'], 600: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
+  const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + W.length * 2 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
@@ -22,6 +25,7 @@
     S.carts.forEach((c, i) => {
       let o = HEAD + i * SIZE;
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
+      for (const [k, n] of W) { v.setInt16(o, C.clamp(Math.round(c[k] * n), -32767, 32767)); o += 2; }
       for (const k of B) v.setUint8(o++, c[k]);
       v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0));
     });
@@ -43,6 +47,7 @@
     for (let i = 0; i < S.carts.length; i++) {
       const c = S.carts[swap(i, me)]; let o = HEAD + i * SIZE;
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
+      for (const [k, n] of W) { c[k] = v.getInt16(o) / n; o += 2; }
       for (const k of B) c[k] = v.getUint8(o++);
       c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32);
     }
@@ -61,12 +66,18 @@
       this.S = C.create(opts); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.stalled = false;
     }
     // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
+    // You go on with what the cart has: its lives, and in the modes with a clock its wrecks. So nobody comes in as the leader,
+    // in Teams you go to the side with fewer people, and in Infected you come in as a hunter
     seat(peer) {
-      const used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), free = this.S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || a.id - b.id);
+      const S = this.S, used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), side = t => S.mode === 'team' ? [...used].filter(i => S.carts[i].team === t).length : 0;
+      const low = c => S.end && S.mode !== 'team' ? S.mode === 'infect' ? S.t > 0 ? -c.team : 0 : c.pts * 100 + c.kills : 0, held = c => S.game.own === c.id ? 1 : 0;
+      const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
       if (this.S.over || !free.length) return -1;
       root.CartStyle.match(free[0]); root.CartRules.bounty(this.S); // what the bot earned is not yours, and neither is its bounty
       this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;
     }
+    // the match as it is now, as plain numbers: a guest needs it before the first step, to see who hunts and where the carts are
+    now() { return [...new Uint8Array(packState(this.S, this.tick))]; }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on
     input(peer, buf) {
       const s = this.seats.get(peer), v = new DataView(buf); if (!s || v.byteLength < 8 || v.getUint8(1) !== INPUT) return;
@@ -96,7 +107,7 @@
 
   class Guest {
     constructor(opts, me, send) {
-      this.S = C.create({...opts, seed: 1}); this.S.guess = true; this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = 0; this.evs = []; this.quiet = 0; this.stalled = false;
+      this.S = C.create({...opts, seed: 1}); this.S.guess = true; this.me = me; this.send = send; this.seq = 0; this.wait = []; this.news = null; this.tick = -1; this.evs = []; this.quiet = 0; this.stalled = false;
       this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.swapSpawns();
       this.log = null; // {err, hits, real} when the lag test measures
     }
@@ -105,6 +116,11 @@
       const v = new DataView(buf); if (v.byteLength < HEAD || v.getUint8(1) !== SNAP) return;
       const n = v.getUint8(2), tick = v.getUint32(4); if (n !== this.S.carts.length || !fits(v, n, this.S) || tick <= (this.news ? this.news.getUint32(4) : this.tick)) return;
       this.news = v;
+    }
+    // the match as it is when you come in, see Host.now
+    first(l) {
+      if (!Array.isArray(l) || l.length > 4096) return;
+      this.state(Uint8Array.from(l).buffer); this.pull(); this.S.ev = []; for (const f of this.off) f.x = f.y = f.z = f.h = 0;
     }
     events(m) {
       const id = i => Number.isInteger(i) && i >= 0 && i < this.S.carts.length ? swap(i, this.me) : -1;
@@ -161,7 +177,7 @@
     constructor(opts, ms, {jitter = .15, loss = .01, rnd = Math.random, me = 1} = {}) {
       super(opts, me, b => this.post(this.up, b));
       Object.assign(this, {ms, jitter, loss, rnd, up: [], down: [], time: 0});
-      this.host = new Host(opts, (p, m) => this.post(this.down, m)); this.host.seats.set(1, {cart: me, q: [], ack: 0, last: REST, quiet: 0, long: 0});
+      this.host = new Host(opts, (p, m) => this.post(this.down, m)); this.host.seats.set(1, {cart: me, q: [], ack: 0, last: REST, quiet: 0, long: 0}); this.first(this.host.now());
     }
     post(pipe, m) {
       const text = !(m instanceof ArrayBuffer); if (!text && this.rnd() < this.loss) return;
@@ -173,5 +189,5 @@
     step(own) { super.step(own); this.time += C.DT * 1000; this.take(this.up, b => this.host.input(1, b)); this.host.step(); this.host.S.ev.length = 0; }
   }
 
-  root.CartNet = {Host, Guest, Practice, packState, readState, swap, REST};
+  root.CartNet = {VERSION, Host, Guest, Practice, packState, readState, swap, REST};
 })(typeof window !== 'undefined' ? window : globalThis);

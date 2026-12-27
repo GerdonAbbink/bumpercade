@@ -3,14 +3,14 @@
 (function (root) {
   'use strict';
   // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
-  // rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file
+  // few: lives with more than 6 carts, because each life takes a whole bomb. rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file
   const LONG = {ring: 150, end: 180, rare: [30, 95]};
   const MODES = {
     last: {name: 'Last standing', carts: 5, ring: 30, rare: [15, 45], goal: 'Ram them into the red'},
     ffa: {name: 'Free-for-all', carts: 5, ...LONG, goal: 'Most wrecks wins'},
     team: {name: 'Teams', carts: 6, ...LONG, goal: 'Blue against pink. Most wrecks wins'},
     crown: {name: 'Crown', carts: 5, ...LONG, game: true, goal: 'Hold the crown for 45 seconds'},
-    bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, rare: [30, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
+    bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, few: 2, rare: [30, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
     infect: {name: 'Infected', carts: 6, ring: 40, end: 60, rare: [20, 45], game: true, goal: 'Wrecked is infected. Last clean cart wins'}
   };
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it

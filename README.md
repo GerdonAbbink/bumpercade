@@ -22,7 +22,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
 
-Online is only Last standing for now, the rest is against bots.
+All modes work against bots and online. Online there are always 8 carts: Teams is 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
 Play starts your last mode at once. Tap the line under it to change mode, map and bots.
 
@@ -67,7 +67,9 @@ One funky fairground tune, played live by the game. No sound files, nothing take
 
 ## Online
 
-The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, bots take empty seats. Up to 5 carts.
+The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
+
+The host of a room can remove a player (two taps). That player can not come back in as long as the room is open. In open rooms, that start by themselves, nobody can.
 
 The host can pick extra rules for the room, one or more: double knockback, tiny carts, all ice, one life. Everybody in the room sees which ones are on. Open rooms that start by themselves have none.
 
