@@ -14,7 +14,7 @@
     scene.add(pads); let list = null, shown = [];
     const pic = {}; for (const k in ICON) pic[k] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css(k); g.stroke(); g.translate(5, 5); g.scale(14 / 24, 14 / 24); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ICON[k])); });
     const pillar = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); });
-    const place = S => S.map + (S.mode === 'race'); // in a race the rare one lies somewhere else
+    const place = S => S.map + (S.mode === 'race') + S.items.map(it => it.k).join(); // in a race the rare one lies somewhere else; a hub drop can change kind
     function lay(S) { // one pad for each power-up of this map
       for (const o of shown) { pads.remove(o.g); for (const m of o.own) m.dispose(); }
       shown = S.items.map(it => {

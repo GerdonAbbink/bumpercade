@@ -13,7 +13,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 | Phone, sideways | Left thumb | Ram button | Drag on the right |
 | Computer | WASD | Click or Space | Mouse or arrow keys |
 
-You always have 3 ram charges. Fire them right after each other, or save them. An empty charge fills again in 2 seconds, one at a time. Press Ram during a ram and the next one follows as soon as it is done.
+You always have 3 ram charges. Fire them right after each other, or save them. An empty charge fills again in 2 seconds, one at a time. Press Ram during a ram and the next one follows as soon as it is done. When a charge fills, the Ram button flashes for a moment: press Ram on that beat and the ram is 20% stronger.
 
 ## Modes
 
@@ -58,9 +58,11 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 - **Oil drop:** for 3 seconds you leave slippery oil behind you.
 - **Wrecking ball:** rare, twice a match at most, under a gold light. 12 seconds. Turn hard to swing it. Wreck the one who has it for the Kingslayer bonus.
 
+On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again.
+
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. A spinning cart that hits another cart spins that cart too: Chain bump, and the style goes to whoever started the spin. Two carts that ram head-on clash: a spark ring knocks carts around them. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Chain bump, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Bet on the winner
 

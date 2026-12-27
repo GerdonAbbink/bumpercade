@@ -44,7 +44,7 @@ test('a guest sees itself as cart 0, with the same truth as the host', () => {
 
 test('a map that does not exist becomes the fairground', () => { for (const map of ['nope', 'toString', '__proto__', null]) assert.equal(C.create({map}).map, 'fair'); });
 
-test('host and guest need the same online version, now 8', () => { assert.equal(N.VERSION, 8); });
+test('host and guest need the same online version, now 9', () => { assert.equal(N.VERSION, 9); });
 
 test('broken or strange messages change nothing', () => {
   const h = new N.Host({n: 5, seed: 3}, () => {}); h.seat(1);
