@@ -41,6 +41,14 @@ test('a room invite is for you, with a real code, and only for a short time', ()
   assert.deepEqual(F.invites([inv, {...inv, id: 'x', t: T - F.INV - 1}], T, 'me'), [{id: inv.id, from: 'a', name: 'Ann', code: 'AB2C'}]);
   assert.equal(F.inviteId('me', 'a'), 'me_a');
 });
+test('Join on a room invite joins that room at once', () => {
+  const got = [];
+  assert.equal(F.inviteJoin({code: 'ab2c'}, c => got.push(c)), true);
+  assert.deepEqual(got, ['AB2C']);
+  assert.equal(F.inviteJoin({code: 'no'}, c => got.push(c)), false);
+  assert.equal(F.inviteJoin({code: 'AB2C'}, null), false);
+  assert.deepEqual(got, ['AB2C']);
+});
 test('presence is looked at every few seconds, not every half minute', () => {
   assert.ok(F.LOOK <= 5000); assert.ok(F.BEAT <= 15000); assert.ok(F.GONE > F.BEAT * 2);
 });

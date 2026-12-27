@@ -32,3 +32,12 @@ test('the record counts your wrecks, lives and wins', () => {
 
 });
 test('every device gets a number that the server takes', () => { for (const r of [0, .5, .9999]) assert.match(Y.device(() => r), /^[a-z0-9]{12}$/); });
+test('a room query prefills once and never overwrites what you typed', () => {
+  assert.equal(Y.roomQuery('?room=ab2c'), 'AB2C'); assert.equal(Y.roomQuery('room=ZZ99&lag=50'), 'ZZ99');
+  assert.equal(Y.roomQuery('?room=no'), ''); assert.equal(Y.roomQuery(''), ''); assert.equal(Y.roomQuery('?lag=50'), '');
+  assert.equal(Y.roomField({typed: null, held: '', query: '?room=AB2C', used: false}), 'AB2C');
+  assert.equal(Y.roomField({typed: 'WXYZ', held: 'AB2C', query: '?room=AB2C', used: false}), 'WXYZ');
+  assert.equal(Y.roomField({typed: '', held: 'AB2C', query: '?room=AB2C', used: true}), '');
+  assert.equal(Y.roomField({typed: null, held: 'WXYZ', query: '?room=AB2C', used: true}), 'WXYZ');
+  assert.equal(Y.roomField({typed: null, held: '', query: '?room=AB2C', used: true}), '');
+});

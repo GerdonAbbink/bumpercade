@@ -34,6 +34,8 @@
   let wears = new Map(); // peer: what that player wears
   let sides = new Map(), mine = 0; // peer: the team that player is on, in modes with teams. The host keeps it, also between rounds. mine: which peer you are
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
+  let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
+  const dropRoomQuery = () => { if (!q.has('room') && !new URLSearchParams(location.search).has('room')) return; q.delete('room'); queryUsed = true; const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); };
   const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.nick) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
@@ -61,10 +63,10 @@
     if (state === 'off') return;
     if (inside) return drawRoom();
     if (G.page !== 'mp') G.go('mp');
-    const box = $('net'), code = $('incode') && $('incode').value; box.textContent = ''; box.className = '';
+    const box = $('net'), typed = $('incode'); if (typed && state !== 'wait') codeWant = typed.value; box.textContent = ''; box.className = '';
     if (state === 'wait') { box.append(el('p', 'Connecting...', {id: 'wait'})); return; }
-    const c = el('input', '', {id: 'incode', maxLength: 4, value: code != null ? code : (q.get('room') || '').slice(0, 4), placeholder: 'XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
-    c.setAttribute('aria-label', 'Room code'); c.onkeydown = e => e.key === 'Enter' && go();
+    const c = el('input', '', {id: 'incode', maxLength: 4, value: Y.roomField({typed: typed ? typed.value : null, held: codeWant, query: location.search, used: queryUsed}), placeholder: 'XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
+    c.setAttribute('aria-label', 'Room code'); queryUsed = true; c.oninput = () => { codeWant = c.value; dropRoomQuery(); }; c.onkeydown = e => { if (e.key === 'Enter') go(); };
     const r = Y.record(G.store.mp), num = (v, t) => el('span', '', {}, el('b', v), t);
     $('rec').textContent = ''; $('rec').append(num(r.wins, 'Wins'), num(r.kills, 'Wrecks'), num(Y.kd(r), 'W/D'), num(r.streak, 'Best streak'));
     box.className = 'two'; box.append(
@@ -146,7 +148,13 @@
       R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), on});
     });
   }
-  async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } if (state === 'room' && R && R.code === code) return; if (state === 'room') leave(); const why = await connect(false, code); if (why) page(WHY[why]); }
+  async function join(code) {
+    code = String(code || '').trim().toUpperCase(); codeWant = code; queryUsed = true; dropRoomQuery(); if ($('incode')) $('incode').value = code;
+    if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; if (state === 'off') return page(oops); return draw(); }
+    if (state === 'room' && R && R.code === code) return;
+    if (state === 'room') leave(); else if (G.net) G.stopNet();
+    const why = await connect(false, code); if (why) page(WHY[why]);
+  }
   async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
@@ -160,7 +168,7 @@
     if (r && !await connect(false, r.code)) return;
     playOpen(openRooms()[0]);
   }
-  function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet(); page(); }
+  function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet(); queryUsed = true; dropRoomQuery(); page(); }
 
   /* between two rounds of an open room */
   function clock() { if (nextAt) for (const e of document.querySelectorAll('.next')) e.textContent = `Next round in ${Math.max(0, Math.ceil((nextAt - Date.now()) / 1000))}`; }
@@ -211,11 +219,11 @@
 
   $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net) { const next = fits(G.map, info.mode); if (info.map !== next) { info.map = next; meta(); tell(); } } }); // the host picks the map
   $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } }); // and the mode; Race keeps a track, other modes keep an arena
-  $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); G.go('home'); };
+  $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; queryUsed = true; dropRoomQuery(); draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room' || $('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
-  window.online = {start, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
+  window.online = {start, join, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
     saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
-  if (q.get('room')) page();
+  if (codeWant) page(); else if (q.get('room')) dropRoomQuery();
 })();
