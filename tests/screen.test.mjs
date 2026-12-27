@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
+import '../cart-maps.js';
+import '../map-scenes.js';
 import {createRequire} from 'node:module';
 const S = createRequire(import.meta.url)('../cart-screen.js');
 
@@ -33,4 +35,10 @@ test('nothing on the page may zoom', () => {
   const src = ['index.html', 'cart-online.js'].map(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
   assert.match(src, /\*\{[^}]*touch-action:pan-x pan-y\}/);
   for (const [, v] of src.matchAll(/touch-action:([^;}]+)/g)) assert.ok(/^(none|pan-x|pan-y|pan-x pan-y)$/.test(v), v); // manipulation, auto and pinch-zoom all let a pinch through
+});
+
+test('every map has its own scene, and the files for it go on the web', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), web = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8').split('\n');
+  assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"map-scenes.js"') > 0 && page.indexOf('"map-scenes.js"') < page.indexOf('"map-look.js"'));
+  assert.deepEqual(Object.keys(globalThis.MapScenes({}, {})).sort(), Object.keys(globalThis.CartMaps.MAPS).sort());
 });

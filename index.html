@@ -130,6 +130,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-body.js"></script>
 <script src="cart-fx.js"></script>
 <script src="cart-garage.js"></script>
+<script src="map-scenes.js"></script>
 <script src="map-look.js"></script>
 <script src="cart-power-look.js"></script>
 <script src="cart-bounty-look.js"></script>
@@ -162,7 +163,6 @@ let R; if (!window.THREE) fail('The 3D library did not load. Reload the page to 
 try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, powerPreference: 'high-performance'}); } catch (e) { fail('This game needs 3D graphics (WebGL), and this browser has it turned off.'); throw e; }
 const sharp = () => R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); sharp();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 400); scene.fog = new THREE.Fog(0x1a0b33, 60, 170);
-scene.add(new THREE.HemisphereLight(0xb8a8ff, 0x2a1450, .95)); const sun = new THREE.DirectionalLight(0xffe2c4, .75); sun.position.set(18, 40, -12); scene.add(sun);
 const D = MapLook(THREE, scene), {flat, glow, add, mesh, box, cyl, paint, disc} = D;
 
 // closing ring
