@@ -83,7 +83,7 @@ One funky fairground tune, played live by the game. No sound files, nothing take
 
 ## Online
 
-After you sign in, the game asks for a nickname. You set it once, and nobody else can have the same one. That is the name other players see; without one you are Player. Settings shows the first name of your Google account, only to you.
+After you sign in, the game asks for a nickname. You set it once, and nobody else can have the same one. That is the name other players see; without one you are Player. You find it in Settings.
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
