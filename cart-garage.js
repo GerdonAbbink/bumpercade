@@ -40,7 +40,7 @@
       name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
       act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
     }
-    function pick(slot, id) { on = LK.find(slot, id); delete tried[slot]; tried[slot] = id; t = 0; FX.reset(V[0]); V[1].act = null; put(); const at = right.scrollTop; draw(); right.scrollTop = at; }
+    function pick(slot, id) { on = LK.find(slot, id); delete tried[slot]; tried[slot] = id; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); const at = right.scrollTop; draw(); right.scrollTop = at; }
     function show(k) { tab = k; const s = TABS[k][1][0]; first(s); right.scrollTop = 0; }
     const first = s => { on = LK.find(s, mine()[s]); tried = {}; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); draw(); };
 
