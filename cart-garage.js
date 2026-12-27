@@ -23,9 +23,9 @@
     menu.insertAdjacentHTML('beforeend', `<section class="page" id="garage"><div id="garH"><button class="b back">Back</button>${Object.entries(TABS).map(([k, t]) => `<button class="b" data-tab="${k}">${t[0]}</button>`).join('')}<span id="garBank"></span></div><div id="garL"><div id="garBar"><b></b><button class="b go" id="garDo"></button></div></div><div id="garR"></div></section>`);
     const $ = s => menu.querySelector(s), page = $('#garage'), right = $('#garR'), act = $('#garDo');
     const PIC = {shade: {own: 'conic-gradient(#f4f0ff 25%,#a9b2d6 0 50%,#ff9a45 0 75%,#3b2a66 0)'}, skin: {bumper: 'var(--me)', chrome: 'linear-gradient(#fff,#b9c4e8 45%,#ff5ea8 50%,#30205c 55%,#8a90c0)', gold: 'linear-gradient(#fff6cf,#ffc23d 45%,#ff9a2e 50%,#7a4412 55%,#d99a2b)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)', rainbow: 'conic-gradient(#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3b3b)', pixel: 'conic-gradient(var(--p) 25%,var(--c) 0 50%,var(--p) 0 75%,#fff 0) 0/16px 16px'}};
-    let tab = 'cart', on = null, t = 0, open = false; // on: the thing you tapped
+    let tab = 'cart', on = null, t = 0, open = false, tried = {}; // on: the thing you tapped. tried: the last one you tapped in each slot of this tab, so that a color shows on the driver or cart you are looking at
 
-    const mine = () => LK.worn(store), trying = () => on ? LK.tryOn(store, on.slot, on.id) : mine();
+    const mine = () => LK.worn(store), trying = () => Object.entries(tried).reduce((l, [s, id]) => LK.tryOn(store, s, id, l), mine());
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
@@ -37,12 +37,12 @@
         return `<button class="b ${use ? 'on' : own ? 'have' : ''} ${pic ? '' : 'slim'}" data-slot="${s}" data-id="${i.id}" aria-pressed="${!!on && on.slot === s && on.id === i.id}">${pic ? `<i style="--k:${pic}${s === 'skin' && i.id === 'pixel' ? ';border-radius:0' : ''}"></i>` : ''}<span>${i.name}</span><small>${use ? 'In use' : own ? 'Yours' : ST.show(i.price)}</small></button>`;
       }).join('')}</div>`).join('');
       const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, set = LK.SET[on.slot] === on.id, name = $('#garBar b');
-      name.textContent = on.name; const m = document.createElement('small'); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
+      name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
       act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
     }
-    function pick(slot, id) { on = LK.find(slot, id); t = 0; FX.reset(V[0]); V[1].act = null; put(); if (slot === 'horn') horn(id); const at = right.scrollTop; draw(); right.scrollTop = at; }
+    function pick(slot, id) { on = LK.find(slot, id); delete tried[slot]; tried[slot] = id; t = 0; FX.reset(V[0]); V[1].act = null; put(); if (slot === 'horn') horn(id); const at = right.scrollTop; draw(); right.scrollTop = at; }
     function show(k) { tab = k; const s = TABS[k][1][0]; first(s); right.scrollTop = 0; }
-    const first = s => { on = LK.find(s, mine()[s]); t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); draw(); };
+    const first = s => { on = LK.find(s, mine()[s]); tried = {}; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); draw(); };
 
     page.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; audio();
@@ -69,6 +69,6 @@
       }
       FX.trail(v, dt, ram);
     }
-    return {demo, show, pick, get on() { return on; }, open() { open = true; go('garage'); show('cart'); }, close() { open = false; on = null; FX.reset(V[0]); FX.reset(V[1]); dress(); }};
+    return {demo, show, pick, get on() { return on; }, open() { open = true; go('garage'); show('cart'); }, close() { open = false; on = null; tried = {}; FX.reset(V[0]); FX.reset(V[1]); dress(); }};
   };
 })(typeof window !== 'undefined' ? window : globalThis);

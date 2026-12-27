@@ -29,7 +29,7 @@
   const owns = (store, slot, id) => { const i = find(slot, id), l = store.own && store.own[slot]; return !!i && (!i.price || Array.isArray(l) && l.includes(id) || slot === 'driver' && id === 'pixel' && owns(store, 'skin', 'pixel')); }; // the pixel driver comes with the pixel cart
   const worn = store => { const l = clean(store.look); for (const s of SLOTS) if (!owns(store, s, l[s])) l[s] = free(s).id; return l; };
   // what you wear with this on, bought or not. The usual driver of a cart stays with that cart, one that you chose comes along
-  const tryOn = (store, slot, id) => { const w = worn(store), l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id); return l; };
+  const tryOn = (store, slot, id, w = worn(store)) => { const l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id); return l; };
   function wear(store, slot, id) { if (!owns(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
   // pays, and puts it on
   function buy(store, slot, id) {
