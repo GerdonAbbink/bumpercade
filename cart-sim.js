@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const {MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
-  const RAD = 1.25, OUT = 1.5, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
+  const RAD = 1.25, OUT = 3, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const BREAK = 5; // how fast a rammed cart has to go to break a block
   // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation. The animations last exactly this long (LIFE in cart-fx.js)

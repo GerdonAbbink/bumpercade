@@ -15,7 +15,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 
 ## Modes
 
-- **Last standing:** 3 lives, the ring closes, last cart wins.
+- **Last standing:** 3 lives, the ring closes, last cart wins. Outside the ring you have 3 seconds to get back.
 - **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
 - **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin.
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
