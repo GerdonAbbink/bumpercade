@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   // an iPad, and an iPhone that asks for the desktop site, say they are a Mac. No Mac has a touch screen
+  // landscape HUD: Ram stays in the corner; the face button sits above it, see #faces in index.html
   const ios = nav => /iPhone|iPad|iPod/.test(nav.userAgent || '') || /Macintosh/.test(nav.userAgent || '') && nav.maxTouchPoints > 1;
   // what the full screen button does here: '' means there is no button
   const offer = o => o.app ? '' : o.can ? 'full' : o.ios && !o.framed ? 'tip' : '';

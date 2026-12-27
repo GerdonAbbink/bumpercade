@@ -20,7 +20,12 @@
 #code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}:is(#who,#sides li) small{color:var(--mut)}#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}#sides>div>button{width:100%;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:16px}#sides>div>button:disabled{opacity:.5}#sides button small{margin-left:8px;font-weight:500;font-size:14px;color:var(--mut)}#sides li{gap:4px;overflow-wrap:anywhere}#sides li button{padding:0!important;flex:none;white-space:nowrap}#sides ul{list-style:none;margin:4px 0;padding:0 0 0 4px;font-size:17px}:is(#who,#sides) li{display:flex;align-items:center;gap:8px;min-height:30px}:is(#who,#sides) li button{margin-left:auto}:is(#who,#sides li) button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
-@media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:42px}}
+#toasts{position:fixed;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);z-index:8;display:grid;gap:8px;width:min(420px,calc(100vw - 24px - var(--sl) - var(--sr)));pointer-events:none}
+#toasts .toast{pointer-events:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 8px 8px 14px;border:2px solid var(--c);border-radius:4px 14px;background:#101026f2;box-shadow:0 8px 28px #0008}
+#toasts p{margin:0;font-size:15px;line-height:1.25}#toasts span{display:flex;gap:6px}#toasts .b{min-height:40px;padding:0 12px;font-size:15px}#toasts .x{width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1}
+#invF{display:grid;gap:8px}#invF>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;border-top:1px solid #ffffff17}#invF b{font-size:16px}#invF small{display:block;font-size:13px;font-weight:500;color:var(--mut)}#invF .b{min-height:40px;padding:0 12px;font-size:15px}
+#friends>div>div span{display:flex;gap:4px;justify-content:end}
+@media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:42px}#toasts{left:auto;right:calc(12px + var(--sr));transform:none;top:calc(8px + var(--st));width:min(280px,42vw)}}
 @media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
@@ -79,6 +84,7 @@
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
     if (host && !info.auto) sets.append(...playing ? [] : [ruleRow()], visRow());
+    if (friends) sets.append(friends.room());
     if (!playing) sets.prepend(...keep);
     if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? `${modeName(info.mode)}. The next map is a surprise.` : `${modeName(info.mode)}, ${mapName(info.map)}`));
     if ((playing || !host) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
@@ -127,7 +133,7 @@
     return new Promise(done => {
       let up = false;
       const on = {
-        open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
+        open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); if (friends) friends.load(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (!sides.has(id)) sides.set(id, onSide(0) > onSide(1) ? 1 : 0); if (H && G.net === H) enter(id, 0); tell(); },
         left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); sides.delete(id); if (H) H.unseat(id); tell(); },
         data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); } else if (id === 0) fromHost(m); },
@@ -140,7 +146,7 @@
       R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), on});
     });
   }
-  async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } const why = await connect(false, code); if (why) page(WHY[why]); }
+  async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } if (state === 'room' && R && R.code === code) return; if (state === 'room') leave(); const why = await connect(false, code); if (why) page(WHY[why]); }
   async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {

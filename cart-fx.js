@@ -14,6 +14,7 @@
     function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random()}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
     // dust that runs out over the floor
     function dust(x, z, col, n, v, y = 0) { for (let i = 0; i < n; i++) { burst(x, y + .15, z, col, 1, 1); const b = bit[bi], a = i / n * 6.28; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1; b.t = .35; } }
+    function ring(x, z, col, n, v, y = 0) { dust(x, z, col, n, v, y); burst(x, y + .6, z, 0xffffff, Math.max(8, n / 2 | 0), v * .7); } // spark shockwave
     function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const f = p.y < 1.4 ? under(p.x, p.z, p.y) + .1 : 0; if (p.y < f) { p.y = f; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
 
     /* ---------- loose cubes, one pool for everything ---------- */
@@ -131,7 +132,7 @@
     }
     // works out the cubes that this match may need, so that nothing stutters later
     const warm = l => { const all = l.some(v => v.look.kill === 'pixel'); for (const v of l) if (all || v.look.spawn === 'pixel' || v.look.death === 'over') v.cubes(); };
-    return {warm, burst, dust, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+    return {warm, burst, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
   };
   root.CartFx.LIFE = LIFE;
 })(typeof window !== 'undefined' ? window : globalThis);

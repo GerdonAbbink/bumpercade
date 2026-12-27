@@ -13,7 +13,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 | Phone, sideways | Left thumb | Ram button | Drag on the right |
 | Computer | WASD | Click or Space | Mouse or arrow keys |
 
-You always have 3 ram charges. Fire them right after each other, or save them. An empty charge fills again in 2 seconds, one at a time. Press Ram during a ram and the next one follows as soon as it is done.
+You always have 3 ram charges. Fire them right after each other, or save them. An empty charge fills again in 2 seconds, one at a time. Press Ram during a ram and the next one follows as soon as it is done. When a charge fills, the Ram button flashes for a moment: press Ram on that beat and the ram is 20% stronger.
 
 ## Modes
 
@@ -58,9 +58,11 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 - **Oil drop:** for 3 seconds you leave slippery oil behind you.
 - **Wrecking ball:** rare, twice a match at most, under a gold light. 12 seconds. Turn hard to swing it. Wreck the one who has it for the Kingslayer bonus.
 
+On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again.
+
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. A spinning cart that hits another cart spins that cart too: Chain bump, and the style goes to whoever started the spin. Two carts that ram head-on clash: a spark ring knocks carts around them. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Chain bump, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Bet on the winner
 
@@ -112,7 +114,7 @@ After you sign in, the game asks for a nickname. You set it once, and nobody els
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
-Friends: sign in, pick a nickname, and open Multiplayer, Friends. Add somebody by nickname; the other one has to accept. You then see who is online. A friend in a public match has a Join button; a friend in a private room shows as In private match, and the code of that room is never sent. A number on the Multiplayer button means that somebody asks to be your friend. This also needs the newest `server/bumper.rules`.
+Friends: sign in, pick a nickname, and open Multiplayer, Friends. Add somebody by nickname; the other one has to accept. You then see who is online, and that updates within a few seconds. A friend in a public match has a Join button; a friend in a private room shows as In private match, and the code of that room is never sent. In a room you can invite a friend: they get a toast with Join, also during a match. A friend request also shows as a toast, with Accept. A number on the Multiplayer button means that somebody asks to be your friend. This also needs the newest `server/bumper.rules`.
 
 The host of a room can remove a player (two taps). That player can not come back in as long as the room is open. In open rooms, that start by themselves, nobody can.
 
@@ -145,7 +147,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-names.js`: the names over the carts.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
-- `cart-friends.js`: the friends list, and what your friends may see of you.
+- `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
 - `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
 - `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.

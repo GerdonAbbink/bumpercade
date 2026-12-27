@@ -48,7 +48,7 @@
     };
   }
 
-  // The buttons. Phone: one round button that opens the six faces. Computer: the keys 1 to 6, shown at the bottom.
+  // The buttons. Phone: one round button above Ram that opens the six faces beside the stack. Computer: the keys 1 to 6, shown at the bottom.
   // o: can() may you show one now, pick(f)
   function panel(box, o) {
     const may = gate(), open = document.createElement('button'), list = document.createElement('div'); let timer = 0;

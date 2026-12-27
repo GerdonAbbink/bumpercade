@@ -15,7 +15,18 @@
   const CLOCKS = ['boostT', 'chargeT', 'heavyT', 'oilT', 'ballT'];
 
   // S.items: what lies on the map. at: the time from which it is there
-  function match(S, times) { S.items = root.CartMaps.MAPS[S.map].items.map(([k, x, z]) => ({k, x, z, n: 0, at: KINDS[k].rare ? times[0] : 0})); S.rare = times; S.oil = []; }
+  function match(S, times) {
+    const M = root.CartMaps.MAPS[S.map];
+    S.items = M.items.map(([k, x, z]) => ({k, x, z, n: 0, at: KINDS[k].rare ? times[0] : 0}));
+    if (M.hub) S.items.push({k: 'boost', x: M.hub.drop[0], z: M.hub.drop[1], n: 0, at: 1e9, hub: 1}); // lies hidden until the hub pops
+    S.rare = times; S.oil = [];
+  }
+  // hub reached 20 bumps: a random ordinary power-up for anyone, then the count starts again
+  function pop(S, k) {
+    const it = S.items.find(q => q.hub), H = root.CartMaps.MAPS[S.map].hub; if (!it || !H || !KINDS[k] || KINDS[k].rare) return;
+    Object.assign(it, {k, x: H.drop[0], z: H.drop[1], at: S.t, n: 0}); if (S.hub) S.hub.n = 0;
+    S.ev.push({k: 'pop', item: k, x: it.x, z: it.z});
+  }
   function life(c) { for (const k of CLOCKS) c[k] = 0; Object.assign(c, {shield: 0, bx: 0, bz: 0, bvx: 0, bvz: 0}); }
   const up = (S, it) => S.t >= it.at && Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 && (!KINDS[it.k].rare || S.zone >= HALFWAY);
   const king = c => c.ballT > 0; // holds the rare one: everybody sees it, and a wreck pays extra
@@ -33,7 +44,7 @@
       if (KINDS[it.k].rare && S.t - dt < it.at) S.ev.push({k: 'rare', item: it.k, x: it.x, z: it.z});
       const c = S.carts.filter(c => c.alive && c.spinT <= 0 && !root.CartModes.done(S, c) && Math.hypot(c.x - it.x, c.z - it.z) < REACH && Math.abs(c.y - root.CartHeight.rest(S.map, it.x, it.z)) < root.CartHeight.TALL).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0];
       if (!c) continue;
-      it.n++; it.at = !KINDS[it.k].rare ? S.t + BACK : it.n < S.rare.length ? Math.max(S.rare[it.n], S.t + BACK) : 1e9;
+      it.n++; it.at = it.hub ? 1e9 : !KINDS[it.k].rare ? S.t + BACK : it.n < S.rare.length ? Math.max(S.rare[it.n], S.t + BACK) : 1e9;
       give(c, it.k); S.ev.push({k: 'take', id: c.id, item: it.k});
     }
     for (const c of S.carts) if (c.alive && c.oilT > 0 && c.y === 0) {
@@ -59,5 +70,5 @@
     const x = o.x - c.bx, z = o.z - c.bz, d = Math.hypot(x, z) || .01; if (d >= rad + BALL.r) return null;
     const nx = x / d, nz = z / d, v = (c.bvx - o.vx) * nx + (c.bvz - o.vz) * nz; return v > BALL.hit ? {nx, nz, v} : null;
   }
-  root.CartPower = {KINDS, CLOCKS, OIL, BALL, BACK, match, life, up, king, give, step, tick, oily, swing, struck};
+  root.CartPower = {KINDS, CLOCKS, OIL, BALL, BACK, match, life, up, king, give, pop, step, tick, oily, swing, struck};
 })(typeof window !== 'undefined' ? window : globalThis);

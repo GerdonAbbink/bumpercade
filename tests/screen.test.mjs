@@ -37,6 +37,14 @@ test('nothing on the page may zoom', () => {
   for (const [, v] of src.matchAll(/touch-action:([^;}]+)/g)) assert.ok(/^(none|pan-x|pan-y|pan-x pan-y)$/.test(v), v); // manipulation, auto and pinch-zoom all let a pinch through
 });
 
+test('landscape touch HUD keeps the face button above Ram on a short phone', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /#ram\{[^}]*height:112px[^}]*bottom:calc\(44px/);
+  assert.match(page, /\.touch #faces \.open\{position:absolute;right:calc\(54px \+ var\(--sr\)\);bottom:calc\(166px \+ var\(--sb\)\)/);
+  // 44 + 112 Ram + 10 gap = 166; 166 + 56 face = 222. Fits 844x390 and 932x430 with the top buttons
+  assert.ok(44 + 112 + 10 + 56 <= 390 - 56);
+});
+
 test('every map has its own scene, and the files for it go on the web', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), web = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8').split('\n');
   assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"map-scenes.js"') > 0 && page.indexOf('"map-scenes.js"') < page.indexOf('"map-look.js"'));
