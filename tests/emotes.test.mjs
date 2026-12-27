@@ -21,3 +21,18 @@ test('a face hangs above the bounty crown, the crown and the bomb', () => {
 test('the page loads the faces before the online part, and every face has a key', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('"cart-emotes.js"') > 0 && page.indexOf('"cart-emotes.js"') < page.indexOf('"cart-online.js"')); assert.equal(E.FACES.length, 6);
 });
+
+test('on a phone the face button sits above Ram, and the six faces open beside that stack', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const n = (re) => { const m = page.match(re); assert.ok(m, re); return +m[1]; };
+  const ramB = n(/#ram\{[^}]*bottom:calc\((\d+)px/), ramH = n(/#ram\{[^}]*height:(\d+)px/), ramR = n(/#ram\{[^}]*right:calc\((\d+)px/), ramW = n(/#ram\{[^}]*width:(\d+)px/);
+  const openB = n(/\.touch #faces \.open\{[^}]*bottom:calc\((\d+)px/), openR = n(/\.touch #faces \.open\{[^}]*right:calc\((\d+)px/);
+  const face = n(/\.touch #faces button\{[^}]*width:(\d+)px/), listR = n(/\.touch #faces \.list\{[^}]*right:calc\((\d+)px/), listB = n(/\.touch #faces \.list\{[^}]*bottom:calc\((\d+)px/);
+  assert.ok(openB >= ramB + ramH + 8, 'face button clears Ram and its charge ring');
+  assert.ok(openR >= ramR && openR + face <= ramR + ramW, 'face button stays over Ram, not beside it');
+  assert.ok(listR >= ramR + ramW + 8, 'open faces sit beside Ram, not on it');
+  assert.ok(listB >= ramB, 'open faces stay on screen with Ram');
+  assert.match(page, /\.touch\.lefty #faces \.open\{right:auto;left:calc\(54px/);
+  assert.match(page, /\.touch\.lefty #faces \.list\{right:auto;left:calc\(148px/);
+  assert.match(page, /#faces \.open\{display:none\}/); // computer still uses the keys
+});

@@ -67,7 +67,7 @@
     canyon: {tune: 'brass', solo: 'clav', chords: 'wah', second: 'clav', kit: 'dry', echo: .35},
     frost: {tune: 'glass', solo: 'brass', chords: 'glass', second: 'bubble', kit: 'sleigh', echo: .4}
   };
-  const LAYER = {kick: 'drums', snare: 'drums', hat: 'drums', crash: 'drums'}, LOUD = {bass: .46, drums: .55, snap: .5, chords: .16, tune: .36, claps: .32, second: .25, solo: .26};
+  const LAYER = {kick: 'drums', snare: 'drums', hat: 'drums', crash: 'drums'}, LOUD = {bass: .32, drums: .36, snap: .28, chords: .11, tune: .22, claps: .18, second: .15, solo: .16}, OPEN = 6800, HOLD = {bass: 1.12, chords: 1.42, tune: 1.18, solo: 1.18, second: 1.08}; // OPEN: how far the top of the band may go. HOLD: notes ring past the next step, so a phrase does not chop
 
   // Drums are little pieces of noise and falling sines, worked out once
   function drum(ac, name) {
@@ -75,49 +75,49 @@
     const w = () => Math.random() * 2 - 1, e = (t, d) => Math.exp(-t / d), sin = x => Math.sin(6.2832 * x); let last = 0, hold = 0, n = 0;
     const high = () => { const x = w(), y = x - last; last = x; return y * .6; }, crush = k => { if (n++ % k === 0) hold = Math.random() < .5 ? -1 : 1; return hold; }, at = R / 44100;
     switch (name) {
-      case 'kick': return make(.26, t => sin(48 * t + 5.2 * (1 - e(t, .022))) * e(t, .085) + high() * .3 * e(t, .004)); // the click is what a phone lets you hear
-      case 'snare': return make(.2, t => (sin(185 * t + 1.2 * (1 - e(t, .01))) * .5 * e(t, .05) + high() * .8 * e(t, .055)));
-      case 'hat': return make(.06, t => high() * .55 * e(t, .014));
-      case 'clap': return make(.22, t => high() * .9 * (t < .03 ? e(t % .01, .004) : e(t - .03, .045)));
-      case 'snap': return make(.1, t => (sin(1750 * t) * .5 + sin(2500 * t) * .35 + w() * .35) * e(t, .013) * (t < .003 ? t / .003 : 1));
-      case 'crash': return make(1.5, t => high() * .5 * e(t, .38) + (sin(3170 * t) + sin(4310 * t) + sin(5230 * t)) * .05 * e(t, .3));
-      case 'sleigh': return make(.16, t => [5210, 6170, 7430, 8390].reduce((s, f) => s + sin(f * t), 0) * .16 * (e(t, .03) + .5 * e(Math.abs(t - .035), .01)));
-      case 'brush': return make(.24, t => high() * .55 * Math.min(1, t / .02) * e(t, .07));
-      case 'bitkick': return make(.16, t => Math.sign(sin(50 * t + 4 * (1 - e(t, .025)))) * .5 * e(t, .06));
-      case 'bitsnare': return make(.14, t => crush(4 * at | 0 || 1) * .4 * e(t, .04));
-      case 'bithat': return make(.04, t => crush(1) * .22 * e(t, .012));
+      case 'kick': return make(.28, t => sin(46 * t + 4.4 * (1 - e(t, .028))) * e(t, .1) + high() * .12 * e(t, .006)); // a little click so a phone still hears it
+      case 'snare': return make(.22, t => (sin(175 * t + 1.1 * (1 - e(t, .014))) * .42 * e(t, .06) + high() * .42 * e(t, .07)));
+      case 'hat': return make(.08, t => high() * .28 * e(t, .02));
+      case 'clap': return make(.24, t => high() * .48 * (t < .03 ? e(t % .01, .005) : e(t - .03, .055)));
+      case 'snap': return make(.12, t => (sin(1480 * t) * .38 + sin(2100 * t) * .22 + w() * .18) * e(t, .018) * (t < .006 ? t / .006 : 1));
+      case 'crash': return make(1.7, t => high() * .28 * e(t, .48) + (sin(2470 * t) + sin(3310 * t) + sin(4090 * t)) * .035 * e(t, .4));
+      case 'sleigh': return make(.18, t => [3920, 4660, 5540, 6220].reduce((s, f) => s + sin(f * t), 0) * .12 * (e(t, .04) + .4 * e(Math.abs(t - .04), .014)));
+      case 'brush': return make(.26, t => high() * .32 * Math.min(1, t / .03) * e(t, .09));
+      case 'bitkick': return make(.18, t => Math.sign(sin(48 * t + 3.4 * (1 - e(t, .03)))) * .38 * e(t, .07));
+      case 'bitsnare': return make(.16, t => crush(4 * at | 0 || 1) * .26 * e(t, .05));
+      case 'bithat': return make(.05, t => crush(1) * .14 * e(t, .016));
     }
   }
   const KIT = {dry: {}, sleigh: {hat: 'sleigh'}, brush: {snare: 'brush', hat: 'hat'}, bit: {kick: 'bitkick', snare: 'bitsnare', hat: 'bithat', claps: 'bitsnare', snap: 'bithat'}}, PLAIN = {claps: 'clap'};
 
   function band(ac, dest) {
     const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, slow = (p, v, d) => p.setTargetAtTime(v, ac.currentTime, d);
-    const vol = gain(1, dest), duck = gain(1, vol), room = gain(1, duck), muff = ac.createBiquadFilter(); muff.type = 'lowpass'; muff.frequency.value = 18000; muff.Q.value = .8; muff.connect(room); const last = gain(1, room); // last: goes past the filter
+    const vol = gain(1, dest), duck = gain(1, vol), room = gain(1, duck), muff = ac.createBiquadFilter(); muff.type = 'lowpass'; muff.frequency.value = OPEN; muff.Q.value = .55; muff.connect(room); const last = gain(1, room); // last: goes past the filter
     const wob = ac.createOscillator(), wobble = gain(0, muff.detune); wob.frequency.value = 2.3; wob.connect(wobble); wob.start(); // under water
-    const send = gain(0), echo = ac.createDelay(1), back = gain(.38, echo); send.connect(echo); echo.delayTime.value = 45 / BPM; echo.connect(back); echo.connect(muff);
+    const send = gain(0), echo = ac.createDelay(1), back = gain(.46, echo); send.connect(echo); echo.delayTime.value = 45 / BPM; echo.connect(back); echo.connect(muff);
     const bus = {}; for (const k in LOUD) { bus[k] = gain(0, muff); if (['tune', 'solo', 'chords', 'second'].includes(k)) bus[k].connect(send); }
-    const wave = h => ac.createPeriodicWave(new Float32Array(h.length + 1), Float32Array.from([0, ...h])), ORGAN = wave([.8, 1, .5, .7, 0, .35, 0, .3]), PULSE = wave(Array.from({length: 24}, (_, i) => Math.sin((i + 1) * Math.PI / 4) * 2 / (i + 1) / Math.PI));
+    const wave = h => ac.createPeriodicWave(new Float32Array(h.length + 1), Float32Array.from([0, ...h])), ORGAN = wave([1, .72, .38, .28, 0, .12, 0, .08]), PULSE = wave(Array.from({length: 16}, (_, i) => Math.sin((i + 1) * Math.PI / 5) * 1.4 / (i + 1) / Math.PI));
     const bufs = {}, buf = n => bufs[n] || (bufs[n] = drum(ac, n));
     let on = false, step = 0, next = 0, plan = [], want = {scene: 'menu', map: 'fair'}, lv = {...OFF}, said = '', lift = 0, wait = 0, level = 1, wet = 0, bubble = 0;
 
     function sample(name, t, v, to, rate = 1) { const s = ac.createBufferSource(), g = gain(v, to); s.buffer = buf(name); s.playbackRate.value = rate; s.connect(g); s.start(t); }
     // one note: up in `a` seconds, falls to `sus` of its height, gone at d. cut: a filter that closes from one tone to another
-    function voice(t, f, d, v, to, {type = 'sine', wave, a = .005, sus = .7, bend = 1, cut, q = 1, pass = 'lowpass', off = 0} = {}) {
+    function voice(t, f, d, v, to, {type = 'sine', wave, a = .012, sus = .7, bend = 1, cut, q = 1, pass = 'lowpass', off = 0} = {}) {
       const o = ac.createOscillator(), g = gain(0, to); if (wave) o.setPeriodicWave(wave); else o.type = type; o.detune.value = off;
-      o.frequency.setValueAtTime(f * bend, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + Math.min(.06, d * .5));
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v * sus), t + Math.max(a + .01, d * .8)); g.gain.linearRampToValueAtTime(0, t + d + .03);
+      o.frequency.setValueAtTime(f * bend, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + Math.min(.08, d * .5));
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v * sus), t + Math.max(a + .02, d * .86)); g.gain.linearRampToValueAtTime(0, t + d + .08);
       if (cut) { const l = ac.createBiquadFilter(); l.type = pass; l.Q.value = q; l.frequency.setValueAtTime(cut[0], t); l.frequency.exponentialRampToValueAtTime(cut[1], t + d); o.connect(l); l.connect(g); } else o.connect(g);
-      o.start(t); o.stop(t + d + .04);
+      o.start(t); o.stop(t + d + .1);
     }
     const PLAY = {
-      bass(t, f, d, v, to) { voice(t, f, d, v * .7, to, {type: 'triangle', sus: .6}); voice(t, f, d, v * .46, to, {type: 'sawtooth', sus: .4, cut: [2300, 420], q: 5}); voice(t, f * 2, Math.min(d, .16), v * .28, to, {type: 'square', sus: .1, cut: [2400, 600]}); }, // the last two are for phones, which can not play the low note
-      organ(t, f, d, v, to) { voice(t, f, d, v * .8, to, {wave: ORGAN, a: .006, sus: .85}); voice(t, f * 1.004, d, v * .35, to, {wave: ORGAN, a: .012, sus: .85}); voice(t, f * 3, .035, v * .3, to, {sus: .05}); },
-      brass(t, f, d, v, to) { for (const off of [-7, 7]) voice(t, f, d, v * .6, to, {type: 'sawtooth', off, a: .018, sus: .8, bend: .96, cut: [900, 3400], q: 1.5}); },
-      clav(t, f, d, v, to) { voice(t, f, .11, v, to, {type: 'square', sus: .08, cut: [3200, 700], q: 4}); },
-      glass(t, f, d, v, to) { const l = Math.max(.35, d * 1.6); voice(t, f, l, v * 1.05, to, {a: .003, sus: .04}); voice(t, f * 2.756, l * .4, v * .4, to, {a: .002, sus: .02}); voice(t, f * 2, l * .7, v * .2, to, {a: .003, sus: .03}); },
-      wah(t, f, d, v, to) { voice(t, f, Math.max(.17, d), v * 4, to, {type: 'sawtooth', sus: .4, cut: [2300, 480], q: 3.5, pass: 'bandpass'}); },
-      bubble(t, f, d, v, to) { voice(t, f * 2, .09, v, to, {bend: .5, a: .01, sus: .2}); },
-      pulse(t, f, d, v, to) { voice(t, f, d * .92, v * 1.35, to, {wave: PULSE, a: .002, sus: .7}); }
+      bass(t, f, d, v, to) { voice(t, f, d, v * .62, to, {type: 'triangle', a: .016, sus: .72}); voice(t, f, d, v * .28, to, {type: 'sawtooth', a: .014, sus: .5, cut: [1400, 380], q: 2.4}); voice(t, f * 2, Math.min(d, .18), v * .16, to, {type: 'triangle', a: .01, sus: .18, cut: [1600, 520]}); }, // the last two are for phones, which can not play the low note
+      organ(t, f, d, v, to) { voice(t, f, d, v * .7, to, {wave: ORGAN, a: .018, sus: .9}); voice(t, f * 1.003, d, v * .28, to, {wave: ORGAN, a: .024, sus: .9}); voice(t, f * 2, .05, v * .12, to, {a: .01, sus: .08}); },
+      brass(t, f, d, v, to) { for (const off of [-6, 6]) voice(t, f, d, v * .48, to, {type: 'sawtooth', off, a: .028, sus: .84, bend: .97, cut: [700, 2200], q: 1.1}); },
+      clav(t, f, d, v, to) { voice(t, f, Math.max(.14, d * .7), v * .72, to, {type: 'triangle', a: .008, sus: .16, cut: [2200, 640], q: 2.2}); },
+      glass(t, f, d, v, to) { const l = Math.max(.42, d * 1.85); voice(t, f, l, v * .82, to, {a: .01, sus: .08}); voice(t, f * 2.756, l * .45, v * .22, to, {a: .008, sus: .04}); voice(t, f * 2, l * .8, v * .14, to, {a: .01, sus: .05}); },
+      wah(t, f, d, v, to) { voice(t, f, Math.max(.2, d), v * 2.6, to, {type: 'sawtooth', a: .016, sus: .5, cut: [1600, 420], q: 2.2, pass: 'bandpass'}); },
+      bubble(t, f, d, v, to) { voice(t, f * 2, .12, v * .7, to, {bend: .62, a: .016, sus: .28}); },
+      pulse(t, f, d, v, to) { voice(t, f, d * 1.04, v * .95, to, {wave: PULSE, a: .01, sus: .78}); }
     };
     const fit = () => OUTFIT[want.map] || OUTFIT.fair, len = () => 15 / (want.final && want.scene !== 'menu' ? FAST : BPM);
     function playStep(t) {
@@ -126,7 +126,7 @@
       const o = fit(), kit = KIT[o.kit], l = len();
       for (const e of notes(step)) {
         const k = LAYER[e.k] || e.k; if (!lv[k]) continue; const v = e.v * (.94 + Math.random() * .06);
-        if (e.n) PLAY[k === 'bass' ? o.kit === 'bit' ? 'pulse' : 'bass' : o[k]](t, hz(e.n + lift), l * e.d * (k === 'bass' ? .9 : k === 'chords' ? 1.1 : .95), v, bus[k]); else sample(kit[e.k] || PLAIN[e.k] || e.k, t, v * (e.k === 'crash' ? .45 : e.k === 'kick' ? .75 : 1), bus[k]);
+        if (e.n) PLAY[k === 'bass' ? o.kit === 'bit' ? 'pulse' : 'bass' : o[k]](t, hz(e.n + lift), l * e.d * (HOLD[k] || 1.12), v, bus[k]); else sample(kit[e.k] || PLAIN[e.k] || e.k, t, v * (e.k === 'crash' ? .28 : e.k === 'kick' ? .62 : e.k === 'hat' ? .7 : .85), bus[k]);
       }
       if (want.map === 'wash' && want.scene === 'play' && Math.random() < .05) PLAY.bubble(t, 500 + Math.random() * 700, 1, .3, bus.chords);
     }
@@ -139,24 +139,24 @@
     function start(t) { on = true; step = 0; next = t; lift = 0; plan = []; }
     const stop = () => { on = false; plan = []; }, live = () => { const now = ac.currentTime; let p = plan[0]; for (const q of plan) if (q.t <= now + .01) p = q; return p; };
     function tone() { // how open the sound is
-      const down = want.down && want.scene === 'play', paused = want.scene === 'pause'; slow(muff.frequency, wet ? 750 : down ? 420 : paused ? 600 : 18000, down || paused || wet ? .06 : .7); slow(wobble.gain, wet ? 700 : 0, .2); slow(room.gain, paused ? .5 : want.scene === 'menu' ? .75 : 1, .15);
+      const down = want.down && want.scene === 'play', paused = want.scene === 'pause'; slow(muff.frequency, wet ? 750 : down ? 420 : paused ? 600 : OPEN, down || paused || wet ? .08 : .85); slow(wobble.gain, wet ? 700 : 0, .2); slow(room.gain, paused ? .5 : want.scene === 'menu' ? .7 : .92, .2);
     }
     const api = {
       // tell the band what happens now. Cheap when nothing changed, so call it every frame
       set(o) {
         const id = [o.scene, o.map, o.x, !!o.down, !!o.duel, !!o.final].join(); if (id === said) return; said = id; want = {...o}; if (wait === Infinity && o.scene === 'menu') wait = 0; lv = mix(o); const f = fit();
-        for (const k in bus) slow(bus[k].gain, lv[k] * LOUD[k] * (k === 'bass' && f.kit === 'bit' ? .8 : k === 'drums' && f.kit === 'bit' ? 1.4 : 1), lv[k] ? .05 : .12); slow(send.gain, f.echo, .1); tone(); if (level) pump();
+        for (const k in bus) slow(bus[k].gain, lv[k] * LOUD[k] * (k === 'bass' && f.kit === 'bit' ? .8 : k === 'drums' && f.kit === 'bit' ? 1.15 : 1), lv[k] ? .14 : .28); slow(send.gain, Math.min(.55, f.echo + .08), .18); tone(); if (level) pump();
       },
       count() { stop(); wait = Infinity; }, // three, two, one: the band holds its breath
       go() { start(ac.currentTime + .03); wait = 0; pump(); },
       // the last hit of a match: up the chord and one big one, or a sad slide down
       end(win) {
         const t = ac.currentTime + .02, l = 15 / BPM, o = fit(), D3 = 50 + lift; stop(); wait = t + 2.6; if (!level) return;
-        if (win) { [12, 15, 19, 24].forEach((n, i) => PLAY[o.solo](t + i * l, hz(D3 + n), l * .8, .2, last)); const e = t + 4 * l; for (const n of [12, 16, 19, 22, 24, 28]) PLAY[o.solo](e, hz(D3 + n), 1.1, .12, last); PLAY.bass(e, hz(D3 - 12), 1, .5, last); sample('kick', e, .6, last); sample('crash', e, .4, last); }
-        else [15, 14, 13, 12].forEach((n, i) => { const e = t + i * l * 2.4, d = l * (i < 3 ? 2 : 6); PLAY.wah(e, hz(D3 + n), d, .16, last); PLAY.brass(e, hz(D3 + n), d, .1, last); PLAY.bass(e, hz(D3 + n - 24), d, .4, last); });
+        if (win) { [12, 15, 19, 24].forEach((n, i) => PLAY[o.solo](t + i * l, hz(D3 + n), l * 1.05, .14, last)); const e = t + 4 * l; for (const n of [12, 16, 19, 22, 24, 28]) PLAY[o.solo](e, hz(D3 + n), 1.25, .09, last); PLAY.bass(e, hz(D3 - 12), 1.15, .36, last); sample('kick', e, .42, last); sample('crash', e, .24, last); }
+        else [15, 14, 13, 12].forEach((n, i) => { const e = t + i * l * 2.4, d = l * (i < 3 ? 2.3 : 6.4); PLAY.wah(e, hz(D3 + n), d, .12, last); PLAY.brass(e, hz(D3 + n), d, .08, last); PLAY.bass(e, hz(D3 + n - 24), d, .3, last); });
       },
       // a short lick on the next beat, for a wreck
-      lick(v = 1) { const t = ac.currentTime + api.beat(), l = len(), n = api.scale(62); [0, 2, 3, 5].forEach((k, i) => PLAY[fit().solo](t + l * i, hz(n[k]), l * (i < 3 ? .8 : 2.6), v * .2, duck)); },
+      lick(v = 1) { const t = ac.currentTime + api.beat(), l = len(), n = api.scale(62); [0, 2, 3, 5].forEach((k, i) => PLAY[fit().solo](t + l * i, hz(n[k]), l * (i < 3 ? 1.05 : 2.8), v * .14, duck)); },
       duck(v = .5) { const g = duck.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .008); g.setTargetAtTime(1, t + .07, .13); }, // steps back a moment for a big hit
       rain(d) { wet++; tone(); setTimeout(() => { wet = Math.max(0, wet - 1); tone(); }, d * 1000); }, // the sprinklers: the band plays under water
       volume(v) { level = v; slow(vol.gain, v, .02); },
@@ -169,5 +169,5 @@
     api.set({scene: 'menu', map: 'fair'}); if (!(typeof OfflineAudioContext !== 'undefined' && ac instanceof OfflineAudioContext)) setInterval(() => { if (ac.state === 'running' && level) pump(); }, 40);
     return api;
   }
-  root.CartMusic = {BPM, FAST, SONG, STEPS, CHORD, OUTFIT, PC, notes, mix, chordAt, from, hz, band};
+  root.CartMusic = {BPM, FAST, SONG, STEPS, CHORD, OUTFIT, PC, LOUD, OPEN, HOLD, notes, mix, chordAt, from, hz, band};
 })(typeof window !== 'undefined' ? window : globalThis);
