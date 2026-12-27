@@ -91,6 +91,8 @@ After you sign in, the game asks for a nickname. You set it once, and nobody els
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
+Friends: sign in, pick a nickname, and open Multiplayer, Friends. Add somebody by nickname; the other one has to accept. You then see who is online. A friend in a public match has a Join button; a friend in a private room shows as In private match, and the code of that room is never sent. A number on the Multiplayer button means that somebody asks to be your friend. This also needs the newest `server/bumper.rules`.
+
 The host of a room can remove a player (two taps). That player can not come back in as long as the room is open. In open rooms, that start by themselves, nobody can.
 
 The host can pick extra rules for the room, one or more: double knockback, tiny carts, all ice, one life. Everybody in the room sees which ones are on. Open rooms that start by themselves have none.
@@ -120,6 +122,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
+- `cart-friends.js`: the friends list, and what your friends may see of you.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
 - `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
 - `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.

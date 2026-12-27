@@ -1,4 +1,4 @@
-    // BumperCade: the style bank, what you bought, what you wear and your nickname. Only your own.
+    // BumperCade: the style bank, what you bought, what you wear, your nickname and your friends.
     // Goes in the Firestore rules of the Firebase project beamcade-valtrix, inside "match /databases/{database}/documents {",
     // next to the rules of BeamCade. bumperTry is for test addresses, so test style never gets in the real bank.
     function bumperKey(name) { return name.lower().replace('[ _.-]', ''); }
@@ -41,4 +41,51 @@
     match /bumperTryNames/{key} {
       allow get: if request.auth != null;
       allow create: if bumperName('bumperTry', key);
+    }
+
+    // Friends. bumperFriends/<a>_<b>: one asks, only the other one can say yes, both can stop it. The names have to be the real nicknames
+    function bumperIs(names, uid, name) {
+      return get(/databases/$(database)/documents/$(names)/$(bumperKey(name))).data == {'uid': uid, 'name': name};
+    }
+    function bumperAsk(names, id) {
+      let d = request.resource.data;
+      return request.auth != null && d.keys().hasOnly(['who', 'names', 'from', 'ok', 't'])
+        && d.who is list && d.who.size() == 2 && d.who[0] < d.who[1] && id == d.who[0] + '_' + d.who[1]
+        && request.auth.uid in d.who && d.from == request.auth.uid && d.ok == false && d.t == request.time
+        && d.names.keys().hasOnly(d.who) && d.names.size() == 2
+        && bumperIs(names, d.who[0], d.names[d.who[0]]) && bumperIs(names, d.who[1], d.names[d.who[1]]);
+    }
+    function bumperIn() { return request.auth != null && request.auth.uid in resource.data.who; }
+    function bumperYes() {
+      return bumperIn() && resource.data.from != request.auth.uid && request.resource.data.ok == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok']);
+    }
+    // bumperHere/<you>: what you do now, only for you and your friends. The code of a room is only in it when the room is public
+    function bumperSee(friends, uid) {
+      let me = request.auth.uid;
+      return request.auth != null && (me == uid
+        || get(/databases/$(database)/documents/$(friends)/$(me < uid ? me + '_' + uid : uid + '_' + me)).data.ok == true);
+    }
+    function bumperTell(uid) {
+      let d = request.resource.data;
+      return request.auth != null && request.auth.uid == uid && d.keys().hasOnly(['at', 'code', 't']) && d.t == request.time
+        && (d.at == 'pub' ? d.code.matches('^[A-Z0-9]{4}$') : d.at in ['off', 'home', 'bots', 'priv'] && d.code == '');
+    }
+    match /bumperFriends/{id} {
+      allow read, delete: if bumperIn();
+      allow create: if bumperAsk('bumperNames', id);
+      allow update: if bumperYes();
+    }
+    match /bumperHere/{uid} {
+      allow get: if bumperSee('bumperFriends', uid);
+      allow create, update: if bumperTell(uid);
+    }
+    match /bumperTryFriends/{id} {
+      allow read, delete: if bumperIn();
+      allow create: if bumperAsk('bumperTryNames', id);
+      allow update: if bumperYes();
+    }
+    match /bumperTryHere/{uid} {
+      allow get: if bumperSee('bumperTryFriends', uid);
+      allow create, update: if bumperTell(uid);
     }
