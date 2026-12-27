@@ -27,7 +27,7 @@ for (const map of IDS) test(`Capture the Flag on ${map}: flags are taken, saved 
     assert.ok(a >= b && a <= FLAG.win && (a === FLAG.win || S.t >= S.end)); assert.ok(S.carts.every(c => c.place === (c.team === w ? 1 : 2) && c.lives === C.LIVES));
     for (const e of S.ev) { if (e.k === 'flagUp') up++; if (e.k === 'flagHome' && e.by >= 0) saved++; if (e.k === 'flagIn') score++; } time += S.t;
   }
-  const say = `taken ${up / n}, saved ${saved / n}, scored ${score / n}, ${time / n} s`; assert.ok(up / n > 6 && saved / n > 3 && score / n > 2.5, say); assert.ok(time / n > 45 && time / n < 160, say);
+  const say = `taken ${up / n}, saved ${saved / n}, scored ${score / n}, ${time / n} s`; assert.ok(up / n > 6 && saved / n > 3 && score / n > 2.5, say); assert.ok(time / n > 45 && time / n < 172, say); // with 3 ram charges a flag gets knocked loose more often, so a match lasts longer; the clock stops it at 180
 });
 
 test('each base is free, the same for both teams, and every cart starts and comes back on its own half', () => {

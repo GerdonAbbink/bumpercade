@@ -5,9 +5,9 @@ import '../cart-net.js';
 import '../cart-bet.js';
 const C = globalThis.CartSim, B = globalThis.CartBet, N = globalThis.CartNet;
 
-// bots play on until cart 0 is out for good
-function out(mode = 'last') {
-  for (let seed = 1; ; seed++) { const S = C.create({n: 5, seed, mode}); while (!S.over && S.carts[0].lives) C.step(S); if (!S.over) return S; }
+// bots play on until cart 0 is out for good, in the first match where at least `left` others are still in then
+function out(mode = 'last', left = 1) {
+  for (let seed = 1; ; seed++) { const S = C.create({n: 5, seed, mode}); while (!S.over && S.carts[0].lives) C.step(S); if (!S.over && S.carts.filter(c => c.lives > 0).length >= left) return S; }
 }
 const end = S => { while (!S.over) C.step(S); return S; };
 
@@ -35,7 +35,7 @@ test('you watch your own wreck first, then the cart you bet on, and another one 
 });
 
 test('the arrows go round the carts that are still in, and leave the bet alone', () => {
-  const S = out(), l = S.carts.filter(c => c.lives > 0).map(c => c.id), b = B.slip(); assert.ok(l.length > 2); assert.equal(b.step(S, 1), false);
+  const S = out('last', 3), l = S.carts.filter(c => c.lives > 0).map(c => c.id), b = B.slip(); assert.ok(l.length > 2); assert.equal(b.step(S, 1), false);
   b.open(); assert.equal(b.step(S, 1), false); b.tick(B.LOOK); assert.equal(b.watch(S), l[0]); // your own wreck first
   for (const i of [...l.slice(1), l[0]]) { assert.ok(b.step(S, 1)); assert.equal(b.watch(S), i); }
   assert.ok(b.step(S, -1)); assert.equal(b.watch(S), l.at(-1)); assert.equal(b.pick, -1);
