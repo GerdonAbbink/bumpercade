@@ -44,13 +44,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
 #feed{position:absolute;right:calc(12px + var(--sr));top:calc(92px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
-#bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;width:100%;transform-origin:0 50%;background:var(--k)}
+#bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;background:linear-gradient(90deg,#0000 calc(100%/3 - 2px),#101026 0 calc(100%/3 + 2px),#0000 0 calc(200%/3 - 2px),#101026 0 calc(200%/3 + 2px),#0000 0),linear-gradient(90deg,var(--k) calc(var(--n,1)*100%),color-mix(in srgb,var(--k) 45%,#101026) 0 calc(var(--v,1)*100%),#0000 0)}
 .touch :is(#bars,#feed){display:none}#carts .n{min-width:22px;text-align:right;margin-left:auto}
 #pad{display:none}.touch #pad{display:block}
 #stick{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff10;transform:translate(-50%,-50%);left:calc(86px + var(--sl));top:calc(100% - 100px - var(--sb))}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffb0}
 .ab{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-weight:700;border:0;background:conic-gradient(var(--k) calc(var(--v,1)*360deg),#ffffff30 0)}.ab::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#101026}.ab span{position:relative}.ab.go::before{background:color-mix(in srgb,var(--k) 38%,#101026)}
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
-body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
+.ab#ram{background:repeating-conic-gradient(from -4deg,#101026 0 8deg,#0000 0 120deg),conic-gradient(var(--k) calc(var(--n,1)*360deg),color-mix(in srgb,var(--k) 45%,#101026) 0 calc(var(--v,1)*360deg),#ffffff30 0)}body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
 #faces .list{position:absolute;left:50%;bottom:calc(52px + var(--sb));transform:translateX(-50%);display:flex;gap:10px}#faces button{border:0;background:none;padding:0}#faces canvas{position:static;display:block;width:24px;height:24px;touch-action:none}#faces .list button{display:flex;align-items:center;gap:4px}#faces kbd{font:inherit;font-size:14px;color:var(--mut);text-shadow:0 1px 3px #000}#faces .open{display:none}
 .touch #faces button{pointer-events:auto;touch-action:none;width:56px;height:56px;border-radius:50%;background:#101026cc;display:grid;place-items:center}.touch #faces canvas{width:38px;height:38px}.touch #faces kbd{display:none}
 .touch #faces .open{position:absolute;right:calc(152px + var(--sr));bottom:calc(44px + var(--sb))}.touch #faces .list{display:none;left:auto;transform:none;right:calc(152px + var(--sr));bottom:calc(108px + var(--sb));grid-template-columns:repeat(3,56px);gap:8px}.touch #faces .list.on{display:grid}
@@ -592,7 +592,7 @@ function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;
   band.set({scene, map: S.map, x: on ? ST.next(me) : 1, down: on && !me.alive && (!!S.end || me.lives > 0), duel: on && left <= 2, final: on && (S.mode === 'race' ? S.carts.some(c => c.pts && CartModes.lap(S, c) === MAPS[S.map].track.laps) : S.mode !== 'bomb' && S.t >= S.ring)});
 }
-let bounty = -1, beep = 0, points = '', zoneTxt = '', styleTxt = '', styleX = 1, full = true; // full: your ram is ready
+let bounty = -1, beep = 0, points = '', zoneTxt = '', styleTxt = '', styleX = 1, had = C.RAMS; // had: how many ram charges you had
 function styleTick(me) { // the multiplier is what your next wreck pays
   const x = ST.next(me), t = x + '|' + me.style; if (t === styleTxt) return; styleTxt = t;
   const e = $('style'); e.firstChild.textContent = 'x' + x; e.children[1].textContent = ST.show(me.style); e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
@@ -605,8 +605,8 @@ function hudTick(dt, me) {
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
   styleTick(me); CartPowerLook.signs($('power'), me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
-  const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
-  if (ok && ram >= 1 && !full && mode === 'play') sfx.ready(); full = !ok || ram >= 1;
+  const ok = me.alive, ram = ok ? C.rams(S, me) : 0, n = Math.floor(ram + 1e-3), e = $(touch ? 'ram' : 'bRam'); e.style.setProperty('--v', ram / C.RAMS); e.style.setProperty('--n', n / C.RAMS); $('ram').classList.toggle('go', n > 0); // three parts, one for each charge; the one that fills is darker
+  if (ok && n > had && mode === 'play') sfx.ready(); had = ok ? n : C.RAMS;
   const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' || S.mode === 'race' && S.end - S.t > 30 ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .03 + v * .005 : 0, ac.currentTime, .08); }

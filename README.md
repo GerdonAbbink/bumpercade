@@ -13,6 +13,8 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 | Phone, sideways | Left thumb | Ram button | Drag on the right |
 | Computer | WASD | Click or Space | Mouse or arrow keys |
 
+You always have 3 ram charges. Fire them right after each other, or save them. An empty charge fills again in 2 seconds, one at a time. Press Ram during a ram and the next one follows as soon as it is done.
+
 ## Modes
 
 - **Last standing:** 3 lives, the ring closes, last cart wins. Outside the ring you have 3 seconds to get back.
@@ -44,7 +46,7 @@ Every map has its own shape.
 Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have.
 
 - **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
-- **Overcharge:** your ram fills twice as fast for 10 seconds.
+- **Overcharge:** your ram charges fill twice as fast for 10 seconds.
 - **Shield:** blocks one ram.
 - **Heavy bumper:** 8 seconds. You push harder and hardly move when hit, but turn slower.
 - **Oil drop:** for 3 seconds you leave slippery oil behind you.
