@@ -7,7 +7,7 @@
     mesh(new THREE.CylinderGeometry(.56, .48, .34, 15, 1, true), pink, 0, 0, 0, top); mesh(new THREE.TorusGeometry(.49, .06, 6, 20).rotateX(Math.PI / 2), glow(0xffffff), 0, -.17, 0, top);
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, x = Math.sin(a) * .52, z = Math.cos(a) * .52; mesh(new THREE.ConeGeometry(.19, .5, 4), pink, x, .36, z, top); mesh(new THREE.SphereGeometry(.08, 8, 6), glow(0xffffff), x, .64, z, top); }
     const text = paint(256, 96, g => { g.font = '700 78px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = '#c2246f'; g.strokeText(`+${root.CartStyle.TRICKS.bounty[1]}`, 128, 74); g.fillStyle = '#ffffff'; g.fillText(`+${root.CartStyle.TRICKS.bounty[1]}`, 128, 74); });
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({map: text, transparent: true, depthWrite: false, fog: false})); tag.scale.set(3.7, 1.39, 1); g.add(tag);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({map: text, transparent: true, depthWrite: false, fog: false})); tag.scale.set(3.7, 1.39, 1); tag.renderOrder = 3; /* after the oil */ g.add(tag);
     // V: the drawn carts, so that the crown sits where you see the cart. Your own is low, on your head, and has no price in your view
     function tick(S, V, now, calm) {
       const c = S.carts[S.bounty]; g.visible = !!c && c.alive; if (!g.visible) return;

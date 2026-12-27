@@ -60,6 +60,10 @@ Out for good, and the others still drive? The match plays on. You have 10 second
 
 When a match ends, the last wreck comes back in slow motion. If you press See result, you see your own. Tap, click or press Space to skip it.
 
+## Faces
+
+Show a face over your cart: laugh, angry, cool, sad, shocked or in love. On a computer press 1 to 6, on a phone tap the face next to the Ram button and pick one. Other players online see it too, also while you wait to come back after a wreck. Not when you are out for good.
+
 ## Bounty
 
 Wreck two or more in one life and have the longest chain of all, and you wear the pink crown. Whoever wrecks you gets 300 extra, times their own chain. With the same chain, the first one keeps the crown.
@@ -117,6 +121,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits and the horns, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
+- `cart-emotes.js`: the faces over the carts, their buttons, and how often you may show one.
 - `cart-bet.js`: the bet on the winner, its panel, and which cart you watch. It runs on your own screen only.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
