@@ -19,6 +19,7 @@
       own: OWN,
       // you or someone else rams: rubber stretch, then bwong
       ram: (i, v) => go(v, (M, t, to) => { boing(to.context, to, t, M.note(i % 3, 50 + i % 2 * 5), .42, .26 * v, 'sawtooth'); noise(.1, 700, .22 * v); }),
+      perfect: v => go(v, (M, t, to) => { boing(to.context, to, t, M.note(0, 62), .28, .32 * v, 'sawtooth'); M.voice(t, M.note(4, 74), .18, .22 * v, to, {type: 'square', sus: .08, cut: [4200, 900]}); noise(.08, 2400, .28 * v); }),
       // a ram that lands: a fat slap, a bass note, and the instrument of the one who did it
       hit: (i, v) => go(v, (M, t, to) => { const [type, lo, d, l] = own(i), f = M.note(0, 38); noise(.09, 2600, .75 * v); M.voice(t, f, .3, .5 * v, to, {type: 'triangle', bend: 2.6, sus: .15}); M.voice(t, f * 2, .16, .2 * v, to, {type: 'square', bend: 2, sus: .1, cut: [2200, 300]}); for (const [n, w] of [[0, 0], [2, .07]]) M.voice(t + w, M.note(n, lo), d, l * v, to, {type, sus: .12, cut: [3800, 700], q: 2}); }),
       // head-on: two notes that bend against each other, with a spring in it

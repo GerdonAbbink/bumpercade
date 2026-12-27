@@ -7,7 +7,7 @@
   const AIR = 25, FLOAT = .5; // what bumping somebody out of a jump pays, on top of a ram; seconds in the air before air time pays
   const TIGHT = .6, DRIFT = 1, SIDE = 3; // how far a ram has to turn (radians) for a sidewinder; seconds of drifting for a slide on ice; how fast it has to go sideways for that
   // tricks, biggest first; the first one is the name you see
-  const TRICKS = {bounty: ['Bounty', 300], king: ['Kingslayer', 300], two: ['Two for one', 300], air: ['Air mail', 250], photo: ['Photo finish', 200], pin: ['Pinball', 150], slip: ['Slip and slide', 150], rush: ['Double wreck', 100], side: ['Sidewinder', 100], back: ['Revenge', 50]};
+  const TRICKS = {bounty: ['Bounty', 300], king: ['Kingslayer', 300], two: ['Two for one', 300], air: ['Air mail', 250], photo: ['Photo finish', 200], pin: ['Pinball', 150], slip: ['Slip and slide', 150], rush: ['Double wreck', 100], side: ['Sidewinder', 100], chain: ['Chain bump', 50], back: ['Revenge', 50]};
   // the n-th wreck in one life pays x1, x1.5, x2, x2.5, and x3 from the fifth on
   const mult = n => Math.min(3, 1 + Math.max(0, n - 1) * .5);
   // what the next wreck of this cart pays; this is what the screen shows
@@ -18,10 +18,10 @@
   function life(c) { Object.assign(c, {chain: 0, hit: null, pin: false, arc: 0, drift: 0, ramDrift: 0}); }
 
   // w rammed v into a spin, or hit it with the wrecking ball. Gives the points
-  function ram(S, w, v, ball = false) {
+  function ram(S, w, v, ball = false, chain = false) {
     if (S.guess) return 0; // a guest plays ahead of the host; only the host counts
-    const up = ball ? 0 : bump(S, w, v);
-    v.hit = {by: w.id, ram: w.ramNo, king: v.ballT > 0, air: !ball && w.jumpT > 0, slip: !ball && (w.slide || w.ramDrift >= DRIFT), side: !ball && Math.abs(w.arc) >= TIGHT}; v.pin = false;
+    const up = ball || chain ? 0 : bump(S, w, v);
+    v.hit = {by: w.id, ram: w.ramNo, king: v.ballT > 0, air: !ball && !chain && w.jumpT > 0, slip: !ball && !chain && (w.slide || w.ramDrift >= DRIFT), side: !ball && !chain && Math.abs(w.arc) >= TIGHT, chain: !!chain}; v.pin = false;
     if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return up;
     w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM + up;
   }
@@ -46,6 +46,7 @@
     if (h && h.air) got.air = 1;
     if (h && h.slip) got.slip = 1;
     if (h && h.side) got.side = 1;
+    if (h && h.chain) got.chain = 1;
     if (k.foe === v.id) { got.back = 1; k.foe = -1; }
     k.rush = S.t - k.rushT <= RUSH ? k.rush + 1 : 0; k.rushT = S.t; if (k.rush) got.rush = k.rush;
     k.wreckRam = h ? h.ram : -1; v.foe = k.id;
