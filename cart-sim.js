@@ -9,24 +9,25 @@
   const BREAK = 5; // how fast a rammed cart has to go to break a block
   // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation. The animations last exactly this long (LIFE in cart-fx.js)
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
-  const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 12}, {ram: 3, care: 1, line: .6, arc: .3, greed: 17}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 21}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up
+  const SKILL = [{ram: 1.2, care: .5, line: .9, arc: .22, greed: 12, pace: .86}, {ram: 3, care: 1, line: .6, arc: .3, greed: 17, pace: .94}, {ram: 8, care: 1.6, line: .4, arc: .4, greed: 21, pace: 1}]; // eagerness, fear of red, how straight a shot must be, how far off the nose a target may be, how far it drives for a power-up, how much gas it gives in a race
   const STILL = {mx: 0, mz: 0, ram: false};
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // the dice live in S as one number, so a copy of S plays on in the same way
   function rand(S) { const s = S.dice = S.dice + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last', rules = []} = {}) {
+  // side: the team of cart 0. The others take turns, so each team has half of the carts
+  function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last', rules = [], side = 0} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
-    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].open ? 999 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
     S.rad = RAD * (S.rules.tiny ? RULES.TINY : 1); if (S.rules.knock) S.tune.knock *= RULES.KNOCK; // rad: how big the carts are
     S.lives = S.rules.one && !S.end ? 1 : n > 6 && MODES[mode].few || LIVES; // how many everybody starts with
-    const M = MAPS[S.map]; if (M.mids) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = M.wide || 40; // where the ring closes, and how wide it starts
+    const M = MAPS[S.map]; if (M.mids && !MODES[mode].open) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = MODES[mode].open && 99 || M.wide || 40; // where the ring closes, and how wide it starts
     POWER.match(S, MODES[mode].rare); setBlocks(S, (MAPS[S.map].blocks || []).map(() => 0));
     for (let i = 0; i < n; i++) {
       const c = {id: i, lives: S.lives, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, item: -1, leap: null, think: 0, side: i % 2 ? 1 : -1}};
-      if (mode === 'team') c.team = i % 2;
-      STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
+      if (MODES[mode].teams) c.team = (i + (side === 1 ? 1 : 0)) % 2;
+      STYLE.match(c); S.carts.push(c); put(S, c, GAME.start(S, c)); c.prot = 4;
     }
     GAME.match(S); return S;
   }
@@ -45,15 +46,15 @@
   const teamKills = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.kills : 0), 0);
   // the carts from best to worst. Same wrecks: who was wrecked less often is better, then who landed more rams
   function ranks(S) {
-    const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {kills: 0, deaths: 0, bumps: 0});
+    const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({pts: o.pts + c.pts, kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {pts: 0, kills: 0, deaths: 0, bumps: 0});
     if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
-    if (S.mode !== 'team') return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
-    const first = by(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads
-    return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : by(a, b) || a.id - b.id);
+    if (!MODES[S.mode].teams) return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
+    const best = (a, b) => b.pts - a.pts || by(a, b), first = best(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads. Points are flags; plain Teams has none
+    return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : best(a, b) || a.id - b.id);
   }
   // the match is over, because time is up or somebody reached the goal. In Teams the whole team that won is first
   function timeUp(S) {
-    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : GAME.won(S, c) ? 1 : i + 1);
+    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = MODES[S.mode].teams ? c.team === l[0].team ? 1 : 2 : GAME.won(S, c) ? 1 : i + 1);
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
@@ -61,14 +62,14 @@
     STYLE.life(c); POWER.life(c); HIGH.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
-    let best = null, bd = -1;
-    for (const p of MAPS[S.map].spawns) {
+    const at = GAME.back(S, c); let best = at && [at.x, at.z], bd = -1;
+    if (!at) for (const p of GAME.spawns(S, c.team)) {
       const [mx, mz] = S.mid, k = Math.min(1, Math.max(0, S.zone - 3) / (Math.hypot(p[0] - mx, p[1] - mz) || 1)), q = [mx + (p[0] - mx) * k, mz + (p[1] - mz) * k];
       if (!free(S, q[0], q[1])) continue;
       let d = 99; for (const o of S.carts) if (o.alive) d = Math.min(d, Math.hypot(o.x - q[0], o.z - q[1]));
       if (d > bd) { bd = d; best = q; }
     }
-    put(S, c, best || [S.mid[0], S.mid[1] - 4]); c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
+    put(S, c, best || [S.mid[0], S.mid[1] - 4]); if (at) c.head = at.head; c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
   }
   // the floor at a spot, with the rules of the room
   const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' ? 'ice' : f; };
@@ -170,6 +171,9 @@
     const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
     if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if (S.mode === 'race') { I.mx *= K.pace; I.mz *= K.pace; }
+    // in a race a ram is also a jump forward, when the road ahead is free
+    if (S.mode === 'race' && c.ramCd <= 0 && c.spinT <= 0 && Math.abs(wrap(bw - c.head)) < .2 && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > 14 && danger(S, {x: c.x + Math.sin(c.head) * 9, z: c.z + Math.cos(c.head) * 9}).d > 3 && r() < K.ram * dt) I.ram = true;
     return I;
   }
 

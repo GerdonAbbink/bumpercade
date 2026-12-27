@@ -17,13 +17,15 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 
 - **Last standing:** 3 lives, the ring closes, last cart wins. Outside the ring you have 3 seconds to get back.
 - **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
-- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Pick your team, blue or pink: under the modes against bots, and on the room page online. Bots fill the empty seats.
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
 - **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
+- **Capture the Flag:** 3 against 3. Drive into the flag of the other team to take it, and bring it to the ring around your own base. First team with 3 flags wins, or the team with the most after 3 minutes; with the same number, wrecks decide. With a flag you drive a bit slower. Get rammed and it falls. Touch your own fallen flag and it is back home; after 12 seconds it goes home by itself. You score also when your own flag is gone. You come back on your own half, and there is no ring. A flag pays 300 style, saving your own 50.
+- **Race:** drive laps around the map, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. First to finish wins, the others are ranked by how far they got. Five laps, four on Broken Pier.
 
-All modes work against bots and online. Online there are always 8 carts: Teams is 4 against 4, and Tag Bomb gives 2 lives instead of 3.
+All modes work against bots and online. Online there are always 8 carts: Teams and Capture the Flag are 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
 Play starts your last mode at once. Tap the line under it to change mode, map and bots.
 
@@ -65,6 +67,10 @@ When a match ends, the last wreck comes back in slow motion. If you press See re
 ## Faces
 
 Show a face over your cart: laugh, angry, cool, sad, shocked or in love. On a computer press 1 to 6, on a phone tap the face next to the Ram button and pick one. Other players online see it too, also while you wait to come back after a wreck. Not when you are out for good.
+
+## Names
+
+Every other cart has its name above it, in its own color: players online and bots. Your own cart has none, and neither has the cart you watch when you are out.
 
 ## Bounty
 
@@ -115,7 +121,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-height.js`: ramps, jumps, pits, landing, and how bots cross a gap.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-rules.js`: the bounty, and the extra rules of a room. `cart-bounty-look.js`: the pink crown.
-- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb, Infected and Gold Rush. `cart-mode-look.js`: the crown, the bomb, the coins, the arrow, and their words on the screen.
+- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb, Infected, Gold Rush and Capture the Flag. `cart-mode-look.js`: the crown, the bomb, the coins, the flags, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
@@ -129,6 +135,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-bet.js`: the bet on the winner, its panel, and which cart you watch. It runs on your own screen only.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
+- `cart-names.js`: the names over the carts.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, and what your friends may see of you.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
