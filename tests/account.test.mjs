@@ -57,3 +57,16 @@ test('makes something good out of anything, and never goes over what the rules t
   for (const x of [null, 3, 'x', [], {style: -4, own: [], look: 'x'}, {style: NaN, own: {skin: 'gold', color: [1, null]}, look: {skin: 3}}]) { const t = A.tidy(x); assert.equal(t.style, 0); assert.equal(Object.keys(t.look).length, 0); }
   assert.equal(A.tidy({style: 1e12}).style, 1e8); const c = cloud(), s = {style: 1}; for (let i = 0; i < 50; i++) { s.style++; sync(s, c); } assert.equal(c.doc.ids.length, 20);
 });
+
+test('a nickname goes to the account once, and the account always wins', () => {
+  const c = cloud(), a = {style: 1, nick: 'Turbo'}, b = {style: 1, nick: 'Other'}; sync(a, c); assert.equal(c.doc.look.nick, 'Turbo'); assert.deepEqual(Object.keys(c.doc).sort(), ['ids', 'look', 'own', 'style']);
+  sync(b, c); assert.equal(b.nick, 'Turbo'); assert.equal(c.doc.look.nick, 'Turbo');
+  b.nick = 'Trick'; sync(b, c); assert.equal(b.nick, 'Turbo'); assert.equal(c.doc.look.nick, 'Turbo');
+  b.style += 50000; L.buy(b, 'color', 'red'); sync(b, c); sync(a, c); assert.equal(a.nick, 'Turbo'); assert.equal(L.worn(a).color, 'red'); assert.equal('nick' in (a.look || {}), false);
+  assert.equal(sync(a, c), null);
+});
+
+test('a nickname set later still reaches an account, and another account gets a new one', () => {
+  const c = cloud(), d = cloud(), s = {style: 1}; sync(s, c); s.nick = 'Late'; sync(s, c); assert.equal(c.doc.look.nick, 'Late');
+  sync(s, d, {uid: 'you'}); assert.equal(s.nick, undefined); assert.equal(d.doc.look.nick, undefined); s.nick = 'New'; sync(s, d, {uid: 'you'}); sync(s, c); assert.equal(s.nick, 'Late'); assert.equal(d.doc.look.nick, 'New');
+});

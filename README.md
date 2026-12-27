@@ -67,7 +67,7 @@ On a test address or your own computer you start with 3,000,000 test style, to t
 
 ## Account
 
-Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along the first time. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
+Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along the first time. Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
@@ -78,6 +78,8 @@ Two things have to be right in the Firebase project `beamcade-valtrix`: the rule
 One funky fairground tune, played live by the game. No sound files, nothing taken from elsewhere. The band follows the fight: a chain brings in claps and then the whole band, getting wrecked muffles it, the closing ring makes it faster and higher, and with two carts left only drums and bass stay. Hits play in the chord of that moment. Each map has its own instruments. Music and effects have their own slider in Settings.
 
 ## Online
+
+On the Multiplayer page you set a nickname, once. That is the name other players see. Settings shows the first name of your Google account, only to you.
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 

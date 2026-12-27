@@ -531,7 +531,7 @@ function show(dt, now) {
 const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, calm: () => calm, audio, horn: id => HORN[id](1), cheer, tone});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
-if (TEST || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', shown() { showBank(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
+if (TEST || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', shown() { showBank(); if (window.online) window.online.named(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;

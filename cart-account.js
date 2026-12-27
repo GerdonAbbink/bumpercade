@@ -10,6 +10,7 @@
     const own = {}, look = {}; s = obj(s) ? s : {};
     if (obj(s.own)) for (const k of Object.keys(s.own).sort()) if (Array.isArray(s.own[k])) own[k] = [...new Set(s.own[k].filter(i => typeof i === 'string'))].sort();
     if (obj(s.look)) for (const k of Object.keys(s.look).sort()) if (typeof s.look[k] === 'string') look[k] = s.look[k];
+    const nick = typeof s.nick === 'string' && s.nick || look.nick; delete look.nick; if (nick) look.nick = nick.slice(0, 10); // your nickname goes along with how you look, always last
     return {style: bank(s.style), own, look};
   }
   const text = s => JSON.stringify(tidy(s)), same = (a, b) => text(a) === text(b), some = o => Object.keys(o).length > 0;
@@ -17,15 +18,17 @@
   const free = slot => { const l = root.CartLooks.ITEMS[slot]; return l && l[0].id; }; // what you wear there when you never chose
 
   // mine: this device. theirs: the account. base: what both had the last time they met, or nothing on the first time.
+  // A nickname is set once, so the one of the account stays.
   // So the account gets what this device earned and spent since then, and nothing twice
   function merge(mine, theirs, base) {
     if (!theirs) return tidy(mine);
     const m = tidy(mine), t = tidy(theirs), b = tidy(base), own = {}, has = (s, k, id) => (s.own[k] || []).includes(id);
     for (const k of new Set([...Object.keys(m.own), ...Object.keys(t.own)])) own[k] = [...(m.own[k] || []), ...(t.own[k] || [])].filter(id => !has(b, k, id) || has(m, k, id) && has(t, k, id)); // new on one side: keep. Gone on one side: gone
     const look = {}; for (const k of new Set([...Object.keys(m.look), ...Object.keys(t.look)])) look[k] = base && m.look[k] && m.look[k] !== (b.look[k] || free(k)) ? m.look[k] : t.look[k] || m.look[k]; // you put on something else here
+    if (t.look.nick) look.nick = t.look.nick;
     return tidy({style: Math.max(0, t.style + m.style - b.style), own, look});
   }
-  const put = (store, s) => { const n = tidy(s); store.style = n.style; store.own = n.own; if (some(n.look)) store.look = n.look; else delete store.look; };
+  const put = (store, s) => { const n = tidy(s); if (n.look.nick) store.nick = n.look.nick; else delete store.nick; delete n.look.nick; store.style = n.style; store.own = n.own; if (some(n.look)) store.look = n.look; else delete store.look; };
   // a save arrived: what changed here in the meantime stays on top of it
   const adopt = (store, {from, to}) => { put(store, merge(store, to, from)); store.sync.base = to; delete store.sync.sent; };
 
@@ -60,7 +63,7 @@
     el.innerHTML = '<small role="status"></small><button class="b"></button>'; const [line, btn] = el.children; el.hidden = false;
     function draw() {
       const name = user && (user.displayName || user.email || 'Player').split(' ')[0].slice(0, 20);
-      line.textContent = note || (user ? want || busy || !store.sync ? `${name}, saving your style` : `${name}, your style is saved in your account` : 'Keep your style and garage on every device');
+      line.textContent = note || (user ? want || busy || !store.sync ? `Signed in as ${name}. Saving your style` : `Signed in as ${name}. Your style is saved` : 'Keep your style and garage on every device');
       btn.textContent = user ? 'Sign out' : 'Sign in with Google'; btn.disabled = signing || !F && !note;
     }
     const say = t => { note = t; draw(); };

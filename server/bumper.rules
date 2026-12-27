@@ -8,6 +8,7 @@
         && d.style is int && d.style >= 0 && d.style <= 100000000
         && d.own is map && d.own.size() <= 40
         && d.look is map && d.look.size() <= 40
+        && (resource == null || !('nick' in resource.data.look) || d.look.get('nick', '') == resource.data.look.nick) // a nickname is set once
         && d.ids is list && d.ids.size() <= 20
         && d.t == request.time;
     }
