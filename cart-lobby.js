@@ -30,5 +30,9 @@
   }
   const record = r => { const o = {}; for (const k of ['wins', 'kills', 'deaths', 'streak']) o[k] = Math.max(0, (r && r[k]) | 0); return o; };
   const kd = r => (r.kills / Math.max(1, r.deaths)).toFixed(2);
-  root.CartLobby = {code, device, openRooms, fill, best, seat, count, record, kd};
+  // ?room=CODE from a share link: 4 letters or digits, else nothing
+  const roomQuery = search => { const v = String(new URLSearchParams(String(search || '').replace(/^\?/, '')).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v.length === 4 ? v : ''; };
+  // the field keeps what you typed. The query only fills it the first time, and never after you edit, join or leave
+  const roomField = ({typed, held, query, used}) => typed != null ? typed : held != null && held !== '' ? held : used ? '' : roomQuery(query);
+  root.CartLobby = {code, device, openRooms, fill, best, seat, count, record, kd, roomQuery, roomField};
 })(typeof window !== 'undefined' ? window : globalThis);

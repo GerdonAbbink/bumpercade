@@ -49,6 +49,12 @@
     const at = millis(inv.t); return !at || t - at < INV;
   }
   function invites(list, t, me) { return (list || []).filter(inv => inviteLive(inv, t, me)).map(inv => ({id: inv.id, from: inv.from, name: String(inv.name || 'Player').slice(0, 10), code: inv.code})); }
+  // Join on an invite goes into that room at once: one click, no second Join on the Multiplayer page
+  function inviteJoin(inv, join) {
+    const code = String(inv && inv.code || '').toUpperCase();
+    if (typeof join !== 'function' || !/^[A-Z0-9]{4}$/.test(code)) return false;
+    join(code); return true;
+  }
 
   /* ---------- the page ---------- */
   // doing: what you do now, for place(). rooms: the public list. join(code), settings(): go there. changed(): the number of questions is new
@@ -118,8 +124,8 @@
       for (const [id] of toasts) if (id.startsWith('inv:') && !live.has(id.slice(4))) dropToast(id);
     }
     async function take(inv) {
-      held.add('inv:' + inv.id); const L = check(); try { if (L.db) await L.fs.deleteDoc(at(L, 'Invites', inv.id)); } catch (e) {}
-      audio(); join(inv.code);
+      held.add('inv:' + inv.id); audio(); inviteJoin(inv, join);
+      const L = check(); try { if (L.db) await L.fs.deleteDoc(at(L, 'Invites', inv.id)); } catch (e) {}
     }
 
     // tells your friends what you do: at once when it changes, and every few seconds that you are still here
@@ -202,5 +208,5 @@
     addEventListener('online', () => { const L = check(); if (L.db) { late = 0; tell(L); load(); } });
     draw();
     return {el: box, draw, load, room, invite, accept, drop, get asks() { return asks; }};
-  }, {pair, inviteId, millis, place, now, rows, notes, inviteLive, invites, GONE, LOOK, BEAT, INV});
+  }, {pair, inviteId, millis, place, now, rows, notes, inviteLive, invites, inviteJoin, GONE, LOOK, BEAT, INV});
 })(typeof window !== 'undefined' ? window : globalThis);
