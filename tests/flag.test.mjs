@@ -94,3 +94,8 @@ test('who comes in halfway does not get the cart with the flag, and a face hangs
   const h = new N.Host({n: 8, seed: 2, mode: 'flag'}, () => {}), want = new N.Host({n: 8, seed: 2, mode: 'flag'}, () => {}).seat(1), k = 1 - h.S.carts[want].team; h.S.t = 20; h.S.flags = h.S.flags.map((f, i) => i === k ? {...f, own: want, out: true} : f);
   assert.notEqual(h.seat(1), want); const E = globalThis.CartEmotes, o = h.S.carts.find(c => c.id && c.id !== want); assert.ok(E.height(h.S, want) > E.height(h.S, o.id));
 });
+
+test('on the pink side everything is the same: you start at the pink base and score there', () => {
+  const {S, pink, go, home} = quiet({side: 1}); assert.equal(pink.id, 0); assert.ok(C.create({n: 6, mode: 'flag', side: 1}).carts[0].x < 0);
+  go(pink, home[0]); assert.equal(S.flags[0].own, 0); go(pink, home[1]); assert.equal(G.score(S, 1), 1);
+});

@@ -4,6 +4,7 @@
   const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, $ = id => document.getElementById(id); if (!G) return;
   const PEOPLE = 8, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = window.CartMaps ? Object.keys(CartMaps.MAPS) : ['fair'], mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
+  const TEAMS = window.CartModes.TEAMS, HALF = PEOPLE / 2; // a team is full with this many people
   const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
   const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = location.origin;
 
@@ -15,7 +16,7 @@
 #pub .row{flex:1;min-width:0}#pub .row button{height:40px}:is(#list,#friends){max-height:44vh;overflow:auto;margin-top:6px}#friends{display:grid;gap:8px;align-content:start}#friends p{margin:0;font-size:15px;color:var(--mut)}#friends #frS{color:var(--l)}#friends p+.b{margin-top:8px;width:100%}#addF{display:flex;gap:8px}#mp #addF :is(input,.b){height:42px;min-height:42px}#addF input{flex:1}#addF .b{flex:none;padding:0 14px;font-size:15px}
 :is(#list,#friends>div)>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}:is(#list,#friends) b{font-size:17px;line-height:1.2}:is(#list,#friends) small{display:block;font-size:14px;font-weight:500;color:var(--mut)}:is(#list,#friends) i{font-style:normal;color:var(--mut);font-size:15px}#friends>div>div{grid-template-columns:minmax(0,1fr) auto}#friends .off b{color:var(--mut)}#friends .pub small{color:var(--l)}:is(#list,#friends>div>div) button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}:is(#list,#friends>div>div) button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
 #rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}
-#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:30px}#who li button{margin-left:auto}#who button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
+#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}:is(#who,#sides li) small{color:var(--mut)}#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}#sides>div>button{width:100%;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:16px}#sides>div>button:disabled{opacity:.5}#sides button small{margin-left:8px;font-weight:500;font-size:14px;color:var(--mut)}#sides li{gap:4px;overflow-wrap:anywhere}#sides li button{padding:0!important;flex:none;white-space:nowrap}#sides ul{list-style:none;margin:4px 0;padding:0 0 0 4px;font-size:17px}:is(#who,#sides) li{display:flex;align-items:center;gap:8px;min-height:30px}:is(#who,#sides) li button{margin-left:auto}:is(#who,#sides li) button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
 @media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:42px}}
@@ -25,6 +26,7 @@
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
+  let sides = new Map(), mine = 0; // peer: the team that player is on, in modes with teams. The host keeps it, also between rounds. mine: which peer you are
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.nick) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
@@ -71,7 +73,7 @@
     const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = `${base}/?room=${R.code}`; try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
-    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), el('ul', '', {id: 'who'}, ...[...people].map(([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', '(host)')] : host && !info.auto ? [kickB(id, n)] : [])))));
+    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), MODES[info.mode].teams ? sideRow(playing) : el('ul', '', {id: 'who'}, ...[...people].map(person))));
     const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
@@ -84,6 +86,19 @@
     if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
     if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
     G.showMap(); clock();
+  }
+  const person = ([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', '(host)')] : host && !info.auto ? [kickB(id, n)] : []);
+  /* teams: everybody is always on one, and can go to the other as long as it has room */
+  const onSide = t => [...people.keys()].filter(id => sides.get(id) === t).length;
+  function toSide(id, t) { // host
+    if (!people.has(id) || t !== 0 && t !== 1 || sides.get(id) === t || onSide(t) >= HALF) return; sides.set(id, t); tell();
+  }
+  function sideRow(playing) {
+    const col = (name, t) => {
+      const n = onSide(t), me = sides.get(mine) === t, b = el('button', name, {onclick() { if (me) return; if (host) toSide(0, t); else R.send(0, {t: 'side', side: t}); }}, el('small', n >= HALF && !me ? 'Full' : `${n} of ${HALF}`));
+      b.dataset.t = t; b.style.setProperty('--k', G.sideCss(t)); b.disabled = !me && n >= HALF; b.setAttribute('aria-pressed', me); return el('div', '', {}, b, el('ul', '', {}, ...[...people].filter(([id]) => sides.get(id) === t).map(person)));
+    };
+    return el('div', '', {className: 'vis'}, el('span', playing ? 'Your team in the next round' : 'Pick your team. Bots fill the empty seats', {className: 'cap'}), el('div', '', {id: 'sides'}, ...TEAMS.map(col)));
   }
   // two taps, because a removed player can not come back in this room
   function kickB(id, name) {
@@ -107,14 +122,14 @@
   const page = (why = '') => { state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), on: false};
+    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: o.map || 'fair', mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), on: false};
     return new Promise(done => {
       let up = false;
       const on = {
-        open() { up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
-        join(id, name) { people.set(id, clean(name) || 'Player'); if (H && G.net === H) enter(id, 0); tell(); },
-        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); if (H) H.unseat(id); tell(); },
-        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); } else if (id === 0) fromHost(m); },
+        open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
+        join(id, name) { people.set(id, clean(name) || 'Player'); if (!sides.has(id)) sides.set(id, onSide(0) > onSide(1) ? 1 : 0); if (H && G.net === H) enter(id, 0); tell(); },
+        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); sides.delete(id); if (H) H.unseat(id); tell(); },
+        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, at: Date.now()};
@@ -149,7 +164,7 @@
   /* host */
   const meta = () => { if (R && host) R.tell({t: 'meta', pub: info.pub, map: mapName(info.map), mode: info.mode}); };
   setInterval(meta, 20000); setInterval(() => { if (state === 'page' && !document.hidden) refresh(); }, 10000);
-  function tell() { for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], info}); draw(); }
+  function tell() { for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], sides: [...sides], info}); draw(); }
   function names(me) { // by cart, as seen from cart `me`
     const by = [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
     return by.map((n, i) => by[N.swap(i, me)]).map((n, i) => i ? n : 'You');
@@ -158,7 +173,7 @@
     const by = G.BOTS.map(() => null).slice(0, PEOPLE); by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
     return by.map((n, i) => by[N.swap(i, me)]);
   }
-  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
+  function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id, sides.get(id)); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
   function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(looks(0)); }
   // a face over a cart: the host shows it and tells the others. peer 0 is the host, who already sees it. A player who sends too many is not heard
   function passFace(peer, f) {
@@ -166,8 +181,8 @@
     if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
   }
   function start() {
-    stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn()}, (id, m) => R && R.send(id, m));
-    for (const id of people.keys()) if (id) H.seat(id);
+    stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0)}, (id, m) => R && R.send(id, m));
+    for (const id of people.keys()) if (id) H.seat(id, sides.get(id));
     for (const id of H.seats.keys()) enter(id, 3);
     H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
   }
@@ -176,13 +191,13 @@
   const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
-    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair', mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules)}; draw(); }
+    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); sides = new Map((Array.isArray(m.sides) ? m.sides : []).slice(0, PEOPLE).filter(Array.isArray).map(([i, t]) => [+i, t === 1 ? 1 : 0])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair', mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules)}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
     else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       const tune = {}; for (const k in CartSim.TUNE) if (m.opts.tune && Number.isFinite(m.opts.tune[k])) tune[k] = m.opts.tune[k];
-      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair'), mode: String(m.opts.mode), rules: m.opts.rules}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
+      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair'), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }
