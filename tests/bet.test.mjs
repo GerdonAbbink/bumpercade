@@ -34,6 +34,16 @@ test('you watch your own wreck first, then the cart you bet on, and another one 
   b.tick(B.LOOK); assert.equal(b.watch(S), l[1]); S.carts[l[1]].lives = 0; assert.equal(b.watch(S), l[0]);
 });
 
+test('the arrows go round the carts that are still in, and leave the bet alone', () => {
+  const S = out(), l = S.carts.filter(c => c.lives > 0).map(c => c.id), b = B.slip(); assert.ok(l.length > 2); assert.equal(b.step(S, 1), false);
+  b.open(); assert.equal(b.step(S, 1), false); b.tick(B.LOOK); assert.equal(b.watch(S), l[0]); // your own wreck first
+  for (const i of [...l.slice(1), l[0]]) { assert.ok(b.step(S, 1)); assert.equal(b.watch(S), i); }
+  assert.ok(b.step(S, -1)); assert.equal(b.watch(S), l.at(-1)); assert.equal(b.pick, -1);
+  assert.ok(b.choose(S, l[0])); assert.equal(b.watch(S), l[0]); b.step(S, 1); assert.equal(b.watch(S), l[1]); assert.equal(b.pick, l[0]);
+  S.carts[l[1]].lives = 0; assert.equal(b.watch(S), l[0]); // the one you watched is out: back to your bet
+  for (const i of l.slice(1)) S.carts[i].lives = 0; assert.equal(b.step(S, 1), false);
+});
+
 test('a guest online sees the same winner as the host, so the bet is right there too', () => {
   let s = 5; const p = new N.Practice({n: 5, seed: 3}, 100, {rnd: () => (s = s * 16807 % 2147483647) / 2147483647}), b = B.slip(); let truth = -1;
   for (let i = 0; !p.S.over && i < 12000; i++) { const S = p.pull(); p.step(N.REST); if (!b.on && !S.carts[0].lives) { b.open(); const h = p.host.S, w = end(C.copy(h)).winner; b.choose(S, N.swap(w, 1)); } S.ev.length = 0; }

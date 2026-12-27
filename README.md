@@ -55,6 +55,8 @@ You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump so
 
 Out for good, and the others still drive? The match plays on. You have 10 seconds to say who will win, by tapping a name or pressing its number. You then watch that cart. Right pays 250 style, wrong costs nothing. You bet once per match, in the modes with lives. Against bots, See result (Enter) goes to the end at once.
 
+While you are out, the arrows left and right of that panel (or A and D, or the arrow keys) go to another cart that is still in. This works before and after a bet, and does not change it.
+
 ## Wreck cam
 
 When a match ends, the last wreck comes back in slow motion. If you press See result, you see your own. Tap, click or press Space to skip it.

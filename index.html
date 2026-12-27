@@ -52,15 +52,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
 body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
 .out :is(#pad,#bars){display:none}
-#bet{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 28px - var(--sl) - var(--sr)));padding:8px 12px 10px;border-radius:4px 14px;background:#070712d9;pointer-events:auto;overflow:hidden}
-#bet .top{display:flex;align-items:center;justify-content:center;gap:4px 14px;font-size:18px}#bet .top span{font-size:15px;color:var(--l)}#bet .who{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
-#bet button{height:44px;padding:0 14px;border-radius:4px 14px;border:2px solid currentColor;background:#101026;white-space:nowrap;touch-action:none}#bet .skip{border-color:#ffffff2e;font-size:15px}#bet kbd{margin-right:7px;font:inherit;color:var(--mut)}.touch #bet kbd{display:none}
+#bet{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(740px,calc(100vw - 28px - var(--sl) - var(--sr)));padding:8px 12px 10px;border-radius:4px 14px;background:#070712d9;pointer-events:auto;overflow:hidden}
+#bet .mid{flex:1;min-width:0}#bet .top{display:flex;flex-wrap:wrap;min-height:44px;align-items:center;justify-content:center;gap:4px 14px;font-size:18px}#bet .top span{font-size:15px;color:var(--l)}#bet .who{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+#bet button{height:44px;padding:0 14px;border-radius:4px 14px;border:2px solid currentColor;background:#101026;white-space:nowrap;touch-action:none}#bet .skip{border-color:#ffffff2e;font-size:15px}#bet kbd{margin-right:7px;font:inherit;color:var(--mut)}.touch #bet kbd,#bet kbd:empty{display:none}#bet em{font-style:normal}#bet svg{width:18px;height:18px;margin-left:7px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bet .turn{flex:none;width:52px;padding:0;border-color:#ffffff2e;display:grid;place-items:center}#bet .turn svg{width:28px;height:28px;margin:0;stroke-width:3}#bet .turn:disabled{opacity:.35}
 #bet>i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--l);transform-origin:0 50%}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="power"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
-<div id="bet" role="group" aria-label="Bet on the winner" hidden></div>
+<div id="bet" role="group" aria-label="Watch and bet on the winner" hidden></div>
 <div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
 <style>
@@ -266,16 +267,17 @@ function stick(x, y) { let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy
 function freeStick() { sid = null; inp.x = inp.y = 0; knob.style.transform = ''; $('stick').style.left = $('stick').style.top = ''; }
 view.addEventListener('pointerdown', e => {
   if (mode !== 'play') return; e.preventDefault();
-  if (e.pointerType === 'mouse') { if (touch) setTouch(false); inp.ram = true; lock(); return; }
+  if (e.pointerType === 'mouse') { if (touch) setTouch(false); if (watching()) return; inp.ram = true; lock(); return; }
   if (!touch) setTouch(true); try { view.setPointerCapture(e.pointerId); } catch (x) {}
   if ((lefty ? e.clientX > innerWidth * .55 : e.clientX < innerWidth * .45) && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; $('stick').style.left = sx + 'px'; $('stick').style.top = sy + 'px'; stick(sx, sy); } else if (aid === null) { aid = e.pointerId; ax = e.clientX; }
 });
 view.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (!touch) turn(e.movementX * .0032); return; } if (e.pointerId === sid) stick(e.clientX, e.clientY); else if (e.pointerId === aid) { turn((e.clientX - ax) * .0085); ax = e.clientX; } });
+addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (!touch && (!watching() || e.buttons)) turn(e.movementX * .0032); return; } if (e.pointerId === sid) stick(e.clientX, e.clientY); else if (e.pointerId === aid) { turn((e.clientX - ax) * .0085); ax = e.clientX; } });
 const up = e => { if (e.pointerId === sid) freeStick(); if (e.pointerId === aid) aid = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 for (const id of ['ram']) $(id).addEventListener('pointerdown', e => { e.preventDefault(); inp[id] = true; try { $(id).setPointerCapture(e.pointerId); } catch (x) {} if (aid === null) { aid = e.pointerId; ax = e.clientX; } }); // a thumb on the button can keep looking
+const watching = () => !S.carts[0].lives; // out for good: the mouse is free for the buttons, drag to look around
 const lock = () => { if (touch || locked) return; try { const p = view.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && mode === 'play') pause(); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && mode === 'play' && !watching()) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
 matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change', e => { if (e.matches && mode === 'play') pause(); }); // the turn-your-phone picture is showing
 
@@ -300,8 +302,8 @@ function pay(E = S) {
   if (net instanceof CartNet.Practice) return; const n = ST.due(E.carts[0], stat.paid), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!n && !b) return;
   stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save();
 }
-// when you are out you may bet on the winner, and you watch that cart. Alone you can go to the result at any time, see cart-bet.js
-const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
+// when you are out you may bet on the winner, and you watch that cart, or another one with the arrows. Alone you can go to the result at any time, see cart-bet.js
+const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), moved: () => sfx.run([0], 76, .05, .06, 'triangle', .1), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
@@ -483,7 +485,7 @@ const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
   const live = mode === 'play' || !!net && mode === 'paused'; let run = live || !!film || mode === 'menu' && page === 'end';
   if (live) {
-    turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
+    if (S.carts[0].lives) turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
     if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
@@ -565,7 +567,7 @@ function styleTick(me) { // the multiplier is what your next wreck pays
   if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
 }
 function hudTick(dt, me) {
-  $('hud').classList.toggle('out', !me.lives); if (!endT) bet.tick(S, dt);
+  $('hud').classList.toggle('out', !me.lives); if (locked && watching()) document.exitPointerLock(); if (!endT) bet.tick(S, dt);
   if (S.bounty !== bounty) { bounty = S.bounty; board(); }
   if (S.mode === 'crown') { const t = S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
