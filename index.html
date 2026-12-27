@@ -113,8 +113,15 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
 </div>
 
+<div id="film" hidden><b>Wreck cam</b><p id="filmT"></p><span id="filmS"></span></div>
 <div id="top"><div id="style"><b></b><span></span><div id="small" class="off"></div></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="tip" role="status" hidden></div>
+
+<style>
+#film{--h:clamp(34px,9vh,64px);position:fixed;inset:0;pointer-events:none;border:solid #000;border-width:calc(var(--h) + var(--st)) 0 calc(var(--h) + var(--sb));font-weight:700}#film:not([hidden])~#top{display:none}
+#film :is(b,span){position:absolute;font-size:17px;line-height:var(--h)}#film b{left:calc(28px + var(--sl));top:calc(var(--h) * -1);color:var(--p)}#film span{right:calc(28px + var(--sr));bottom:calc(var(--h) * -1)}
+#filmT{margin:12px calc(28px + var(--sr)) 0 calc(28px + var(--sl));font-size:clamp(26px,4.4vw,44px);line-height:1.1;text-shadow:0 2px 10px #000}
+</style>
 
 <style>
 #turn{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:22px;background:var(--bg);font-weight:700;font-size:24px;text-align:center}
@@ -144,6 +151,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-bounty-look.js"></script>
 <script src="cart-mode-look.js"></script>
 <script src="cart-net.js"></script>
+<script src="cart-wreck.js"></script>
 <script src="cart-screen.js"></script>
 <script src="cart-music.js"></script>
 <script src="cart-sfx.js"></script>
@@ -232,6 +240,7 @@ function levels() { if (out) out.gain.value = loud(); if (band) band.volume(loud
 const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'menu', touch = matchMedia('(pointer:coarse)').matches, locked = false;
 const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around. Esc or P pauses.'; }; setTouch(touch);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
+  if (film && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(); return; }
   if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home' || page === 'pick') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
   if (e.code === 'Escape' && mode !== 'play' && !e.repeat) { const b = $('menu').querySelector(`#${page} .back`); if (b) return b.click(); }
   if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (e.code === 'KeyP' && !e.repeat) pause(); });
@@ -268,13 +277,13 @@ function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({
 function play() { roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
-function startNet(m, names = BOTS, wait = 3, others = []) { audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
-function stopNet(cut) { if (!net) return; if (cut) pay(); quit(); } // cut: the room closed, you did not leave
+function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
+function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(c = S.carts[0]) { if (net instanceof CartNet.Practice) return; const n = ST.due(c, stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
-function begin(wait) { stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { tape.clear(); stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 // open a page of the menu: home, pick (customize), set, stop (match menu), end, mp and room (both in cart-online.js)
@@ -285,9 +294,33 @@ function go(p) {
   if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
   if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
 }
+/* ---------- the wreck cam ---------- */
+// at the end of a match the last wreck comes back in slow motion; when you are out before the end, your own. See cart-wreck.js
+const tape = CartWreck.recorder(); let film = null; // film: what is shown now. i: which step, end: the match as it really ended
+function startFilm() {
+  const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e;
+  film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
+  S.carts.forEach((c, i) => { const v = V[i]; FX.reset(v); FX.trail(v, 0, false); v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; });
+  $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${id ? NAMES[id] : 'you'}`; $('filmS').textContent = touch ? 'Tap to skip' : 'Click or Space to skip';
+  $('hud').hidden = true; $('film').hidden = false; return true;
+}
+function endFilm() { if (!film) return; S = film.end; film = null; acc = 0; $('film').hidden = true; }
+const skip = () => { if (film.age > .4) finish(); }; // not by the last tap of the fight
+addEventListener('pointerdown', e => { if (film) { e.preventDefault(); skip(); } }, {capture: true});
+// the next step of the film; false when it is over
+function nextFrame() {
+  if (++film.i >= film.frames.length) return false; S = film.frames[film.i];
+  if (film.i === film.at) { sfx.wreck(1); if (!calm) shake = .8; }
+  return true;
+}
+function filmEye() {
+  const {e, i, frames, spot: q} = film, p = V[e.id].g.position, f = calm ? .5 : i / frames.length, a = q.a + (f - .5) * .3, d = q.d * (1 - f * .15), y = Math.max(0, e.y || 0), m = i < film.at ? .6 : 0; // looks at the cart, and a bit at where it will go down
+  eye.set(e.x + Math.sin(a) * d, y + q.y, e.z + Math.cos(a) * d); look.set(e.x + (p.x - e.x) * m, Math.max(-1.5, p.y) + 1, e.z + (p.z - e.z) * m);
+}
 // you are out, the bots fight on: a copy plays the rest of the match ahead, a bit each frame, so the end shows who won
 let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
 function finish() {
+  endFilm();
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game; pay(me); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = E.mode === 'team' ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   $('endPay').hidden = !stat.paid; $('endPay').textContent = `+${ST.show(stat.paid)} style`;
@@ -423,19 +456,20 @@ function hill(c, v, h, dt) {
 const UP = new THREE.Vector3(0, 1, 0), N3 = new THREE.Vector3(); let lift = 0, drop = 0; // lift, drop: how far the camera went along, up and down
 const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
-  const live = mode === 'play' || !!net && mode === 'paused'; let run = live || mode === 'menu' && page === 'end';
+  const live = mode === 'play' || !!net && mode === 'paused'; let run = live || !!film || mode === 'menu' && page === 'end';
   if (live) {
     turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const m = S.carts[0], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
     if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
     if (rest) ahead(100);
-    if (endT && (endT -= dt) <= 0) { finish(); return; }
-  } else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
+    if (endT && (endT -= dt) <= 0) { if (!startFilm()) finish(); return; }
+  } else if (film) { film.age += dt; dt *= CartWreck.speed((film.i - film.at) * C.DT); } // effects slow down too
+  else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { if (net) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net && !film) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (film) { if (!nextFrame()) { finish(); return; } } else if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); if (live) tape.add(S, net && net.off); events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
-  const k = acc / C.DT, me = S.carts[0], off = net && net.off; if (net) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
+  const k = acc / C.DT, me = S.carts[0], off = !film && net && net.off; if (net && !film) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
   const stage = mode === 'menu' && page !== 'end'; aside(stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
@@ -458,6 +492,7 @@ function frame(dt, now) {
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
       const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (me.alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
+    else if (film) filmEye();
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
@@ -516,7 +551,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size});
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {frame, go, dress, V, FX, garage, look: () => LK.worn(store), showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, look: () => LK.worn(store), showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>

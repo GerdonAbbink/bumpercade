@@ -51,6 +51,10 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 
 You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
+## Wreck cam
+
+When a match ends, the last wreck comes back in slow motion. If you are out before the end, you see your own. Tap, click or press Space to skip it.
+
 ## Bounty
 
 Wreck two or more in one life and have the longest chain of all, and you wear the pink crown. Whoever wrecks you gets 300 extra, times their own chain. With the same chain, the first one keeps the crown.
@@ -93,6 +97,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
+- `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
 - `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
