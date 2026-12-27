@@ -7,8 +7,8 @@ const A = globalThis.CartAccount, L = globalThis.CartLooks;
 
 // an account in the cloud, and a device that saves to it. lost: the save arrives, but the answer does not. off: nothing arrives
 const cloud = () => ({doc: null, n: 0});
-function sync(store, c, {uid = 'me', lost, off} = {}) {
-  A.enter(store, uid); const out = A.step(store, c.doc && structuredClone(c.doc), 'id' + c.n++);
+function sync(store, c, {uid = 'me', lost, off, nick} = {}) {
+  A.enter(store, uid); const out = A.step(store, c.doc && structuredClone(c.doc), 'id' + c.n++, nick);
   if (out && !off) c.doc = structuredClone(out); if (out && !lost && !off) A.adopt(store, store.sync.sent); return out;
 }
 
@@ -56,4 +56,20 @@ test('a skin that left the shop stays gone, and is paid back once', () => {
 test('makes something good out of anything, and never goes over what the rules take', () => {
   for (const x of [null, 3, 'x', [], {style: -4, own: [], look: 'x'}, {style: NaN, own: {skin: 'gold', color: [1, null]}, look: {skin: 3}}]) { const t = A.tidy(x); assert.equal(t.style, 0); assert.equal(Object.keys(t.look).length, 0); }
   assert.equal(A.tidy({style: 1e12}).style, 1e8); const c = cloud(), s = {style: 1}; for (let i = 0; i < 50; i++) { s.style++; sync(s, c); } assert.equal(c.doc.ids.length, 20);
+});
+
+test('a nickname only comes from the account, and the first one stays', () => {
+  const c = cloud(), a = {style: 1, nick: 'Made up'}, b = {style: 1}; sync(a, c); assert.equal(a.nick, undefined); assert.equal(c.doc.look.nick, undefined);
+  sync(a, c, {nick: 'Turbo'}); assert.equal(a.nick, 'Turbo'); assert.equal(c.doc.look.nick, 'Turbo'); assert.deepEqual(Object.keys(c.doc).sort(), ['ids', 'look', 'own', 'style']);
+  sync(b, c, {nick: 'Other'}); assert.equal(b.nick, 'Turbo'); b.nick = 'Trick'; sync(b, c); assert.equal(b.nick, 'Turbo'); assert.equal(c.doc.look.nick, 'Turbo');
+  b.style += 50000; L.buy(b, 'color', 'red'); sync(b, c); sync(a, c); assert.equal(a.nick, 'Turbo'); assert.equal(L.worn(a).color, 'red'); assert.equal('nick' in (a.look || {}), false); assert.equal(sync(a, c), null);
+});
+
+test('a nickname whose answer got lost is still yours, and another account does not get it', () => {
+  const c = cloud(), d = cloud(), s = {style: 1}; sync(s, c); sync(s, c, {nick: 'Late', lost: true}); assert.equal(s.nick, undefined); sync(s, c); assert.equal(s.nick, 'Late');
+  sync(s, d, {uid: 'you'}); assert.equal(s.nick, undefined); sync(s, c); assert.equal(s.nick, 'Late');
+});
+
+test('nicknames that look the same count as the same', () => {
+  assert.equal(A.key('Tur bo'), A.key('t.u_r-BO')); assert.equal(A.key(' ._- '), ''); assert.equal(A.cleanNick('<b>Zoë</b> the Great'), 'bZoëb the'); assert.notEqual(A.key('Turbo'), A.key('Turbo2'));
 });

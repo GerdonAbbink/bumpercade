@@ -1,7 +1,14 @@
-    // BumperCade: the style bank, what you bought and what you wear. Only your own.
+    // BumperCade: the style bank, what you bought, what you wear and your nickname. Only your own.
     // Goes in the Firestore rules of the Firebase project beamcade-valtrix, inside "match /databases/{database}/documents {",
-    // next to the rules of BeamCade. bumperTest is for test addresses, so test style never gets in the real bank.
-    function okBumper(uid) {
+    // next to the rules of BeamCade. bumperTry is for test addresses, so test style never gets in the real bank.
+    function bumperKey(name) { return name.lower().replace('[ _.-]', ''); }
+    // a nickname is set once, and only when the list says that it is yours
+    function bumperNick(names, uid, d) {
+      let old = resource == null ? '' : resource.data.look.get('nick', '');
+      let nick = d.look.get('nick', '');
+      return nick == old || (old == '' && getAfter(/databases/$(database)/documents/$(names)/$(bumperKey(nick))).data.uid == uid);
+    }
+    function bumperSave(names, uid) {
       let d = request.resource.data;
       return request.auth != null && request.auth.uid == uid
         && d.keys().hasOnly(['style', 'own', 'look', 'ids', 't'])
@@ -9,13 +16,29 @@
         && d.own is map && d.own.size() <= 40
         && d.look is map && d.look.size() <= 40
         && d.ids is list && d.ids.size() <= 20
-        && d.t == request.time;
+        && d.t == request.time
+        && bumperNick(names, uid, d);
+    }
+    // one name for one player: it can not be changed or removed, and it has to be the nickname in your own save
+    function bumperName(saves, key) {
+      let d = request.resource.data;
+      return request.auth != null && d.keys().hasOnly(['uid', 'name']) && d.uid == request.auth.uid
+        && d.name is string && d.name.size() <= 10 && key.size() > 0 && bumperKey(d.name) == key
+        && getAfter(/databases/$(database)/documents/$(saves)/$(d.uid)).data.look.nick == d.name;
     }
     match /bumper/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if okBumper(uid);
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if bumperSave('bumperNames', uid);
     }
-    match /bumperTest/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if okBumper(uid);
+    match /bumperNames/{key} {
+      allow get: if request.auth != null;
+      allow create: if bumperName('bumper', key);
+    }
+    match /bumperTry/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if bumperSave('bumperTryNames', uid);
+    }
+    match /bumperTryNames/{key} {
+      allow get: if request.auth != null;
+      allow create: if bumperName('bumperTry', key);
     }
