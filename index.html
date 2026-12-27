@@ -542,10 +542,10 @@ function frame(dt, now) {
 /* ---------- your cart on the home screen ---------- */
 const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
-// swipe the cart: it follows your finger, spins on when you let go, and slows down to its own speed
+// swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
-let spinA = 0, spinV = idle(), grab = null;
-$('menu').addEventListener('pointerdown', e => { if (page !== 'home' || grab || e.button || e.target.closest('button')) return; grab = {id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0}; try { $('menu').setPointerCapture(e.pointerId); } catch (x) {} });
+let spinA = 0, spinV = idle(), grab = null; const turns = () => page === 'home' || page === 'garage';
+$('menu').addEventListener('pointerdown', e => { if (!turns() || grab || e.button || e.target.closest('button,#garR,#garBar')) return; grab = {id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0}; try { $('menu').setPointerCapture(e.pointerId); } catch (x) {} });
 $('menu').addEventListener('pointermove', e => {
   if (!grab || e.pointerId !== grab.id) return; const d = (e.clientX - grab.x) * SWIPE.px, t = (e.timeStamp - grab.t) / 1000; spinA += d; grab.x = e.clientX;
   if (t > 0) { const k = Math.min(1, t / .04); grab.v += (d / t - grab.v) * k; grab.t = e.timeStamp; } // the speed of about the last 40 ms
@@ -558,7 +558,7 @@ function aside(p) {
 }
 function show(dt, now) {
   S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
-  if (page !== 'home') grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
+  if (!turns()) grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
   v.g.position.set(x, 0, z); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
   v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; wave(v, now, 0, false, 2);
   eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); cam.position.copy(eye); cam.lookAt(look); shake = 0;

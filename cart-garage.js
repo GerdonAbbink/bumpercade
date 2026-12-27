@@ -9,7 +9,7 @@
     wall.visible = false; const LK = root.CartLooks, ST = root.CartStyle, hex = n => '#' + n.toString(16).padStart(6, '0');
     document.head.insertAdjacentHTML('beforeend', `<style>
 #menu[data-page=garage]{background:linear-gradient(90deg,#07071200 46%,#070712f2 56%);padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb));overflow:hidden}
-#menu[data-page=garage] #garage{display:grid}#garage{max-width:none;margin:0;height:100%;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:12px 20px}
+#menu[data-page=garage],#garage,#garL{touch-action:pan-y}#menu[data-page=garage] #garage{display:grid}#garage{max-width:none;margin:0;height:100%;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:12px 20px}
 #garH{grid-column:1/-1;display:flex;gap:8px;align-items:center}#garH .b{min-height:44px;padding:0 14px;font-size:16px}#garH .b[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}#garH .back{margin-right:8px}
 #garBank{margin-left:auto;color:var(--l);font-weight:700;font-size:20px;white-space:nowrap;text-shadow:0 1px 4px #000}
 #garL{display:flex;align-items:end;min-width:0}#garBar{display:flex;gap:12px;align-items:center;width:100%;padding:8px 8px 8px 16px;border-radius:14px;background:#0d0e20e6;border:2px solid #0e6b7c}#garBar b{flex:1;font-size:19px;line-height:1.15}#garBar small{display:block;color:var(--mut);font-size:14px;font-weight:500}
