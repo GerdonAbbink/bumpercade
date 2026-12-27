@@ -320,7 +320,7 @@ function face(i, f) { if (!S || !S.carts[i] || !V[i]) return; mood.show(i, f); c
 const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].lives > 0, pick(f) { face(0, f); if (net && window.online) window.online.face(f); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
-function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
+function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
 function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, bet: 0}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
@@ -330,8 +330,9 @@ function go(p) {
   if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
   if (p === 'home') { showBank(); showMap(); } if (p === 'set' && account) account.open();
-  if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
-  if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
+  if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); $('inMaps').after($('inSide')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
+  if (p === 'stop' && !net) { $('resume').after($('inSide')); showMap(); } // against bots you can change team here too
+  if (p === 'stop') { if (net) $('inMaps').after($('inSide')); $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
 }
 /* ---------- the wreck cam ---------- */
 // at the end of a match the last wreck comes back in slow motion; when you are out before the end, your own. See cart-wreck.js
@@ -391,7 +392,7 @@ const showMap = () => {
 // a random map is never the one you just had
 function roll() { if (pick !== 'any') { map = pick; return; } const l = Object.keys(MAPS).filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
-$('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); fresh(false); };
+$('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); if (mode !== 'paused') fresh(false); };
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');
 $('pickBack').onclick = () => go('home');
@@ -448,6 +449,7 @@ function events() {
         feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
         if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(!n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); } }
+    } else if (e.k === 'side') { if (S.carts[e.id].team !== undefined) V[e.id].tint(hue(e.id)); if (live) { board(); if (!e.id) say(`You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()} now`, '', css(0), 1.6); }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].py = c.y; V[e.id].pz = c.z; if (!e.id) lift = drop = 0; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
     else if (e.k === 'block') { burst(e.x, 1.2, e.z, CartPowerLook.COL.shield, 26, 9); if (live) { sfx.bell(6, near(e.x, e.z)); if (e.id === 0) small('Shield blocked it'); if (e.by === 0) small('Blocked'); if (me) kick(.5); } }
     else if (e.k === 'break') { const b = (MAPS[S.map].blocks || [])[e.i]; if (!b) continue; FX.crumble(b[0], b[1], MAPS[S.map].block, D.BLOCK); if (live) { const v = near(b[0], b[1]); noise(.3, 1600, .5 * v); sfx.run([5, 3, 2, 0], 60, .045, .06, 'square', .16 * v); } }
@@ -540,7 +542,7 @@ function frame(dt, now) {
   });
   if (live || film) tags.tick(S, V, cam.position, NAMES, css, live ? seat : -1); else tags.clear(); // not over the cart you look from
   if (live) mood.tick(S, V, dt, cam.position, calm, tags.top); else mood.clear();
-  if (stage) { PW.hide(); GAME.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect') S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
+  if (stage) { PW.hide(); GAME.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect' || C.MODES[S.mode].teams) S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
   ringG.visible = !stage && S.zone < S.wide - 3; ringG.position.set(S.mid[0], 0, S.mid[1]); ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));

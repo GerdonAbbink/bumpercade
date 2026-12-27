@@ -71,6 +71,15 @@
     }
     put(S, c, best || [S.mid[0], S.mid[1] - 4]); if (at) c.head = at.head; c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
   }
+  // Change team during a match: you trade places with a bot of that team, so both teams stay the same size.
+  // What you scored stays with your old team, and you go on with what the bot had. taken: carts of people, they stay where they are
+  function toSide(S, id, team, taken = [id]) {
+    const c = S.carts[id]; if (S.over || !MODES[S.mode].teams || c.team === team || team !== 0 && team !== 1) return false;
+    const b = S.carts.filter(o => o.team === team && !taken.includes(o.id)).sort((a, b) => GAME.holds(S, a) - GAME.holds(S, b) || a.id - b.id)[0]; if (!b) return false;
+    GAME.fumble(S, c); GAME.fumble(S, b); for (const k of ['team', 'kills', 'deaths', 'bumps', 'pts']) [c[k], b[k]] = [b[k], c[k]];
+    for (const o of [c, b]) { if (o.alive) respawn(S, o); S.ev.push({k: 'side', id: o.id}); }
+    GAME.rethink(S); RULES.bounty(S); return true;
+  }
   // the floor at a spot, with the rules of the room
   const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' ? 'ice' : f; };
   function free(S, x, z) {
@@ -322,5 +331,5 @@
       }
     }
   }
-  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, toSide, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
