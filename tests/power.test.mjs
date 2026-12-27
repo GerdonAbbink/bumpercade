@@ -11,6 +11,7 @@ import '../cart-sim.js';
 import '../cart-look.js';
 import '../cart-net.js';
 const C = globalThis.CartSim, P = globalThis.CartPower, T = globalThis.CartStyle, N = globalThis.CartNet, L = globalThis.CartLook, MAPS = CartMaps.ids();
+const TRACKS = CartMaps.TRACKS;
 const still = Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [i, N.REST]));
 // a match where everybody stands still in a far corner, without power-ups on the floor
 function empty(o = {}) { const S = C.create({seed: 1, ...o}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -22 + i * 3, z: -23, prot: 0, vx: 0, vz: 0, head: 0})); return S; }
@@ -25,6 +26,14 @@ test('every power-up lies free on the floor, away from walls, posts and starting
       for (const b of CartMaps.walls(m, (M.blocks || []).map(() => 0))) assert.ok(Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD, `${m} ${k} is in a wall`);
       for (const p of M.posts) assert.ok(Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD, `${m} ${k} is in a post`);
       for (const s of M.spawns) assert.ok(Math.hypot(x - s[0], z - s[1]) > 2.1, `${m} ${k} is on a starting place`);
+    }
+  }
+  for (const m of TRACKS) {
+    const M = CartMaps.MAPS[m], S = C.create({n: 5, mode: 'race', map: m}); assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).sort());
+    for (const [k, x, z] of M.items) {
+      assert.ok(CartMaps.near(m, x, z).d > C.RAD + .5, `${m} ${k}`);
+      for (const p of M.posts) assert.ok(Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD, `${m} ${k} is in a post`);
+      if (k !== 'ball') assert.ok(C.free(S, x, z), `${m} ${k}`); // the rare one on Canyon Jump lies over a gap, like on the pier
     }
   }
 });

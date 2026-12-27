@@ -15,7 +15,7 @@ test('the install card shows only where it helps', () => {
 
 test('everything the page loads is kept for playing without internet, and goes on the web', () => {
   const page = read('index.html'), files = W.parts(page), web = read('.assetsignore').split('\n');
-  for (const f of ['lib/three.min.js', 'cart-sim.js', 'cart-online.js', 'map-look.js', 'manifest.webmanifest', 'lib/chakra-petch-latin-700-normal.woff2']) assert.ok(files.includes(f), f);
+  for (const f of ['lib/three.min.js', 'cart-sim.js', 'cart-online.js', 'cart-garage.js', 'cart-drivers.js', 'cart-race-look.js', 'map-look.js', 'manifest.webmanifest', 'lib/chakra-petch-latin-700-normal.woff2']) assert.ok(files.includes(f), f);
   assert.equal(files.filter(f => f.endsWith('.js')).length, [...page.matchAll(/<script src=/g)].length);
   for (const f of files) { assert.ok(existsSync(new URL('../' + f, import.meta.url)), f); assert.equal(W.mine('https://x.dev/' + f, 'https://x.dev/'), f); }
   assert.ok(web.includes('!sw.js'));

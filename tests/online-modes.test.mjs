@@ -29,6 +29,16 @@ for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 1
 
 test('a message with 8 carts fits in one packet, in every mode', () => {
   for (const mode of Object.keys(C.MODES)) for (const map of MAPS) { const S = C.create({n: 8, mode, map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
+  for (const map of CartMaps.TRACKS) { const S = C.create({n: 8, mode: 'race', map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `race ${map} ${N.packState(S, 1).byteLength}`); }
+});
+
+for (const map of CartMaps.TRACKS) test(`race online on ${map}: the guest finishes with the same winner`, () => {
+  const o = {n: 8, seed: 2, mode: 'race', map}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
+  for (let i = 0; !p.S.over && i < 24000; i++) {
+    const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game, coins: S.coins, flags: S.flags}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
+    p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
+  }
+  assert.ok(p.S.over, `${map} never ended for the guest`); assert.equal(p.S.winner, N.swap(p.host.S.winner, 1));
 });
 
 test('what goes over the line comes out the same, also below zero', () => {
