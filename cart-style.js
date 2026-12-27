@@ -4,6 +4,7 @@
   'use strict';
   const RAM = 25, WRECK = 100, HOW = {crash: 100, fall: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
   const AGAIN = 3, RUSH = 3; // seconds before the same victim pays ram points again; seconds between two wrecks of a double
+  const AIR = 25, FLOAT = .5; // what bumping somebody out of a jump pays, on top of a ram; seconds in the air before air time pays
   const TIGHT = .6, DRIFT = 1, SIDE = 3; // how far a ram has to turn (radians) for a sidewinder; seconds of drifting for a slide on ice; how fast it has to go sideways for that
   // tricks, biggest first; the first one is the name you see
   const TRICKS = {bounty: ['Bounty', 300], king: ['Kingslayer', 300], two: ['Two for one', 300], air: ['Air mail', 250], photo: ['Photo finish', 200], pin: ['Pinball', 150], slip: ['Slip and slide', 150], rush: ['Double wreck', 100], side: ['Sidewinder', 100], back: ['Revenge', 50]};
@@ -12,16 +13,27 @@
   // what the next wreck of this cart pays; this is what the screen shows
   const next = c => mult(c.chain + 1);
 
-  // c.paid and c.hit are never changed inside, only replaced, so a copied match keeps its own
-  function match(c) { Object.assign(c, {style: 0, chain: 0, best: 0, paid: {}, foe: -1, rush: 0, rushT: -99, wreckRam: -1, ramNo: 0}); }
+  // c.paid, c.aired and c.hit are never changed inside, only replaced, so a copied match keeps its own
+  function match(c) { Object.assign(c, {style: 0, chain: 0, best: 0, paid: {}, aired: {}, foe: -1, rush: 0, rushT: -99, wreckRam: -1, ramNo: 0}); }
   function life(c) { Object.assign(c, {chain: 0, hit: null, pin: false, arc: 0, drift: 0, ramDrift: 0}); }
 
   // w rammed v into a spin, or hit it with the wrecking ball. Gives the points
   function ram(S, w, v, ball = false) {
     if (S.guess) return 0; // a guest plays ahead of the host; only the host counts
+    const up = ball ? 0 : bump(S, w, v);
     v.hit = {by: w.id, ram: w.ramNo, king: v.ballT > 0, air: !ball && w.jumpT > 0, slip: !ball && (w.slide || w.ramDrift >= DRIFT), side: !ball && Math.abs(w.arc) >= TIGHT}; v.pin = false;
-    if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return 0;
-    w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM;
+    if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return up;
+    w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM + up;
+  }
+  // w touches v in a jump or right after landing, also when nobody spins. Gives the points; like a ram, the same victim pays again after a while
+  function bump(S, w, v) {
+    if (S.guess || w.jumpT <= 0 || w.spinT > 0 || v.prot > 0 || v.immT > 0 || S.t - (w.aired[v.id] ?? -99) < AGAIN) return 0;
+    w.aired = {...w.aired, [v.id]: S.t}; w.style += AIR; return AIR;
+  }
+  // c landed after t seconds in the air: 30 a second, in steps of 5. A cart that lands spinning did not jump well
+  function fly(S, c, t) {
+    if (S.guess || c.spinT > 0 || t < FLOAT) return 0;
+    const pts = Math.round(t * 6) * 5; c.style += pts; return pts;
   }
   // k wrecked v; how is crash, fall, zone or bomb. Gives {pts, mult, tricks}
   function wreck(S, k, v, how) {
@@ -50,5 +62,5 @@
   const bank = v => Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
   const names = l => Array.isArray(l) ? l.filter(t => Object.hasOwn(TRICKS, t)).map(t => TRICKS[t][0]) : []; // l can come from another player
   const show = n => Math.floor(n).toLocaleString('en-US');
-  root.CartStyle = {SIDE, TRICKS, RAM, WIN, MOST, mult, next, match, life, ram, wreck, win, due, bank, names, show};
+  root.CartStyle = {SIDE, TRICKS, RAM, AIR, WIN, MOST, mult, next, match, life, ram, bump, fly, wreck, win, due, bank, names, show};
 })(typeof window !== 'undefined' ? window : globalThis);

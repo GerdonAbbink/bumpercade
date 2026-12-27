@@ -80,3 +80,13 @@ test('online: only the host counts, the guest sees the same style in the end', (
 test('a guest who takes the cart of a bot starts at zero', () => {
   const h = new N.Host({n: 5, seed: 3}, () => {}); h.S.carts.forEach(c => { c.style = 900; c.chain = 3; }); const i = h.seat(4); assert.equal(h.S.carts[i].style, 0); assert.equal(h.S.carts[i].chain, 0);
 });
+
+test('air time pays when you land, from half a second, but not when you land spinning', () => {
+  const S = C.create({}), c = S.carts[0]; assert.deepEqual([.4, .5, .7, 1].map(t => T.fly(S, c, t)), [0, 15, 20, 30]); assert.equal(c.style, 65);
+  c.spinT = 1; assert.equal(T.fly(S, c, 1), 0); c.spinT = 0; S.guess = true; assert.equal(T.fly(S, c, 1), 0); assert.equal(c.style, 65);
+});
+
+test('a ram out of a jump pays 25 extra, and the same victim only once every 3 seconds', () => {
+  const S = C.create({}), [a, b] = S.carts; b.prot = 0; S.t = 5; a.jumpT = .3; assert.equal(T.ram(S, a, b), 50); S.t = 7; assert.equal(T.ram(S, a, b), 0); S.t = 8; assert.equal(T.ram(S, a, b), 50); assert.equal(a.style, 100);
+  S.t = 20; assert.equal(T.ram(S, a, b, true), 25, 'the ball does not jump'); a.jumpT = 0; assert.equal(T.bump(S, a, b), 0); a.jumpT = .3; b.prot = 1; assert.equal(T.bump(S, a, b), 0);
+});
