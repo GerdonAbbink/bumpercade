@@ -14,6 +14,12 @@ test('open rooms are the same for everybody, and new the next day', () => {
   assert.equal(new Set(a.map(r => r.map)).size, 3); assert.equal(new Set(a.map(r => r.mode)).size, 3); assert.equal(new Set(a.map(r => r.code)).size, 3); assert.equal(Y.openRooms(['fair'], ['last'], t).length, 3);
   assert.notDeepEqual(a.map(r => r.code), Y.openRooms(['fair'], ['last'], t + 864e5).map(r => r.code));
 });
+test('open rooms keep race tracks for Race, never for another mode', () => {
+  const tracks = ['toys', 'canyon', 'frost'], maps = [...tracks, 'fair', 'ice', 'wash', 'arcade', 'pier'];
+  for (let t = 1.8e12; t < 1.8e12 + 600000 * 8; t += 600000) for (const r of Y.openRooms(maps, ['last', 'race', 'flag', 'gold'], t, tracks)) {
+    if (r.mode === 'race') assert.ok(tracks.includes(r.map)); else assert.ok(!tracks.includes(r.map));
+  }
+});
 test('there are always three rooms with a seat; quick play takes the one with most people', () => {
   const o = Y.openRooms(['fair'], ['last']), full = {code: 'FULL', players: 5, max: 5}, two = {code: 'TWOO', players: 2, max: 5};
   assert.equal(Y.fill([], o).length, 3); assert.equal(Y.fill([full, two], o).length, 2); assert.equal(Y.fill([{...o[0], players: 1, max: 5}], o).some(r => r.code === o[0].code), false);

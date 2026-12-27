@@ -204,7 +204,7 @@ delete store.tune; delete store.lag; // from when Settings had sliders for these
 const known = (o, k, or) => Object.keys(o).includes(k) ? k : or;
 let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, side = store.side === 1 ? 1 : 0, lefty = !!store.lefty, low = !!store.low;
 // the tracks are only for the race: with another mode the map is random again
-const mapsNow = () => CartMaps.ids(kind), fit = () => { const l = mapsNow(); if (pick !== 'any' && !l.includes(pick)) pick = 'any'; if (!l.includes(map)) map = l[Math.random() * l.length | 0]; }; fit();
+const mapsNow = () => CartMaps.ids(kind), fit = () => { const l = mapsNow(); if (pick !== 'any' && !l.includes(pick)) pick = 'any'; if (!l.includes(map)) map = l[Math.random() * l.length | 0]; }; fit(); // race tracks only in Race; another mode falls back to an arena
 
 /* ---------- picture ---------- */
 const fail = t => { $('lead').textContent = t; $('lead').hidden = false; $('play').disabled = true; };
@@ -305,7 +305,7 @@ function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = 
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 // the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
 function preview(m = pick) { if (mode !== 'menu' || net || m === map || !Object.keys(MAPS).includes(m)) return; map = m; fresh(false); }
-function play() { roll(); round(); }
+function play() { fit(); roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice({...opts(), side: 1 - side}, lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
 function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
@@ -393,8 +393,8 @@ const showMap = () => {
   $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
 }; showMap();
 // a random map is never the one you just had
-function roll() { if (pick !== 'any') { map = pick; return; } const l = mapsNow().filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
-$('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
+function roll() { if (pick !== 'any' && mapsNow().includes(pick)) { map = pick; return; } const all = mapsNow(), l = all.filter(m => m !== map); map = (l.length ? l : all)[Math.random() * (l.length || all.length) | 0]; }
+$('maps').onclick = e => { const m = e.target.dataset.m; if (!m || m !== 'any' && !mapsNow().includes(m)) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
 $('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); if (mode !== 'paused') fresh(false); };
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; fit(); store.pick = pick; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');

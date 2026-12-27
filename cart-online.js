@@ -3,7 +3,7 @@
   'use strict';
   const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, $ = id => document.getElementById(id); if (!G) return;
   const PEOPLE = 8, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; seconds between two rounds of an open room; how long you can go on without the host
-  const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.ids(mode).includes(map) ? map : CartMaps.ids(mode)[0], mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
+  const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.fit(map, mode), mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
   const TEAMS = window.CartModes.TEAMS, HALF = PEOPLE / 2; // a team is full with this many people
   const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS), surprise = () => { const l = info.mode === 'race' ? TRACKS : MAPS; return l[Math.random() * l.length | 0]; };
   const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
@@ -141,7 +141,7 @@
     });
   }
   async function join(code) { code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; return draw(); } const why = await connect(false, code); if (why) page(WHY[why]); }
-  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: G.map, mode: G.kind}); if (why) page(WHY[why]); }
+  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
     const o = {pub: true, auto: r.auto !== false, map: r.map, mode: r.mode, rules: r.rules}; let why = await connect(true, r.code, o);
@@ -182,7 +182,7 @@
     if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
   }
   function start() {
-    stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0)}, (id, m) => R && R.send(id, m));
+    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0)}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id, sides.get(id));
     for (const id of H.seats.keys()) enter(id, 3);
     H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
@@ -198,13 +198,13 @@
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       const tune = {}; for (const k in CartSim.TUNE) if (m.opts.tune && Number.isFinite(m.opts.tune[k])) tune[k] = m.opts.tune[k];
-      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: String(m.opts.map || 'fair'), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
+      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, tune, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }
 
-  $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.map !== G.map) { info.map = G.map; meta(); tell(); } }); // the host picks the map
-  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = G.map; meta(); tell(); } }); // and the mode
+  $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net) { const next = fits(G.map, info.mode); if (info.map !== next) { info.map = next; meta(); tell(); } } }); // the host picks the map
+  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } }); // and the mode; a race track leaves with Race
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens

@@ -2,7 +2,7 @@
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
 // /lobbies is the list of public rooms. All else is the game page.
 import {DurableObject} from 'cloudflare:workers';
-import {MAX_PEERS, cleanCode, cleanId, cleanMode, cleanName, freeId} from './room.js';
+import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanName, freeId} from './room.js';
 import {Lobby} from './lobby.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
@@ -79,7 +79,7 @@ export class RoomDO extends DurableObject {
       if (!m || typeof m !== 'object' || ['hello', 'join', 'left', 'no'].includes(m.t)) return; // those come from the room only
       if (m.t === 'meta') { // the host says if the room is public, and calls again every 20 seconds
         if (id !== 0) return;
-        const was = ws.deserializeAttachment(), now = {...was, pub: m.pub === true, map: cleanName(m.map), mode: cleanMode(m.mode)}; ws.serializeAttachment(now);
+        const was = ws.deserializeAttachment(), mode = cleanMode(m.mode), now = {...was, pub: m.pub === true, map: cleanMap(m.map, mode), mode}; ws.serializeAttachment(now);
         if (now.pub) await this.tell(); else if (was.pub) await this.hide(was);
         return;
       }
