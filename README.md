@@ -65,6 +65,10 @@ Spend your style on looks: skins (each with its own cart), colors, drivers and t
 
 On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
+## On your phone as an app
+
+The home page shows an Install button on Android (Chrome, Edge, Samsung Internet), and on an iPhone how to add the game to the home screen. Close it once and it stays away on that device. Playing against bots also works without internet, once the game has been open with internet.
+
 ## Account
 
 Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along the first time. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
@@ -108,6 +112,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
+- `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
 - `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
 - `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.

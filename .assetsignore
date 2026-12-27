@@ -1,6 +1,7 @@
 # Only the game itself goes on the web
 *
 !index.html
+!sw.js
 !cart-*.js
 !map-*.js
 !lib
