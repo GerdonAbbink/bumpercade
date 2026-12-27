@@ -35,13 +35,13 @@
         let q = on.get(id); if (!q) { q = {s: new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, depthTest: id !== 0, fog: false}))}; q.s.renderOrder = 3; on.set(id, q); scene.add(q.s); } // 3: after the oil on the floor, which is drawn late
         q.age = 0; q.s.material.map = maps[f]; q.s.material.needsUpdate = true; q.s.visible = true;
       },
-      // V: the drawn carts. eye: the camera, so that you can still read a face far away. A wrecked cart keeps its face, where it went down
-      tick(S, V, dt, eye, calm) {
+      // top(id): where the name over that cart ends, the face goes above it. V: the drawn carts. eye: the camera, so that you can still read a face far away. A wrecked cart keeps its face, where it went down
+      tick(S, V, dt, eye, calm, top = () => -Infinity) {
         for (const [id, q] of on) {
           if (!q.s.visible) continue; q.age += dt; if (q.age >= TIME || !S.carts[id]) { q.s.visible = false; continue; }
           const p = V[id].g.position, z = S.rad / root.CartSim.RAD, a = q.age, pop = calm ? 1 : a < .12 ? .4 + a * 6.5 : a < .22 ? 1.18 - (a - .12) * 1.8 : 1;
           q.s.position.set(p.x, Math.max(0, p.y) + height(S, id) * z + (calm ? 0 : Math.sin(a * 7) * .08), p.z); q.s.material.opacity = Math.min(1, (TIME - a) / .3);
-          q.s.scale.setScalar((id ? 2.3 * Math.min(2.2, Math.max(1, eye.distanceTo(q.s.position) / 16)) : 1.3) * pop);
+          const size = id ? 2.3 * Math.min(2.2, Math.max(1, eye.distanceTo(q.s.position) / 16)) : 1.3; q.s.position.y = Math.max(q.s.position.y, top(id) + size / 2); q.s.scale.setScalar(size * pop);
         }
       },
       clear
