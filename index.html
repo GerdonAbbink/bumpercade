@@ -63,7 +63,7 @@ body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:ca
 @media (hover:hover){.b:not(.go):not(:disabled):hover{border-color:var(--c)}.b.go:hover{filter:brightness(1.1)}}
 #menu{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;padding:calc(18px + var(--st)) calc(28px + var(--sr)) calc(18px + var(--sb)) calc(28px + var(--sl));background:#070712e8;display:grid}
 .page{display:none;width:100%;max-width:1080px;margin:auto;gap:14px;min-height:0}
-#menu[data-page=home] #home,#menu[data-page=set] #set,#menu[data-page=stop] #stop,#menu[data-page=end] #end,#menu[data-page=mp] #mp,#menu[data-page=room] #room{display:grid}
+#menu[data-page=home] #home,#menu[data-page=pick] #pick,#menu[data-page=set] #set,#menu[data-page=stop] #stop,#menu[data-page=end] #end,#menu[data-page=mp] #mp,#menu[data-page=room] #room{display:grid}
 h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-shadow:0 0 26px #22f0ff66}h1 em{font-style:normal;color:var(--c)}
 .bar{display:flex;align-items:center;gap:16px}.bar h1{font-size:28px;flex:1}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -74,9 +74,12 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #home{max-width:none;margin:0;align-self:center;justify-content:end;grid-template-columns:min(430px,46vw)}
 #bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;text-shadow:0 1px 4px #000}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
-#pickB{margin-top:-8px;min-height:44px;font-size:16px;font-weight:500;width:100%}#pickB::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 3px 10px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg)}#pickB[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-2px}
-#pick{display:grid;gap:8px}:is(#maps,#modes){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}#home:has(#pick:not([hidden])) :is(#links){display:none}#lead{margin:0;font-size:17px}
+#pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}
+/* customize: mode and bot level left, maps right. When there is no room the middle scrolls, never under Play */
+#menu[data-page=pick]{grid-template-rows:minmax(0,1fr);overflow:hidden}#pick{max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}#pick .two{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}#pick .two>div{min-height:0;overflow:auto;overscroll-behavior:contain}#inSkill{margin-top:10px}#pick #maps button{flex-basis:40%}
+#pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}
+#pickGo{width:100%;min-height:64px;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
 /* settings */
 #opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:32px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
@@ -87,14 +90,20 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #endL{display:flex;flex-direction:column;gap:8px}#endL p{margin:0;font-size:17px;color:#c9cfeb}#endPay{color:var(--l)!important;font-weight:700;font-size:30px!important;line-height:1.1}
 #endB{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding-top:12px}#endB #endNote{grid-column:1/-1}#endB .b{min-height:68px}#again{font-size:22px}
 #tab{border-collapse:collapse;width:100%;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#tab td,#tab th{padding:0 12px;height:46px;text-align:right;border-bottom:1px solid #ffffff17}#tab tr:last-child td{border:0}#tab th{height:34px;font-weight:500;font-size:14px;color:var(--mut)}#tab :is(td,th):first-child{width:36px;text-align:left}#tab :is(td,th):nth-child(2){text-align:left}#tab .me td{background:#123244}#tab.many{font-size:16px}#tab.many td{height:34px}#tab.many th{height:26px}
-@media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#home:has(#pick:not([hidden])) h1{display:none}#home:has(#pick:not([hidden])) #play{min-height:56px;font-size:30px}#pick,#pick .row{gap:6px}#pick .row button{height:42px}.opt{min-height:46px}}
-@media (max-width:640px){#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}#inSkill{margin-top:8px}.opt{min-height:46px}}
+@media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:38px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:36px}#inSkill{margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
+@media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
-<button class="b go" id="play">Play</button><button class="b line" id="pickB" aria-expanded="false" aria-controls="pick"></button>
-<div id="pick" hidden><div class="row" id="modes" role="group" aria-label="Mode"></div><div class="row" id="maps" role="group" aria-label="Map"></div><div class="row" id="skill" role="group" aria-label="Bot level"></div></div>
+<button class="b go" id="play">Play</button><button class="b" id="pickB">Customize<small id="pickS"></small></button>
 <div id="links"><button class="b" id="garB">Garage</button><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div></section>
+
+<section class="page" id="pick"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1></div>
+<div class="two"><div><div id="inModes"><span class="cap">Mode</span><div class="row" id="modes" role="group" aria-label="Mode"></div></div>
+<div id="inSkill"><span class="cap">Bot level</span><div class="row" id="skill" role="group" aria-label="Bot level"></div></div></div>
+<div id="inMaps"><span class="cap">Map</span><div class="row" id="maps" role="group" aria-label="Map"></div></div></div>
+<button class="b go" id="pickGo">Play</button></section>
 
 <section class="page" id="set"><div class="bar"><button class="b back" id="setBack">Back</button><h1>Settings</h1></div>
 <div class="box" id="opts"></div><p id="keys"></p></section>
@@ -233,8 +242,8 @@ const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'men
 const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around. Esc or P pauses.'; }; setTouch(touch);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
   if (film && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(); return; }
-  if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
-  if (e.code === 'Escape' && mode !== 'play' && !e.repeat) { const b = $('menu').querySelector(`#${page} .back`); if (b) return b.click(); if (page === 'home' && !$('pick').hidden) return $('pickB').click(); }
+  if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home' || page === 'pick') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
+  if (e.code === 'Escape' && mode !== 'play' && !e.repeat) { const b = $('menu').querySelector(`#${page} .back`); if (b) return b.click(); }
   if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (e.code === 'KeyP' && !e.repeat) pause(); });
 addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; });
 const view = $('view'), knob = $('stick').firstChild, turn = dx => { if (dx) { inp.aim -= dx; inp.look = 1; } }; let sid = null, sx = 0, sy = 0, aid = null, ax = 0;
@@ -278,11 +287,12 @@ function drive() { if (document.activeElement) document.activeElement.blur(); $(
 function begin(wait) { tape.clear(); stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
-// open a page of the menu: home, set, stop (match menu), end, mp and room (both in cart-online.js)
+// open a page of the menu: home, pick (customize), set, stop (match menu), end, mp and room (both in cart-online.js)
 function go(p) {
   if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
-  if (p === 'home') { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; pickOpen(false); $('home').insertBefore($('pick'), $('links')); $('pick').append($('modes'), $('maps'), $('skill')); }
+  if (p === 'home') { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; showMap(); }
+  if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
   if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
 }
 /* ---------- the wreck cam ---------- */
@@ -320,7 +330,7 @@ function finish() {
   [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
 }
-$('play').onclick = play;
+$('play').onclick = $('pickGo').onclick = play;
 $('resume').onclick = () => { audio(); drive(); };
 $('restart').onclick = round;
 $('exit').onclick = quit;
@@ -336,14 +346,14 @@ $('maps').innerHTML = '<button data-m="any">Random</button>' + Object.entries(MA
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
 const showMap = () => {
   [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
-  $('pickB').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
+  $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
 }; showMap();
 // a random map is never the one you just had
 function roll() { if (pick !== 'any') { map = pick; return; } const l = Object.keys(MAPS).filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; save(); showMap(); fresh(false); };
-const pickOpen = on => { $('pick').hidden = !on; $('pickB').setAttribute('aria-expanded', on); showMap(); };
-$('pickB').onclick = () => pickOpen($('pick').hidden);
+$('pickB').onclick = () => go('pick');
+$('pickBack').onclick = () => go('home');
 
 /* ---------- settings ---------- */
 const OPTS = { // name, choices, what is on now, what a choice does
