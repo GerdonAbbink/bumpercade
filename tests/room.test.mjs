@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanCode, cleanId, cleanMode, cleanName, freeId, MAX_PEERS} from '../server/room.js';
+import {cleanCode, cleanId, cleanMap, cleanMode, cleanName, freeId, MAX_PEERS} from '../server/room.js';
 
 test('room codes are 4 letters or digits, nothing else', () => {
   assert.equal(cleanCode('ab2c'), 'AB2C');
@@ -14,6 +14,10 @@ test('names can not carry page code', () => {
 test('a device number and a mode can not carry anything strange', () => {
   assert.equal(cleanId('ab12cd34ef56'), 'ab12cd34ef56'); for (const bad of ['', 'short', 'A'.repeat(12), 'a'.repeat(99), null]) assert.equal(cleanId(bad), '');
   assert.equal(cleanMode('crown'), 'crown'); for (const mode of ['race', 'flag', 'gold', 'team', 'bomb', 'infect']) assert.equal(cleanMode(mode), mode); for (const bad of ['', '<b>', null, 'x'.repeat(50)]) assert.equal(cleanMode(bad), 'last');
+});
+test('a race track name stays only when the room is Race', () => {
+  assert.equal(cleanMap('Toy Town', 'race'), 'Toy Town'); assert.equal(cleanMap('Frost Pass', 'last'), 'Fairground');
+  assert.equal(cleanMap('Canyon Jump', 'flag'), 'Fairground'); assert.equal(cleanMap('Fairground', 'ffa'), 'Fairground');
 });
 test('a room is full at 8 people, and a free place is used again', () => {
   assert.equal(freeId([0]), 1);

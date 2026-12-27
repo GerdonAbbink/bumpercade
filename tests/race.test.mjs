@@ -62,7 +62,8 @@ test('the rare power-up lies on the road, also for a guest', () => {
 test('the race tracks are only for Race, and every other mode stays on the arenas', () => {
   assert.deepEqual(TRACKS, ['toys', 'canyon', 'frost']); assert.deepEqual(CartMaps.ids('race'), [...TRACKS, ...CartMaps.ids()]);
   for (const map of TRACKS) {
-    assert.equal(C.create({map, mode: 'race'}).map, map); assert.equal(C.create({map, mode: 'last'}).map, 'fair'); assert.equal(C.create({map, mode: 'flag'}).map, 'fair');
+    assert.equal(CartMaps.MAPS[map].raceOnly, true);
+    for (const mode of Object.keys(C.MODES)) assert.equal(C.create({map, mode}).map, mode === 'race' ? map : 'fair');
     const S = make({map}), M = CartMaps.MAPS[map]; assert.ok(M.road); assert.equal(M.track.laps, 3);
     for (const c of S.carts) assert.ok(C.free(S, c.x, c.z), `${map} start`);
   }
