@@ -8,6 +8,8 @@
   const LIST = {
     skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 75000], ['gold', 'Gold', 150000], ['pixel', 'Pixel cart', 350000], ['galaxy', 'Galaxy', 450000], ['rainbow', 'Rainbow', 500000]],
     color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 5000, 0xc6ff3d], ['orange', 'Orange', 5000, 0xff9a2e], ['red', 'Red', 5000, 0xff3b4e], ['pink', 'Pink', 5000, 0xff2bd6], ['violet', 'Violet', 5000, 0x9b6bff]],
+    driver: [['racer', 'Racer', 0], ['robot', 'Robot', 30000], ['cat', 'Cat', 50000], ['pixel', 'Pixel', 60000]],
+    shade: [['own', 'Usual', 0], ['snow', 'Snow', 5000, 0xf4f0ff], ['coal', 'Coal', 5000, 0x34303f], ['ginger', 'Ginger', 5000, 0xff9a45], ['cocoa', 'Cocoa', 5000, 0x9a5f3c], ['sun', 'Sun', 5000, 0xffd23d], ['mint', 'Mint', 5000, 0x5fe8b0], ['sky', 'Sky', 5000, 0x64aaff], ['rose', 'Rose', 5000, 0xff7fb5]], // the color of the driver
     trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 40000], ['wall', 'Light wall', 60000]],
     spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 120000], ['pixel', 'Pixel build', 250000]],
     kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000]],
@@ -19,13 +21,16 @@
   const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, price, hex]) => ({slot: s, id, name, price, hex}));
   const find = (slot, id) => SLOTS.includes(slot) && ITEMS[slot].find(i => i.id === id) || null;
   const free = slot => ITEMS[slot][0];
-  // makes a good look out of anything, also out of what another player sent
-  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || free(s)).id; return o; };
+  const seat = skin => skin === 'pixel' ? 'pixel' : 'racer'; // who sits in a cart when you did not choose anybody
+  // makes a good look out of anything, also out of what another player sent, or out of one from before there were drivers
+  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; return o; };
 
   // store.own = {slot: [ids]}, store.look = {slot: id}, store.style = the bank
-  const owns = (store, slot, id) => { const i = find(slot, id), l = store.own && store.own[slot]; return !!i && (!i.price || Array.isArray(l) && l.includes(id)); };
+  const owns = (store, slot, id) => { const i = find(slot, id), l = store.own && store.own[slot]; return !!i && (!i.price || Array.isArray(l) && l.includes(id) || slot === 'driver' && id === 'pixel' && owns(store, 'skin', 'pixel')); }; // the pixel driver comes with the pixel cart
   const worn = store => { const l = clean(store.look); for (const s of SLOTS) if (!owns(store, s, l[s])) l[s] = free(s).id; return l; };
-  function wear(store, slot, id) { if (!owns(store, slot, id)) return false; store.look = {...worn(store), [slot]: id}; return true; }
+  // what you wear with this on, bought or not. The usual driver of a cart stays with that cart, one that you chose comes along
+  const tryOn = (store, slot, id) => { const w = worn(store), l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id); return l; };
+  function wear(store, slot, id) { if (!owns(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
   // pays, and puts it on
   function buy(store, slot, id) {
     const i = find(slot, id), have = root.CartStyle.bank(store.style); if (!i || owns(store, slot, id) || have < i.price) return false;
@@ -47,5 +52,5 @@
     usual.forEach((c, i) => { if (!out[i]) take(i, used.has(c) ? all.find(x => !used.has(x)) : c); });
     return out;
   }
-  root.CartLooks = {ITEMS, SLOTS, SET, find, clean, owns, worn, wear, buy, payBack, fullSet, colors};
+  root.CartLooks = {ITEMS, SLOTS, SET, find, clean, owns, worn, tryOn, wear, buy, payBack, fullSet, colors};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,8 +1,8 @@
 // The Garage page: your cart in a window on the left, things to buy and put on at the right.
 (function (root) {
   'use strict';
-  const TABS = {cart: ['Cart', ['skin', 'color']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['kill', 'death']], extras: ['Extras', ['horn', 'top']]};
-  const HEAD = {skin: 'Skin', color: 'Color', trail: 'Behind you in a ram', spawn: 'How you come in', kill: 'What the others get when you wreck them', death: 'How you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
+  const TABS = {cart: ['Cart', ['skin', 'color']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['kill', 'death']], extras: ['Extras', ['horn', 'top']]};
+  const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', kill: 'What the others get when you wreck them', death: 'How you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6; // seconds between two times that an effect plays
 
   root.CartGarage = ({menu, store, save, go, dress, FX, V, eye, look, calm, audio, horn, cheer, tone}) => {
@@ -17,14 +17,15 @@
 #garR{overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:8px;padding:2px}#garR h2{margin:0;font-size:15px;font-weight:500;color:var(--mut)}#garR h2:not(:first-child){margin-top:6px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.shelf .b{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;min-height:92px;font-size:15px;line-height:1.15;letter-spacing:0}.shelf .b.slim{min-height:64px}.shelf .b[aria-pressed=true]{border-color:var(--c);background:#123244}
 .shelf i{width:32px;height:32px;border-radius:50%;background:var(--k)}.shelf small{font-size:14px;font-weight:500;color:var(--mut)}.shelf .on small{color:var(--c)}.shelf .have small{color:var(--ink)}
+@media (min-width:641px) and (max-width:843px){#garH{gap:4px}#garH .b{padding:0 8px;font-size:14px;letter-spacing:0}#garH .back{margin-right:2px}#garBank{font-size:15px}}
 @media (max-width:640px){#menu[data-page=garage]{background:linear-gradient(0deg,#070712f2 48%,#07071200 58%)}#garage{grid-template:auto minmax(0,1fr) minmax(0,1.1fr)/minmax(0,1fr)}#garH{flex-wrap:wrap}}
 </style>`);
     menu.insertAdjacentHTML('beforeend', `<section class="page" id="garage"><div id="garH"><button class="b back">Back</button>${Object.entries(TABS).map(([k, t]) => `<button class="b" data-tab="${k}">${t[0]}</button>`).join('')}<span id="garBank"></span></div><div id="garL"><div id="garBar"><b></b><button class="b go" id="garDo"></button></div></div><div id="garR"></div></section>`);
     const $ = s => menu.querySelector(s), page = $('#garage'), right = $('#garR'), act = $('#garDo');
-    const PIC = {skin: {bumper: 'var(--me)', chrome: 'linear-gradient(#fff,#b9c4e8 45%,#ff5ea8 50%,#30205c 55%,#8a90c0)', gold: 'linear-gradient(#fff6cf,#ffc23d 45%,#ff9a2e 50%,#7a4412 55%,#d99a2b)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)', rainbow: 'conic-gradient(#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3b3b)', pixel: 'conic-gradient(var(--p) 25%,var(--c) 0 50%,var(--p) 0 75%,#fff 0) 0/16px 16px'}};
+    const PIC = {shade: {own: 'conic-gradient(#f4f0ff 25%,#a9b2d6 0 50%,#ff9a45 0 75%,#3b2a66 0)'}, skin: {bumper: 'var(--me)', chrome: 'linear-gradient(#fff,#b9c4e8 45%,#ff5ea8 50%,#30205c 55%,#8a90c0)', gold: 'linear-gradient(#fff6cf,#ffc23d 45%,#ff9a2e 50%,#7a4412 55%,#d99a2b)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)', rainbow: 'conic-gradient(#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3b3b)', pixel: 'conic-gradient(var(--p) 25%,var(--c) 0 50%,var(--p) 0 75%,#fff 0) 0/16px 16px'}};
     let tab = 'cart', on = null, t = 0, open = false; // on: the thing you tapped
 
-    const mine = () => LK.worn(store), trying = () => on ? {...mine(), [on.slot]: on.id} : mine();
+    const mine = () => LK.worn(store), trying = () => on ? LK.tryOn(store, on.slot, on.id) : mine();
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
@@ -32,11 +33,11 @@
       for (const b of page.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
       page.style.setProperty('--me', hex(LK.find('color', w.color).hex));
       right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].map(i => {
-        const own = LK.owns(store, s, i.id), use = w[s] === i.id, pic = s === 'color' ? hex(i.hex) : PIC[s] && PIC[s][i.id];
+        const own = LK.owns(store, s, i.id), use = w[s] === i.id, pic = i.hex != null ? hex(i.hex) : PIC[s] && PIC[s][i.id];
         return `<button class="b ${use ? 'on' : own ? 'have' : ''} ${pic ? '' : 'slim'}" data-slot="${s}" data-id="${i.id}" aria-pressed="${!!on && on.slot === s && on.id === i.id}">${pic ? `<i style="--k:${pic}${s === 'skin' && i.id === 'pixel' ? ';border-radius:0' : ''}"></i>` : ''}<span>${i.name}</span><small>${use ? 'In use' : own ? 'Yours' : ST.show(i.price)}</small></button>`;
       }).join('')}</div>`).join('');
       const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, set = LK.SET[on.slot] === on.id, name = $('#garBar b');
-      name.textContent = on.name; const m = document.createElement('small'); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
+      name.textContent = on.name; const m = document.createElement('small'); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
       act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
     }
     function pick(slot, id) { on = LK.find(slot, id); t = 0; FX.reset(V[0]); V[1].act = null; put(); if (slot === 'horn') horn(id); const at = right.scrollTop; draw(); right.scrollTop = at; }
@@ -55,7 +56,7 @@
     function demo(dt, v, x, z, a) {
       if (!open || !on) return; const was = t; t += dt; const at = s => was <= s && t > s, slot = on.slot, dummy = V[1];
       if (t > EVERY) { t = 0; if (slot === 'death' || slot === 'kill') { FX.reset(v); FX.reset(dummy); } }
-      let ram = false; if (['skin', 'color', 'horn', 'top'].includes(slot)) { eye.set(x - Math.sin(a) * 6.8, 3.2, z - Math.cos(a) * 6.8); look.y = 1.85; }
+      let ram = false; if (['skin', 'color', 'driver', 'shade', 'horn', 'top'].includes(slot)) { eye.set(x - Math.sin(a) * 6.8, 3.2, z - Math.cos(a) * 6.8); look.y = 1.85; }
       if (slot === 'trail') { // rams from left to right and back
         const T = t % 1.3, side = t < 1.3 ? 1 : -1, f = Math.min(1, T / .55), e = 1 - (1 - f) * (1 - f), d = side * (-3.4 + 6.8 * e); ram = f < 1;
         v.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); v.body.rotation.y = v.gun.rotation.y = Math.atan2(-Math.cos(a) * side, Math.sin(a) * side); eye.set(x - Math.sin(a) * 9, 4, z - Math.cos(a) * 9);
