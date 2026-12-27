@@ -69,3 +69,13 @@ test('the crown and the power-up over the gap can be had by jumping, not by driv
 test('a guest knows how high every cart is, and which half the ring closes on', () => {
   for (const seed of [1, 2, 3, 4]) { const S = C.create({seed, map: 'pier'}), G = C.create({seed: 1, map: 'pier'}); Object.assign(S.carts[2], {y: 1.5, vy: -3, air: true, ramQ: true, jumpT: .3}); N.readState(new DataView(N.packState(S, 1)), G, 0); assert.deepEqual(G.mid, S.mid); const c = G.carts[2]; assert.ok(c.air && c.ramQ && c.y === 1.5 && c.vy === -3); assert.ok(!G.carts[1].air); }
 });
+test('a jump over the gap pays air time once; falling in pays nothing', () => {
+  const {S, c} = jump(20), l = S.ev.filter(e => e.k === 'float'); assert.equal(l.length, 1); assert.ok(l[0].pts >= 15 && l[0].pts <= 30, `${l[0].pts}`); assert.equal(c.style, l[0].pts);
+  const low = jump(11); assert.ok(!low.c.alive); assert.equal(low.c.style, 0);
+});
+test('two carts that bump in the air both get points, teammates do not', () => {
+  for (const [mode, n, k, pts] of [['ffa', 5, 1, 25], ['team', 6, 2, 0]]) {
+    const S = C.create({n, mode, map: 'pier'}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: 20, z: -8 + i * 3, prot: 0})); const a = S.carts[0], b = S.carts[k]; for (const [c, x, vx] of [[a, 5, 4], [b, 7.5, -4]]) Object.assign(c, {x, z: 7, y: 2, vy: 3, vx, vz: 0, head: 0, air: true, jumpT: .35});
+    for (let i = 0; i < 12; i++) C.step(S, Object.fromEntries(S.carts.map(c => [c.id, still]))); assert.equal(S.ev.filter(e => e.k === 'airbump').length, pts ? 2 : 0, mode); assert.deepEqual([a.style, b.style], [pts, pts]);
+  }
+});

@@ -398,6 +398,8 @@ function events() {
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); if (live) { sfx.clash(near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8 + (e.y || 0), e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'jump') { if (live && e.v > 1.5) noise(.35, 900, .22 * near(S.carts[e.id].x, S.carts[e.id].z)); }
+    else if (e.k === 'float') { if (live && e.id === 0) small(`Air time +${e.pts | 0}`); }
+    else if (e.k === 'airbump') { if (live && e.by === 0) small(`Air bump +${e.pts | 0}`); }
     else if (e.k === 'land') { const c = S.carts[e.id], v = V[e.id]; if (e.v < 2.5) continue; v.thud = Math.min(1, e.v / 10); FX.dust(c.x, c.z, 0xd8cbe8, calm ? 5 : 12, 3 + e.v * .4, e.y); if (live) { const q = near(c.x, c.z) * v.thud; tone(130, 45, .16, 'sine', .5 * q); noise(.12, 500, .35 * q); if (!e.id) kick(.35 * v.thud); } }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) sfx.bell(postAt(e.x, e.z), near(e.x, e.z)); }
     else if (e.k === 'bell') { if (live) { for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
