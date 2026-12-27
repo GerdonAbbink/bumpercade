@@ -68,7 +68,7 @@
     // parts that stand on the hull get the same skin as the hull beside them
     const onHull = g => { const p = g.attributes.position, t = g.attributes.uv; for (let i = 0; i < p.count; i++) t.setXY(i, (Math.atan2(p.getX(i), p.getZ(i)) / (2 * Math.PI) + 1.5) % 1, p.getY(i) / AROUND); return g; };
     const cushion = (() => { const w = .36, h = .3, r = .16, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ExtrudeGeometry(f, {depth: .06, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 5}).rotateX(-.16).translate(0, 1.42, -.68); })();
-    const steer = [[new THREE.TorusGeometry(.22, .035, 6, 18).rotateX(-.75).translate(0, 1.46, .38), DARK], [pipe([[0, 1.44, .37], [0, 1.22, .56]], .035, 2), STEEL]]; // the wheel
+    const steer = [[new THREE.TorusGeometry(.22, .035, 6, 18).rotateX(.75).translate(0, 1.46, .38), DARK], [pipe([[0, 1.44, .37], [0, 1.22, .56]], .035, 2), STEEL]]; // the wheel, its face up and back to the driver
     const fixed = [...steer,
       [turn([[.13, 0], [.1, .06], [.045, .12], [.035, 2.18], [0, 2.18]], 8).translate(0, 1.2, -.85), PALE] // the antenna
     ];
