@@ -1,0 +1,21 @@
+    // BumperCade: the style bank, what you bought and what you wear. Only your own.
+    // Goes in the Firestore rules of the Firebase project beamcade-valtrix, inside "match /databases/{database}/documents {",
+    // next to the rules of BeamCade. bumperTest is for test addresses, so test style never gets in the real bank.
+    function okBumper(uid) {
+      let d = request.resource.data;
+      return request.auth != null && request.auth.uid == uid
+        && d.keys().hasOnly(['style', 'own', 'look', 'ids', 't'])
+        && d.style is int && d.style >= 0 && d.style <= 100000000
+        && d.own is map && d.own.size() <= 40
+        && d.look is map && d.look.size() <= 40
+        && d.ids is list && d.ids.size() <= 20
+        && d.t == request.time;
+    }
+    match /bumper/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if okBumper(uid);
+    }
+    match /bumperTest/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if okBumper(uid);
+    }

@@ -69,6 +69,6 @@
       }
       FX.trail(v, dt, ram);
     }
-    return {demo, show, pick, get on() { return on; }, open() { open = true; go('garage'); show('cart'); }, close() { open = false; on = null; tried = {}; FX.reset(V[0]); FX.reset(V[1]); dress(); }};
+    return {demo, show, pick, again() { if (open) { put(); draw(); } }, get on() { return on; }, open() { open = true; go('garage'); show('cart'); }, close() { open = false; on = null; tried = {}; FX.reset(V[0]); FX.reset(V[1]); dress(); }};
   };
 })(typeof window !== 'undefined' ? window : globalThis);
