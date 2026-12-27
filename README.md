@@ -21,6 +21,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
+- **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
 
 All modes work against bots and online. Online there are always 8 carts: Teams is 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
@@ -60,6 +61,10 @@ While you are out, the arrows left and right of that panel (or A and D, or the a
 ## Wreck cam
 
 When a match ends, the last wreck comes back in slow motion. If you press See result, you see your own. Tap, click or press Space to skip it.
+
+## Faces
+
+Show a face over your cart: laugh, angry, cool, sad, shocked or in love. On a computer press 1 to 6, on a phone tap the face next to the Ram button and pick one. Other players online see it too, also while you wait to come back after a wreck. Not when you are out for good.
 
 ## Bounty
 
@@ -108,7 +113,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-height.js`: ramps, jumps, pits, landing, and how bots cross a gap.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-rules.js`: the bounty, and the extra rules of a room. `cart-bounty-look.js`: the pink crown.
-- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb and Infected. `cart-mode-look.js`: the crown, the bomb, the arrow, and their words on the screen.
+- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb, Infected and Gold Rush. `cart-mode-look.js`: the crown, the bomb, the coins, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
@@ -118,6 +123,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits and the horns, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
+- `cart-emotes.js`: the faces over the carts, their buttons, and how often you may show one.
 - `cart-bet.js`: the bet on the winner, its panel, and which cart you watch. It runs on your own screen only.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.

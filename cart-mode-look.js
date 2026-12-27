@@ -1,11 +1,12 @@
-// How the crown, the bomb and the hunters look, and the arrow that points to what matters. Only drawing; the rules are in cart-modes.js.
+// How the crown, the bomb, the hunters and the coins look, and the arrow that points to what matters. Only drawing; the rules are in cart-modes.js.
 (function (root) {
   'use strict';
-  const COL = {crown: 0xffd23a, bomb: 0xff4a2e, sick: 0x5dff2e, clean: 0x22f0ff}, css = k => '#' + COL[k].toString(16).padStart(6, '0');
+  const COL = {crown: 0xffd23a, bomb: 0xff4a2e, sick: 0x5dff2e, clean: 0x22f0ff, gold: 0xffd23a}, css = k => '#' + COL[k].toString(16).padStart(6, '0');
   // which cart or place your arrow points at, or null: {x, z, col}
   function aim(S, me) {
     const G = S.game, near = l => l.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], to = (o, k) => o && {x: o.x, z: o.z, col: COL[k]}, others = S.carts.filter(c => c !== me && c.alive);
     if (S.mode === 'crown') return G.own === me.id ? null : to(G.own < 0 ? G : S.carts[G.own], 'crown');
+    if (S.mode === 'gold') return G.own < 0 || G.own === me.id || !S.carts[G.own].alive ? null : to(S.carts[G.own], 'gold');
     if (S.mode === 'bomb') return G.own < 0 ? null : G.own === me.id ? to(near(others), 'clean') : to(S.carts[G.own], 'bomb');
     if (S.mode === 'infect') return me.team ? to(near(others.filter(c => !c.team)), 'clean') : to(near(others.filter(c => c.team)), 'sick');
     return null;
@@ -20,9 +21,23 @@
     const bomb = group(), skin = flat(0x23263a, {emissive: new THREE.Color(0)}); mesh(new THREE.SphereGeometry(.72, 16, 12), skin, 0, 0, 0, bomb); mesh(cyl(.2, .24, .24, 10), flat(0x8b93b0), 0, .74, 0, bomb); const cord = mesh(cyl(.05, .05, .5, 6), flat(0xe8d9b0), .1, 1.05, 0, bomb); cord.rotation.z = -.4; const spark = mesh(new THREE.OctahedronGeometry(.2), glow(0xfff14a), .2, 1.3, 0, bomb);
     const arrow = group(), arrowM = glow(0xffffff, {transparent: true, opacity: .9, depthWrite: false}), tri = new THREE.Shape(); tri.moveTo(0, .75); tri.lineTo(-.55, -.4); tri.lineTo(0, -.12); tri.lineTo(.55, -.4); mesh(new THREE.ShapeGeometry(tri).rotateX(Math.PI / 2), arrowM, 0, .09, 2.7, arrow); arrowM.side = THREE.DoubleSide;
 
+    const MOST = root.CartModes.GOLD.most, many = (g, m) => { const o = new THREE.InstancedMesh(g, m, MOST); o.frustumCulled = false; o.visible = false; scene.add(o); return o; }, coins = many(new THREE.CylinderGeometry(.62, .62, .16, 18).rotateX(Math.PI / 2), flat(0xffc21f, {emissive: new THREE.Color(0x8a5600)})), pools = many(new THREE.PlaneGeometry(2.6, 2.6).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: COL.gold, ...add, opacity: .5})), at = new THREE.Object3D();
+    let born = new Map(), was = 0; const FLY = .45; // seconds a coin is in the air, from the cart that dropped it, or down from above
+    function lay(S, V, now, calm) {
+      const cut = Math.abs(S.t - was) > 1, next = new Map(); was = S.t; coins.visible = pools.visible = true; coins.count = pools.count = Math.min(MOST, S.coins.length);
+      for (let i = 0; i < coins.count; i++) {
+        const q = S.coins[i], key = Math.round(q.x * 50) + '|' + Math.round(q.z * 50); let b = born.get(key);
+        if (!b) { b = {t: cut ? -9 : now, x: q.x, z: q.z, h: 7}; if (!cut) for (const c of S.carts) { const p = V[c.id].g.position; if (Math.hypot(p.x - q.x, p.z - q.z) < 6) b = {t: now, x: p.x, z: p.z, h: 1.5}; } }
+        next.set(key, b); const k = Math.min(1, (now - b.t) / FLY), y = root.CartHeight.rest(S.map, q.x, q.z), x = b.x + (q.x - b.x) * k, z = b.z + (q.z - b.z) * k;
+        at.rotation.set(0, now * 2.6 + q.x, 0); at.scale.setScalar(1); at.position.set(x, y + .85 + b.h * (1 - k) + Math.sin(k * Math.PI) * 2 + (calm ? 0 : Math.sin(now * 3 + q.z) * .1), z); at.updateMatrix(); coins.setMatrixAt(i, at.matrix);
+        at.rotation.y = 0; at.position.set(q.x, y + .05, q.z); at.scale.setScalar(Math.max(.01, k)); at.updateMatrix(); pools.setMatrixAt(i, at.matrix);
+      }
+      born = next; coins.instanceMatrix.needsUpdate = pools.instanceMatrix.needsUpdate = true;
+    }
+
     // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
     function tick(S, V, now, calm, burst, arrows) {
-      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = false; light.visible = G.own !== 0; // your own light would be in your face
+      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = coins.visible = pools.visible = false; light.visible = G.own !== 0; // your own light would be in your face
       if (S.mode === 'crown') {
         const p = own || {x: G.x, z: G.z, y: root.CartHeight.rest(S.map, G.x, G.z)}; crown.visible = beam.visible = true; crown.position.set(p.x, p.y + (own ? 3.25 + bob * .5 : 1.3 + bob), p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
         beam.position.set(p.x, p.y, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, p.y + 3.4, p.z, COL.crown, 1, 2);
@@ -30,11 +45,13 @@
         const hot = 1 - Math.min(1, G.t / 8), on = Math.sin(G.t * G.t * -.25 + G.t * 12 * (1 + hot)) > 0; // blinks quicker near the end
         bomb.visible = beam.visible = true; bomb.position.set(own.x, own.y + 3.3, own.z); bomb.scale.setScalar(1 + (on ? .12 * (1 + hot) : 0)); skin.emissive.set(on ? 0xc02010 : 0x000000); spark.rotation.y = now * 9; spark.scale.setScalar(.7 + Math.random() * .8);
         beam.position.set(own.x, own.y, own.z); lightM.color.set(COL.bomb); spotM.color.set(COL.bomb); if (Math.random() < .5) burst(own.x + .2, own.y + 4.6, own.z, 0xffd84a, 1, 2.5);
+      } else if (S.mode === 'gold') {
+        lay(S, V, now, calm); if (own) { beam.visible = true; beam.position.set(own.x, own.y, own.z); lightM.color.set(COL.gold); spotM.color.set(COL.gold); } // the light is on the richest
       } else if (S.mode === 'infect') for (const c of S.carts) if (c.alive && c.team && Math.random() < (calm ? .08 : .3)) { const p = V[c.id].g.position; burst(p.x + (Math.random() - .5) * 2, p.y + .9, p.z + (Math.random() - .5) * 2, COL.sick, 1, 2); }
       const me = S.carts[0], a = arrows && me.alive ? aim(S, me) : null; if (!a) return; const p = V[0].g.position; if (Math.hypot(a.x - p.x, a.z - p.z) < 4) return;
       arrow.visible = true; arrow.position.set(p.x, p.y + .1, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
     }
-    const hide = () => { for (const g of [crown, beam, bomb, arrow]) g.visible = false; };
+    const hide = () => { for (const g of [crown, beam, bomb, arrow, coins, pools]) g.visible = false; };
     return {tick, hide};
   }
 
@@ -43,6 +60,7 @@
     const G = S.game, me = S.carts[0], n = Math.max(0, Math.ceil(G.t));
     if (S.mode === 'crown') return {t: G.own < 0 ? 'crown is free' : G.own === 0 ? `you have the crown: ${Math.floor(me.pts)} of ${root.CartModes.CROWN.win}` : `${names[G.own]} has the crown: ${Math.floor(S.carts[G.own].pts)}`, hot: false};
     if (S.mode === 'bomb') return {t: G.own < 0 ? 'Next bomb is coming' : G.own === 0 ? `Pass the bomb: ${n}` : `${names[G.own]} has the bomb: ${n}`, hot: G.own === 0};
+    if (S.mode === 'gold') return {t: G.own < 0 ? 'nobody leads' : G.own === 0 ? `you lead: ${me.pts}` : `${names[G.own]} leads: ${S.carts[G.own].pts}`, hot: false};
     if (S.mode === 'infect') return {t: me.team ? 'you hunt' : 'stay clean', hot: false};
     return {t: '', hot: false};
   }
@@ -50,6 +68,7 @@
   function why(S, names) {
     const me = S.carts[0], win = me.place === 1, top = names[S.winner];
     if (S.mode === 'crown') { const s = Math.floor(S.carts[S.winner].pts); return win ? `You held the crown for ${s} seconds.` : `${top} held the crown for ${s} seconds, you for ${Math.floor(me.pts)}.`; }
+    if (S.mode === 'gold') { const n = c => `${c.pts} ${c.pts === 1 ? 'coin' : 'coins'}`; return win ? `You got ${n(me)}.` : `${top} got ${n(S.carts[S.winner])}, you got ${me.pts}.`; }
     if (S.mode === 'bomb') return win ? 'Everyone else blew up.' : S.over ? `${top} won.` : '';
     const left = root.CartModes.clean(S).length; return me.id === S.game.first ? win ? 'You left only one clean.' : `${left} got away from you.` : win ? left > 1 ? 'You stayed clean.' : 'Last clean cart.' : 'You got infected.';
   }
