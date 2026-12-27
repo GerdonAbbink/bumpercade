@@ -63,10 +63,11 @@
   root.CartAccount = Object.assign(({store, keep, idle, calm, shown, test, el, bots}) => {
     let F = null, loading = null, user = null, busy = false, want = false, late = 0, signing = false, note = '', gisNext = false, asked = false; const ROOT = test ? 'bumperTry' : 'bumper', NOT = new Set(['player', 'you', ...bots.map(key)]), newId = () => Math.random().toString(36).slice(2, 12);
     const app = (() => { try { return navigator.standalone === true; } catch (e) { return false; } })(); // the iPhone home screen app: there only Google's own window works
-    el.innerHTML = '<small role="status"></small><button class="b"></button>'; const [line, btn] = el.children; el.hidden = false;
+    el.innerHTML = '<small role="status"></small><b></b><button class="b" type="button">Pick a nickname</button><button class="b" type="button"></button>'; const [line, who, pick, btn] = el.children; el.hidden = false;
+    // signed in you see your nickname, or a button to pick one. Words only when something is wrong
     function draw() {
-      const name = user && (user.displayName || user.email || 'Player').split(' ')[0].slice(0, 20);
-      line.textContent = note || (user ? want || busy || !store.sync ? `Signed in as ${name}. Saving your style` : `Signed in as ${name}. Your style is saved` : 'Keep your style and garage on every device');
+      line.textContent = note || (user ? '' : 'Keep your style and garage on every device'); line.hidden = !line.textContent;
+      who.textContent = user && store.nick || ''; who.hidden = !who.textContent; pick.hidden = !ready() || !!store.nick;
       btn.textContent = user ? 'Sign out' : 'Sign in with Google'; btn.disabled = signing || !F && !note;
     }
     const say = t => { note = t; draw(); };
@@ -107,7 +108,7 @@
     const pull = () => { want = true; late = 0; run(); };
     async function run() {
       if (!want || busy || !user || !idle() || Date.now() < late) return;
-      busy = true; want = false; draw(); const {fs, D} = F, uid = user.uid, ref = fs.doc(D, ROOT, uid);
+      busy = true; want = false; const {fs, D} = F, uid = user.uid, ref = fs.doc(D, ROOT, uid);
       enter(store, uid); keep();
       try {
         const wrote = await fs.runTransaction(D, async t => {
@@ -127,6 +128,7 @@
     box.addEventListener('keydown', e => e.stopPropagation()); later.onclick = () => box.close(); field.oninput = () => { oops.textContent = ''; };
     const open = () => { if (box.open) return; asked = true; oops.textContent = ''; field.value = field.value || name(store.name); box.showModal(); };
     const ready = () => !!user && !!store.sync && store.sync.uid === user.uid && !!store.sync.base; // the account answered, so we know if it has a nickname
+    pick.onclick = open;
     function ask() { if (ready() && !store.nick && !asked && calm()) open(); }
     // Puts the name on the list and in your account, both or neither. Gives why not, or nothing
     async function claim(nick) {
@@ -152,6 +154,6 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
     addEventListener('online', () => { if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
-    return {open: () => { draw(); load(); }, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) { want = true; draw(); } }, nickname: () => { if (ready() && !store.nick) open(); }, get user() { return user; }};
+    return {open: () => { draw(); load(); }, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
   }, {merge, tidy, enter, step, adopt, cleanNick: name, key});
 })(typeof window !== 'undefined' ? window : globalThis);

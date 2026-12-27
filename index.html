@@ -51,10 +51,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .ab{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-weight:700;border:0;background:conic-gradient(var(--k) calc(var(--v,1)*360deg),#ffffff30 0)}.ab::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#101026}.ab span{position:relative}.ab.go::before{background:color-mix(in srgb,var(--k) 38%,#101026)}
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
 body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
+.out :is(#pad,#bars){display:none}
+#bet{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 28px - var(--sl) - var(--sr)));padding:8px 12px 10px;border-radius:4px 14px;background:#070712d9;pointer-events:auto;overflow:hidden}
+#bet .top{display:flex;align-items:center;justify-content:center;gap:4px 14px;font-size:18px}#bet .top span{font-size:15px;color:var(--l)}#bet .who{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+#bet button{height:44px;padding:0 14px;border-radius:4px 14px;border:2px solid currentColor;background:#101026;white-space:nowrap;touch-action:none}#bet .skip{border-color:#ffffff2e;font-size:15px}#bet kbd{margin-right:7px;font:inherit;color:var(--mut)}.touch #bet kbd{display:none}
+#bet>i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--l);transform-origin:0 50%}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="power"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
+<div id="bet" role="group" aria-label="Bet on the winner" hidden></div>
 <div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
 
 <style>
@@ -87,7 +93,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 /* settings */
 #opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:32px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
-#acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct .b{flex:none;font-size:16px}
+#acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct b{font-size:20px;white-space:nowrap}#acct .b{flex:none;font-size:16px}
 /* the nickname dialog, high up so that the keyboard of a phone fits under it */
 #nick{margin:max(10px,var(--st)) auto auto;width:min(520px,calc(100vw - 40px));padding:14px 18px;border:2px solid var(--c);border-radius:14px;background:var(--panel);color:var(--ink)}#nick::backdrop{background:#070712c4}#nick h2{margin:0;font-size:22px;line-height:1.2}#nick p{margin:2px 0 10px;color:var(--mut);font-size:15px}#nick p:last-child{margin:6px 0 0;color:#ff8ba0}#nick p:empty{display:none}#nick form>div{display:flex;gap:10px}
 #nick input{flex:1;min-width:0;height:48px;border-radius:4px 14px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
@@ -164,6 +170,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-mode-look.js"></script>
 <script src="cart-net.js"></script>
 <script src="cart-wreck.js"></script>
+<script src="cart-bet.js"></script>
 <script src="cart-screen.js"></script>
 <script src="cart-install.js"></script>
 <script src="cart-music.js"></script>
@@ -293,10 +300,16 @@ function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); 
 function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
-function pay(c = S.carts[0]) { if (net instanceof CartNet.Practice) return; const n = ST.due(c, stat.paid); if (!n) return; stat.paid += n; store.style = ST.bank(store.style) + n; save(); }
+function pay(E = S) {
+  if (net instanceof CartNet.Practice) return; const n = ST.due(E.carts[0], stat.paid), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!n && !b) return;
+  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save();
+}
+// when you are out you may bet on the winner, and you watch that cart. Alone you can go to the result at any time, see cart-bet.js
+const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
+let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
-function begin(wait) { tape.clear(); stat = {spun: 0, paid: 0}; $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { tape.clear(); stat = {spun: 0, paid: 0, bet: 0}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
@@ -335,11 +348,11 @@ function filmEye() {
 let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
 function finish() {
   endFilm();
-  if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, pts = C.MODES[E.mode].pts; pay(me); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
+  if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = E.mode === 'team' ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
-  $('endPay').hidden = !stat.paid; $('endPay').textContent = `+${ST.show(stat.paid)} style`;
+  const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
   const why = own ? ML.why(E, NAMES) : E.mode === 'team' ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
-  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}` : ''].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${Math.floor(c.pts)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
+  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${Math.floor(c.pts)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
   [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
 }
@@ -397,7 +410,7 @@ function feed(t) { const d = document.createElement('div'); d.textContent = t; $
 // which bumper post is here: each one has its own note
 const postAt = (x, z) => { const l = MAPS[S.map].posts, d = l.map(p => Math.hypot(p[0] - x, p[1] - z) - p[2]), i = d.indexOf(Math.min(...d)); return i < 0 ? 0 : i; };
 function events() {
-  const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[0].x, z - S.carts[0].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
+  const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[seat].x, z - S.carts[seat].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
     if (live && net && window.online) window.online.saw(e);
     const me = e.id === 0 || e.by === 0;
@@ -419,7 +432,7 @@ function events() {
       if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
-        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(!n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); if (!n && !S.over && !net) { endT = 1.8; rest = C.copy(S); if (band) band.end(false); } } }
+        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(!n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); } }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].py = c.y; V[e.id].pz = c.z; if (!e.id) lift = drop = 0; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
     else if (e.k === 'block') { burst(e.x, 1.2, e.z, CartPowerLook.COL.shield, 26, 9); if (live) { sfx.bell(6, near(e.x, e.z)); if (e.id === 0) small('Shield blocked it'); if (e.by === 0) small('Blocked'); if (me) kick(.5); } }
     else if (e.k === 'break') { const b = (MAPS[S.map].blocks || [])[e.i]; if (!b) continue; FX.crumble(b[0], b[1], MAPS[S.map].block, D.BLOCK); if (live) { const v = near(b[0], b[1]); noise(.3, 1600, .5 * v); sfx.run([5, 3, 2, 0], 60, .045, .06, 'square', .16 * v); } }
@@ -478,7 +491,7 @@ function frame(dt, now) {
   if (live) {
     turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
-    inp.look = Math.max(0, inp.look - dt); const m = S.carts[0], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
+    inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
     if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
     if (rest) ahead(100);
     if (endT && (endT -= dt) <= 0) { if (!startFilm()) finish(); return; }
@@ -506,9 +519,9 @@ function frame(dt, now) {
   // camera
   const tall = innerHeight > innerWidth; 
   if (!stage && (mode !== 'paused' || net)) {
-    if (live) { yaw = inp.aim; const p = V[net && !me.lives ? Math.max(0, S.carts.findIndex(c => c.alive)) : 0].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
+    if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
-      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (me.alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
+      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
@@ -544,7 +557,7 @@ function show(dt, now) {
 const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, calm: () => calm, audio, horn: id => HORN[id](1), cheer, tone});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
-if (TEST || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'mp'].includes(page), shown() { showBank(); if (window.online) window.online.named(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
+if (TEST || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'mp'].includes(page), shown() { showBank(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;
@@ -557,6 +570,7 @@ function styleTick(me) { // the multiplier is what your next wreck pays
   if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
 }
 function hudTick(dt, me) {
+  $('hud').classList.toggle('out', !me.lives); if (!endT) bet.tick(S, dt);
   if (S.bounty !== bounty) { bounty = S.bounty; board(); }
   if (C.MODES[S.mode].pts) { const t = S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
