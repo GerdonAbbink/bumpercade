@@ -317,5 +317,5 @@
       }
     }
   }
-  root.CartSim = {MODES, rand, kill, timeUp, danger, free, ranks, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
