@@ -50,7 +50,7 @@
     function raise(S, V, now, calm, burst) {
       flags.forEach((q, k) => {
         const f = S.flags[k], [x, z] = root.CartMaps.MAPS[S.map].bases[k], c = f.own >= 0 && S.carts[f.own].alive ? V[f.own] : null, y = root.CartHeight.rest(S.map, f.x, f.z); q.home.visible = q.g.visible = q.sky.visible = true; q.home.position.set(x, 0, z);
-        if (c) { const p = c.g.position, h = c.body.rotation.y, s = S.rad / root.CartSim.RAD; q.g.position.set(p.x - Math.sin(h) * .9 * s, p.y + .7 * s, p.z - Math.cos(h) * .9 * s); q.g.rotation.y = h + Math.PI / 2; q.g.scale.setScalar(f.own ? 1 : .8); q.tilt.rotation.set(0, 0, .22); if (Math.random() < .2) burst(q.g.position.x, p.y + 3, q.g.position.z, q.col, 1, 2); }
+        if (c) { const p = c.g.position, h = c.body.rotation.y, s = S.rad / root.CartSim.RAD; q.g.position.set(p.x - Math.sin(h) * .9 * s, p.y + .7 * s, p.z - Math.cos(h) * .9 * s); q.g.rotation.y = h + Math.PI / 2 + .7; q.g.scale.setScalar(f.own ? 1 : .8); q.tilt.rotation.set(0, 0, .22); if (Math.random() < .2) burst(q.g.position.x, p.y + 3, q.g.position.z, q.col, 1, 2); }
         else { q.g.position.set(f.x, y, f.z); q.g.rotation.y = calm ? .6 : now * .5; q.g.scale.setScalar(1.25); q.tilt.rotation.set(0, 0, f.out ? .45 : 0); }
         q.sky.position.set(q.g.position.x, Math.max(0, q.g.position.y), q.g.position.z); q.sky.visible = f.own !== 0; // your own light would be in your face
         const a = q.cloth.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i); a.setZ(i, calm ? Math.sin(u * 3) * .12 * u : Math.sin(u * 3.2 - now * 8) * .16 * u); } a.needsUpdate = true;
