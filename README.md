@@ -51,9 +51,13 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 
 You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
+## Bet on the winner
+
+Out for good, and the others still drive? The match plays on. You have 10 seconds to say who will win, by tapping a name or pressing its number. You then watch that cart. Right pays 250 style, wrong costs nothing. You bet once per match, in the modes with lives. Against bots, See result (Enter) goes to the end at once.
+
 ## Wreck cam
 
-When a match ends, the last wreck comes back in slow motion. If you are out before the end, you see your own. Tap, click or press Space to skip it.
+When a match ends, the last wreck comes back in slow motion. If you press See result, you see your own. Tap, click or press Space to skip it.
 
 ## Bounty
 
@@ -112,6 +116,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
+- `cart-bet.js`: the bet on the winner, its panel, and which cart you watch. It runs on your own screen only.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
