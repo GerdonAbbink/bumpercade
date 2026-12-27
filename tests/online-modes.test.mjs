@@ -17,7 +17,7 @@ for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 1
     const o = {n: 8, seed, mode, map: MAPS[seed]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
     assert.deepEqual(p.S.carts.map(c => c.team), p.host.S.carts.map((_, i) => p.host.S.carts[N.swap(i, 1)].team)); assert.equal(p.S.game.first, N.swap(p.host.S.game.first, 1)); // known before the first step
     for (let i = 0; !p.S.over && i < 24000; i++) {
-      const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
+      const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game, coins: S.coins}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
       p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
     }
     assert.ok(p.S.over, `seed ${seed} never ended for the guest`); const H = p.host.S;

@@ -21,6 +21,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
+- **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
 
 All modes work against bots and online. Online there are always 8 carts: Teams is 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
@@ -106,7 +107,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-height.js`: ramps, jumps, pits, landing, and how bots cross a gap.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-rules.js`: the bounty, and the extra rules of a room. `cart-bounty-look.js`: the pink crown.
-- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb and Infected. `cart-mode-look.js`: the crown, the bomb, the arrow, and their words on the screen.
+- `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb, Infected and Gold Rush. `cart-mode-look.js`: the crown, the bomb, the coins, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
