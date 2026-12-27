@@ -13,7 +13,7 @@
 .cap{font-size:14px;color:var(--mut)}.vis{display:grid;gap:6px}#rules{flex-wrap:wrap}#rules button{flex:1 0 40%}#oops{color:#ff8ba0;margin:0}#mp #wait{margin:20px 0;font-size:20px}
 #pub{display:flex;align-items:center;gap:10px}#pub b{flex:1;font-size:18px}#pub b small{color:var(--mut);font-weight:500;font-size:14px;margin-left:8px}#pub button{min-height:40px;font-size:15px;padding:0 14px}
 #list{max-height:44vh;overflow:auto;margin-top:6px}#list div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}#list b{font-size:17px;line-height:1.2}#list small{display:block;font-size:14px;font-weight:500;color:var(--mut)}#list i{font-style:normal;color:var(--mut);font-size:15px}#list button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}#list button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
-#rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}#nameR{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:15px}#nameR b{font-size:18px}#nameR .b{width:auto}#nameR .cap{grid-column:1/-1}#nameR input{grid-column:1/3}
+#rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}#nameR{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px}#nameR b{font-size:18px}
 #code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:30px}#who li button{margin-left:auto}#who button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
@@ -24,7 +24,7 @@
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks; let wears = new Map(); // peer: what that player wears
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, sure = 0, nickOn = ''; // nickOn: the nickname the page shows now. sure: the player you want to remove, after the first tap
-  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), nick = () => clean(G.store.nick), myName = () => nick() || clean(G.store.name) || 'Player'; // store.name: from before nicknames, when you could change it
+  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), nick = () => clean(G.store.nick), myName = () => nick() || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
   function visRow() {
@@ -52,14 +52,10 @@
       el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick: refresh})), el('div', '', {id: 'list'})));
     drawList();
   }
-  // your nickname, what the others see. You can set it once, so it takes two taps
+  // your nickname, what the others see. You pick it after signing in, see cart-account.js
   function nameRow() {
-    nickOn = nick(); if (nickOn) return el('div', 'Nickname', {id: 'nameR'}, el('b', nickOn));
-    const old = $('myname'), n = el('input', '', {id: 'myname', maxLength: 10, value: old ? old.value : clean(G.store.name), placeholder: 'Player', autocomplete: 'off', spellcheck: false}), b = el('button', 'Set', {id: 'nickB', className: 'b'}), TIP = 'Nickname, you can set it once', tip = el('span', TIP, {className: 'cap'}); let ask = false;
-    const calm = () => { ask = false; b.textContent = 'Set'; tip.textContent = TIP; b.disabled = !clean(n.value); };
-    n.setAttribute('aria-label', 'Nickname'); n.oninput = calm; n.onkeydown = e => e.key === 'Enter' && !b.disabled && b.click(); calm();
-    b.onclick = () => { const v = clean(n.value); if (!v) return; if (!ask) { ask = true; n.value = v; b.textContent = 'Sure?'; tip.textContent = `${v}, for good?`; return; } if (!nick()) { G.store.nick = v; G.save(); } draw(); };
-    return el('div', '', {id: 'nameR'}, tip, n, b);
+    nickOn = nick(); const a = G.account, inn = !!a && !!a.user;
+    return el('div', 'Nickname', {id: 'nameR'}, nickOn || !a ? el('b', myName()) : el('button', inn ? 'Pick a nickname' : 'Sign in to pick one', {id: 'nickB', className: 'b', onclick() { if (inn) a.nickname(); else { state = 'off'; G.go('set'); } }}));
   }
   // a room shows on its own page, and next to the match menu while you play
   function drawRoom() {

@@ -71,7 +71,7 @@ Settings, Sign in with Google: your style, what you bought and what you wear are
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
-Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published, and `gerdon262.workers.dev` is an authorized domain. For the iPhone home screen app, `https://bumpercade.gerdon262.workers.dev` also has to be an authorized JavaScript origin of the Google sign-in client.
+Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdon262.workers.dev` is an authorized domain. For the iPhone home screen app, `https://bumpercade.gerdon262.workers.dev` also has to be an authorized JavaScript origin of the Google sign-in client.
 
 ## Music and sound
 
@@ -79,7 +79,7 @@ One funky fairground tune, played live by the game. No sound files, nothing take
 
 ## Online
 
-On the Multiplayer page you set a nickname, once. That is the name other players see. Settings shows the first name of your Google account, only to you.
+After you sign in, the game asks for a nickname. You set it once, and nobody else can have the same one. That is the name other players see; without one you are Player. Settings shows the first name of your Google account, only to you.
 
 The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
