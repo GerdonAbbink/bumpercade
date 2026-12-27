@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import '../cart-style.js';
 import '../cart-looks.js';
 import '../cart-model.js';
+import '../cart-drivers.js';
 import '../cart-body.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
 
@@ -66,4 +67,23 @@ test('carbon and lava are gone, and who bought them gets the price back once', (
   assert.ok(L.payBack(st)); assert.equal(st.style, 275100); assert.deepEqual(st.own, {skin: ['gold'], trail: ['pixel']}); assert.equal(L.worn(st).skin, 'bumper');
   assert.equal(L.payBack(st), false); assert.equal(st.style, 275100);
   for (const s of [{}, {own: null}, {own: {skin: 'lava'}}, {style: 5, own: {skin: ['gold']}}]) assert.equal(L.payBack(s), false);
+});
+
+test('every driver fits in every cart, also the racer and the cat in the pixel cart', () => {
+  assert.deepEqual(L.ITEMS.driver.map(i => i.id).sort(), [...globalThis.CartDrivers.IDS].sort());
+  const ids = s => L.ITEMS[s].map(i => i.id), st = {own: {skin: ids('skin'), driver: ids('driver')}};
+  for (const skin of ids('skin')) for (const driver of ids('driver')) { L.wear(st, 'skin', skin); assert.ok(L.wear(st, 'driver', driver)); assert.equal(L.worn(st).skin, skin); assert.equal(L.worn(st).driver, driver); }
+});
+
+test('the pixel driver comes with the pixel cart, also for who bought it before there were drivers', () => {
+  const old = {own: {skin: ['pixel']}, look: {skin: 'pixel'}}; assert.equal(L.worn(old).driver, 'pixel'); assert.equal(L.clean({skin: 'pixel'}).driver, 'pixel');
+  L.wear(old, 'skin', 'bumper'); assert.equal(L.worn(old).driver, 'racer'); assert.ok(L.wear(old, 'driver', 'pixel'));
+  const st = {style: 1e6}; assert.equal(L.wear(st, 'driver', 'pixel'), false); assert.equal(L.tryOn(st, 'skin', 'pixel').driver, 'pixel'); assert.ok(L.buy(st, 'skin', 'pixel')); assert.equal(L.worn(st).driver, 'pixel');
+  const cat = {style: 1e6}; L.buy(cat, 'driver', 'cat'); L.buy(cat, 'skin', 'pixel'); assert.equal(L.worn(cat).driver, 'cat');
+});
+
+test('a shade colors the driver, the usual one leaves it as it is', () => {
+  const T = globalThis.CartDrivers.tones; assert.equal(L.ITEMS.shade[0].hex, undefined);
+  for (const id of globalThis.CartDrivers.IDS) { assert.ok(T(id).coat !== T(id).suit); for (const s of L.ITEMS.shade.slice(1)) { assert.equal(T(id, s.hex).coat, s.hex); assert.ok(T(id, s.hex).suit < s.hex && T(id, s.hex).suit > 0); } }
+  assert.equal(new Set(L.ITEMS.shade.slice(1).map(s => s.price)).size, 1);
 });

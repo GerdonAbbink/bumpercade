@@ -55,12 +55,13 @@
 
     /* ---------- pieces of a cart that roll away ---------- */
     const arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x241740, {side: THREE.DoubleSide}), insideM = flat(0x1a1030, {side: THREE.BackSide}), trimM = flat(0xffffff, {vertexColors: true}), whiteM = glow(0xffffff);
-    const START = [[0, .4, 0], [0, .5, 0], [0, .95, 0], [0, 1.95, 0], [0, 1.45, .35]], hulls = new Map(); let set = null; // ring, white bumper, hull, helmet, wheel: each around its own middle
+    const START = [[0, .4, 0], [0, .5, 0], [0, .95, 0], [0, 1.95, 0], [0, 1.45, .35]], hulls = new Map(), heads = new Map(); let set = null; // ring, white bumper, hull, head of the driver, wheel: each around its own middle
     function pieces(v) {
-      const at = (g, i) => g.clone().translate(...START[i].map(n => -n)), k = v.kit; if (!set) set = [[at(k.rubber, 0), darkM], [arcG, whiteM], null, [at(k.helmet, 3), trimM], [k.wheel, darkM]];
-      let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.shell, 2)); // every skin has its own hull
-      if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(q => q ? mesh(q[0], q[1], 0, 0, 0, p) : mesh(h, insideM, 0, 0, 0, mesh(h, v.paint(), 0, 0, 0, p))); }
-      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
+      const at = (g, i) => g.clone().translate(...START[i].map(n => -n)), k = v.kit; if (!set) set = [[at(k.rubber, 0), darkM], [arcG, whiteM], null, [null, trimM], [k.wheel, darkM]];
+      let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.shell, 2)); // every skin has its own hull, and every driver its own head
+      let head = heads.get(v.head); if (!head) heads.set(v.head, head = at(v.head, 3));
+      if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(q => q ? mesh(q[0] || head, q[1], 0, 0, 0, p) : mesh(h, insideM, 0, 0, 0, mesh(h, v.paint(), 0, 0, 0, p))); }
+      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
       v.bits.children.forEach((b, i) => { b.visible = true; b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
     }
 

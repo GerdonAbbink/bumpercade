@@ -61,7 +61,7 @@ Wreck two or more in one life and have the longest chain of all, and you wear th
 
 ## Garage
 
-Spend your style on looks: skins (each with its own cart), colors, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
+Spend your style on looks: skins (each with its own cart), colors, drivers and their color, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Every driver fits in every cart, the pixel cart too; the pixel driver comes with the pixel cart. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
 
 On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
@@ -92,7 +92,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
-- `cart-model.js`: the shapes of the carts (bumper car, hot rod, coach, saucer, cloud) and the driver, each made once for all carts. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
+- `cart-model.js`: the shapes of the carts (bumper car, hot rod, coach, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: how the maps are drawn.
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
