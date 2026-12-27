@@ -297,10 +297,12 @@ const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + 
 const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind});
 function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
+// the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
+function preview(m = pick) { if (mode !== 'menu' || net || m === map || !Object.keys(MAPS).includes(m)) return; map = m; fresh(false); }
 function play() { roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
-function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
+function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(E = S) {
@@ -369,7 +371,7 @@ $('exit').onclick = quit;
 $('again').onclick = () => inRoom() ? window.online.start() : play();
 $('endM').onclick = () => go(inRoom() ? 'room' : 'home');
 $('setB').onclick = $('stopSet').onclick = () => go('set');
-$('setBack').onclick = () => go(mode === 'paused' ? 'stop' : 'home');
+$('setBack').onclick = () => go(mode === 'paused' ? 'stop' : inRoom() ? 'room' : 'home');
 $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribute('aria-pressed', i === skill)); showSkill();
@@ -593,7 +595,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>

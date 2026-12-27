@@ -49,6 +49,7 @@
   }
   function draw() {
     const inside = state === 'room'; cls('inroom', inside); cls('guest', inside && !host); cls('autoroom', inside && info.auto);
+    if (!inside) G.preview(); // out of the room: your own map again
     if (state === 'off') return;
     if (inside) return drawRoom();
     if (G.page !== 'mp') G.go('mp');
@@ -65,7 +66,8 @@
   }
   // a room shows on its own page, and next to the match menu while you play
   function drawRoom() {
-    const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end'].includes(G.page)) G.go('room');
+    const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end', 'set'].includes(G.page)) G.go('room');
+    if (people.size) G.preview(info.map); // a guest first has to hear which map it is
     const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = `${base}/?room=${R.code}`; try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
@@ -79,7 +81,7 @@
     if ((playing || !host) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
     if (host) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
     $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
-    if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room')), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
+    if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
     if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
     G.showMap(); clock();
   }
