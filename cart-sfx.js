@@ -52,10 +52,10 @@
       bit: v => S.run([0, 1, 2, 3, 2, 3], 72, .07, .07, 'square', .14 * v, S.beat()),
       // a rubber ball with a brass horn on it: honk when you squeeze it, a lower honk when you let go, and that twice. Two reeds that do not quite agree, through the narrow bell
       clown: v => go(v, (M, t, to) => {
-        t += S.beat(); const ac = to.context, f = M.note(0, 62);
+        t += S.beat(); const ac = to.context, f = M.note(0, 69);
         for (const [at, d, k, l] of [[0, .13, 1.12, 1], [.15, .1, .84, .6], [.32, .2, 1.12, 1], [.54, .13, .8, .6]]) {
           const e = t + at, g = ac.createGain(), bell = ac.createBiquadFilter(), body = ac.createBiquadFilter(), deep = ac.createGain();
-          bell.type = 'bandpass'; bell.frequency.value = 1250; bell.Q.value = 2.2; body.type = 'lowpass'; body.frequency.value = 900; deep.gain.value = .3;
+          bell.type = 'bandpass'; bell.frequency.value = 1900; bell.Q.value = 2.2; body.type = 'lowpass'; body.frequency.value = 1350; deep.gain.value = .3;
           for (const [type, off] of [['sawtooth', 0], ['square', 22]]) { const o = ac.createOscillator(); o.type = type; o.detune.value = off; o.frequency.setValueAtTime(f * k * .8, e); o.frequency.exponentialRampToValueAtTime(f * k, e + .03); o.frequency.setValueAtTime(f * k, e + d * .6); o.frequency.exponentialRampToValueAtTime(f * k * .86, e + d); o.connect(bell); o.connect(body); o.start(e); o.stop(e + d + .02); }
           bell.connect(g); body.connect(deep); deep.connect(g); g.connect(to);
           g.gain.setValueAtTime(0, e); g.gain.linearRampToValueAtTime(.42 * l * v, e + .012); g.gain.setValueAtTime(.42 * l * v, e + d * .7); g.gain.linearRampToValueAtTime(0, e + d);
