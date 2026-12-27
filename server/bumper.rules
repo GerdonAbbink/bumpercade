@@ -80,6 +80,22 @@
       allow get: if bumperSee('bumperFriends', uid);
       allow create, update: if bumperTell(uid);
     }
+    // bumperInvites/<to>_<from>: a friend asks you into their room. The code is in the invite, also for a private room
+    function bumperInvite(friends, id) {
+      let d = request.resource.data;
+      return request.auth != null && d.keys().hasOnly(['from', 'to', 'name', 'code', 't'])
+        && d.from == request.auth.uid && d.to is string && d.to != d.from && id == d.to + '_' + d.from
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 10
+        && d.code.matches('^[A-Z0-9]{4}$') && d.t == request.time
+        && get(/databases/$(database)/documents/$(friends)/$(d.from < d.to ? d.from + '_' + d.to : d.to + '_' + d.from)).data.ok == true;
+    }
+    function bumperInviteSee() {
+      return request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+    match /bumperInvites/{id} {
+      allow read, delete: if bumperInviteSee();
+      allow create, update: if bumperInvite('bumperFriends', id);
+    }
     match /bumperTryFriends/{id} {
       allow read, delete: if bumperIn();
       allow create: if bumperAsk('bumperTryNames', id);
@@ -88,4 +104,8 @@
     match /bumperTryHere/{uid} {
       allow get: if bumperSee('bumperTryFriends', uid);
       allow create, update: if bumperTell(uid);
+    }
+    match /bumperTryInvites/{id} {
+      allow read, delete: if bumperInviteSee();
+      allow create, update: if bumperInvite('bumperTryFriends', id);
     }
