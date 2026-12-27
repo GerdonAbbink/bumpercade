@@ -3,7 +3,7 @@
 // Needs cart-maps.js, cart-style.js, cart-power.js, cart-modes.js, cart-rules.js and cart-height.js, loaded first.
 (function (root) {
   'use strict';
-  const {ids, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {fit, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, OUT = 3, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const RAMS = 3; // ram charges of every cart. ramCd is the wait for the next ram: above 0 you have none, 0 is one charge, and each tune.ramCd below it one more
@@ -22,7 +22,7 @@
   // side: the team of cart 0. The others take turns, so each team has half of the carts
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last', rules = [], side = 0} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
-    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: ids(mode).includes(map) ? map : 'fair', mode, ring: MODES[mode].open ? 999 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: fit(map, mode), mode, ring: MODES[mode].open ? 999 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
     S.rad = RAD * (S.rules.tiny ? RULES.TINY : 1); if (S.rules.knock) S.tune.knock *= RULES.KNOCK; // rad: how big the carts are
     S.lives = S.rules.one && !S.end ? 1 : n > 6 && MODES[mode].few || LIVES; // how many everybody starts with
     const M = MAPS[S.map]; if (M.mids && !MODES[mode].open) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = MODES[mode].open && 99 || M.wide || 40; // where the ring closes, and how wide it starts

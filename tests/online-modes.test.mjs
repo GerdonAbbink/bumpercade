@@ -14,7 +14,7 @@ const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l
 
 for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 100 ms of lag: ends the same for the guest, and carts hardly jump`, () => {
   const err = []; for (let seed = 1; seed <= 3; seed++) {
-    const o = {n: 8, seed, mode, map: MAPS[seed]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
+    const pool = CartMaps.ids(mode), o = {n: 8, seed, mode, map: pool[seed % pool.length]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
     assert.deepEqual(p.S.carts.map(c => c.team), p.host.S.carts.map((_, i) => p.host.S.carts[N.swap(i, 1)].team)); assert.equal(p.S.game.first, N.swap(p.host.S.game.first, 1)); // known before the first step
     for (let i = 0; !p.S.over && i < 24000; i++) {
       const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game, coins: S.coins, flags: S.flags}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
@@ -28,7 +28,7 @@ for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 1
 });
 
 test('a message with 8 carts fits in one packet, in every mode', () => {
-  for (const mode of Object.keys(C.MODES)) for (const map of MAPS) { const S = C.create({n: 8, mode, map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
+  for (const mode of Object.keys(C.MODES)) for (const map of CartMaps.ids(mode)) { const S = C.create({n: 8, mode, map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
   for (const map of CartMaps.TRACKS) { const S = C.create({n: 8, mode: 'race', map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `race ${map} ${N.packState(S, 1).byteLength}`); }
 });
 
