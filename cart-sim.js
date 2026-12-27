@@ -6,6 +6,8 @@
   const {MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, OUT = 3, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
+  const RAMS = 3; // ram charges of every cart. ramCd is the wait for the next ram: above 0 you have none, 0 is one charge, and each tune.ramCd below it one more
+  const rams = (S, c) => clamp(1 - c.ramCd / S.tune.ramCd, 0, RAMS); // how many charges, with the part of the one that is filling
   const BREAK = 5; // how fast a rammed cart has to go to break a block
   // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation. The animations last exactly this long (LIFE in cart-fx.js)
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
@@ -58,7 +60,7 @@
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: 0, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0});
     STYLE.life(c); POWER.life(c); HIGH.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -165,7 +167,7 @@
       const late = S.zone - Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) < 5, aim = c.ramT > 0 && a.leap || (late ? {x: S.mid[0], z: S.mid[1]} : go || (chase ? it : T)), W = !late && run && !a.leap ? HIGH.way(S, c, c.x, c.z) : HIGH.way(S, c, aim.x, aim.z), up = !W && !go && !run && c.ballT <= 0 && HIGH.leap(S, c, T);
       if (!(W && W.jump) && HIGH.slips(S, c)) { const v = Math.hypot(c.vx, c.vz); I.mx = -c.vx / v; I.mz = -c.vz / v; return I; }
       if (W) want = Math.atan2(W.x - c.x, W.z - c.z);
-      if (W && (W.jump || W.out) || up) { const o = up || W; I.mx = o.x - c.x; I.mz = o.z - c.z; const n = Math.hypot(I.mx, I.mz) || 1; I.mx /= n; I.mz /= n; I.ram = !!o.ram; if (o.ram) a.leap = W ? {x: aim.x, z: aim.z} : null; return I; } // once it goes for the jump it does not change its mind
+      if (W && (W.jump || W.out) || up) { const o = up || W; I.mx = o.x - c.x; I.mz = o.z - c.z; const n = Math.hypot(I.mx, I.mz) || 1; I.mx /= n; I.mz /= n; I.ram = !!o.ram && c.ramT <= 0; if (o.ram) a.leap = W ? {x: aim.x, z: aim.z} : null; return I; } // once it goes for the jump it does not change its mind
       if (c.ramT <= 0) a.leap = null;
     }
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
@@ -179,10 +181,10 @@
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
     const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
-    if (c.ramCd <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if (c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     if (S.mode === 'race') { I.mx *= K.pace; I.mz *= K.pace; }
     // in a race a ram is also a jump forward, when the road ahead is free
-    if (S.mode === 'race' && c.ramCd <= 0 && c.spinT <= 0 && Math.abs(wrap(bw - c.head)) < .2 && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > 14 && danger(S, {x: c.x + Math.sin(c.head) * 9, z: c.z + Math.cos(c.head) * 9}).d > 3 && r() < K.ram * dt) I.ram = true;
+    if (S.mode === 'race' && c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && Math.abs(wrap(bw - c.head)) < .2 && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > 14 && danger(S, {x: c.x + Math.sin(c.head) * 9, z: c.z + Math.cos(c.head) * 9}).d > 3 && r() < K.ram * dt) I.ram = true;
     return I;
   }
 
@@ -198,14 +200,14 @@
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
       const I = c.hold > 0 ? STILL : inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); if (!c.air || c.y > -HIGH.STEP) c.byT = Math.max(0, c.byT - dt); // whoever pushed you into a pit still gets the wreck when you are down
-      c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max(0, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
+      c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max((1 - RAMS) * U.ramCd, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
       // the floor under the cart; a ram over the wet or over oil slides on until dry floor, or until it is slow
       if (!c.air || first) c.on = floor(S, c.x, c.z); if (S.oil.length && c.y === 0 && POWER.oily(S, c.x, c.z)) c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil';
       c.slide = (c.on === 'wet' || c.on === 'oil') && Math.hypot(c.vx, c.vz) > 5 && (c.slide || c.ramT > 0);
       const F = FLOOR[c.slide ? 'slide' : c.on], k = first ? 1 : 1 - Math.exp(-dt / EDGE);
       for (const [n, v] of [['fDrag', F.drag], ['fGrip', F.grip || U.grip], ['fRam', F.ram || U.ramGrip], ['fPush', F.push], ['fSpin', F.spin]]) c[n] = first ? v : c[n] + (v - c[n]) * k;
-      let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip; if (c.air && I.ram) c.ramQ = true; // a ram in the air waits until you are down
+      let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip; if ((c.air || c.ramT > 0) && I.ram) c.ramQ = true; // a ram in the air waits until you are down, and one during a ram until that ram is done
       if (c.spinT > 0) {
         c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = c.fSpin;
         if (c.spinT <= 0) { c.spinT = 0; c.immT = 1; c.head = wrap(c.head); }
@@ -216,9 +218,9 @@
           fx = Math.sin(c.head); fz = Math.cos(c.head);
           const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
         }
-        if ((I.ram || c.ramQ) && c.ramCd <= 0 && !c.air) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd = U.ramCd; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
+        if ((I.ram || c.ramQ) && c.ramCd <= 0 && c.ramT <= 0 && !c.air) { c.vx += fx * U.ram; c.vz += fz * U.ram; c.ramT = .45; c.ramCd += U.ramCd; c.ramQ = false; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; S.ev.push({k: 'ram', id: c.id}); }
       }
-      if (c.air) drag = grip = 0; else c.ramQ = false;
+      if (c.air) drag = grip = 0; else if (c.ramT <= 0) c.ramQ = false;
       let f = c.vx * fx + c.vz * fz, l = c.vx * fz - c.vz * fx; f *= Math.exp(-drag * dt); l *= Math.exp(-grip * dt);
       c.drift = (c.on === 'ice' || c.on === 'fresh') && c.spinT <= 0 && Math.abs(l) > STYLE.SIDE ? Math.min(2, c.drift + dt) : Math.max(0, c.drift - dt * 4);
       c.vx = f * fx + l * fz; c.vz = f * fz - l * fx; c.x += c.vx * dt; c.z += c.vz * dt;
@@ -331,5 +333,5 @@
       }
     }
   }
-  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, toSide, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, toSide, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, rams, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

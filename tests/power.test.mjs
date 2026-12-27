@@ -42,7 +42,7 @@ test('touch it and you have it, 20 seconds later it is back, and a wreck takes a
 
 test('speed boost is about 30% faster, overcharge fills the ram twice as fast', () => {
   const run = T => { const S = empty(), a = S.carts[0]; Object.assign(a, {x: 6, z: -25, boostT: T}); go(S, 100, {0: {mx: 0, mz: 1}}); return a.vz; }, r = run(8) / run(0); assert.ok(r > 1.27 && r < 1.33, r);
-  const S = empty(); S.carts[0].ramCd = S.carts[1].ramCd = 2; S.carts[0].chargeT = 9; go(S, 61); assert.equal(S.carts[0].ramCd, 0); assert.ok(S.carts[1].ramCd > .9);
+  const S = empty(); S.carts[0].ramCd = S.carts[1].ramCd = 2; S.carts[0].chargeT = 9; go(S, 61); assert.ok(S.carts[0].ramCd <= 0); assert.ok(S.carts[1].ramCd > .9);
 });
 
 test('with a speed boost every tight corner tilts, soft and to the same side as a ram', () => {

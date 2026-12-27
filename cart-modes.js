@@ -206,7 +206,7 @@
     if (S.mode === 'gold') spill(S, v, GOLD.ram);
     if (S.mode === 'flag') fumble(S, v);
     if (S.mode === 'crown' && G.own === v.id) drop(S, v);
-    if (S.mode === 'bomb' && G.own === w.id) { Object.assign(G, {own: v.id, from: w.id, t: Math.max(G.t, BOMB.pass)}); v.ramCd = 0; rethink(S); S.ev.push({k: 'pass', id: v.id, by: w.id}); } // the new one can hit back as soon as it stops spinning
+    if (S.mode === 'bomb' && G.own === w.id) { Object.assign(G, {own: v.id, from: w.id, t: Math.max(G.t, BOMB.pass)}); v.ramCd = Math.min(0, v.ramCd); rethink(S); S.ev.push({k: 'pass', id: v.id, by: w.id}); } // the new one can hit back as soon as it stops spinning
   }
   function drop(S, v) { Object.assign(S.game, {own: -1, x: v.x, z: v.z, at: S.t + CROWN.wait}); rethink(S); S.ev.push({k: 'drop', id: v.id}); }
   // does this wreck take a life? With the bomb around, only the cart that has it can lose one
