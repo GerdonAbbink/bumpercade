@@ -35,7 +35,7 @@ test('gates only count in order, the last one starts 30 seconds, and who is not 
     const S = make({map}), c = S.carts[0], total = G.goalPts(S); S.carts.slice(1).forEach(o => { o.alive = false; o.respT = 1e9; });
     jump(S, c, G.gate(S, 3)); assert.equal(c.pts, 0); for (let i = 0; i < total; i++) { assert.ok(!S.over); jump(S, c, G.gate(S, i)); assert.equal(c.pts, i + 1); if (i === 2) { jump(S, c, G.gate(S, 1)); assert.equal(c.pts, 3); } }
     assert.ok(!S.over); assert.ok(G.done(S, c)); const b = S.carts[1]; b.alive = true; for (let i = 0; i < 29 * 60; i++) C.step(S, still(S)); assert.ok(!S.over); for (let i = 0; i < 70; i++) C.step(S, still(S));
-    assert.ok(S.over); assert.ok(!b.alive); assert.ok(!G.done(S, b)); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 1 && e.how === 'late')); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), CartMaps.MAPS[map].track.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && e.lap).length, CartMaps.MAPS[map].track.laps);
+    assert.ok(S.over); assert.ok(!b.alive); assert.ok(!G.done(S, b)); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 1 && e.how === 'late')); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), CartMaps.MAPS[map].track.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && !e.id && e.lap).length, CartMaps.MAPS[map].track.laps);
   }
 });
 
