@@ -40,3 +40,12 @@ test('every map has its own instruments, and the page loads the band', () => {
   for (const m of Object.keys(globalThis.CartMaps.MAPS)) assert.ok(M.OUTFIT[m], m);
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); for (const f of ['cart-music.js', 'cart-sfx.js']) assert.ok(page.includes(`<script src="${f}">`), f);
 });
+
+test('the band sits behind the hits: quieter layers, a warmer top, notes that ring into the next', () => {
+  for (const [k, v] of Object.entries(M.LOUD)) assert.ok(v > 0 && v <= .36, `${k} ${v}`);
+  assert.ok(M.LOUD.drums <= .36 && M.LOUD.tune <= .22 && M.LOUD.bass <= .32);
+  assert.ok(M.OPEN > 4000 && M.OPEN <= 8000);
+  for (const k of ['bass', 'tune', 'solo', 'chords', 'second']) assert.ok(M.HOLD[k] > 1, k);
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /\['mus', 'Music'/); assert.match(page, /tuneVol/); assert.match(page, /band\.volume\(loudBand\(\)\)/); assert.match(page, /\$\('mus'\)\.oninput/);
+});
