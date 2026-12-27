@@ -19,7 +19,7 @@ function match(o) {
 }
 const all = f => f.frames.every(q => q.carts.every(c => Number.isFinite(c.x + c.y + c.z + c.head)));
 
-for (const map of Object.keys(M.MAPS)) test(`the film shows the last wreck of the match, and the camera sees it: ${map}`, () => {
+for (const map of M.ids()) test(`the film shows the last wreck of the match, and the camera sees it: ${map}`, () => {
   for (const mode of ['last', 'team', 'bomb']) for (let seed = 1; seed <= 3; seed++) {
     const {S, tape, kills} = match({n: C.MODES[mode].carts, seed, map, mode}), before = JSON.stringify(S), f = tape.take(false), e = kills.pop();
     assert.equal(f.e, e); assert.equal(f.frames.length, LONG); assert.ok(all(f));

@@ -9,7 +9,7 @@ import '../cart-height.js';
 import '../cart-rules.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const M = globalThis.CartMaps, C = globalThis.CartSim, P = globalThis.CartPower, N = globalThis.CartNet, MAPS = Object.keys(M.MAPS);
+const M = globalThis.CartMaps, C = globalThis.CartSim, P = globalThis.CartPower, N = globalThis.CartNet, MAPS = M.ids();
 // a spot and a way per number, the same on every run
 const ways = n => Array.from({length: n}, (_, i) => { const a = i * 2.39996; return [Math.sin(a), Math.cos(a)]; });
 

@@ -15,7 +15,7 @@
     infect: {name: 'Infected', carts: 6, ring: 40, end: 60, rare: [20, 45], game: true, goal: 'Wrecked is infected. Last clean cart wins'},
     gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, rare: [20, 70], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'},
     flag: {name: 'Capture the Flag', carts: 6, end: 180, rare: [30, 95], teams: true, open: true, game: true, pts: 'Flags', goal: 'Bring their flag to your base. 3 flags wins'},
-    race: {name: 'Race', carts: 5, open: true, end: 240, rare: [15, 45], game: true, pts: 'Lap', goal: 'Follow the lit gates. First to finish wins'} // end: only for when nobody gets there
+    race: {name: 'Race', carts: 5, open: true, end: 240, rare: [15, 45], game: true, pts: 'Finish', late: 30, goal: 'Follow the lit gates. First to finish wins'} // late: seconds that the others get after the first one finished. end: only for when nobody gets there
   };
   const TEAMS = ['Blue', 'Pink']; // the names of team 0 and 1, the same on every screen
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
@@ -132,7 +132,9 @@
   const goalPts = S => track(S).laps * track(S).gates.length + 1; // so many gates and you are there
   const lap = (S, c) => Math.min(track(S).laps, Math.max(1, Math.ceil(c.pts / track(S).gates.length)));
   const lineDist = (g, c) => { const ux = (g.bx - g.ax) / g.len, uz = (g.bz - g.az) / g.len, a = Math.max(0, Math.min(g.len, (c.x - g.ax) * ux + (c.z - g.az) * uz)); return Math.hypot(c.x - g.ax - ux * a, c.z - g.az - uz * a); };
-  const ahead = (S, a, b) => b.pts - a.pts || lineDist(gate(S, a.pts), a) - lineDist(gate(S, b.pts), b); // below 0: a is in front
+  // c.sickAt: when it finished, or -1. A cart that is done drives on by itself, and nobody can touch it
+  const done = (S, c) => S.mode === 'race' && c.sickAt >= 0;
+  const ahead = (S, a, b) => done(S, a) && done(S, b) ? a.sickAt - b.sickAt || a.place - b.place : b.pts - a.pts || lineDist(gate(S, a.pts), a) - lineDist(gate(S, b.pts), b); // below 0: a is in front
   // the start: rows behind the line, and the dice say who stands where
   function grid(S) {
     const g = gate(S, 0), n = S.carts.length, wide = Math.min(4, n, Math.floor((g.len - 3) / RACE.lane) + 1), at = S.carts.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const k = root.CartSim.rand(S) * (i + 1) | 0; [at[i], at[k]] = [at[k], at[i]]; }
@@ -141,11 +143,15 @@
   }
   function drive(S) {
     for (const c of S.carts) {
-      if (!c.alive || lineDist(gate(S, c.pts), c) > RACE.reach) continue;
-      c.pts++; const n = track(S).gates.length; if (c.pts >= goalPts(S)) return root.CartSim.timeUp(S); // the first one ends the race
+      if (done(S, c)) c.prot = 1; if (!c.alive || lineDist(gate(S, c.pts), c) > RACE.reach) continue;
+      c.pts++; if (done(S, c)) continue; const n = track(S).gates.length;
+      if (c.pts >= goalPts(S)) { // over the line. The first one starts the clock for the others
+        c.place = S.carts.filter(o => done(S, o)).length + 1; c.sickAt = S.t; c.prot = 1; c.ramT = 0; root.CartPower.life(c); if (c.place === 1) S.game.at = S.t + MODES.race.late; S.ev.push({k: 'finish', id: c.id, place: c.place}); continue;
+      }
       S.ev.push({k: 'gate', id: c.id, lap: c.pts % n === 1 ? lap(S, c) : 0}); // lap: the one that starts here, or 0
     }
-    S.game.own = S.carts.reduce((a, b) => ahead(S, a, b) <= 0 ? a : b).id;
+    S.game.own = S.carts.reduce((a, b) => ahead(S, a, b) <= 0 ? a : b).id; const late = S.carts.filter(c => !done(S, c));
+    if (!late.length || S.game.at && S.t >= S.game.at) { for (const c of late) root.CartSim.kill(S, c, -1, 'late'); root.CartSim.timeUp(S); } // too late is wrecked, and not finished
   }
   // where a wrecked cart comes back: {x, z, head} on the last gate it had, as far from the others as it can. null: the mode has no place of its own for that
   function back(S, c) {
@@ -171,12 +177,14 @@
     }
     return to;
   }
+  const sees = (S, c, p) => { const d = far(c, p) || 1; return root.CartMaps.ray(S.map, c.x, c.z, (p.x - c.x) / d, (p.z - c.z) / d) > d; };
   // where a bot drives: through the next gate on the way to the one after it, each a bit beside the other; or first to a power-up that is on its way
   function line(S, c) {
-    const g = gate(S, c.pts), n = gate(S, c.pts + 1), ux = (g.bx - g.ax) / g.len, uz = (g.bz - g.az) / g.len, h = p => (p.x - g.ax) * uz - (p.z - g.az) * ux, l = p => (p.x - g.ax) * ux + (p.z - g.az) * uz, a = Math.abs(h(c)), b = Math.abs(h(n)) || 1;
+    let no = c.pts; if (root.CartMaps.MAPS[S.map].road) while (no > c.pts - 4 && !sees(S, c, gate(S, no))) no--; if (no === c.pts - 4) no = c.pts; // pushed back around a bend: first to a gate that it can see
+    const g = gate(S, no), n = gate(S, no + 1), ux = (g.bx - g.ax) / g.len, uz = (g.bz - g.az) / g.len, h = p => (p.x - g.ax) * uz - (p.z - g.az) * ux, l = p => (p.x - g.ax) * ux + (p.z - g.az) * uz, a = Math.abs(h(c)), b = Math.abs(h(n)) || 1;
     const t = Math.max(2.4, Math.min(g.len - 2.6, l(c) + (l(n) - l(c)) * a / (a + b) + (c.id % 3 - 1) * 1.2)), to = {x: g.ax + ux * t, z: g.az + uz * t}, d = far(to, c);
     for (const it of S.items) { const e = far(it, c); if (e < d && e > .5 && root.CartPower.up(S, it) && ((it.x - c.x) * (to.x - c.x) + (it.z - c.z) * (to.z - c.z)) / e / d > .85) return it; }
-    return around(S, c, to);
+    return root.CartMaps.MAPS[S.map].road ? to : around(S, c, to);
   }
 
   // once per step, after the carts moved
@@ -269,5 +277,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, gate, lap, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
 })(typeof window !== 'undefined' ? window : globalThis);

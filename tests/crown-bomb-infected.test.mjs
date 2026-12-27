@@ -9,7 +9,7 @@ import '../cart-height.js';
 import '../cart-rules.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = CartMaps.ids();
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o}), count = (S, k) => S.ev.filter(e => e.k === k).length;
 // the first cart rams the second one; the others stand far away
 function ram(S, a, b) {

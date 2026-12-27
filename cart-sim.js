@@ -3,7 +3,7 @@
 // Needs cart-maps.js, cart-style.js, cart-power.js, cart-modes.js, cart-rules.js and cart-height.js, loaded first.
 (function (root) {
   'use strict';
-  const {MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const {ids, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
   const RAD = 1.25, OUT = 3, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const RAMS = 3; // ram charges of every cart. ramCd is the wait for the next ram: above 0 you have none, 0 is one charge, and each tune.ramCd below it one more
@@ -21,7 +21,7 @@
   // side: the team of cart 0. The others take turns, so each team has half of the carts
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last', rules = [], side = 0} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
-    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].open ? 999 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: ids(mode).includes(map) ? map : 'fair', mode, ring: MODES[mode].open ? 999 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
     S.rad = RAD * (S.rules.tiny ? RULES.TINY : 1); if (S.rules.knock) S.tune.knock *= RULES.KNOCK; // rad: how big the carts are
     S.lives = S.rules.one && !S.end ? 1 : n > 6 && MODES[mode].few || LIVES; // how many everybody starts with
     const M = MAPS[S.map]; if (M.mids && !MODES[mode].open) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = MODES[mode].open && 99 || M.wide || 40; // where the ring closes, and how wide it starts
@@ -83,7 +83,7 @@
     GAME.rethink(S); RULES.bounty(S); return true;
   }
   // the floor at a spot, with the rules of the room
-  const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' ? 'ice' : f; };
+  const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' && f !== 'fast' ? 'ice' : f; };
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
     return near(S.map, x, z).d > S.rad && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + S.rad || Math.abs(z - b[1]) > b[3] / 2 + S.rad) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + S.rad) && [...M.ramps || [], ...M.pits || []].every(r => Math.abs(x - r[0]) > r[2] / 2 + S.rad || Math.abs(z - r[1]) > r[3] / 2 + S.rad) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
@@ -100,7 +100,7 @@
     };
     S.walls.forEach(block);
     // a ramp is only free on the way up, and a deep pit is no road at all; what is under the cart does not count
-    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
+    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
     for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
     return Math.max(0, t);
@@ -120,7 +120,7 @@
   // way from a cart to the nearest thing that wrecks it: a red wall, a deep pit, or the edge of the ring
   function danger(S, c) {
     let {d, nx, nz} = red(S.map, c.x, c.z); const rx = c.x - S.mid[0], rz = c.z - S.mid[1], R = Math.hypot(rx, rz) || .01;
-    for (const p of MAPS[S.map].pits || []) if (p[4] > HIGH.DROP) { // the way to its middle line is the way it is safest to push somebody
+    if (!MAPS[S.map].road) for (const p of MAPS[S.map].pits || []) if (p[4] > HIGH.DROP) { // the way to its middle line is the way it is safest to push somebody
       const px = clamp(c.x, p[0] - p[2] / 2, p[0] + p[2] / 2) - c.x, pz = clamp(c.z, p[1] - p[3] / 2, p[1] + p[3] / 2) - c.z, q = Math.hypot(px, pz); if (q < d) { d = q; nx = q ? px / q : 0; nz = q ? pz / q : 0; }
     }
     if (S.zone - R < d) { d = S.zone - R; nx = rx / R; nz = rz / R; }
@@ -136,8 +136,8 @@
     return at;
   }
   function bot(S, c, dt) {
-    const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c)), I = {mx: 0, mz: 0, ram: false};
-    if (!foes.length) return I;
+    const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c) && !GAME.done(S, o)), road = MAPS[S.map].road, I = {mx: 0, mz: 0, ram: false};
+    if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race') return I; const g = GAME.goal(S, c), n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
     a.think -= dt;
     let T = S.carts[a.tgt];
     if (a.think <= 0 || !T || !T.alive) {
@@ -161,9 +161,10 @@
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
     // what this mode is about goes first: get the crown, or run from who is after you
     const go = GAME.goal(S, c), run = GAME.flee(S, c), rush = GAME.rush(S, c);
-    if (c.ramT <= 0 && go) want = Math.atan2(go.x - c.x, go.z - c.z); else if (c.ramT <= 0 && run) want = Math.atan2(run.x, run.z); else if (rush && ready) want = to;
-    if (c.air) { I.mx = Math.sin(to); I.mz = Math.cos(to); return I; } // only the nose turns now
-    if (HIGH.hilly(S.map)) { // over a gap, out of a pit, or up a ramp to land on somebody
+    const free = c.ramT <= 0 || S.mode === 'race' && (d > 9 || Math.abs(wrap(to - Math.atan2(go.x - c.x, go.z - c.z))) > .6);
+    if (free && go) want = Math.atan2(go.x - c.x, go.z - c.z); else if (c.ramT <= 0 && run) want = Math.atan2(run.x, run.z); else if (rush && ready) want = to;
+    if (c.air) { const a = road ? want : to; I.mx = Math.sin(a); I.mz = Math.cos(a); return I; } // only the nose turns now
+    if (HIGH.hilly(S.map) && !road) { // over a gap, out of a pit, or up a ramp to land on somebody
       const late = S.zone - Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) < 5, aim = c.ramT > 0 && a.leap || (late ? {x: S.mid[0], z: S.mid[1]} : go || (chase ? it : T)), W = !late && run && !a.leap ? HIGH.way(S, c, c.x, c.z) : HIGH.way(S, c, aim.x, aim.z), up = !W && !go && !run && c.ballT <= 0 && HIGH.leap(S, c, T);
       if (!(W && W.jump) && HIGH.slips(S, c)) { const v = Math.hypot(c.vx, c.vz); I.mx = -c.vx / v; I.mz = -c.vz / v; return I; }
       if (W) want = Math.atan2(W.x - c.x, W.z - c.z);
@@ -191,14 +192,14 @@
   function step(S, inputs = {}, dt = DT) {
     if (S.over) return;
     const U = S.tune; S.t += dt;
-    if (S.end && S.t >= S.end && !S.guess) return timeUp(S); // a guest waits until the host says so
+    if (S.end && S.t >= S.end && !S.guess && !(S.mode === 'race' && S.game.at)) return timeUp(S); // a guest waits until the host says so
     const q = S.t - S.ring, shut = MODES[S.mode].shut || S.end, W = S.wide; S.zone = q < 0 ? W : shut ? Math.max(14, W - q / (shut - S.ring) * (W - 14)) : q < 50 ? W - q / 50 * (W - 9) : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = !S.rules.ice && MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = c.hold > 0 ? STILL : inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
+      const I = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); if (!c.air || c.y > -HIGH.STEP) c.byT = Math.max(0, c.byT - dt); // whoever pushed you into a pit still gets the wreck when you are down
       c.ramT = Math.max(0, c.ramT - dt); c.ramCd = Math.max((1 - RAMS) * U.ramCd, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;

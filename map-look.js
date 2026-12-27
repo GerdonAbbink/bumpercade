@@ -32,12 +32,12 @@
     }
     // the piece of wall i of a map. miter: how much further it runs on both ends for every unit that it moves outward, so that the pieces keep meeting
     const bend = (p, q) => { const c = p.ux * q.ux + p.uz * q.uz, k = Math.abs(p.ux * q.uz - p.uz * q.ux); return k < 1e-6 ? 0 : (1 - c) / k * (q.inner ? -1 : 1); };
-    const miter = (map, i) => { const l = map.sides, n = l.length; return [bend(l[(i + n - 1) % n], l[i]), bend(l[i], l[(i + 1) % n])]; };
+    const miter = (map, i) => { const l = map.sides, s = l[i]; return [bend(l[s.prev], s), bend(s, l[s.next])]; };
     // a group that stands `off` outside wall i: x runs along the wall from its middle, z away from the arena. long: how long the wall is out there
     function outside(map, i, off, p) { const s = map.sides[i], [a, b] = miter(map, i), m = (s.len + (b - a) * off) / 2, g = group(s.x + s.ux * m - s.nx * off, 0, s.z + s.uz * m - s.nz * off, p); g.rotation.y = Math.atan2(-s.nx, -s.nz); return {g, long: s.len + (a + b) * off}; }
     // a flat piece in the shape of the map, and a picture for it. f draws in arena units, 0,0 in the middle
     function slab(map, f) {
-      const line = new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z))); for (const [x, z, w, d] of map.pits || []) line.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(x + a * w / 2, b * d / 2 - z)))); // the pits stay open
+      const line = new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z))); for (const l of map.islands || []) line.holes.push(new THREE.Path(l.map(([x, z]) => new THREE.Vector2(x, -z)))); for (const [x, z, w, d] of map.pits || []) line.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(x + a * w / 2, b * d / 2 - z)))); // the pits stay open
       const size = 1280, geo = new THREE.ShapeGeometry(line), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
       return [geo.rotateX(UP), paint(size, size, g => { g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g); })];
     }
@@ -48,7 +48,7 @@
     });
     // the painted floor, with stripes in the danger zones
     function floor(map, f) {
-      const [geo, pic] = slab(map, g => { f(g); g.lineJoin = 'round'; g.strokeStyle = '#0a062018'; for (const w of [5, 3.4, 2, .9]) { g.lineWidth = w; g.beginPath(); map.edge.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); } zones(map, g, L => {
+      const [geo, pic] = slab(map, g => { f(g); g.lineJoin = 'round'; g.strokeStyle = '#0a062018'; for (const w of [5, 3.4, 2, .9]) { g.lineWidth = w; for (const l of [map.edge, ...map.islands || []]) { g.beginPath(); l.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); } } zones(map, g, L => {
         g.fillStyle = '#4a1030'; g.fillRect(-1, -1, L + 2, DEEP + 2); g.fillStyle = '#ff3355';
         const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, DEEP); g.lineTo(x + 2, DEEP); g.fill(); }
       }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic}));
@@ -56,12 +56,12 @@
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
     // o: paints (one color, or more that take turns), foot and top (the strips below and on top), post, high. more(g, long, i) puts extra things on a wall that is not red
     function walls(map, {paints, foot, top, post, high = 1.3, more}) {
-      const all = group(), N = map.sides.length;
+      const all = group();
       map.sides.forEach((s, i) => {
         const {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
         if (s.kind !== 1) { mesh(box(outer, high + .6, 1), F(paints[i % paints.length]), 0, high / 2 - .3, 0, g); mesh(box(outer, .3, 1.1), F(foot), 0, .15, 0, g); mesh(box(outer, .16, 1.12), G(top), 0, high + .08, 0, g); if (more) more(g, long, i, s); }
         else { mesh(box(outer, 1.1, 1), F(0x4a1030), 0, -.05, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(box(s.len + .1, .12, .12), G(0xff3355), 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
-        const p = map.sides[(i + N - 1) % N]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45; mesh(cyl(.55, .65, 3.6, 8), F(post), x, 1.2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3, z, all); }
+        const p = map.sides[s.prev]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45; mesh(cyl(.55, .65, 3.6, 8), F(post), x, 1.2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3, z, all); }
       });
       fuse(all);
     }
@@ -92,7 +92,7 @@
     const pops = (posts, dt) => posts.forEach(p => { p.t = Math.max(0, p.t - dt * 4); p.g.scale.set(1 + p.t * .18, 1 - p.t * .1, 1 + p.t * .18); });
 
     /* ---------- the maps themselves: map-scenes.js ---------- */
-    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, floor, circle, walls, post, ramps, pits, sky, span: () => W, land: o => into.add(o)});
+    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, sky, span: () => W, land: o => into.add(o)});
 
     /* ---------- lines that carts leave: scratches on ice, wet streaks on dry floor ---------- */
     const N = 480, lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, 1).rotateX(UP), glow(0xffffff, add), N), line = Array.from({length: N}, () => ({t: 0})), O = new THREE.Object3D(), K = new THREE.Color(); let li = 0;

@@ -2,11 +2,12 @@
 (function (root) {
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Each map is only data. items: power-up, x, z; see cart-power.js. 0, 0 is the middle, and nothing is further than 38 away from it, because the ring starts at 40.
+  // Each map is only data. items: power-up, x, z; see cart-power.js. 0, 0 is the middle, and nothing is further than 38 away from it, because the ring starts at 40 (a race track may reach 60, there is no ring in a race).
   // edge: the wall around the map, as corners in order: x, z, and what the wall from here to the next corner is: 0 a normal wall, 1 a red one. Inner corners are fine too.
   // boxes: x, z, width, depth, and how hard it kicks. blocks: middles of the blocks that break. posts: x, z, radius, and which way it turns if it is a brush.
   // ramps and pits: see cart-height.js. bases: x, z of the flag of each team. mids: where the ring can close, if that is not the middle. wide: how wide the ring starts, if that is not 40.
   // track: the race. gates: lines across the road from the inside to the outside, in the order you drive them; the first is start and finish. Keep them so wide that nobody can cut past one. laps: how many make about a minute.
+  // A race track (road: true) is made by road(). It has islands: walls around what the road goes around. way: which way the arrows on a fast strip point.
   // zones: floor that differs from the rest of the map. A rect is x, z, width, depth, corner radius; a disc is x, z, radius.
   const ROUND = Math.PI * 2, spin4 = l => [0, 1, 2, 3].flatMap(k => l.map(([x, z, ...r]) => { for (let i = 0; i < k; i++) [x, z] = [-z, x]; return [x, z, ...r]; })); // the same thing on all four sides
   // the big top: 24 flat sides, four of every six are red
@@ -20,6 +21,39 @@
   const broken = l => [...l, ...l.map(([x, z, k]) => [-x, -z, k])];
   const fan = (n, a, b) => Array.from({length: n}, (_, i) => { const w = i / n * ROUND, s = Math.sin(w), c = Math.cos(w); return [c * a, s * a, c * b, s * b]; }); // n gates like the hours on a clock, from a to b away from the middle
   const both = l => [...l, ...l.map(g => g.map(v => -v))]; // the second half of a lap is the first one, turned around
+  // a road around: corners with how round each is, and 1 when the wall on the outside of the bend is red. w: how wide the road is. The road runs through the corners in this order.
+  // gates: a number is the middle of that bend, [n, part] is on the straight after bend n. The first is start and finish. Gives edge, islands (the walls on the inside), the track, and 8 spots behind the start
+  function road(w, laps, points, gates) {
+    const n = points.length, area = Math.sign(points.reduce((s, [x, z], i) => { const q = points[(i + 1) % n]; return s + x * q[1] - z * q[0]; }, 0)), way = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const bends = points.map((p, i) => {
+      const a = way(points[(i + n - 1) % n], p), b = way(p, points[(i + 1) % n]), cross = a[0] * b[1] - a[1] * b[0], turn = Math.atan2(cross, a[0] * b[0] + a[1] * b[1]), s = Math.sign(turn), t = p[2] * Math.tan(Math.abs(turn) / 2), cx = p[0] - a[0] * t - a[1] * s * p[2], cz = p[1] - a[1] * t + a[0] * s * p[2];
+      return {s, red: p[3] || 0, k: Math.max(2, Math.ceil(Math.abs(turn) / (Math.PI / 8))), at(f) { const c = Math.cos(turn * f), q = Math.sin(turn * f), ux = a[0] * c - a[1] * q, uz = a[0] * q + a[1] * c; return {x: cx + uz * s * p[2], z: cz - ux * s * p[2], ux, uz}; }};
+    });
+    const side = (q, o) => [q.x - q.uz * o, q.z + q.ux * o], line = o => bends.flatMap(b => Array.from({length: b.k + 1}, (_, i) => [...side(b.at(i / b.k), o), i < b.k && b.red && b.s === -Math.sign(o) ? 1 : 0]));
+    const spot = g => { if (!Array.isArray(g)) return bends[g].at(.5); const a = bends[g[0]].at(1), b = bends[(g[0] + 1) % n].at(0); return {x: a.x + (b.x - a.x) * g[1], z: a.z + (b.z - a.z) * g[1], ux: a.ux, uz: a.uz}; }, o = area * w / 2, first = spot(gates[0]);
+    return {road: true, edge: line(-o), islands: [line(o)], track: {laps, gates: gates.map(g => [...side(spot(g), o), ...side(spot(g), -o)])}, spawns: Array.from({length: 8}, (_, i) => { const b = 3 + (i / 3 | 0) * 3.4, l = (i % 3 - 1) * 3.4; return [first.x - first.ux * b - first.uz * l, first.z - first.uz * b + first.ux * l]; })};
+  }
+  // the tracks are only for the race: see ids()
+  const TRACKS = {
+    toys: {
+      name: 'Toy Town', ...road(13, 3, [[-45, 34, 11], [45, 34, 11, 1], [45, -34, 11, 1], [18, -34, 10], [12, 2, 10, 1], [-15, 2, 10, 1], [-19, -34, 10], [-45, -34, 11, 1]], [[0, .4], 1, [1, .5], 2, 3, 4, 5, 6, 7, [7, .6], 0]), floor: 'dry',
+      boxes: [], posts: [[45, 0, 1.3], [-1, 30.5, 1.1], [15, -16, 1.1]], ramps: [[-45, -12, 5, 5, 0, 1, 0, 1]], // a hop, just for fun
+      zones: [{on: 'fast', rect: [18, 36.5, 9, 4.5, .4], way: [1, 0]}, {on: 'fast', rect: [-41.5, 12, 4.5, 9, .4], way: [0, 1]}, {on: 'wet', disc: [-2, 1, 4.2]}],
+      items: [['boost', 45, 15], ['shield', 41, 13], ['oil', 49, 13], ['heavy', 31.5, -31], ['charge', 31.5, -37], ['oil', -14, -14], ['boost', -20, -14], ['shield', -45, 8], ['heavy', -32, -35], ['ball', 0, 34]]
+    },
+    canyon: {
+      name: 'Canyon Jump', ...road(13, 3, [[-50, 36, 10], [50, 36, 10, 1], [50, 10, 9], [12, 10, 9], [12, -12, 9], [50, -12, 9], [50, -38, 10, 1], [-18, -38, 10, 1], [-18, 9, 9], [-50, 9, 9]], [[0, .25], [0, .85], 1, 2, 3, 4, 5, 6, [6, .75], 7, [7, .95], 8, 9, 0]), floor: 'dry', boxes: [], posts: [[33, 9, 1.2], [30, -13, 1.2]],
+      // three times: a strip that speeds you up, a ramp, and a gap as wide as the road
+      ramps: [[12, 36, 4, 12.8, 1, 0, 0, 1], [18, -38, 4, 12.8, -1, 0, 0, 1], [-18, -18, 12.8, 4, 0, 1, 0, 1]], pits: [[17, 36, 6, 12.8, 10, 0, 0], [13, -38, 6, 12.8, 10, 0, 0], [-18, -13, 12.8, 6, 10, 0, 0]],
+      zones: [{on: 'fast', rect: [5, 36, 10, 12.8, .2], way: [1, 0]}, {on: 'fast', rect: [25, -38, 10, 12.8, .2], way: [-1, 0]}, {on: 'fast', rect: [-18, -24, 12.8, 8, .2], way: [0, 1]}],
+      items: [['boost', -36, 36], ['shield', 34, 33], ['oil', 34, 39], ['charge', 22, 7], ['heavy', 22, 13], ['boost', 40, -15], ['shield', 40, -9], ['oil', -4, -35], ['charge', -4, -41], ['heavy', -34, 9], ['ball', 17, 36]]
+    },
+    frost: {
+      name: 'Frost Pass', ...road(14, 3, [[-46, 37, 11, 1], [8, 37, 12], [26, 15, 12], [49, 15, 11, 1], [49, -36, 11, 1], [22, -36, 11], [6, -10, 11], [-20, -10, 11, 1], [-20, -36, 10], [-46, -36, 11, 1]], [[0, .55], 1, 2, 3, [3, .5], 4, 5, 6, 7, 8, 9, [9, .5], 0]), floor: 'dry', boxes: [], posts: [[-8, -10, 1.3], [49, -10, 1.3]],
+      zones: [{on: 'snow', disc: [38, 9, 2.2]}, {on: 'snow', disc: [-39, 30, 2.6]}, {on: 'snow', disc: [40, -29, 2.4]}, {on: 'ice', rect: [47, 13, 19, 25, 4]}, {on: 'ice', rect: [-12, -10, 26, 15, 4]}, {on: 'ice', rect: [-45, -34, 17, 18, 4]}, {on: 'fast', rect: [-46, 8, 5, 10, .4], way: [0, 1]}],
+      items: [['boost', 14, 27], ['shield', 52, -22], ['charge', 46, -22], ['oil', 35, -36], ['heavy', 14, -24], ['boost', 2, -13], ['shield', -20, -23], ['oil', -33, -36], ['charge', -43, 22], ['heavy', -49, 22], ['ball', -20, 37]]
+    }
+  };
   const MAPS = {
     fair: {
       name: 'Fairground', edge: tent(28), floor: 'dry', zones: [],
@@ -72,14 +106,18 @@
     }
   };
 
+  Object.assign(MAPS, TRACKS); const ARENAS = Object.keys(MAPS).filter(id => !MAPS[id].road);
+  // the maps that a mode can use
+  const ids = mode => mode === 'race' ? [...Object.keys(TRACKS), ...ARENAS] : [...ARENAS];
+
   /* ---------- the wall around a map ---------- */
   // the pieces of wall: where it starts, which way it runs (ux, uz), how long, the way inward (nx, nz), and its kind. inner: the corner where it starts sticks into the map. span: how far the map reaches
   for (const M of Object.values(MAPS)) {
-    const E = M.edge, n = E.length, turn = Math.sign(E.reduce((s, [x, z], i) => { const q = E[(i + 1) % n]; return s + x * q[1] - z * q[0]; }, 0));
-    M.sides = E.map(([x, z, kind], i) => { const q = E[(i + 1) % n], len = Math.hypot(q[0] - x, q[1] - z), ux = (q[0] - x) / len, uz = (q[1] - z) / len; return {x, z, ux, uz, len, nx: -uz * turn, nz: ux * turn, kind: kind || 0}; });
-    M.sides.forEach((s, i) => { const p = M.sides[(i + n - 1) % n]; s.inner = p.ux * s.nx + p.uz * s.nz > 1e-6; });
+    // the edge, and the walls around the islands, where the map is on the other side. at: the number of each side in the list, prev and next: its neighbours
+    M.sides = [M.edge, ...M.islands || []].reduce((all, E, k) => { const n = E.length, from = all.length, turn = (k ? -1 : 1) * Math.sign(E.reduce((s, [x, z], i) => { const q = E[(i + 1) % n]; return s + x * q[1] - z * q[0]; }, 0)); return [...all, ...E.map(([x, z, kind], i) => { const q = E[(i + 1) % n], len = Math.hypot(q[0] - x, q[1] - z), ux = (q[0] - x) / len, uz = (q[1] - z) / len; return {x, z, ux, uz, len, nx: -uz * turn, nz: ux * turn, kind: kind || 0, prev: from + (i + n - 1) % n, next: from + (i + 1) % n}; })]; }, []);
+    M.sides.forEach(s => { const p = M.sides[s.prev]; s.inner = p.ux * s.nx + p.uz * s.nz > 1e-6; });
     M.reds = M.sides.filter(s => s.kind === 1); M.inner = M.sides.filter(s => s.inner);
-    M.span = Math.max(...E.map(q => Math.max(Math.abs(q[0]), Math.abs(q[1]))));
+    M.span = Math.max(...M.edge.map(q => Math.max(Math.abs(q[0]), Math.abs(q[1]))));
   }
   // the gates get names for what the race needs: a the inner end, b the outer one, len, the middle, and dx, dz the way you drive through
   for (const {track: T} of Object.values(MAPS)) {
@@ -127,6 +165,7 @@
     dry: {drag: 1.8, push: 1, spin: .9, slip: 0},
     wet: {drag: 1.2, grip: 1.5, ram: 1.5, push: .67, spin: .5, slip: .5},
     oil: {drag: 1.2, grip: 1.5, ram: 1.5, push: .67, spin: .5, slip: .5}, // from an oil drop, the same as wet
+    fast: {drag: 1.8, push: 2.6, spin: .9, slip: 0}, // a strip that speeds you up
     slide: {drag: .4, grip: .4, ram: .4, push: 0, spin: .5, slip: 1}, // rammed over the wet: turning only turns the cart, until dry floor
     ice: {drag: .9, grip: 1, ram: 1.6, push: .5, spin: .6, slip: .75},
     fresh: {drag: .6, grip: .5, ram: .8, push: .33, spin: .4, slip: .9},
@@ -160,5 +199,5 @@
     if (L && (ax > L[0] - 5 || az > L[1] - 5) && ax < L[0] + 2 && az < L[1] + 2) for (let k = 0; k <= M.machine.fresh; k += .5) { if (k > t) break; const p = machine(map, t - k); if (Math.hypot(x - p.x, z - p.z) < M.machine.wide / 2) return 'fresh'; }
     return M.floor;
   }
-  root.CartMaps = {MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
+  root.CartMaps = {ids, TRACKS: Object.keys(TRACKS), MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
 })(typeof window !== 'undefined' ? window : globalThis);

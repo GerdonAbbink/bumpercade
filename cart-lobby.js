@@ -7,9 +7,10 @@
 
   // Always-open rooms: rows that become a real room when someone presses one. Everybody gets the same codes, so people meet.
   // The codes are new every day (UTC), the maps and modes every 10 minutes.
-  function openRooms(maps, modes, now = Date.now()) {
+  // tracks: the maps that are only for the race; a race is always on one of them
+  function openRooms(maps, modes, now = Date.now(), tracks = []) {
     const id = dice(Math.floor(now / 86400000)), m = dice(Math.floor(now / 600000)); let left = [], kinds = [];
-    return Array.from({length: OPEN}, () => { if (!left.length) left = [...maps]; if (!kinds.length) kinds = [...modes]; return {code: code(id), map: left.splice(m() * left.length | 0, 1)[0], mode: kinds.splice(m() * kinds.length | 0, 1)[0]}; });
+    return Array.from({length: OPEN}, () => { if (!left.length) left = [...maps]; if (!kinds.length) kinds = [...modes]; const r = {code: code(id), map: left.splice(m() * left.length | 0, 1)[0], mode: kinds.splice(m() * kinds.length | 0, 1)[0]}; if (r.mode === 'race' && tracks.length) r.map = tracks[m() * tracks.length | 0]; return r; });
   }
   const seat = r => r.players < r.max;
   // the open rows that fill the list up to three
