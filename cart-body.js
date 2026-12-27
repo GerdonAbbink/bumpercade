@@ -27,7 +27,30 @@
     return out;
   })();
 
-  root.CartBody = {cells, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
+  // Any cart as cubes: parts = [{pos, col, uv, at, tone}], shapes as lists of triangles. at: where the part sits, tone: what it is made of,
+  // col: colors of its own, uv: where it is on its skin. Each cube gets what covers most of it. Gives {x, y, z, p, c, u}: p = tone, c = [r, g, b] when it has its own color, u = place on the skin
+  function cubed(parts) {
+    const spots = new Map(), STEP = S * .45, key = (x, y, z) => (x + 50) * 1e4 + (y + 50) * 100 + z + 50;
+    for (const {pos, col, uv, at, tone, k = 1} of parts) for (let i = 0; i < pos.length; i += 9) {
+      const e = [3, 4, 5, 6, 7, 8].map(n => pos[i + n] - pos[i + n % 3]), [a, b, c, d, f, g] = e, area = Math.hypot(b * g - c * f, c * d - a * g, a * f - b * d) / 2; if (!area) continue;
+      const n = Math.max(1, Math.ceil(Math.max(Math.hypot(a, b, c), Math.hypot(d, f, g), Math.hypot(a - d, b - f, c - g)) / STEP)), w = area * k / (n * (n + 1) / 2);
+      const own = col ? [col[i], col[i + 1], col[i + 2]] : null, name = own ? Math.round(own[0] * 40) * 1e4 + Math.round(own[1] * 40) * 100 + Math.round(own[2] * 40) : tone;
+      for (let q = 0; q < n; q++) for (let r = 0; r < n - q; r++) {
+        const s = (q + 1 / 3) / n, t = (r + 1 / 3) / n, x = Math.round((pos[i] + a * s + d * t + at[0]) / S), y = Math.round((pos[i + 1] + b * s + f * t + at[1]) / S), z = Math.round((pos[i + 2] + c * s + g * t + at[2]) / S), id = key(x, y, z);
+        let o = spots.get(id); if (!o) spots.set(id, o = {x, y, z, has: new Map()});
+        let h = o.has.get(name); if (!h) o.has.set(name, h = {p: own ? 'own' : tone, c: own, u: uv ? uv[i / 3 * 2] : 0, w: 0}); h.w += w;
+      }
+    }
+    const out = [], full = (x, y, z) => spots.has(key(x, y, z));
+    for (const {x, y, z, has} of spots.values()) {
+      if (y < 0 || full(x + 1, y, z) && full(x - 1, y, z) && full(x, y + 1, z) && full(x, y - 1, z) && full(x, y, z + 1) && full(x, y, z - 1)) continue; // nobody sees this one
+      const {p, c, u} = [...has.values()].reduce((a, b) => b.w > a.w ? b : a); out.push({x: x * S, y: y * S, z: z * S, p, c, u});
+    }
+    return out;
+  }
+
+  root.CartBody = {cells, cubed, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
+    const shapes = new Map(); // carts as cubes, by look
     const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE} = root.CartModel, LAMP = 0xfff1b0;
     const skins = root.CartSkins(THREE, paint);
     const kit = root.CartModel(THREE), driver = root.CartDrivers(THREE, kit.tools, cells.filter(c => c.d), S), cubeM = new THREE.MeshLambertMaterial({vertexColors: true, emissive: 0x16141f}), rubberM = new THREE.MeshPhongMaterial({color: 0x241740, shininess: 25, specular: 0x4a3c78}), trimM = new THREE.MeshPhongMaterial({vertexColors: true, shininess: 50, specular: 0x55506a}), stripeM = flat(PALE), lampM = glow(LAMP), glassM = new THREE.MeshPhongMaterial({color: 0x9fc8ff, transparent: true, opacity: .2, shininess: 120, specular: 0xffffff, depthWrite: false}), spins = [];
@@ -56,7 +79,21 @@
       let now = c, vox = null, voxB = null;
       const v = {g, all, body, gun, sh, shM, stars, guard, tip, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
-      v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, head: v.dress.coat, suit: v.dress.suit}[p];
+      v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, rubber: 0x241740, heart: 0xff4f8a, head: v.dress.coat, suit: v.dress.suit}[p];
+      // The cubes for those effects, each with its color c: the cart and the driver that you see, whatever you wear. The places are worked out once for each look
+      v.cubes = () => {
+        const pix = v.look.skin === 'pixel', id = [v.look.skin, v.look.driver, v.look.shade, v.look.top].join();
+        if (!shapes.has(id)) {
+          const l = [], part = (o, tone, k = 1, at = [0, 0, 0]) => { if (!o.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes; l.push({pos: a.position.array, col: tone === 'own' ? a.color.array : null, uv: a.uv && a.uv.array, tone, k, at}); };
+          if (!pix) { part(hull, 'paint', 1.5); part(base, 'rubber'); part(trim, 'own'); part(lamps, 'lamp', 4); part(lights, 'lit', 1.5); part(stripes, 'pale', 2); part(arcO, 'bump', 2, [0, .5, 0]); }
+          else part(steer, 'own');
+          part(man, 'own'); part(manLit, 'lit', 2);
+          const top = {ball: 'lit', dice: 'bump', heart: 'heart'}[v.look.top], y = 3.4, z = -.8; // small, so set by hand
+          const extra = {ball: [[0, 0]], dice: [[1, -1], [-1, -1]], heart: [[0, 0], [-1, 1], [1, 1], [0, 1]]}[v.look.top].map(([i, j]) => ({x: i * S, y: y + j * S, z: pix ? z - S : z, p: top}));
+          shapes.set(id, [...pix ? cells.filter(q => !q.d) : [], ...cubed(l), ...extra]);
+        }
+        return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : q.p === 'paint' && v.look.skin === 'rainbow' ? K.setHSL(q.u % 1, 1, .58).getHex() : v.tone(q.p)}));
+      };
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };
       const cubes = (l, m, p) => { const o = new THREE.InstancedMesh(cubeG, m, l.length); l.forEach((q, i) => o.setMatrixAt(i, M4.makeTranslation(q.x, q.y, q.z))); o.frustumCulled = false; p.add(o); return o; };
       v.tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(skins.GLOW); for (const m of [lit, shF, halo.material]) m.color.set(n); dye(); };

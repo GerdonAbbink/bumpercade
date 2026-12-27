@@ -26,7 +26,7 @@ test('a cart that comes back stands still until its animation is done, then it d
   assert.ok(Math.hypot(c.x - x, c.z - z) > .5); assert.ok(S.ev.some(e => e.k === 'ram'));
 });
 test('at the start of a match nobody has to wait', () => { for (const c of C.create({n: 5}).carts) assert.equal(c.hold, 0); });
-test('no spawn animation takes longer than the wait', () => { for (const i of globalThis.CartLooks.ITEMS.spawn) assert.ok(globalThis.CartFx.LIFE[i.id] <= C.HOLD, i.name); });
+test('every spawn animation takes exactly as long as the wait, so nobody stands still in a cart that is ready', () => { for (const i of globalThis.CartLooks.ITEMS.spawn) assert.equal(globalThis.CartFx.LIFE[i.id], C.HOLD, i.name); });
 test('a guest knows that a cart still waits', () => {
   const S = back(), T = C.create({n: 5}); N.readState(new DataView(N.packState(S, 1)), T, 0); assert.ok(Math.abs(T.carts[0].hold - S.carts[0].hold) < 1e-6);
 });
