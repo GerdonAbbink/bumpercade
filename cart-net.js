@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 3; // goes up when the messages change; a host and a guest need the same one
+  const VERSION = 4; // goes up when the messages change; a host and a guest need the same one
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT'], 30000: ['mx', 'mz'], 600: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
@@ -70,11 +70,11 @@
     }
     // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
     // You go on with what the cart has: its lives, and in the modes with a clock its wrecks. So nobody comes in as the leader,
-    // in Teams you go to the side with fewer people, and in Infected you come in as a hunter
-    seat(peer) {
-      const S = this.S, used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), side = t => S.mode === 'team' ? [...used].filter(i => S.carts[i].team === t).length : 0;
-      const low = c => S.end && S.mode !== 'team' ? S.mode === 'infect' ? S.t > 0 ? -c.team : 0 : c.pts * 100 + c.kills : 0, held = c => S.game.own === c.id ? 1 : 0;
-      const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
+    // in Teams you go to the side you want, or else the one with fewer people, and in Infected you come in as a hunter
+    seat(peer, want) {
+      const S = this.S, used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), teams = C.MODES[S.mode].teams, side = t => teams ? [...used].filter(i => S.carts[i].team === t).length : 0;
+      const low = c => S.end && !teams ? S.mode === 'infect' ? S.t > 0 ? -c.team : 0 : c.pts * 100 + c.kills : 0, held = c => S.game.own === c.id ? 1 : 0;
+      const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || (teams ? (b.team === want) - (a.team === want) : 0) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
       if (this.S.over || !free.length) return -1;
       root.CartStyle.match(free[0]); root.CartRules.bounty(this.S); // what the bot earned is not yours, and neither is its bounty
       this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;

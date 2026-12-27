@@ -3,17 +3,18 @@
 (function (root) {
   'use strict';
   // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
-  // few: lives with more than 6 carts, because each life takes a whole bomb. rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file. pts: what c.pts counts, if you see it on the board
+  // few: lives with more than 6 carts, because each life takes a whole bomb. rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board
   const LONG = {ring: 150, end: 180, rare: [30, 95]};
   const MODES = {
     last: {name: 'Last standing', carts: 5, ring: 30, rare: [15, 45], goal: 'Ram them into the red'},
     ffa: {name: 'Free-for-all', carts: 5, ...LONG, goal: 'Most wrecks wins'},
-    team: {name: 'Teams', carts: 6, ...LONG, goal: 'Blue against pink. Most wrecks wins'},
+    team: {name: 'Teams', carts: 6, ...LONG, teams: true, goal: 'Most wrecks wins'},
     crown: {name: 'Crown', carts: 5, ...LONG, game: true, pts: 'Crown', goal: 'Hold the crown for 45 seconds'},
     bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, few: 2, rare: [30, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
     infect: {name: 'Infected', carts: 6, ring: 40, end: 60, rare: [20, 45], game: true, goal: 'Wrecked is infected. Last clean cart wins'},
     gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, rare: [20, 70], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'}
   };
+  const TEAMS = ['Blue', 'Pink']; // the names of team 0 and 1, the same on every screen
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
   const BOMB = {first: 3, next: 3, fuse: 16, least: 8, quicker: 1, pass: 3, fast: 1.12, blast: 8, push: 13}; // each new bomb is a bit quicker. pass: you always get at least this long
   const HUNT = {fast: 1.1, clean: 1.08}; // how fast the first hunter is as long as it is alone, and how fast a clean cart is once there are more hunters
@@ -153,5 +154,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {MODES, CROWN, BOMB, HUNT, GOLD, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -17,7 +17,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 
 - **Last standing:** 3 lives, the ring closes, last cart wins. Outside the ring you have 3 seconds to get back.
 - **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
-- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Pick your team, blue or pink: under the modes against bots, and on the room page online. Bots fill the empty seats.
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.

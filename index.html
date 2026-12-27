@@ -92,7 +92,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #inst strong{font-size:17px}#inst p{grid-column:1/-1;margin:0;padding-right:8px}#inst p svg{width:18px;height:18px;vertical-align:-3px}#inst .go{grid-column:1/-1;margin:6px 8px 0 0;min-height:44px}#inst .x{width:44px;height:44px;padding:11px;border:0;background:none}
 #inst svg{display:inline-block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#menu[data-page=home]:has(#inst:not([hidden]))~#tip{display:none}
 /* customize: mode and bot level left, maps right. When there is no room the middle scrolls, never under Play */
-#menu[data-page=pick]{grid-template-rows:minmax(0,1fr);overflow:hidden}#pick{max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}#pick .two{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}#pick .two>div{min-height:0;overflow:auto;overscroll-behavior:contain}#inSkill{margin-top:10px}#pick #maps button{flex-basis:40%}
+#menu[data-page=pick]{grid-template-rows:minmax(0,1fr);overflow:hidden}#pick{max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}#pick .two{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}#pick .two>div{min-height:0;overflow:auto;overscroll-behavior:contain}:is(#inSide,#inSkill){margin-top:10px}#side button::before,#sides>div>button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:3px;background:var(--k)}:is(#side,#sides) button[aria-pressed=true]{border-color:var(--k)!important;background:color-mix(in srgb,var(--k) 28%,#101026)!important}#pick #maps button{flex-basis:40%}
 #pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}
 #pickGo{width:100%;min-height:64px;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
 /* settings */
@@ -109,8 +109,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #endL{display:flex;flex-direction:column;gap:8px}#endL p{margin:0;font-size:17px;color:#c9cfeb}#endPay{color:var(--l)!important;font-weight:700;font-size:30px!important;line-height:1.1}
 #endB{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding-top:12px}#endB #endNote{grid-column:1/-1}#endB .b{min-height:68px}#again{font-size:22px}
 #tab{border-collapse:collapse;width:100%;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#tab td,#tab th{padding:0 12px;height:46px;text-align:right;border-bottom:1px solid #ffffff17}#tab tr:last-child td{border:0}#tab th{height:34px;font-weight:500;font-size:14px;color:var(--mut)}#tab :is(td,th):first-child{width:36px;text-align:left}#tab :is(td,th):nth-child(2){text-align:left}#tab .me td{background:#123244}#tab.many{font-size:16px}#tab.many td{height:34px}#tab.many th{height:26px}
-@media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}#inSkill{margin-top:8px}.opt{min-height:46px}}
-@media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:38px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:36px}#inSkill{margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
+@media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}:is(#inSide,#inSkill){margin-top:8px}.opt{min-height:46px}}
+@media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:38px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:36px}:is(#inSide,#inSkill){margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
 @media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="menu" data-page="home">
@@ -122,7 +122,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <section class="page" id="pick"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1></div>
 <div class="two"><div><div id="inModes"><span class="cap">Mode</span><div class="row" id="modes" role="group" aria-label="Mode"></div></div>
 <div id="inSkill"><span class="cap">Bot level</span><div class="row" id="skill" role="group" aria-label="Bot level"></div></div></div>
-<div id="inMaps"><span class="cap">Map</span><div class="row" id="maps" role="group" aria-label="Map"></div></div></div>
+<div><div id="inMaps"><span class="cap">Map</span><div class="row" id="maps" role="group" aria-label="Map"></div></div>
+<div id="inSide"><span class="cap">Your team</span><div class="row" id="side" role="group" aria-label="Your team"></div></div></div></div>
 <button class="b go" id="pickGo">Play</button></section>
 
 <section class="page" id="set"><div class="bar"><button class="b back" id="setBack">Back</button><h1>Settings</h1><div id="acct" hidden></div></div>
@@ -184,8 +185,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script>
 {
 const C = CartSim, L = CartLook, ST = CartStyle, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
-const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: your team, the other team
-const hue = i => S && S.mode === 'team' ? SIDE[S.carts[i].team === S.carts[0].team ? 0 : 1] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0');
+const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
+const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
@@ -193,12 +194,12 @@ const LIVE = 'bumpercade.gerdon262.workers.dev', TEST = /(^localhost|^127\.0\.0\
 let account = null; // signing in, see cart-account.js. Only on our own addresses
 const keep = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} }, save = () => { keep(); if (account) account.changed(); };
 if (LK.payBack(store)) save(); // carbon and lava left the shop
-// pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode
+// pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode. side: your team, in modes with teams
 const tune = {...C.TUNE, tilt: 6}; // tilt only changes the look
 const lag = [50, 100, 150, 200].find(n => n === +new URLSearchParams(location.search).get('lag')) || 0; // only for testing: ?lag=100 behind the address plays alone with 100 ms of fake lag
 delete store.tune; delete store.lag; // from when Settings had sliders for these
 const known = (o, k, or) => Object.keys(o).includes(k) ? k : or;
-let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, lefty = !!store.lefty, low = !!store.low;
+let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, side = store.side === 1 ? 1 : 0, lefty = !!store.lefty, low = !!store.low;
 
 /* ---------- picture ---------- */
 const fail = t => { $('lead').textContent = t; $('lead').hidden = false; $('play').disabled = true; };
@@ -294,13 +295,13 @@ let smallT = 0; const small = t => { $('small').textContent = t; $('small').clas
 let shown = '';
 const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + ice; D.show(id, ice); } };
 // what a new match needs, for the mode you picked
-const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind});
+const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind, side});
 function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 // the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
 function preview(m = pick) { if (mode !== 'menu' || net || m === map || !Object.keys(MAPS).includes(m)) return; map = m; fresh(false); }
 function play() { roll(); round(); }
-function round() { if (lag) return startNet(new CartNet.Practice(opts(), lag)); audio(); fresh(true); begin(3); } // the same map again
+function round() { if (lag) return startNet(new CartNet.Practice({...opts(), side: 1 - side}, lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
 function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
@@ -357,9 +358,9 @@ let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C
 function finish() {
   endFilm();
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
-  $('endT').textContent = E.mode === 'team' ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
+  $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
-  const why = own ? ML.why(E, NAMES) : E.mode === 'team' ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
+  const why = own ? ML.why(E, NAMES) : C.MODES[E.mode].teams ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
   $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${Math.floor(c.pts)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
   [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
@@ -378,13 +379,16 @@ const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribut
 $('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); };
 $('maps').innerHTML = '<button data-m="any">Random</button>' + Object.entries(MAPS).map(([k, m]) => `<button data-m="${k}">${m.name}</button>`).join('');
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
+$('side').innerHTML = CartModes.TEAMS.map((n, t) => `<button data-t="${t}" style="--k:${sideCss(t)}">${n}</button>`).join('');
 const showMap = () => {
+  $('inSide').hidden = !C.MODES[kind].teams; [...$('side').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === side));
   [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
   $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
 }; showMap();
 // a random map is never the one you just had
 function roll() { if (pick !== 'any') { map = pick; return; } const l = Object.keys(MAPS).filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
+$('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); fresh(false); };
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');
 $('pickBack').onclick = () => go('home');
@@ -408,7 +412,7 @@ const clockOf = t => { const n = Math.max(0, Math.ceil(t)); return `${n / 60 | 0
 function board() { // who is in: lives, or wrecks when there is a clock
   $('carts').classList.toggle('many', S.carts.length > 6);
   const row = (c, name, n, dead, mark = '') => `<div style="color:${c}" class="${dead ? 'dead' : ''}"><b>${name}</b>${mark}${n}</div>`, mark = c => c.id === S.bounty ? BL.ICON : '', num = n => `<span class="n">${n}</span>`;
-  $('carts').innerHTML = S.mode === 'team' ? [0, 1].map(k => row(css(k), k ? 'Other team' : 'Your team', num(C.teamKills(S, S.carts[k].team)))).join('')
+  $('carts').innerHTML = S.mode === 'team' ? [S.carts[0].team, 1 - S.carts[0].team].map((t, i) => row(sideCss(t), i ? 'Other team' : 'Your team', num(C.teamKills(S, t)))).join('')
     : S.mode === 'infect' ? [0, 1].map(k => row(ML.css(k ? 'sick' : 'clean'), k ? 'Infected' : 'Clean', num(S.carts.filter(c => c.team === k).length))).join('')
     : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(C.MODES[S.mode].pts ? Math.floor(c.pts) : c.kills), false, mark(c))).join('')
     : S.carts.map(c => row(css(c.id), NAMES[c.id], `<span>${[0, 1, 2].slice(0, S.lives).map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span>`, !c.lives, mark(c))).join('');
@@ -500,7 +504,7 @@ function frame(dt, now) {
     if (S.carts[0].lives) turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
-    if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
+    if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
     if (rest) ahead(100);
     if (endT && (endT -= dt) <= 0) { if (!startFilm()) finish(); return; }
   } else if (film) { film.age += dt; dt *= CartWreck.speed((film.i - film.at) * C.DT); } // effects slow down too
@@ -595,7 +599,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, get side() { return side; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>
