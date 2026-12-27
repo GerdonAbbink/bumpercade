@@ -41,8 +41,26 @@
       count: n => go(1, (M, t, to) => { const f = M.note(3 - n, 62); M.voice(t, f, .16, .2, to, {type: 'square', sus: .2, cut: [3000, 900]}); M.sample('snap', t, .5, to); }),
       // some notes of the chord after each other: which ones, from which note up, seconds between them, how long each
       run: (l, lo, gap, d, type, v, late = 0) => { const M = band(); if (!M || deaf()) return; l.forEach((n, i) => { const f = M.note(n, lo); tone(f, f, d, type, v, late + i * gap); }); },
+      // a rubber duck that gets hit: it squeaks in, and out again
+      squeak: v => { tone(700, 1500, .09, 'triangle', .3 * v); tone(1300, 620, .14, 'triangle', .22 * v, .1); },
       // to the next beat, in seconds
       beat: () => { const M = band(); return M ? M.beat() : 0; }
+    };
+    // the horns, by their name in cart-looks.js. They play on a wreck and for the winner, on the beat and in the chord of the music
+    S.horns = {
+      toot: v => { const M = band(); if (M) M.lick(v); }, // the band blows it for you
+      bit: v => S.run([0, 1, 2, 3, 2, 3], 72, .07, .07, 'square', .14 * v, S.beat()),
+      clown: v => { for (const w of [0, .2]) { const t = w + S.beat(); tone(330, 210, .16, 'sawtooth', .2 * v, t); tone(495, 300, .16, 'square', .1 * v, t); } },
+      // a big ship that leaves: one long low blast. The high part is for phones, which can not play the low one
+      ship: v => go(v, (M, t, to) => { t += S.beat(); for (const [n, lo, l, off] of [[0, 45, .2, -6], [0, 45, .2, 6], [2, 45, .14, 0], [0, 57, .1, 4]]) M.voice(t, M.note(n, lo), 1.15, l * v, to, {type: 'sawtooth', off, a: .07, sus: .85, bend: .97, cut: [700, 1100], q: 1.5}); }),
+      // meh-eh-eh: a voice that shakes, through the shape of a mouth
+      goat: v => go(v, (M, t, to) => {
+        t += S.beat(); const ac = to.context, d = .85, o = ac.createOscillator(), l = ac.createOscillator(), up = ac.createGain(), shake = ac.createGain(), deep = ac.createGain(), g = ac.createGain(), f = M.note(0, 62);
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); o.frequency.exponentialRampToValueAtTime(f * 1.1, t + .08); o.frequency.exponentialRampToValueAtTime(f * .85, t + d);
+        l.frequency.setValueAtTime(8, t); l.frequency.linearRampToValueAtTime(11, t + d); up.gain.value = f * .05; l.connect(up); up.connect(o.frequency); shake.gain.value = .6; deep.gain.setValueAtTime(0, t); deep.gain.linearRampToValueAtTime(.4, t + .2); l.connect(deep); deep.connect(shake.gain);
+        for (const [c, q, k] of [[720, 4, 1], [1750, 6, .8], [2700, 7, .4]]) { const b = ac.createBiquadFilter(), m = ac.createGain(); b.type = 'bandpass'; b.frequency.value = c; b.Q.value = q; m.gain.value = k; o.connect(b); b.connect(m); m.connect(shake); }
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.1 * v, t + .05); g.gain.setValueAtTime(1.1 * v, t + d - .25); g.gain.linearRampToValueAtTime(0, t + d); shake.connect(g); g.connect(to); for (const x of [o, l]) { x.start(t); x.stop(t + d + .02); }
+      })
     };
     return S;
   };

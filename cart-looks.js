@@ -6,7 +6,7 @@
   // All colors cost the same (G)
   // each slot: id, name, price; the first one is free
   const LIST = {
-    skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 75000], ['gold', 'Gold', 150000], ['pixel', 'Pixel cart', 350000], ['galaxy', 'Galaxy', 450000], ['rainbow', 'Rainbow', 500000]],
+    skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 75000], ['duck', 'Rubber duck', 100000], ['gold', 'Gold', 150000], ['teacup', 'Teacup', 200000], ['pixel', 'Pixel cart', 350000], ['galaxy', 'Galaxy', 450000], ['rainbow', 'Rainbow', 500000]],
     color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 5000, 0xc6ff3d], ['orange', 'Orange', 5000, 0xff9a2e], ['red', 'Red', 5000, 0xff3b4e], ['pink', 'Pink', 5000, 0xff2bd6], ['violet', 'Violet', 5000, 0x9b6bff]],
     driver: [['racer', 'Racer', 0], ['robot', 'Robot', 30000], ['cat', 'Cat', 50000], ['pixel', 'Pixel', 60000]],
     shade: [['own', 'Usual', 0], ['snow', 'Snow', 5000, 0xf4f0ff], ['coal', 'Coal', 5000, 0x34303f], ['ginger', 'Ginger', 5000, 0xff9a45], ['cocoa', 'Cocoa', 5000, 0x9a5f3c], ['sun', 'Sun', 5000, 0xffd23d], ['mint', 'Mint', 5000, 0x5fe8b0], ['sky', 'Sky', 5000, 0x64aaff], ['rose', 'Rose', 5000, 0xff7fb5]], // the color of the driver
@@ -14,8 +14,8 @@
     spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 120000], ['pixel', 'Pixel build', 250000]],
     kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000]],
     death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 25000], ['over', 'Game over', 75000]],
-    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 15000], ['clown', 'Clown horn', 15000]],
-    top: [['ball', 'Ball', 0], ['dice', 'Dice', 10000], ['heart', 'Heart', 20000]]
+    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 15000], ['clown', 'Clown horn', 15000], ['ship', 'Ship horn', 30000], ['goat', 'Goat', 50000]],
+    top: [['ball', 'Ball', 0], ['dice', 'Dice', 10000], ['star', 'Star', 10000], ['flag', 'Race flag', 15000], ['heart', 'Heart', 20000], ['duck', 'Little duck', 25000], ['skull', 'Skull', 30000], ['wheel', 'Big wheel', 60000]]
   };
   const SLOTS = Object.keys(LIST), SET = {skin: 'pixel', trail: 'pixel', spawn: 'pixel', kill: 'pixel', horn: 'bit'}; // SET: wear all five for 8-bit sounds
   const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, price, hex]) => ({slot: s, id, name, price, hex}));

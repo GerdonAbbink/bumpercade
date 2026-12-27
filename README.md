@@ -61,7 +61,7 @@ Wreck two or more in one life and have the longest chain of all, and you wear th
 
 ## Garage
 
-Spend your style on looks: skins (each with its own cart), colors, drivers and their color, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. Every driver fits in every cart, the pixel cart too; the pixel driver comes with the pixel cart. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
+Spend your style on looks: skins (each with its own cart), colors, drivers and their color, ram trails, how you come in, how you go down, what the carts you wreck get, horns, and a thing on your antenna. Tap something to see it on your cart before you buy. A horn shows the wreck it plays for: you ram a cart into the red wall, and there it goes. In a match everybody hears your horn when you wreck somebody, and when you win. Every driver fits in every cart, the pixel cart too; the pixel driver comes with the pixel cart. Looks never make a cart faster, and other players online see yours. You always see yourself in your own color. Wear the whole pixel set (cart, trail, spawn, explosion, 8-bit horn) and your sounds turn 8-bit.
 
 On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
@@ -107,9 +107,9 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
 - `cart-account.js`: signing in, and how your style from two devices is added up. `server/bumper.rules`: who may read and write it.
-- `cart-model.js`: the shapes of the carts (bumper car, hot rod, coach, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
+- `cart-model.js`: the shapes of the carts (bumper car, hot rod, rubber duck, coach, teacup, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: the parts every map is drawn with: floor, walls, ramps, light. `map-scenes.js`: what stands on and around each map.
-- `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
+- `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits and the horns, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
