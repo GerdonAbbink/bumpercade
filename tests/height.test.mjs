@@ -53,10 +53,10 @@ test('landing on a teammate only bounces', () => { const S = C.create({n: 6, mod
 
 test('the ring closes on one half of the pier, never on the gap, and every cart starts inside it', () => {
   const seen = new Set(); for (let seed = 1; seed < 20; seed++) { const S = C.create({seed, map: 'pier'}); seen.add(S.mid[0]); assert.ok(!H.deep('pier', ...S.mid)); for (const c of S.carts) assert.ok(Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) < S.zone); } assert.equal(seen.size, 2);
-  for (const m in M.MAPS) if (m !== 'pier') assert.deepEqual(C.create({map: m}).mid, [0, 0]);
+  for (const m of M.ids()) if (m !== 'pier') assert.deepEqual(C.create({map: m}).mid, [0, 0]);
 });
 test('nobody starts or comes back on a ramp or in a pit', () => {
-  for (const map of Object.keys(M.MAPS)) for (const [x, z] of M.MAPS[map].spawns) assert.equal(H.ground(map, x, z), 0, map);
+  for (const map of M.ids()) for (const [x, z] of M.MAPS[map].spawns) assert.equal(H.ground(map, x, z), 0, map);
   for (let seed = 1; seed <= 6; seed++) { const S = C.create({seed, map: 'pier', human: -1}); while (!S.over) { C.step(S); for (const e of S.ev) if (e.k === 'spawn') assert.equal(H.ground('pier', S.carts[e.id].x, S.carts[e.id].z), 0); S.ev.length = 0; } }
 });
 test('bots jump the gap on purpose, mostly make it, and seldom just drive in', () => {

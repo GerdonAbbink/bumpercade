@@ -31,7 +31,7 @@
     for (const it of S.items) {
       if (!up(S, it)) continue;
       if (KINDS[it.k].rare && S.t - dt < it.at) S.ev.push({k: 'rare', item: it.k, x: it.x, z: it.z});
-      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && Math.hypot(c.x - it.x, c.z - it.z) < REACH && Math.abs(c.y - root.CartHeight.rest(S.map, it.x, it.z)) < root.CartHeight.TALL).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0];
+      const c = S.carts.filter(c => c.alive && c.spinT <= 0 && !root.CartModes.done(S, c) && Math.hypot(c.x - it.x, c.z - it.z) < REACH && Math.abs(c.y - root.CartHeight.rest(S.map, it.x, it.z)) < root.CartHeight.TALL).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0];
       if (!c) continue;
       it.n++; it.at = !KINDS[it.k].rare ? S.t + BACK : it.n < S.rare.length ? Math.max(S.rare[it.n], S.t + BACK) : 1e9;
       give(c, it.k); S.ev.push({k: 'take', id: c.id, item: it.k});

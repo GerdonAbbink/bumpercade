@@ -68,7 +68,7 @@ test('sprinklers: a bell first, then the wet grows and shrinks back', () => {
 });
 
 test('every cart starts on free floor, and no start is better than its mirror', () => {
-  for (const [id, m] of Object.entries(M.MAPS)) for (const [x, z] of m.spawns) {
+  for (const [id, m] of M.ids().map(k => [k, M.MAPS[k]])) for (const [x, z] of m.spawns) {
     assert.ok(m.spawns.some(p => Math.hypot(p[0] + x, p[1] + z) < .01), id); assert.ok(M.near(id, x, z).d > C.RAD, `${id} ${x},${z} is outside`);
     assert.ok(M.walls(id, (m.blocks || []).map(() => 0)).every(b => Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD) && m.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD), `${id} ${x},${z}`);
   }

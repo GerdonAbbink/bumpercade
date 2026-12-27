@@ -203,6 +203,8 @@ const lag = [50, 100, 150, 200].find(n => n === +new URLSearchParams(location.se
 delete store.tune; delete store.lag; // from when Settings had sliders for these
 const known = (o, k, or) => Object.keys(o).includes(k) ? k : or;
 let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, side = store.side === 1 ? 1 : 0, lefty = !!store.lefty, low = !!store.low;
+// the tracks are only for the race: with another mode the map is random again
+const mapsNow = () => CartMaps.ids(kind), fit = () => { const l = mapsNow(); if (pick !== 'any' && !l.includes(pick)) pick = 'any'; if (!l.includes(map)) map = l[Math.random() * l.length | 0]; }; fit();
 
 /* ---------- picture ---------- */
 const fail = t => { $('lead').textContent = t; $('lead').hidden = false; $('play').disabled = true; };
@@ -298,7 +300,7 @@ let smallT = 0; const small = t => { $('small').textContent = t; $('small').clas
 let shown = '';
 const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + ice; D.show(id, ice); } };
 // what a new match needs, for the mode you picked
-const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: kind, side});
+const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: mapsNow().includes(map) ? kind : 'race', side}); // behind the menu can be the track of a room
 function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 // the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
@@ -338,7 +340,7 @@ function go(p) {
 // at the end of a match the last wreck comes back in slow motion; when you are out before the end, your own. See cart-wreck.js
 const tape = CartWreck.recorder(); let film = null; // film: what is shown now. i: which step, end: the match as it really ended
 function startFilm() {
-  const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e;
+  if (S.mode === 'race') return false; const f = tape.take(!!rest); if (!f) return false; // a race is about the finish, not about the last wreck const {id, by} = f.e;
   film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
   S.carts.forEach((c, i) => { const v = V[i]; FX.reset(v); FX.trail(v, 0, false); v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; });
   $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${id ? NAMES[id] : 'you'}`; $('filmS').textContent = touch ? 'Tap to skip' : 'Click or Space to skip';
@@ -361,11 +363,11 @@ function filmEye() {
 let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
 function finish() {
   endFilm();
-  if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
-  $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
+  if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, out = c => E.mode === 'race' && !CartModes.done(E, c), pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
+  $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : out(me) ? 'You did not finish' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
   const why = own ? ML.why(E, NAMES) : C.MODES[E.mode].teams ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
-  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${C.MODES[E.mode].teams ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${ML.count(E, c)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
+  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${C.MODES[E.mode].teams ? '' : out(c) ? '-' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${ML.count(E, c)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
   [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
 }
@@ -381,19 +383,20 @@ $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribute('aria-pressed', i === skill)); showSkill();
 $('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); };
-$('maps').innerHTML = '<button data-m="any">Random</button>' + Object.entries(MAPS).map(([k, m]) => `<button data-m="${k}">${m.name}</button>`).join('');
+$('maps').innerHTML = '<button data-m="any">Random</button>' + CartMaps.ids('race').map(k => `<button data-m="${k}">${MAPS[k].name}</button>`).join('');
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
 $('side').innerHTML = CartModes.TEAMS.map((n, t) => `<button data-t="${t}" style="--k:${sideCss(t)}">${n}</button>`).join('');
 const showMap = () => {
   $('inSide').hidden = !C.MODES[kind].teams; [...$('side').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === side));
+  const l = mapsNow(); [...$('maps').children].forEach(b => b.hidden = b.dataset.m !== 'any' && !l.includes(b.dataset.m));
   [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
   $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
 }; showMap();
 // a random map is never the one you just had
-function roll() { if (pick !== 'any') { map = pick; return; } const l = Object.keys(MAPS).filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
+function roll() { if (pick !== 'any') { map = pick; return; } const l = mapsNow().filter(m => m !== map); map = l[Math.random() * l.length | 0]; }
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
 $('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); if (mode !== 'paused') fresh(false); };
-$('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; save(); showMap(); fresh(false); };
+$('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; fit(); store.pick = pick; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');
 $('pickBack').onclick = () => go('home');
 
@@ -445,10 +448,10 @@ function events() {
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
       const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; const sunk = e.how === 'fall'; dead.g.position.set(e.x, sunk ? Math.max(e.y, -1.5) : e.y || 0, e.z); if (sunk) { FX.splash(e.x, e.z, e.y); if (live) noise(.7, 1300, .5 * near(e.x, e.z)); } FX.death(dead, {kill: by ? by.kill : '', sunk});
-      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
+      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (by.kill === 'confetti') cheer(v); } board(); const how = e.how === 'late' ? 'did not finish' : sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
-        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(!n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); } }
+        if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(e.how === 'late' ? 'Too late' : !n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', e.how === 'late' ? 'You did not finish' : !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); } }
     } else if (e.k === 'side') { if (S.carts[e.id].team !== undefined) V[e.id].tint(hue(e.id)); if (live) { board(); if (!e.id) say(`You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()} now`, '', css(0), 1.6); }
     } else if (e.k === 'spawn') { const c = S.carts[e.id]; V[e.id].px = c.x; V[e.id].py = c.y; V[e.id].pz = c.z; if (!e.id) lift = drop = 0; V[e.id].g.position.set(c.x, 0, c.z); FX.spawn(V[e.id]); burst(c.x, 1, c.z, hue(e.id), 10, 6); if (e.id === 0 && live) inp.aim = yaw = c.head; if (live) sfx.spawn(near(c.x, c.z) * (e.id ? .5 : 1)); }
     else if (e.k === 'block') { burst(e.x, 1.2, e.z, CartPowerLook.COL.shield, 26, 9); if (live) { sfx.bell(6, near(e.x, e.z)); if (e.id === 0) small('Shield blocked it'); if (e.by === 0) small('Blocked'); if (me) kick(.5); } }
@@ -469,6 +472,11 @@ function events() {
       const n = e.lap | 0, last = n === MAPS[S.map].track.laps; if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
       if (n > 1) { say(last ? 'Last lap' : `Lap ${n}`, '', '#d9ff00', 1.1); sfx.run(last ? [0, 2, 4, 6] : [0, 2, 4], 74, .07, .12, 'triangle', .2); } else sfx.run([4], 79, .05, .09, 'triangle', .12);
     }
+    else if (e.k === 'finish') { // over the line: the first one starts the clock for the others
+      const c = S.carts[e.id], nth = CartRaceLook.nth(e.place), late = C.MODES.race.late; burst(c.x, 2.4, c.z, hue(e.id), 40, 12); if (!live) continue; board(); feed(`${NAMES[e.id]} came ${nth}`);
+      if (!e.id) { say(e.place === 1 ? 'You win' : `You came ${nth}`, e.place === 1 ? `The others have ${late} seconds` : '', '#d9ff00', 2.4); sfx.run([0, 2, 4, 6], 72, .09, .2, 'triangle', .22); cheer(.6); }
+      else if (e.place === 1) { if (!CartModes.done(S, S.carts[0])) say(`${late} seconds`, `${NAMES[e.id]} is in. Finish before the time is up`, '#ff6b84', 2.4); sfx.run([4, 2], 72, .12, .16, 'triangle', .2); }
+    }
     else if (e.k === 'flagUp' || e.k === 'flagDrop' || e.k === 'flagIn') {
       const c = S.carts[e.id], mine = e.flag === S.carts[0].team, col = ML.COL[ML.SIDE[+!!e.flag]], v = near(c.x, c.z), name = NAMES[e.id], whose = `the ${ML.SIDE[+!!e.flag]} flag`; burst(c.x, 2.4, c.z, col, e.k === 'flagIn' ? 50 : 22, e.k === 'flagIn' ? 13 : 8); if (!live) continue; board();
       if (e.k === 'flagUp') { feed(`${name} ${e.id ? 'has' : 'have'} ${whose}`); if (!e.id) { say('You have the flag', 'Bring it to your base', '#d9ff00', 1.4); sfx.run([0, 1, 2, 3], 72, .07, .16, 'triangle', .2); } else if (mine) { small('They have your flag'); sfx.run([3, 0], 62, .12, .14, 'square', .14); } }
@@ -477,7 +485,8 @@ function events() {
     }
     else if (e.k === 'flagHome') { const [x, z] = MAPS[S.map].bases[+!!e.flag]; burst(x, 2, z, ML.COL[ML.SIDE[+!!e.flag]], 20, 7); if (live) { board(); if (e.by === 0) { small(`You saved the flag +${CartModes.FLAG.save}`); sfx.run([2, 4], 72, .07, .12, 'triangle', .2); } else if (e.flag === S.carts[0].team) small('Your flag is back'); } }
     else if (e.k === 'sick') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, ML.COL.sick, 30, 9); if (live) { board(); tone(240, 90, .5, 'sawtooth', .22 * Math.max(.3, near(c.x, c.z))); feed(`${NAMES[e.id]} ${e.id ? 'is' : 'are'} infected`); if (!e.id && !S.over) say('Infected', 'Now you hunt', ML.css('sick'), 1.8); } }
-    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (band) band.end(win); if (S.end && !win) say(S.t >= S.end ? 'Time is up' : C.MODES[S.mode].teams ? 'The other team wins' : ['crown', 'race'].includes(S.mode) ? `${NAMES[S.winner]} wins` : 'Only one is clean', '', '#fff', 2); { const w = V[e.id]; if (w && S.carts[e.id]) setTimeout(() => { if (mode === 'play') HORN[w.look.horn](e.id ? .7 : 1); }, 900); } if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); } }
+    else if (e.k === 'over' && live && S.mode === 'race') { pay(); if (endT) continue; endT = 2.2; if (band) band.end(S.carts[0].place === 1); if (S.carts.every(c => CartModes.done(S, c)) && S.t - S.carts[0].sickAt > 2) say('Everybody is in', '', '#d9ff00', 2); }
+    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (band) band.end(win); if (S.end && !win) say(S.t >= S.end ? 'Time is up' : C.MODES[S.mode].teams ? 'The other team wins' : S.mode === 'crown' ? `${NAMES[S.winner]} wins` : 'Only one is clean', '', '#fff', 2); { const w = V[e.id]; if (w && S.carts[e.id]) setTimeout(() => { if (mode === 'play') HORN[w.look.horn](e.id ? .7 : 1); }, 900); } if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); } }
   }
   S.ev.length = 0;
 }
@@ -561,7 +570,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
@@ -605,11 +614,12 @@ function hudTick(dt, me) {
   if (S.bounty !== bounty) { bounty = S.bounty; board(); }
   if (C.MODES[S.mode].pts) { const t = S.mode === 'race' ? C.ranks(S).map(c => c.id + ':' + ML.count(S, c)).join() : S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
+  if (S.mode === 'race' && S.game.at && !S.over && !CartModes.done(S, me)) { const n = Math.ceil(S.game.at - S.t); if (n !== beep) { beep = n; if (n < 11 && mode === 'play') tone(n < 4 ? 1400 : 1000, n < 4 ? 1400 : 1000, .08, 'square', .14); } } // and so do the last seconds of a race
   styleTick(me); CartPowerLook.signs($('power'), me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ok = me.alive, ram = ok ? C.rams(S, me) : 0, n = Math.floor(ram + 1e-3), e = $(touch ? 'ram' : 'bRam'); e.style.setProperty('--v', ram / C.RAMS); e.style.setProperty('--n', n / C.RAMS); $('ram').classList.toggle('go', n > 0); // three parts, one for each charge; the one that fills is darker
   if (ok && n > had && mode === 'play') sfx.ready(); had = ok ? n : C.RAMS;
-  const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' || S.mode === 'race' && S.end - S.t > 30 ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
+  const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' || S.mode === 'race' && (S.game.at || S.end - S.t > 30) ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .03 + v * .005 : 0, ac.currentTime, .08); }
 }

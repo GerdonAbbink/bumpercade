@@ -9,7 +9,7 @@ import '../cart-modes.js';
 import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, N = globalThis.CartNet, MAPS = CartMaps.ids();
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o});
 
 for (const mode of ['ffa', 'team']) test(`${C.MODES[mode].name}: ends on time, nobody runs out of lives, and there is enough to do`, () => {

@@ -10,7 +10,7 @@ import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-look.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, P = globalThis.CartPower, T = globalThis.CartStyle, N = globalThis.CartNet, L = globalThis.CartLook, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, P = globalThis.CartPower, T = globalThis.CartStyle, N = globalThis.CartNet, L = globalThis.CartLook, MAPS = CartMaps.ids();
 const still = Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [i, N.REST]));
 // a match where everybody stands still in a far corner, without power-ups on the floor
 function empty(o = {}) { const S = C.create({seed: 1, ...o}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -22 + i * 3, z: -23, prot: 0, vx: 0, vz: 0, head: 0})); return S; }

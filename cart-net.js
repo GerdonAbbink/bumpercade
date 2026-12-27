@@ -5,17 +5,17 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 7; // goes up when the messages change; a host and a guest need the same one
+  const VERSION = 8; // goes up when the messages change; a host and a guest need the same one
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
-  const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT'], 30000: ['mx', 'mz'], 600: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
+  const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT'], 30000: ['mx', 'mz'], 500: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
   const B = ['lives', 'kills', 'deaths', 'bumps', 'crashes', 'place', 'chain', 'best'], HEAD = 24, SIZE = F.length * 4 + W.length * 2 + B.length + 7;
   const SNAP = 1, INPUT = 2, KEEP = 8, AHEAD = 36; // steering that is sent again in case a message got lost; most steps to play forward
   const swap = (i, me) => i === me ? 0 : i === 0 ? me : i; // on every screen your own cart is number 0
   const num = (v, a) => Number.isFinite(v) ? C.clamp(v, -a, a) : 0;
 
   const MIDS = S => C.MODES[S.mode].open ? null : root.CartMaps.MAPS[S.map].mids; // where the ring can close, if a map has more than one place
-  const FINE = 800, OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + extra(S, S.carts.length) + purse(S) + poles(S); // after the carts: which power-ups are there, the oil, which blocks are broken, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
+  const FINE = 500, OILB = 5, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + extra(S, S.carts.length) + purse(S) + poles(S); // after the carts: which power-ups are there, the oil, which blocks are broken, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
   const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * 9 : 0; // the crown, the bomb, the hunters or the coins: S.game, then points, side and time of infection of each cart
   const COIN = 3, GRID = root.CartModes.GOLD.step, purse = S => S.mode === 'gold' ? 1 + S.coins.length * COIN : 0; // last, how many coins lie there, and where: 12 bits for x and 12 for z
 
@@ -110,7 +110,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill', 'flagUp', 'flagDrop', 'flagHome', 'flagIn', 'gate'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill', 'flagUp', 'flagDrop', 'flagHome', 'flagIn', 'gate', 'finish'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }

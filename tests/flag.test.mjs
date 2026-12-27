@@ -10,7 +10,7 @@ import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 import '../cart-emotes.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, {FLAG} = G, {MAPS} = globalThis.CartMaps, IDS = Object.keys(MAPS);
+const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, {FLAG} = G, {MAPS} = globalThis.CartMaps, IDS = globalThis.CartMaps.ids();
 const make = (o = {}) => C.create({n: 6, human: -1, mode: 'flag', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST])), has = (S, k) => S.ev.some(e => e.k === k);
 // a match on the fairground with everybody far from both flags; blue and pink are the first cart of each team
 function quiet(o) {

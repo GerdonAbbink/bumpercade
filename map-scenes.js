@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   root.MapScenes = (THREE, kit) => {
-    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, floor, circle, walls, ramps, pits, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
+    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
 
     /* ---------- parts that more maps use ---------- */
     const ground = m => mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), m, 0, -.6, 0);
@@ -30,6 +30,17 @@
       for (const s of [1, -1]) for (const q of [1, -1]) { const l = mesh(box(1, y + 3, 1), F(pole), x + s * y * .26, y / 2 - 1, z + q * 3, legs); l.rotation.z = s * .5; } fuse(legs);
       return now => { const t = now * .07; wheel.rotation.z = -t; cabins.forEach((c, i) => { const a = i / n * TAU + t; c.position.set(Math.sin(a) * r, Math.cos(a) * r, 0); }); };
     }
+
+    // the road of a race track: two kinds of asphalt, a line in the middle, stones along the sides, and arrows on the strips that speed you up
+    function asphalt(g, map, base, spots, line) {
+      const W = span(), loops = [map.edge, ...map.islands], run = l => { g.beginPath(); l.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); }; g.fillStyle = base; g.fillRect(-W, -W, W * 2, W * 2);
+      g.fillStyle = spots; for (let i = 0; i < 700; i++) g.fillRect((i * .618 % 1 - .5) * 2 * W, (i * .381 % 1 - .5) * 2 * W, .5 + i % 3 * .5, .4);
+      for (const l of loops) { for (const [c, w, dash] of [['#ffffff', 2.2, []], ['#e8403c', 2.2, [1.8, 1.8]]]) { run(l); g.setLineDash(dash); g.lineWidth = w; g.strokeStyle = c; g.stroke(); } } g.setLineDash([]);
+      const [a, b] = loops, mid = a.map(([x, z], i) => [(x + b[i][0]) / 2, (z + b[i][1]) / 2]); run(mid); g.setLineDash([2.4, 2.4]); g.lineWidth = .3; g.strokeStyle = line; g.stroke(); g.setLineDash([]);
+      for (const {on, rect: r, way} of map.zones) if (on === 'fast') { const long = way[0] ? r[2] : r[3], wide = way[0] ? r[3] : r[2], n = Math.round(long / 2.2); g.save(); g.transform(way[0], way[1], -way[1], way[0], r[0], r[1]); g.fillStyle = '#20264a'; g.fillRect(-long / 2, -wide / 2, long, wide); g.lineWidth = .7; g.lineJoin = 'miter'; for (let i = 0; i < n; i++) { const x = ((i + .5) / n - .5) * long; g.strokeStyle = i % 2 ? '#ffd23a' : '#ff8a2a'; g.beginPath(); g.moveTo(x - .7, -wide / 2 + .4); g.lineTo(x + .7, 0); g.lineTo(x - .7, wide / 2 - .4); g.stroke(); } g.restore(); }
+    }
+    // spots beside the road, not too near to each other: n tries, between a and b away from the road, and no further than reach. f gets x, z, a number, and how far it is from the road
+    function scatter(map, n, a, b, gap, reach, f) { const id = Object.keys(M.MAPS).find(k => M.MAPS[k] === map), l = []; for (let i = 0; i < n * 4; i++) { const r = Math.sqrt((i + .5) / n / 4) * reach, t = i * 2.39996, x = Math.sin(t) * r, z = Math.cos(t) * r, d = -M.near(id, x, z).d; if (d < a || d > b || l.some(q => Math.hypot(q[0] - x, q[1] - z) < gap)) continue; l.push([x, z]); f(x, z, l.length, d); } }
 
     return {
       /* ---------- FAIRGROUND: a ring of sawdust under the edge of a circus tent, with the fair around it ---------- */
@@ -421,6 +432,88 @@
           afloat.forEach((g, i) => { g.position.y = SEA + Math.sin(now * 1.3 + i * 2) * .18; g.rotation.z = Math.sin(now * 1.1 + i) * .07; });
           goal.position.x = S.mid[0]; goal.position.z = S.mid[1]; goal.material.opacity = S.t > S.ring ? .6 + .3 * Math.sin(now * 5) : .4;
         }};
+      },
+
+      /* ---------- TOY TOWN: a race track of toy bricks on the carpet of a play room ---------- */
+      toys(map) {
+        const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];
+        sky([[0, '#6fb8ea'], [.34, '#a5d8f5'], [.47, '#dff3fb'], [.5, '#fff3d6'], [.53, '#f3d9a8']]);
+        floor(map, g => { asphalt(g, map, '#6a6f8c', '#747a99', '#fff3dc'); for (const {on, disc: q} of map.zones) if (on === 'wet') { g.fillStyle = '#5ec6ee'; g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); g.lineWidth = .3; g.strokeStyle = '#e4f8ff'; g.stroke(); g.fillStyle = '#ffffff90'; for (const [a, b, r] of [[-1.4, -1, .8], [1.3, .9, .5], [.4, -2.2, .4]]) { g.beginPath(); g.arc(q[0] + a, q[1] + b, r, 0, 7); g.fill(); } } });
+        // the carpet: soft green, with a pattern of dots and stars
+        const rug = paint(512, 512, g => { g.fillStyle = '#7ccf8a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 64; i++) { const x = (i % 8 + .5 + (i >> 3) % 2 * .5) * 64, y = ((i >> 3) + .5) * 64; if (i % 3) { g.fillStyle = i % 2 ? '#93dc9c' : '#6bc07b'; g.beginPath(); g.arc(x % 512, y, 15, 0, 7); g.fill(); } else star(g, x % 512, y, 20, '#ffe38a'); } }); rug.wrapS = rug.wrapT = THREE.RepeatWrapping; rug.repeat.set(7, 7); ground(new THREE.MeshBasicMaterial({map: rug}));
+        ramps(map, BLUE, YELLOW); const posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4]));
+        walls(map, {paints: all, foot: 0x5a4a78, top: CREAM, post: 0x5a4a78, high: 1.1, more(g, long, i) { const n = Math.max(1, Math.floor(long / 1.5)); for (let k = 0; k < n; k++) mesh(cyl(.3, .3, .26, 8), F(all[i % 4]), ((k + .5) / n - .5) * long, 1.3, 0, g); }});
+        const low = group(), high = group(), brick = (x, y, z, w, d, h, c, p, turn = 0) => { const g = group(x, y, z, p); g.rotation.y = turn; mesh(box(w, h, d), F(c), 0, h / 2, 0, g); for (let a = 0; a < Math.round(w / 2); a++) for (let b = 0; b < Math.round(d / 2); b++) mesh(cyl(.55, .55, .4, 8), F(c), a * 2 + 1 - w / 2, h + .2, b * 2 + 1 - d / 2, g); };
+        scatter(map, 210, 3, 7.5, 7, 46, (x, z, i) => i % 3 ? mesh(ball(.55 + i % 4 * .12, 8), F(all[i % 4]), x, -.05, z, low) : brick(x, -.6, z, 4, 2, 1.1, all[i % 4], low, i));
+        // towers of blocks with letters, crayons, and a big ball
+        const letters = 'RACETOYSBUMP'.split('').map((t, i) => glow(0xffffff, {map: paint(64, 64, g => { g.fillStyle = '#fff3dc'; g.fillRect(0, 0, 64, 64); g.lineWidth = 9; g.strokeStyle = '#' + all[i % 4].toString(16).padStart(6, '0'); g.strokeRect(4, 4, 56, 56); g.fillStyle = g.strokeStyle; g.font = `700 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 32, 35); })}));
+        scatter(map, 150, 15, 90, 15, 105, (x, z, i) => {
+          if (Math.abs(Math.hypot(x / 72, z / 62) - 1) < .17) return; // the train drives here
+          const g = group(x, -.6, z, high); g.rotation.y = Math.atan2(-x, -z) + (i % 5 - 2) * .15;
+          if (i % 4 === 0) for (let k = 0; k < 1 + i % 3; k++) mesh(box(8, 8, 8), letters[(i + k * 5) % 12], (k % 2) * 1.4, 4 + k * 8, 0, g).rotation.y = k * .3;
+          else if (i % 4 === 1) for (let k = 0; k < 3; k++) { const c = all[(i + k) % 4], h = 13 + (i + k * 7) % 9; mesh(cyl(1.5, 1.5, h, 8), F(c), k * 3.6 - 3.6, h / 2, k % 2 * 2, g); mesh(new THREE.ConeGeometry(1.3, 3, 8), F(c), k * 3.6 - 3.6, h + 1.5, k % 2 * 2, g); mesh(cyl(1.55, 1.55, h * .5, 8), F(CREAM), k * 3.6 - 3.6, h * .45, k % 2 * 2, g); }
+          else if (i % 4 === 2) for (let k = 0; k < 4; k++) brick(k % 2 * 1.5 - .7, k * 3, 0, 10 - k % 2 * 2, 4, 3, all[(i + k) % 4], g);
+          else { mesh(ball(5, 16), F(all[i % 4]), 0, 5, 0, g); mesh(new THREE.TorusGeometry(5, .7, 6, 24), F(CREAM), 0, 5, 0, g); mesh(ball(1.3), F(YELLOW), 0, 9.4, 0, g); }
+        }); fuse(low); fuse(high);
+        // a wooden train that drives around everything
+        const wagons = [0, 1, 2, 3, 4].map(i => { const g = group(), c = F(all[i % 4]); mesh(box(4, .7, 6.4), F(0xc58a52), 0, 1.3, 0, g); for (const a of [1, -1]) for (const b of [2, -2]) mesh(cyl(1, 1, .6, 12).rotateZ(Math.PI / 2), F(0x5a4a78), a * 2, 1, b, g); if (i) { mesh(box(3.6, 2.6, 5.4), c, 0, 2.9, 0, g); for (const [a, k] of [[1, 1], [-1, 2], [0, 3]]) mesh(ball(1.1), F(all[(i + k) % 4]), a, 4.5, a * 1.4, g); } else { mesh(cyl(1.6, 1.6, 4.2, 14).rotateX(Math.PI / 2), c, 0, 3.2, 1, g); mesh(box(3.8, 4.8, 2.4), F(BLUE), 0, 4, -2, g); mesh(box(4.4, .5, 3), F(YELLOW), 0, 6.6, -2, g); mesh(cyl(.9, .5, 2.2, 10), F(YELLOW), 0, 5.6, 2, g); } fuse(g, true); return g; });
+        const rail = mesh(new THREE.RingGeometry(70.6, 73.4, 96).rotateX(UP), flat(0xc58a52), 0, -.5, 0); rail.scale.set(1, 1, .86);
+        const soft = new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), clouds = group(); for (let i = 0; i < 9; i++) { const a = i * 2.4; cloud(Math.sin(a) * 140, 48 + i % 3 * 14, Math.cos(a) * 140, 1.6 + i % 3 * .5, soft, clouds); } fuse(clouds);
+        return {posts, fog: 0xcdeaf5, light: [0xffffff, 0xb8c49a, 1.05, 0xfff0cc, .7], tick(S, dt, now) { wagons.forEach((g, i) => { const a = now * .1 - i * .105; g.position.set(Math.sin(a) * 72, -.6, Math.cos(a) * 62); g.rotation.y = Math.atan2(Math.cos(a) * 72, -Math.sin(a) * 62); }); }};
+      },
+
+      /* ---------- CANYON JUMP: a road high on the rocks, with three gaps to jump, at the end of a hot day ---------- */
+      canyon(map) {
+        const DEEP = 16, ROCK = [0xc8643a, 0xb5532f, 0xda7a48], SAND = 0xe8a868, DARK = 0x7a3524, GREEN = 0x4f8f55;
+        sky([[0, '#3a4fa0'], [.28, '#8a78c0'], [.42, '#f09a7a'], [.485, '#ffcf86'], [.505, '#ffe6b0'], [.53, '#b5603c']]);
+        floor(map, g => { asphalt(g, map, '#8a5a48', '#96654f', '#ffe0a8'); for (const [x, z, w, d] of map.pits) { g.fillStyle = '#ffd23a'; g.fillRect(x - w / 2 - (w > d ? 0 : 1), z - d / 2 - (w > d ? 1 : 0), w + (w > d ? 0 : 2), d + (w > d ? 2 : 0)); } });
+        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: paint(1024, 1024, g => { g.fillStyle = '#c97a48'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 500; i++) { g.fillStyle = ['#d98a54', '#b96a3e', '#e09a62'][i % 3]; g.beginPath(); g.ellipse(i * 197 % 1024, i * 331 % 1024, 14 + i % 30, 6 + i % 12, i, 0, 7); g.fill(); } g.lineCap = 'round'; for (const [c, w] of [['#e8c080', 58], ['#3fb0c0', 38], ['#7fd8dc', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-20, 420); g.bezierCurveTo(300, 380, 420, 640, 560, 540); g.bezierCurveTo(700, 440, 800, 620, 1050, 560); g.stroke(); } })}), 0, -DEEP, 0);
+        pits(map, 0xb5532f, null); ramps(map, DARK, 0xffb84a); const posts = map.posts.map(p => post(p, 0xffb03a, 0xe0483c));
+        walls(map, {paints: [0xe0d0b8, 0xd8c0a0], foot: DARK, top: 0xffb03a, post: DARK, high: 1.1, more(g, long) { const n = Math.max(1, Math.round(long / 3)); for (let k = 0; k < n; k++) mesh(box(.35, 1.9, .5), F(DARK), ((k + .5) / n - .5) * long, .7, .35, g); }});
+        // the rock under the road, in layers
+        const rock = group(); map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .6, rock); for (let k = 0; k < 4; k++) mesh(box(long + .5, DEEP / 4 + .05, 1 + k * .5), F(ROCK[(k + (i >> 2)) % 3]), 0, -.5 - (k + .5) * DEEP / 4, k * .25, g); });
+        for (const [x, z, w, d] of map.pits) for (const s of [1, -1]) mesh(w < d ? box(.5, DEEP, d) : box(w, DEEP, .5), F(DARK), x + (w < d ? s * (w / 2 + .3) : 0), -DEEP / 2 - .1, z + (w < d ? 0 : s * (d / 2 + .3)), rock);
+        // tables of rock with cacti: low ones near the road, high ones far away
+        const mesa = (x, z, r, top, i) => { const g = group(x, -DEEP, z, rock), h = top + DEEP; for (let k = 0; k < 4; k++) { const m = mesh(cyl(r * (1 - k * .06), r * (1.05 - k * .06), h / 4 + .05, 9), F(ROCK[(i + k) % 3]), 0, (k + .5) * h / 4, 0, g); m.rotation.y = i + k * .3; } mesh(cyl(r * .8, r * .83, .3, 9), F(SAND), 0, h + .1, 0, g).rotation.y = i; };
+        const cactus = (x, y, z, s) => { const c = F(GREEN); mesh(cyl(.4 * s, .45 * s, 4 * s, 7), c, x, y + 2 * s, z, rock); for (const q of [1, -1]) { mesh(box(1.1 * s, .45 * s, .45 * s), c, x + q * .7 * s, y + (1.6 + q * .4) * s, z, rock); mesh(cyl(.28 * s, .28 * s, 1.5 * s, 6), c, x + q * 1.2 * s, y + (2.2 + q * .4) * s, z, rock); } };
+        scatter(map, 90, 6, 14, 10, 60, (x, z, i, far) => { mesa(x, z, Math.min(5, far - 2.5), -2 - i % 3, i); if (i % 2) cactus(x, -2 - i % 3, z, .55); });
+        scatter(map, 130, 22, 100, 20, 120, (x, z, i, far) => { const r = 6 + i % 4 * 2.5, top = 4 + i * 7 % 13 + far * .12; mesa(x, z, r, top, i); if (i % 3 === 0) cactus(x, top, z, 1.6); });
+        // arches of rock over the road, high enough to drive under, one at each jump
+        for (const [x, z, w, d] of map.pits) { const g = group(x, 0, z, rock), a = Math.max(w, d) / 2 + 3; if (w < d) g.rotation.y = Math.PI / 2; for (const s of [1, -1]) mesh(cyl(1.6, 2.4, DEEP + 11, 7), F(ROCK[1]), s * a, (11 - DEEP) / 2, 0, g); mesh(box(a * 2 + 4, 2.6, 3.4), F(ROCK[0]), 0, 11.2, 0, g); mesh(box(a * 2 - 1, .8, 2.6), F(ROCK[2]), 0, 12.8, 0, g); for (const s of [1, -1]) board(10, 2, paint(320, 64, q => lay(q, 320, 64, '#3a1a14', 'JUMP', 52, '#ffd23a')), 0, 11.2, s * 1.75, g).rotation.y = s < 0 ? Math.PI : 0; }
+        fuse(rock);
+        mesh(new THREE.CircleGeometry(15, 40).rotateY(Math.PI), glow(0xfff0c0), 0, 14, 170); mesh(new THREE.PlaneGeometry(100, 100).rotateY(Math.PI), glow(0xffa050, {...add, map: disc, opacity: .55}), 0, 14, 168);
+        const birds = [0, 1, 2, 3].map(i => { const g = group(), m = new THREE.MeshBasicMaterial({color: 0x3a1a20, side: THREE.DoubleSide}); for (const s of [1, -1]) mesh(new THREE.PlaneGeometry(2.4, .7).rotateX(UP), m, s * 1.1, .2, 0, g).rotation.z = s * .3; return g; });
+        return {posts, fog: 0xe8a070, light: [0xffe2c4, 0x9a5a48, .95, 0xffc890, .75], tick(S, dt, now) { birds.forEach((g, i) => { const a = now * .12 + i * 1.6, r = 26 + i * 9; g.position.set(Math.sin(a) * r, 24 + i * 3, Math.cos(a) * r); g.rotation.y = a + Math.PI / 2; }); }};
+      },
+
+      /* ---------- FROST PASS: a mountain road at night, with frozen bends under northern lights ---------- */
+      frost(map) {
+        const SNOW = 0xe6f2ff, BLUE = 0x9cc8ee, STONE = 0x5a6c94, LAMP = 0xffd98a;
+        sky([[0, '#050a26'], [.3, '#0d2352'], [.44, '#1f5078'], [.5, '#5fa0b0'], [.53, '#c8e4f0']]);
+        floor(map, g => { asphalt(g, map, '#4a5878', '#54638a', '#dceeff'); }); ground(new THREE.MeshLambertMaterial({color: 0xcfe4f7}));
+        // ice and snow lie on top, so that the rule All ice can take them away
+        const soft = group(), [geo, pic] = slab(map, g => {
+          for (const {on, rect: r, disc: q} of map.zones) {
+            if (on === 'ice') { const [x, z, w, d, c] = r; g.save(); g.beginPath(); g.roundRect(x - w / 2, z - d / 2, w, d, c); g.fillStyle = '#a8dcf6'; g.fill(); g.lineWidth = .5; g.strokeStyle = '#f0fbff'; g.stroke(); g.clip(); for (let i = 0; i < 34; i++) { const a = x + (i * .618 % 1 - .5) * w, b = z + (i * .381 % 1 - .5) * d; g.strokeStyle = i % 3 ? '#ffffffb0' : '#6fb4dc'; g.lineWidth = .12; g.beginPath(); g.moveTo(a, b); g.lineTo(a + 2 + i % 3, b + i % 5 - 2); g.stroke(); } g.restore(); }
+            if (on === 'snow') for (const [k, c] of [[1, '#b8d4ee'], [.86, '#f4faff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.arc(q[0] + Math.cos(a) * q[2] * .8 * k, q[1] + Math.sin(a) * q[2] * .8 * k, q[2] * .22 * k, 0, 7); g.arc(q[0], q[1], q[2] * .85 * k, 0, 7); } g.fill(); }
+          }
+        }); mesh(geo, new THREE.MeshBasicMaterial({map: pic, transparent: true, depthWrite: false}), 0, .015, 0, soft);
+        const posts = map.posts.map(p => post(p, 0x5fd8ff, 0x3f6fd0, SNOW));
+        walls(map, {paints: [SNOW, 0xcfe2f6], foot: STONE, top: 0x8fe8ff, post: STONE, high: 1.1, more(g, long, i) { const n = Math.max(1, Math.round(long / 2.4)); for (let k = 0; k < n; k++) mesh(ball(.5 + (i + k) % 3 * .1, 6), F(0xffffff), ((k + .5) / n - .5) * long, 1.15, .1, g).scale.set(1.7, .6, 1); }});
+        const wood = group(), pine = (x, z, s) => { mesh(cyl(.4 * s, .5 * s, 2 * s, 6), F(0x5a4034), x, .5 * s, z, wood); for (let k = 0; k < 3; k++) { mesh(new THREE.ConeGeometry((2.5 - k * .6) * s, 2.8 * s, 7), F(0x2a6a6a), x, (2.4 + k * 1.6) * s, z, wood); mesh(new THREE.ConeGeometry((1.7 - k * .45) * s, 1.5 * s, 7), F(SNOW), x, (3.1 + k * 1.6) * s, z, wood); } };
+        const man = (x, z, i) => { const g = group(x, -.5, z, wood); g.rotation.y = i; mesh(ball(.9, 10), F(0xffffff), 0, .6, 0, g); mesh(ball(.6, 10), F(0xffffff), 0, 1.7, 0, g); mesh(new THREE.ConeGeometry(.12, .6, 5).rotateX(Math.PI / 2), F(0xff8a3a), 0, 1.7, .8, g); mesh(cyl(.4, .4, .5, 8), F(0x2a3050), 0, 2.4, 0, g); mesh(cyl(.62, .62, .1, 8), F(0x2a3050), 0, 2.2, 0, g); };
+        scatter(map, 190, 2.8, 7.5, 7, 48, (x, z, i) => { if (i % 7 === 0) return man(x, z, i); const m = mesh(new THREE.IcosahedronGeometry(1 + i % 3 * .3, 0), F(i % 2 ? 0xffffff : BLUE), x, -.4, z, wood); m.scale.y = .7; m.rotation.y = i; });
+        scatter(map, 420, 10, 60, 7, 80, (x, z, i, far) => pine(x, z, (i % 3 * .25 + .9) * (far > 18 ? 1.7 : 1)));
+        for (let i = 0; i < 16; i++) { const a = (i + .3) / 16 * TAU, r = 118 + i % 3 * 16, h = 40 + i * 13 % 34, x = Math.sin(a) * r, z = Math.cos(a) * r; mesh(new THREE.ConeGeometry(30, h, 6), F(STONE), x, h / 2 - 2, z, wood).rotation.y = i; mesh(new THREE.ConeGeometry(30 * .46, h * .46, 6), F(0xffffff), x, h * .77 - 1.8, z, wood).rotation.y = i; }
+        // a village of huts with warm windows, and lamps along the road
+        scatter(map, 60, 14, 40, 26, 78, (x, z, i) => { const g = group(x, -.6, z, wood); g.rotation.y = Math.atan2(-x, -z); mesh(box(8, 4.6, 6.4), F(0x7a4a3a), 0, 2.3, 0, g); for (const s of [1, -1]) mesh(box(9.4, .7, 5), F(0xffffff), 0, 5.7, s * 1.9, g).rotation.x = s * .7; for (const q of [-2.2, 2.2]) mesh(box(1.7, 1.7, .1), G(LAMP), q, 2.6, 3.25, g); mesh(box(1.5, 2.8, .1), F(0x4a2a24), 0, 1.4, 3.25, g); mesh(box(1.1, 3, 1.1), F(STONE), 2.4, 6.6, -1, g); });
+        const lamps = []; map.sides.forEach((_, i) => { if (i % 4) return; const {g} = outside(map, i, 1.6, wood); mesh(cyl(.1, .15, 4, 6), F(0x2a3050), 0, 1.6, 0, g); mesh(box(.6, .7, .6), G(LAMP), 0, 3.8, 0, g); lamps.push(g.position.x, 3.8, g.position.z); }); fuse(wood); points(lamps, {color: LAMP, size: 5});
+        // northern lights, stars, and snow that falls
+        const veil = paint(256, 64, g => { for (let i = 0; i < 128; i++) { const l = g.createLinearGradient(0, 0, 0, 64), a = .35 + .3 * Math.sin(i * .49) + .25 * Math.sin(i * 1.23); l.addColorStop(0, '#7a5cff00'); l.addColorStop(.6, `rgba(70,255,190,${Math.max(0, a * .6)})`); l.addColorStop(1, '#46ffbe00'); g.fillStyle = l; g.fillRect(i * 2, 0, 2, 64); } }); veil.wrapS = THREE.RepeatWrapping; veil.repeat.x = 3;
+        const lightsM = glow(0xffffff, {...add, map: veil, side: THREE.DoubleSide}); for (const [r, y, h] of [[160, 82, 60], [140, 98, 44]]) mesh(new THREE.CylinderGeometry(r * .8, r, h, 48, 1, true), lightsM, 0, y, 0);
+        const stars = []; for (let i = 0; i < 220; i++) { const a = i * 2.4, r = 60 + i * 37 % 100; stars.push(Math.sin(a) * r, 176 - r * .75, Math.cos(a) * r); } points(stars, {color: 0xffffff, size: 1.6});
+        const flakes = []; for (let i = 0; i < 700; i++) flakes.push((i * .618 % 1 - .5) * 130, i * .381 % 1 * 30, (i * .7548 % 1 - .5) * 110); const snow = points(flakes, {color: 0xffffff, size: .45}), P = snow.geometry.attributes.position;
+        return {posts, soft, line: [0xffffff, .5], fog: 0x3a6a90, light: [0xc4dcff, 0x6a84b0, 1, 0xa8c8ff, .6], tick(S, dt, now) { for (let i = 0; i < P.count; i++) { let y = P.getY(i) - dt * (2 + i % 5 * .5); if (y < 0) y += 30; P.setY(i, y); } P.needsUpdate = true; veil.offset.x = now * .006; lightsM.opacity = .7 + .25 * Math.sin(now * .5); }};
       }
     };
   };

@@ -9,7 +9,7 @@ import '../cart-modes.js';
 import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l.filter(m => m instanceof ArrayBuffer).pop();
 
 for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 100 ms of lag: ends the same for the guest, and carts hardly jump`, () => {

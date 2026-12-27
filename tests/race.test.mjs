@@ -13,14 +13,14 @@ const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, 
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'race', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
 const jump = (S, c, g) => { Object.assign(c, {x: g.x, z: g.z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
 
-for (const map of MAPS) test(`Race on ${map}: somebody finishes, in about a minute, and nobody is left far behind`, () => {
-  let t = 0, gap = 0; const M = 10;
+for (const map of MAPS) test(`Race on ${map}: somebody finishes in about a minute, and the race goes on until all are in, or 30 seconds are over`, () => {
+  let t = 0, all = 0, home = 0; const M = 10;
   for (let seed = 1; seed <= M; seed++) {
-    const S = make({seed, map, skill: seed % 3, n: seed % 2 ? 5 : 8}); while (!S.over) { C.step(S); assert.equal(S.zone, S.wide); }
-    const l = C.ranks(S); assert.ok(S.t < S.end, `seed ${seed} took too long`); assert.equal(l[0].pts, G.goalPts(S)); assert.equal(l[0].id, S.winner); assert.deepEqual(l.map(c => c.place), l.map((_, i) => i + 1)); assert.ok(l.every((c, i) => c.lives === C.LIVES && (!i || c.pts <= l[i - 1].pts)));
-    t += S.t; gap += l[0].pts - l[l.length - 1].pts;
+    const S = make({seed, map, skill: seed % 3, n: seed % 2 ? 5 : 8}); let first = 0; while (!S.over) { C.step(S); assert.equal(S.zone, S.wide); if (!first && S.game.at) first = S.t; }
+    const l = C.ranks(S); assert.ok(first && first < S.end, `seed ${seed} took too long`); assert.ok(S.t <= first + C.MODES.race.late + .1); assert.ok(G.done(S, l[0])); assert.equal(l[0].id, S.winner); assert.deepEqual(l.map(c => c.place), l.map((_, i) => i + 1)); assert.ok(l.every((c, i) => c.lives === C.LIVES && (!i || !G.done(S, c) || c.sickAt >= l[i - 1].sickAt))); for (const c of S.carts) if (!G.done(S, c)) assert.ok(!c.alive);
+    t += first; all += S.carts.length; home += S.carts.filter(c => G.done(S, c)).length;
   }
-  assert.ok(t / M > 40 && t / M < 95, `${t / M} s`); assert.ok(gap / M < 16, `last one is ${gap / M} gates behind`);
+  assert.ok(t / M > 40 && t / M < 95, `${t / M} s`); assert.ok(home / all > .8, `${home} of ${all} finished`);
 });
 
 test('everybody starts behind the line, on free floor, and not on top of each other', () => {
@@ -30,11 +30,12 @@ test('everybody starts behind the line, on free floor, and not on top of each ot
   }
 });
 
-test('gates only count in order, and the last one ends the race', () => {
+test('gates only count in order, the last one starts 30 seconds, and who is not in by then is wrecked and not finished', () => {
   for (const map of MAPS) {
     const S = make({map}), c = S.carts[0], total = G.goalPts(S); S.carts.slice(1).forEach(o => { o.alive = false; o.respT = 1e9; });
     jump(S, c, G.gate(S, 3)); assert.equal(c.pts, 0); for (let i = 0; i < total; i++) { assert.ok(!S.over); jump(S, c, G.gate(S, i)); assert.equal(c.pts, i + 1); if (i === 2) { jump(S, c, G.gate(S, 1)); assert.equal(c.pts, 3); } }
-    assert.ok(S.over); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), CartMaps.MAPS[map].track.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && e.lap).length, CartMaps.MAPS[map].track.laps);
+    assert.ok(!S.over); assert.ok(G.done(S, c)); const b = S.carts[1]; b.alive = true; for (let i = 0; i < 29 * 60; i++) C.step(S, still(S)); assert.ok(!S.over); for (let i = 0; i < 70; i++) C.step(S, still(S));
+    assert.ok(S.over); assert.ok(!b.alive); assert.ok(!G.done(S, b)); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 1 && e.how === 'late')); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), CartMaps.MAPS[map].track.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && !e.id && e.lap).length, CartMaps.MAPS[map].track.laps);
   }
 });
 

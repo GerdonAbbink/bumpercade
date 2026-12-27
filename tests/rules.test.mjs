@@ -9,7 +9,7 @@ import '../cart-rules.js';
 import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const chains = (S, l) => { S.carts.forEach((c, i) => c.chain = l[i]); R.bounty(S); return S.bounty; };
 const still = Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, N.REST]));
 
