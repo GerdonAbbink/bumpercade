@@ -32,7 +32,7 @@
     const clear = () => { for (const q of on.values()) q.s.visible = false; };
     return {
       show(id, f) { // your own is drawn over your antenna
-        let q = on.get(id); if (!q) { q = {s: new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, depthTest: id !== 0, fog: false}))}; on.set(id, q); scene.add(q.s); }
+        let q = on.get(id); if (!q) { q = {s: new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, depthTest: id !== 0, fog: false}))}; q.s.renderOrder = 3; on.set(id, q); scene.add(q.s); } // 3: after the oil on the floor, which is drawn late
         q.age = 0; q.s.material.map = maps[f]; q.s.material.needsUpdate = true; q.s.visible = true;
       },
       // V: the drawn carts. eye: the camera, so that you can still read a face far away. A wrecked cart keeps its face, where it went down
