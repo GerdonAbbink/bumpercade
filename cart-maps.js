@@ -111,8 +111,8 @@
   };
 
   Object.assign(MAPS, TRACKS); const onlyRace = id => !!(MAPS[id] && (MAPS[id].raceOnly || MAPS[id].road)), ARENAS = Object.keys(MAPS).filter(id => !onlyRace(id));
-  // the maps that a mode can use. Race tracks, and any map flagged raceOnly, stay in Race
-  const ids = mode => mode === 'race' ? [...Object.keys(TRACKS), ...ARENAS] : [...ARENAS];
+  // the maps that a mode can use. Race: only tracks / raceOnly. Other modes: only arenas
+  const ids = mode => mode === 'race' ? [...Object.keys(TRACKS)] : [...ARENAS];
   const fit = (map, mode) => ids(mode).includes(map) ? map : ids(mode)[0] || 'fair';
 
   /* ---------- the wall around a map ---------- */

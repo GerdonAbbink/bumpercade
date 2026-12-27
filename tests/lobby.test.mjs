@@ -17,7 +17,7 @@ test('open rooms are the same for everybody, and new the next day', () => {
 test('open rooms keep race tracks for Race, never for another mode', () => {
   const tracks = ['toys', 'canyon', 'frost'], maps = [...tracks, 'fair', 'ice', 'wash', 'arcade', 'pier'];
   for (let t = 1.8e12; t < 1.8e12 + 600000 * 8; t += 600000) for (const r of Y.openRooms(maps, ['last', 'race', 'flag', 'gold'], t, tracks)) {
-    if (r.mode === 'race') assert.ok(tracks.includes(r.map)); else assert.ok(!tracks.includes(r.map));
+    if (r.mode === 'race') { assert.ok(tracks.includes(r.map)); assert.ok(!['fair', 'ice', 'wash', 'arcade', 'pier'].includes(r.map)); } else assert.ok(!tracks.includes(r.map));
   }
 });
 test('there are always three rooms with a seat; quick play takes the one with most people', () => {

@@ -210,7 +210,7 @@
   }
 
   $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net) { const next = fits(G.map, info.mode); if (info.map !== next) { info.map = next; meta(); tell(); } } }); // the host picks the map
-  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } }); // and the mode; a race track leaves with Race
+  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } }); // and the mode; Race keeps a track, other modes keep an arena
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
