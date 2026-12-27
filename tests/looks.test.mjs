@@ -5,6 +5,7 @@ import '../cart-looks.js';
 import '../cart-model.js';
 import '../cart-drivers.js';
 import '../cart-body.js';
+import '../cart-sfx.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
 
 test('each slot starts with one free thing, and nothing costs half a point', () => {
@@ -37,6 +38,11 @@ test('a strange look from another player becomes a normal one', () => {
 });
 
 test('the 8-bit bonus needs all five parts', () => { assert.ok(L.fullSet(L.clean(L.SET))); for (const s in L.SET) assert.equal(L.fullSet({...L.clean(L.SET), [s]: 'x'}), false); });
+
+test('every horn in the garage makes a sound', () => {
+  const s = globalThis.CartSfx({band: () => null, out: () => null, tone() {}, noise() {}, deaf: () => true}); assert.deepEqual(Object.keys(s.horns).sort(), L.ITEMS.horn.map(i => i.id).sort());
+  for (const k in s.horns) s.horns[k](1); // before the first tap there is no band yet
+});
 
 test('no two carts have the same color, and you always get your own', () => {
   const ids = L.ITEMS.color.map(c => c.id);

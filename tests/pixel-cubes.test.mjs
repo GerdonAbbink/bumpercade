@@ -16,6 +16,12 @@ test('every cart has its own cubes, with every driver, and all have a color', ()
   }
   assert.equal(seen.size, ids('skin').length * ids('driver').length);
 });
+test('everything for the antenna is there, on the cart and in cubes', () => {
+  assert.deepEqual(Object.keys(globalThis.CartBody.TOPS).sort(), ids('top').sort());
+  for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
+    v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, 1, top); assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
+  }
+});
 test('the cubes have the color of the cart now, also after it changed', () => {
   v.wear({skin: 'bumper'}); v.tint(0xff3b4e); const n = v.cubes().filter(q => q.c === 0xff3b4e).length; assert.ok(n > 100);
   v.tint(0x22f0ff); assert.equal(v.cubes().filter(q => q.c === 0xff3b4e).length, 0);
