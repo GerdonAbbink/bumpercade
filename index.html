@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>BumperCade</title>
-<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse. Seven modes: Last standing, Free-for-all, Teams, Crown, Tag Bomb, Infected and Gold Rush. Four maps: a fairground, an ice rink where everything drifts, a car wash with wet floor, and a pixel arcade with blocks that break.">
+<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse. Eight modes: Last standing, Free-for-all, Teams, Crown, Tag Bomb, Infected, Gold Rush and Race. Four maps: a fairground, an ice rink where everything drifts, a car wash with wet floor, and a pixel arcade with blocks that break.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070712">
@@ -172,6 +172,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="map-look.js"></script>
 <script src="cart-power-look.js"></script>
 <script src="cart-bounty-look.js"></script>
+<script src="cart-race-look.js"></script>
 <script src="cart-mode-look.js"></script>
 <script src="cart-emotes.js"></script>
 <script src="cart-net.js"></script>
@@ -360,7 +361,7 @@ function finish() {
   $('endT').textContent = E.mode === 'team' ? win ? 'Your team wins' : 'Your team lost' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
   const why = own ? ML.why(E, NAMES) : E.mode === 'team' ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
-  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${Math.floor(c.pts)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
+  $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${E.mode === 'team' ? '' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${ML.count(E, c)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
   [...$('tab').querySelectorAll('td:nth-child(2)')].forEach((e, i) => e.textContent = NAMES[l[i].id]); // names of players online are never read as HTML
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
 }
@@ -410,7 +411,7 @@ function board() { // who is in: lives, or wrecks when there is a clock
   const row = (c, name, n, dead, mark = '') => `<div style="color:${c}" class="${dead ? 'dead' : ''}"><b>${name}</b>${mark}${n}</div>`, mark = c => c.id === S.bounty ? BL.ICON : '', num = n => `<span class="n">${n}</span>`;
   $('carts').innerHTML = S.mode === 'team' ? [0, 1].map(k => row(css(k), k ? 'Other team' : 'Your team', num(C.teamKills(S, S.carts[k].team)))).join('')
     : S.mode === 'infect' ? [0, 1].map(k => row(ML.css(k ? 'sick' : 'clean'), k ? 'Infected' : 'Clean', num(S.carts.filter(c => c.team === k).length))).join('')
-    : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(C.MODES[S.mode].pts ? Math.floor(c.pts) : c.kills), false, mark(c))).join('')
+    : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(C.MODES[S.mode].pts ? ML.count(S, c) : c.kills), false, mark(c))).join('')
     : S.carts.map(c => row(css(c.id), NAMES[c.id], `<span>${[0, 1, 2].slice(0, S.lives).map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span>`, !c.lives, mark(c))).join('');
 }
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 4500); }
@@ -456,8 +457,12 @@ function events() {
     else if (e.k === 'boom') { for (const [col, n, v] of [[0xffe07a, 30, 16], [ML.COL.bomb, 30, 12], [0xffffff, 12, 20]]) burst(e.x, 1.4, e.z, col, n, v); if (live) { board(); const v = near(e.x, e.z); noise(.9, 700, v); tone(110, 28, .7, 'sawtooth', .5 * v); kick(v); } }
     else if (e.k === 'coin') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, ML.COL.gold, 4 + Math.min(12, e.n * 3), 6); if (live) sfx.run([4, 6], 79, .05, .08, 'square', e.id ? .03 * near(c.x, c.z) : .12); }
     else if (e.k === 'spill') { burst(e.x, 1.4, e.z, ML.COL.gold, 24, 9); if (live) { sfx.run([6, 4, 5, 2], 79, .04, .06, 'triangle', .18 * near(e.x, e.z)); if (!e.id) small(`You dropped ${e.n | 0} ${e.n === 1 ? 'coin' : 'coins'}`); } }
+    else if (e.k === 'gate') { // lap: a new lap starts here
+      const n = e.lap | 0, last = n === MAPS[S.map].track.laps; if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
+      if (n > 1) { say(last ? 'Last lap' : `Lap ${n}`, '', '#d9ff00', 1.1); sfx.run(last ? [0, 2, 4, 6] : [0, 2, 4], 74, .07, .12, 'triangle', .2); } else sfx.run([4], 79, .05, .09, 'triangle', .12);
+    }
     else if (e.k === 'sick') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, ML.COL.sick, 30, 9); if (live) { board(); tone(240, 90, .5, 'sawtooth', .22 * Math.max(.3, near(c.x, c.z))); feed(`${NAMES[e.id]} ${e.id ? 'is' : 'are'} infected`); if (!e.id && !S.over) say('Infected', 'Now you hunt', ML.css('sick'), 1.8); } }
-    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (band) band.end(win); if (S.end && !win) say(S.t >= S.end ? 'Time is up' : S.mode === 'crown' ? `${NAMES[S.winner]} wins` : 'Only one is clean', '', '#fff', 2); { const w = V[e.id]; if (w && S.carts[e.id]) setTimeout(() => { if (mode === 'play') HORN[w.look.horn](e.id ? .7 : 1); }, 900); } if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); } }
+    else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (band) band.end(win); if (S.end && !win) say(S.t >= S.end ? 'Time is up' : ['crown', 'race'].includes(S.mode) ? `${NAMES[S.winner]} wins` : 'Only one is clean', '', '#fff', 2); { const w = V[e.id]; if (w && S.carts[e.id]) setTimeout(() => { if (mode === 'play') HORN[w.look.horn](e.id ? .7 : 1); }, 900); } if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); } }
   }
   S.ev.length = 0;
 }
@@ -571,7 +576,7 @@ if (TEST || location.hostname === LIVE) account = CartAccount({store, keep, test
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;
-  band.set({scene, map: S.map, x: on ? ST.next(me) : 1, down: on && !me.alive && (!!S.end || me.lives > 0), duel: on && left <= 2, final: on && S.mode !== 'bomb' && S.t >= S.ring});
+  band.set({scene, map: S.map, x: on ? ST.next(me) : 1, down: on && !me.alive && (!!S.end || me.lives > 0), duel: on && left <= 2, final: on && (S.mode === 'race' ? S.carts.some(c => c.pts && CartModes.lap(S, c) === MAPS[S.map].track.laps) : S.mode !== 'bomb' && S.t >= S.ring)});
 }
 let bounty = -1, beep = 0, points = '', zoneTxt = '', styleTxt = '', styleX = 1, full = true; // full: your ram is ready
 function styleTick(me) { // the multiplier is what your next wreck pays
@@ -582,13 +587,13 @@ function styleTick(me) { // the multiplier is what your next wreck pays
 function hudTick(dt, me) {
   $('hud').classList.toggle('out', !me.lives); if (locked && watching()) document.exitPointerLock(); if (!endT) bet.tick(S, dt);
   if (S.bounty !== bounty) { bounty = S.bounty; board(); }
-  if (C.MODES[S.mode].pts) { const t = S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
+  if (C.MODES[S.mode].pts) { const t = S.mode === 'race' ? C.ranks(S).map(c => c.id + ':' + ML.count(S, c)).join() : S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
   styleTick(me); CartPowerLook.signs($('power'), me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').textContent = '';
   const ram = 1 - me.ramCd / S.tune.ramCd, ok = me.alive; if (touch) { for (const [id, v] of [['ram', ram]]) { $(id).style.setProperty('--v', ok ? C.clamp(v, 0, 1) : 0); $(id).classList.toggle('go', ok && v >= 1); } } else { $('bRam').style.transform = `scaleX(${C.clamp(ram, 0, 1)})`; }
   if (ok && ram >= 1 && !full && mode === 'play') sfx.ready(); full = !ok || ram >= 1;
-  const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
+  const out = me.alive && me.out > 0 && Math.hypot(me.x - S.mid[0], me.z - S.mid[1]) > S.zone, z = out ? `Get back inside: ${Math.max(0, C.OUT - me.out).toFixed(1)}` : S.end ? S.t < S.ring ? clockOf(S.end - S.t) : `Ring is closing ${clockOf(S.end - S.t)}` : S.t < S.ring ? `Ring closes in ${Math.ceil(S.ring - S.t)}` : 'Ring is closing', w = ML.words(S, NAMES), all = out || !w.t ? z : S.mode === 'bomb' || S.mode === 'race' && S.end - S.t > 30 ? w.t : `${clockOf(S.end - S.t)}, ${w.t}`; if (all !== zoneTxt) { $('zone').textContent = zoneTxt = all; $('zone').classList.toggle('hot', out || w.hot || !w.t && S.t >= S.ring); }
   $('edge').style.opacity = out ? .8 : me.spinT > 0 ? .45 : 0;
   if (hum && ac) { const v = Math.hypot(me.vx, me.vz); hum.o.frequency.setTargetAtTime(48 + v * 5, ac.currentTime, .05); hum.g.gain.setTargetAtTime(me.alive ? .03 + v * .005 : 0, ac.currentTime, .08); }
 }

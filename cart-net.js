@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 3; // goes up when the messages change; a host and a guest need the same one
+  const VERSION = 4; // goes up when the messages change; a host and a guest need the same one
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT'], 30000: ['mx', 'mz'], 600: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
@@ -101,7 +101,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill', 'gate'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }

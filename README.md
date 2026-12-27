@@ -22,6 +22,7 @@ Open `index.html` in a browser, or run `npm start` and open the address it print
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
 - **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
+- **Race:** drive laps around the map, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. First to finish wins, the others are ranked by how far they got. Five laps, four on Broken Pier.
 
 All modes work against bots and online. Online there are always 8 carts: Teams is 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 

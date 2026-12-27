@@ -14,6 +14,7 @@
     scene.add(pads); let list = null, shown = [];
     const pic = {}; for (const k in ICON) pic[k] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css(k); g.stroke(); g.translate(5, 5); g.scale(14 / 24, 14 / 24); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ICON[k])); });
     const pillar = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); });
+    const place = S => S.map + (S.mode === 'race'); // in a race the rare one lies somewhere else
     function lay(S) { // one pad for each power-up of this map
       for (const o of shown) { pads.remove(o.g); for (const m of o.own) m.dispose(); }
       shown = S.items.map(it => {
@@ -23,7 +24,7 @@
         if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(COL[it.k], {...add, opacity: .45, map: pillar, side: THREE.DoubleSide})), 0, 7, 0, up).position.y = 5.6; }
         return {g, up, spot, own, grow: 0};
       });
-      list = S.map;
+      list = place(S);
     }
     // oil: one flat round spot for each drop
     const oil = new THREE.InstancedMesh(new THREE.CircleGeometry(P.OIL.r * 1.12, 22).rotateX(UP), new THREE.MeshBasicMaterial({color: 0x0a0514, transparent: true, opacity: .86, depthWrite: false}), P.OIL.most), sheen = new THREE.InstancedMesh(new THREE.RingGeometry(P.OIL.r * .5, P.OIL.r * .8, 22, 1, .4, 2.4).rotateX(UP), glow(COL.oil, {...add, opacity: .5}), P.OIL.most), at = new THREE.Object3D();
@@ -61,7 +62,7 @@
     }
     function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const q of gear) { q.b.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = false; q.on = false; } }
     function floor(S, dt, now, calm) {
-      if (list !== S.map || shown.length !== S.items.length) lay(S);
+      if (list !== place(S) || shown.length !== S.items.length) lay(S);
       pads.visible = true;
       S.items.forEach((it, i) => {
         const o = shown[i], on = P.up(S, it), rare = P.KINDS[it.k].rare; o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
