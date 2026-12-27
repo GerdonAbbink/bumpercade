@@ -51,7 +51,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .ab{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-weight:700;border:0;background:conic-gradient(var(--k) calc(var(--v,1)*360deg),#ffffff30 0)}.ab::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#101026}.ab span{position:relative}.ab.go::before{background:color-mix(in srgb,var(--k) 38%,#101026)}
 #ram{--k:var(--l);width:112px;height:112px;right:calc(26px + var(--sr));bottom:calc(44px + var(--sb));font-size:22px}
 body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:calc(100% - 86px - var(--sr))}
-.out :is(#pad,#bars){display:none}
+#faces .list{position:absolute;left:50%;bottom:calc(52px + var(--sb));transform:translateX(-50%);display:flex;gap:10px}#faces button{border:0;background:none;padding:0}#faces canvas{position:static;display:block;width:24px;height:24px;touch-action:none}#faces .list button{display:flex;align-items:center;gap:4px}#faces kbd{font:inherit;font-size:14px;color:var(--mut);text-shadow:0 1px 3px #000}#faces .open{display:none}
+.touch #faces button{pointer-events:auto;touch-action:none;width:56px;height:56px;border-radius:50%;background:#101026cc;display:grid;place-items:center}.touch #faces canvas{width:38px;height:38px}.touch #faces kbd{display:none}
+.touch #faces .open{position:absolute;right:calc(152px + var(--sr));bottom:calc(44px + var(--sb))}.touch #faces .list{display:none;left:auto;transform:none;right:calc(152px + var(--sr));bottom:calc(108px + var(--sb));grid-template-columns:repeat(3,56px);gap:8px}.touch #faces .list.on{display:grid}
+.touch.lefty #faces :is(.open,.list){right:auto;left:calc(152px + var(--sl))}
+.out :is(#pad,#bars,#faces){display:none}
 #bet{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 28px - var(--sl) - var(--sr)));padding:8px 12px 10px;border-radius:4px 14px;background:#070712d9;pointer-events:auto;overflow:hidden}
 #bet .top{display:flex;align-items:center;justify-content:center;gap:4px 14px;font-size:18px}#bet .top span{font-size:15px;color:var(--l)}#bet .who{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
 #bet button{height:44px;padding:0 14px;border-radius:4px 14px;border:2px solid currentColor;background:#101026;white-space:nowrap;touch-action:none}#bet .skip{border-color:#ffffff2e;font-size:15px}#bet kbd{margin-right:7px;font:inherit;color:var(--mut)}.touch #bet kbd{display:none}
@@ -61,7 +65,7 @@ body.lefty #ram{right:auto;left:calc(26px + var(--sl))}body.lefty #stick{left:ca
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="power"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
 <div id="bet" role="group" aria-label="Bet on the winner" hidden></div>
-<div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div></div>
+<div id="pad"><div id="stick"><i></i></div><button class="ab" id="ram"><span>Ram</span></button></div><div id="faces" role="group" aria-label="Faces"></div></div>
 
 <style>
 .b{position:relative;min-height:48px;padding:0 18px;border:2px solid #0e6b7c;border-radius:4px 20px;background:#0d0e20e6;font-size:17px;letter-spacing:.03em;color:var(--ink)}
@@ -168,6 +172,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-power-look.js"></script>
 <script src="cart-bounty-look.js"></script>
 <script src="cart-mode-look.js"></script>
+<script src="cart-emotes.js"></script>
 <script src="cart-net.js"></script>
 <script src="cart-wreck.js"></script>
 <script src="cart-bet.js"></script>
@@ -211,7 +216,7 @@ const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x,
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
 function dress(l = looks) { looks = l; const all = V.map((_, i) => i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
-const PW = CartPowerLook.look(THREE, scene, D, V), GAME = ML.look(THREE, scene, D), BL = CartBountyLook, crown = BL.look(THREE, scene, D);
+const PW = CartPowerLook.look(THREE, scene, D, V), GAME = ML.look(THREE, scene, D), BL = CartBountyLook, crown = BL.look(THREE, scene, D), EM = CartEmotes, mood = EM.look(THREE, scene);
 
 /* ---------- sound ---------- */
 let ac, out, hum, still, band = null; // band: the music, see cart-music.js
@@ -258,7 +263,7 @@ function levels() { if (out) out.gain.value = loud(); if (band) band.volume(loud
 
 /* ---------- input ---------- */
 const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'menu', touch = matchMedia('(pointer:coarse)').matches, locked = false;
-const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around. Esc or P pauses.'; }; setTouch(touch);
+const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around, 1 to 6 shows a face. Esc or P pauses.'; }; setTouch(touch);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
   if (film && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(); return; }
   if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home' || page === 'pick') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
@@ -306,10 +311,13 @@ function pay(E = S) {
 }
 // when you are out you may bet on the winner, and you watch that cart. Alone you can go to the result at any time, see cart-bet.js
 const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
+// a face over a cart, by a player. Also while you wait to come back after a wreck, but not when you are out: then the numbers are for the bet
+function face(i, f) { if (!S || !S.carts[i] || !V[i]) return; mood.show(i, f); const c = V[i].g.position, m = V[seat].g.position; sfx.run(EM.FACES[f][2], 72, .08, .1, 'triangle', .16 * (i === seat ? 1 : Math.max(.2, 1 - Math.hypot(c.x - m.x, c.z - m.z) / 34))); }
+const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].lives > 0, pick(f) { face(0, f); if (net && window.online) window.online.face(f); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; }
-function begin(wait) { tape.clear(); stat = {spun: 0, paid: 0, bet: 0}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, bet: 0}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
@@ -510,6 +518,7 @@ function frame(dt, now) {
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
     v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); wave(v, now, flow, c.spinT > 0, Math.hypot(c.vx, c.vz)); FX.pose(v, dt); FX.trail(v, dt, c.ramT > 0);
   });
+  if (live) mood.tick(S, V, dt, cam.position, calm); else mood.clear();
   if (stage) { PW.hide(); GAME.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect') S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
@@ -583,7 +592,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="cart-room.js"></script>
