@@ -1,6 +1,6 @@
 // The shapes of the carts, all but the one of cubes. They share the rubber ring, the wheel and the size, the rest is their own:
 // bumper: a fairground car with tail fins. chrome: a hot rod with an open motor. gold: a fair coach with a shell for a seat.
-// galaxy: a flying saucer under glass. rainbow: a cloud with an arch.
+// galaxy: a flying saucer under glass. rainbow: a cloud with an arch. duck: a rubber duck for the bath. teacup: a cup of tea on its saucer.
 // Each shape is made once and shared by all carts that wear it, so a cart is only seven to ten things to draw. The driver looks along z. Only drawing.
 (function (root) {
   'use strict';
@@ -12,17 +12,19 @@
   const reach = (a, w, l) => Math.pow(Math.pow(Math.abs(Math.sin(a)) / w, 2.4) + Math.pow(Math.abs(Math.cos(a)) / l, 2.4), -1 / 2.4);
   const RIM = {w: .57, l: .62, z: -.12}; // the hole that the driver sits in
   // the body of each cart. side: how high it stands at the outside, edge: at the hole (f, b: how much this is the front or the back),
-  // more: extra height at x, z, wave: folds in the side, round: how far the side bends in before it goes over the top
+  // more: extra height at x, z, wave: folds in the side, round: how far the side bends in before it goes over the top (below 0 it leans out), foot: how wide it stands on the rubber
   const BODY = {
     bumper: {side: (f, b) => .98 + .06 * f + .16 * b * b, edge: (f, b) => 1.13 + .17 * f * f + .3 * b * b, more: (x, z) => z > 0 ? .1 * bell(x, .2) + .13 * bell(Math.abs(x) - .56, .2) : 0, round: .16}, // a ridge on the nose, and a wing over each lamp
     chrome: {side: (f, b) => .86 + .02 * f + .2 * b * b, edge: (f, b) => 1.1 + .02 * f + .2 * b * b, round: .1},
     gold: {side: (f, b) => 1 + .1 * f * f + .1 * b * b, edge: (f, b) => 1.14 + .1 * f * f + .1 * b * b, wave: .035, round: .1},
     galaxy: {side: () => .8, edge: () => 1.2, round: .04},
+    duck: {side: (f, b) => 1 + .04 * f + .12 * b * b, edge: (f, b) => 1.14 + .14 * f * f + .22 * b * b, round: .22},
+    teacup: {side: () => 1.34, edge: () => 1.2, round: -.2, foot: .86}, // the top is lower inside: that is the tea
     rainbow: {side: (f, b) => 1 + .08 * f + .08 * b, edge: (f, b) => 1.16 + .12 * f * f + .12 * b * b, more: (x, z) => z > 0 ? .06 * bell(x, .3) : 0, round: .2}
   };
   // a point on the hull: a = the angle, s = 0 at the rubber, 1 at the edge of the hole
   function hull(a, s, k = 'bumper') {
-    const o = BODY[k], c = Math.cos(a), front = Math.max(0, c), back = Math.max(0, -c), out = reach(a, 1.09, 1.12) * (1 + (o.wave ? o.wave * (Math.cos(a * 16) - 1) : 0)), hole = reach(a, RIM.w, RIM.l);
+    const o = BODY[k], c = Math.cos(a), front = Math.max(0, c), back = Math.max(0, -c), out = reach(a, 1.09, 1.12) * (o.foot || 1) * (1 + (o.wave ? o.wave * (Math.cos(a * 16) - 1) : 0)), hole = reach(a, RIM.w, RIM.l);
     const shoulder = o.side(front, back), edge = o.edge(front, back);
     // from the rubber straight up, round the shoulder, then over the top to the hole
     let r, y; if (s < .4) { const q = s / .4 * Math.PI / 2; r = 1 - o.round * (1 - Math.cos(q)); y = mix(.56, shoulder, Math.sin(q)); } else { const q = (s - .4) / .6; r = (1 - o.round) * (1 - q); y = mix(shoulder, edge, q * q * (3 - 2 * q) * .55 + q * .45); }
@@ -120,6 +122,25 @@
           lights: join([[glowBand], ...Array.from({length: 9}, (_, i) => [spot(1.05 + i * (2 * Math.PI - 2.1) / 8, .42, .075)])]),
           dome: new THREE.SphereGeometry(G, 28, 12, 0, Math.PI * 2, 0, 1.9).scale(1, 1.04, 1).translate(...up),
           orbit: join([world(0, .13, 0xffb04a), world(2.3, .09, 0x6fe0ff), world(4.1, .11, 0xff6fb5), [new THREE.TorusGeometry(.2, .018, 4, 18).rotateX(1.2).translate(0, 0, 1.3), 0xffe6b0], [new THREE.TorusGeometry(1.3, .012, 4, 56).rotateX(Math.PI / 2), 0x8f7ae0]])
+        };
+      },
+      duck() {
+        const BEAK = 0xff8a1e, wing = s => [ball(.42, s * .96, 1.0, -.12, .32, .62, 1.1), ball(.24, s * 1.03, 1.14, -.55, .4, .6, 1.2)];
+        return {
+          shell: join([[tub('duck')], [onHull(ball(.34, 0, 1.24, .82, 1, 1, .95, 16))], [onHull(ball(.38, 0, 1.68, .84, 1, .96, 1, 18))], [onHull(new THREE.ConeGeometry(.3, .62, 12).scale(1, 1, .7).rotateX(-.95).translate(0, 1.34, -1.0))], ...sides(s => wing(s).map(g => [onHull(g)])), [onHull(pipe([[0, 2.0, .84], [0, 2.14, .8], [0, 2.18, .7]], .045, 6))]]),
+          trim: join([...inside('duck'), ...fixed, [ball(.2, 0, 1.63, 1.2, 1.15, .36, 1.1), BEAK], [ball(.17, 0, 1.56, 1.16, 1, .3, 1), 0xe06a10], ...sides(s => [[ball(.052, s * .19, 1.8, 1.2, 1, 1.2, .6, 8), DARK]])]), // pupils
+          lamps: join(sides(s => [[ball(.1, s * .175, 1.79, 1.12, 1, 1.15, .8)]])), // its eyes
+          lights: join([[glowBand], [ball(.055, 0, 1.34, 1.17, 1, 1, .8, 8)], ...sides(s => [[new THREE.ConeGeometry(.11, .2, 8).scale(1, 1, .6).rotateZ(s * Math.PI / 2).translate(s * .12, 1.34, 1.15)], [ball(.075, s * .45, .92, -1.0, 1, 1, .7, 8)]])]) // a bow tie, and lamps at the back
+        };
+      },
+      teacup() {
+        const at = hull(.5, .24, 'teacup'), flower = a => { const [x, y, z] = hull(a, .22, 'teacup'), put = g => g.rotateX(.2).rotateY(Math.atan2(x, z)).translate(x, y, z); return [...Array.from({length: 5}, (_, i) => [put(ball(.062, Math.sin(i * 1.257) * .085, Math.cos(i * 1.257) * .085, 0, 1, 1, .5, 8)), PALE]), [put(ball(.05, 0, 0, .02, 1, 1, .6, 8)), 0xffd23d]]; };
+        return {
+          shell: join([[tub('teacup')], [onHull(new THREE.TorusGeometry(.27, .075, 8, 16, Math.PI).rotateZ(-Math.PI / 2).translate(1.05, .98, -.1))]]),
+          trim: join([...inside('teacup'), ...fixed, ...rings(at, .16), ...[0, 1.15, 2, 2.6, -1.15, -2, -2.6].flatMap(flower),
+            [band([[-.25, .6], [.1, .64], [.13, .68], [.09, .7], [-.25, .65]], 1.08, 1.11), PALE], [pipe(Array.from({length: 41}, (_, i) => hull(i / 40 * 2 * Math.PI, .4, 'teacup')), .05, 60), PALE], [patch(-Math.PI, Math.PI, .44, .98, .015, 44, 8, 'teacup'), 0xb8692e], // saucer, rim, tea
+            [pipe([[-.55, 1.2, .5], [-.8, 1.62, .72], [-.94, 1.92, .85]], .04, 8), STEEL], [ball(.1, -.96, 1.97, .87, .9, 1.3, .5, 10), STEEL], [new THREE.BoxGeometry(.2, .2, .2).rotateX(.4).rotateZ(.3).translate(.66, 1.32, .5), PALE]]), // spoon and a lump of sugar
+          lamps: bulbs(at, .145), lights: join([[glowBand], ...sides(s => [[ball(.085, s * .42, .98, -1.02, 1, 1, .7, 8)]])])
         };
       },
       rainbow() {
