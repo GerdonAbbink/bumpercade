@@ -292,7 +292,7 @@
         }};
       },
 
-      /* ---------- PIXEL ARCADE: inside an old game, with hills, trees, clouds and invaders of cubes ---------- */
+      /* ---------- PIXEL ARCADE: inside an old game, with hills, trees, castles and clouds of cubes ---------- */
       arcade(map) {
         const W = span(), CYAN = 0x22f0ff, PINK = 0xff2a85, LIME = 0xc6ff3d, GOLD = 0xffd23e, cubes = (n, m, w, h, d) => { const o = new THREE.InstancedMesh(box(w, h, d), m, n); o.frustumCulled = false; land(o); return o; }, O = new THREE.Object3D(), K = new THREE.Color();
         const set = (o, i, x, y, z, s = 1) => { O.position.set(x, y, z); O.scale.setScalar(s); O.updateMatrix(); o.setMatrixAt(i, O.matrix); };
@@ -318,9 +318,8 @@
         for (let i = 0; i < nB * 32; i++) { const [x, y, z] = cell(i % 32), edge = Math.abs(x) > 1 || Math.abs(z) > 1; block.setColorAt(i, K.set(y ? edge ? BLOCK[(x + z + 9) % 2 ? 0 : 1] : GOLD : BLOCK[2])); }
         const build = (b, up) => { const [bx, bz] = map.blocks[b]; for (let i = 0; i < 32; i++) { const [x, y, z] = cell(i), f = Math.max(0, Math.min(1, up * 34 - i)); set(block, b * 32 + i, bx + x, y + .5 + (1 - f) * 5, bz + z, f || .0001); } block.instanceMatrix.needsUpdate = true; };
 
-        // pictures of cubes. Every sign is a color; two drawings for one that walks
+        // pictures of cubes. Every letter is a color
         const INK = {a: LIME, b: CYAN, c: PINK, w: 0xffffff, k: 0x120c30, y: GOLD, o: 0xff8a2e, g: 0x3fd07a, h: 0x2a9a5c, t: 0x8a5a3c, r: 0xff3b4e, p: 0xffb8e0};
-        const BOT = [['....a.....', '.aaaaaaaa.', '.akkaakka.', 'aakwaakwaa', '.aaaaaaaa.', '.akakakka.', '..aa..aa..', '.aa....aa.'], ['.....a....', '.aaaaaaaa.', '.akkaakka.', 'aawkaawkaa', '.aaaaaaaa.', '.akkakaka.', '..aa..aa..', '...aaaa...']], SAUCER = [['....ww....', '...wbbw...', '..wbbbbw..', '.bbbbbbbb.', 'boybbyobbb', '.bbbbbbbb.', '..y....y..'], ['....ww....', '...wbbw...', '..wbbbbw..', '.bbbbbbbb.', 'bbyobboybb', '.bbbbbbbb.', '...y..y...']], BUG = [['c........c', '.cc....cc.', '..cccccc..', '.ccwwwwcc.', 'cccwkkwccc', '.ccwwwwcc.', '..cccccc..', '.c..cc..c.'], ['..........', 'cc......cc', '..cccccc..', '.ccwwwwcc.', 'cccwkkwccc', '.ccwwwwcc.', '..cccccc..', 'c..c..c..c']];
         const HEART = ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], COIN = ['..yyyy..', '.yyyyyy.', 'yyyooyyy', 'yyyoyyyy', 'yyyoyyyy', 'yyyooyyy', '.yyyyyy.', '..yyyy..'], TREE = ['...gg...', '..gggg..', '..ggwg..', '.gggggg.', '.hgggwg.', 'hhgggggg', '...tt...', '...tt...', '...tt...'], CLOUD = ['....wwww....', '..wwwwwwww..', '.wwwwwwwwwww', 'wwwwwwwwwwww', '.pppppppppp.'], SHIP = ['.....ww.....', '....wbbw....', '....wwww....', '.r.wwwwww.r.', 'rwwwwrrwwwwr', 'rwwwwwwwwwwr', 'r...oyyo...r'];
         const sprite = (art, s, p, deep = 1, m = G) => { art.forEach((r, j) => [...r].forEach((c, i) => { if (INK[c]) mesh(box(s, s, s * deep), m(INK[c]), (i + .5 - r.length / 2) * s, (art.length - j - .5) * s, 0, p); })); return p; };
         const single = (art, s, x, y, z, turn, m) => { const g = group(x, y, z); sprite(art, s, g, 1, m); fuse(g, true); g.rotation.y = turn; return g; };
@@ -338,8 +337,6 @@
         fuse(still);
         // a low sun with stripes, twice, so that it is there whichever way you drive
         for (const s of [1, -1]) { const g = group(0, 0, s * 165); for (let i = 0; i < 26; i++) { const y = i * 2.4 - 6, w = Math.sqrt(Math.max(0, 1 - ((y - 14) / 34) ** 2)) * 34; if (i < 14 && i % 2 && i > 1) continue; mesh(box(Math.round(w / 2) * 4, 2.4, .5), G([0xff3d84, 0xff5a6e, 0xff7f57, 0xffa845, GOLD][Math.min(4, i / 5 | 0)]), 0, y, 0, g); } fuse(g, true); }
-        // invaders in rows that step from side to side, on all four sides
-        const rows = [0, 1, 2, 3].map(k => { const at = group(); at.rotation.y = k * Math.PI / 2; const two = [0, 1].map(f => { const g = group(0, 0, 0, at); [[SAUCER, 21, .62], [BOT, 14, .62], [BUG, 7.5, .62]].forEach(([a, y, s]) => { for (let i = -2; i <= 2; i++) sprite(a[f], s, group(i * 10, y + 2, 56, g)); }); fuse(g, true); return g; }); return {at, two}; });
         // clouds, a ship that flies by, hearts and coins over the walls
         const sky2 = group(); for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * TAU, g = group(Math.sin(a) * 84, 24 + i % 3 * 7, Math.cos(a) * 84, sky2); g.rotation.y = a + Math.PI; sprite(CLOUD, 1.5, g, 1.5); } fuse(sky2);
         const ship = group(); sprite(SHIP, .8, ship); fuse(ship, true);
@@ -350,7 +347,7 @@
         const stars = cubes(170, glow(0xffffff), .8, .8, .8), SC = [0xffffff, CYAN, PINK, GOLD]; for (let i = 0; i < 170; i++) { const a = i * 2.4, r = 110 + i * 37 % 50; set(stars, i, Math.sin(a) * r, 26 + i * 53 % 80, Math.cos(a) * r, .6 + i % 3 * .5); stars.setColorAt(i, K.set(SC[i % 4])); }
         return {posts, fog: 0x1c0f56, light: [0xe0dcff, 0x3a2a80, 1, 0xffffff, .5], tick(S, dt, now) {
           for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) build(b, drawn[b] = grow[b]); }
-          const beat = Math.floor(now * 1.6), side = Math.abs(beat % 12 - 6) - 3; rows.forEach(({two}, k) => two.forEach((g, i) => { g.visible = beat % 2 === i; g.position.x = side * 1.6 * (k % 2 ? -1 : 1); g.position.y = (beat >> 2) % 2 * -.6; }));
+          const beat = Math.floor(now * 1.6);
           midM.color.set(now * 1.5 % 1 < .5 ? GOLD : 0xfff1b0); scoreM.map = score[beat >> 1 & 1]; const turn = Math.floor(now * 8) / 8 * 2; prize.rotation.y = turn; prize.position.y = 2.6 + (beat % 2) * .15; toys.forEach((g, i) => { g.rotation.y = turn + i; g.position.y = 4 + ((beat + i) % 2) * .5; });
           const f = Math.floor(now * 12) / 12 * 14 % 260 - 130; ship.position.set(f, 32, -60); ship.rotation.z = -.1;
         }};
