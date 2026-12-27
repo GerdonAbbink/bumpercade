@@ -30,7 +30,7 @@
       for (const k of F) { v.setFloat32(o, c[k]); o += 4; }
       for (const [k, n] of W) { v.setInt16(o, C.clamp(Math.round(c[k] * n), -32767, 32767)); o += 2; }
       for (const k of B) v.setUint8(o++, c[k]);
-      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0));
+      v.setUint32(o, c.style); v.setInt8(o + 4, c.by); v.setInt8(o + 5, c.outBy); v.setUint8(o + 6, (c.alive ? 1 : 0) | (c.slide ? 2 : 0) | (c.shield ? 4 : 0) | (c.air ? 8 : 0) | (c.ramQ ? 16 : 0) | (c.fly ? 32 : 0) | (c.team ? 64 : 0));
     });
     let o = HEAD + S.carts.length * SIZE; for (const it of S.items) v.setUint8(o++, S.t >= it.at ? 1 : 0);
     v.setUint8(o++, S.oil.length); for (const q of S.oil) { v.setInt16(o, q.x * FINE); v.setInt16(o + 2, q.z * FINE); v.setUint8(o + 4, Math.ceil(Math.max(0, q.end - S.t) * 20)); o += OILB; }
@@ -54,7 +54,7 @@
       for (const k of F) { c[k] = v.getFloat32(o); o += 4; }
       for (const [k, n] of W) { c[k] = v.getInt16(o) / n; o += 2; }
       for (const k of B) c[k] = v.getUint8(o++);
-      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32);
+      c.style = v.getUint32(o); c.by = id(v.getInt8(o + 4)); c.outBy = id(v.getInt8(o + 5)); const b = v.getUint8(o + 6); c.alive = !!(b & 1); c.slide = !!(b & 2); c.shield = b & 4 ? 1 : 0; c.air = !!(b & 8); c.ramQ = !!(b & 16); c.fly = !!(b & 32); if (c.team !== undefined) c.team = b & 64 ? 1 : 0;
     }
     let o = HEAD + S.carts.length * SIZE; S.items = S.items.map(it => ({...it, at: v.getUint8(o++) ? 0 : 1e9}));
     const n = v.getUint8(o++); S.oil = []; for (let i = 0; i < n; i++, o += OILB) S.oil.push({x: v.getInt16(o) / FINE, z: v.getInt16(o + 2) / FINE, end: S.t + v.getUint8(o + 4) / 20});
@@ -85,6 +85,11 @@
     }
     // the match as it is now, as plain numbers: a guest needs it before the first step, to see who hunts and where the carts are
     now() { return [...new Uint8Array(packState(this.S, this.tick))]; }
+    // a player changes team during the match
+    toSide(cart, team) {
+      const S = this.S, old = S.ev.length; if (!C.toSide(S, cart, team, [0, ...[...this.seats.values()].map(s => s.cart)])) return;
+      const m = {t: 'ev', at: this.tick + 1, ev: S.ev.slice(old)}; for (const p of this.seats.keys()) this.send(p, m);
+    }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on
     input(peer, buf) {
       const s = this.seats.get(peer), v = new DataView(buf); if (!s || v.byteLength < 8 || v.getUint8(1) !== INPUT) return;

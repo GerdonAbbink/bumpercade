@@ -91,14 +91,14 @@
   /* teams: everybody is always on one, and can go to the other as long as it has room */
   const onSide = t => [...people.keys()].filter(id => sides.get(id) === t).length;
   function toSide(id, t) { // host
-    if (!people.has(id) || t !== 0 && t !== 1 || sides.get(id) === t || onSide(t) >= HALF) return; sides.set(id, t); tell();
+    if (!people.has(id) || t !== 0 && t !== 1 || sides.get(id) === t || onSide(t) >= HALF) return; sides.set(id, t); if (H && G.net === H && (!id || H.seats.has(id))) H.toSide(id ? H.seats.get(id).cart : 0, t); tell();
   }
   function sideRow(playing) {
     const col = (name, t) => {
       const n = onSide(t), me = sides.get(mine) === t, b = el('button', name, {onclick() { if (me) return; if (host) toSide(0, t); else R.send(0, {t: 'side', side: t}); }}, el('small', n >= HALF && !me ? 'Full' : `${n} of ${HALF}`));
       b.dataset.t = t; b.style.setProperty('--k', G.sideCss(t)); b.disabled = !me && n >= HALF; b.setAttribute('aria-pressed', me); return el('div', '', {}, b, el('ul', '', {}, ...[...people].filter(([id]) => sides.get(id) === t).map(person)));
     };
-    return el('div', '', {className: 'vis'}, el('span', playing ? 'Your team in the next round' : 'Pick your team. Bots fill the empty seats', {className: 'cap'}), el('div', '', {id: 'sides'}, ...TEAMS.map(col)));
+    return el('div', '', {className: 'vis'}, el('span', playing ? 'Change team, also during the match' : 'Pick your team. Bots fill the empty seats', {className: 'cap'}), el('div', '', {id: 'sides'}, ...TEAMS.map(col)));
   }
   // two taps, because a removed player can not come back in this room
   function kickB(id, name) {
