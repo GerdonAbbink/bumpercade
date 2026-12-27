@@ -1,0 +1,427 @@
+// What stands on and around each map: a circus tent, an ice hockey arena, a car wash, the inside of an arcade game, and a pier by the sea. Only drawing: where everything solid stands comes from cart-maps.js.
+// The camera looks from 5.6 high and up to 7.6 behind the cart, so also from outside the wall: keep the first 8 units around a map low or see-through, and hang things over a map above 7.
+(function (root) {
+  'use strict';
+  root.MapScenes = (THREE, kit) => {
+    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, floor, circle, walls, ramps, pits, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
+
+    /* ---------- parts that more maps use ---------- */
+    const ground = m => mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), m, 0, -.6, 0);
+    const ringed = (n, f, turn = 0) => { for (let i = 0; i < n; i++) { const a = (i + turn) / n * TAU; f(Math.sin(a), Math.cos(a), a, i); } };
+    const lay = (g, w, h, color, text, size, ink) => { g.fillStyle = color; g.fillRect(0, 0, w, h); g.fillStyle = ink; g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * .54, w * .9); };
+    // a flat picture that looks toward z
+    const board = (w, h, pic, x, y, z, p, o = {}) => mesh(new THREE.PlaneGeometry(w, h), glow(0xffffff, {map: pic, ...o}), x, y, z, p);
+    // colored stripes, for awnings and tents: goes around things too
+    const striped = (list, n) => { const t = paint(256, 8, g => { const k = 256 / list.length; list.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * k, 0, k + 1, 8); }); }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(n, 1); return t; };
+    const star = (g, x, y, r, c, n = 5, deep = .45, turn = 0) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + turn, q = i % 2 ? r * deep : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); };
+    const cloud = (x, y, z, s, c, p) => { for (const [a, b, d, r] of [[0, 0, 0, 5], [5, -.8, 1, 3.8], [-5.4, -1, 0, 3.6], [1.5, 2.4, -1, 3.6], [9, -1.8, 0, 2.4], [-9, -2, .5, 2.2]]) { const o = mesh(new THREE.IcosahedronGeometry(r * s, 1), c, x + a * s, y + b * s, z + d * s, p); o.scale.y = .62; } };
+    const tree = (x, z, s, p, a = 0x2f9e58, b = 0x46bd6c) => { mesh(cyl(.35 * s, .5 * s, 3 * s, 6), F(0x7a5236), x, 1.2 * s, z, p); mesh(new THREE.IcosahedronGeometry(2.2 * s, 0), F(a), x, 4 * s, z, p); mesh(new THREE.IcosahedronGeometry(1.5 * s, 0), F(b), x + .9 * s, 5.4 * s, z + .4 * s, p); };
+    // a bumper post: it kicks carts away, and pops when it is hit
+    const post = ([x, z, r], c, cap, body = 0xfff6e8) => {
+      const g = group(x, 0, z); mesh(cyl(r * .95, r * 1.02, .3, 20), F(0x2a2140), 0, .15, 0, g); mesh(cyl(r * .78, r * .88, 1.5, 20), F(body), 0, .85, 0, g); mesh(new THREE.TorusGeometry(r * .9, .25, 8, 24).rotateX(Math.PI / 2), G(c), 0, .8, 0, g);
+      mesh(cyl(r * .5, r * .95, .5, 20), F(cap), 0, 1.8, 0, g); mesh(cyl(r * .97, r * .97, .1, 20), F(0xffffff), 0, 1.55, 0, g); mesh(ball(r * .28, 10), G(0xfff1b0), 0, 2.12, 0, g); fuse(g, true); return {g, x, z, t: 0, c};
+    };
+    // a big wheel; hang holds the cabins, which stay upright
+    function bigWheel(x, y, z, r, paints, rim, pole) {
+      const at = group(x, y, z), wheel = group(0, 0, 0, at), legs = group(), n = 14;
+      for (const s of [1, -1]) { mesh(new THREE.TorusGeometry(r, .35, 5, 48), G(rim), 0, 0, s * 1.6, wheel); mesh(new THREE.TorusGeometry(r * .6, .2, 5, 36), G(0xffd166), 0, 0, s * 1.6, wheel); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = mesh(box(.28, r, .28), F(0xf4e6ff), Math.sin(a) * r / 2, Math.cos(a) * r / 2, s * 1.6, wheel); q.rotation.z = -a; } }
+      mesh(cyl(1.6, 1.6, 4.4, 12).rotateX(Math.PI / 2), G(0xfff1b0), 0, 0, 0, wheel); fuse(wheel, true);
+      const cabins = Array.from({length: n}, (_, i) => { const c = group(0, 0, 0, at), k = F(paints[i % paints.length]); mesh(box(3, 1.5, 2.6), k, 0, -2.4, 0, c); mesh(box(3.3, .4, 2.9), k, 0, -.2, 0, c); for (const q of [1.3, -1.3]) mesh(box(.15, 2, .15), F(0xffffff), q, -1.2, 0, c); fuse(c, true); return c; });
+      for (const s of [1, -1]) for (const q of [1, -1]) { const l = mesh(box(1, y + 3, 1), F(pole), x + s * y * .26, y / 2 - 1, z + q * 3, legs); l.rotation.z = s * .5; } fuse(legs);
+      return now => { const t = now * .07; wheel.rotation.z = -t; cabins.forEach((c, i) => { const a = i / n * TAU + t; c.position.set(Math.sin(a) * r, Math.cos(a) * r, 0); }); };
+    }
+
+    return {
+      /* ---------- FAIRGROUND: a ring of sawdust under the edge of a circus tent, with the fair around it ---------- */
+      fair(map) {
+        const W = span(), GOLD = 0xffc94d, CREAM = 0xfff0d2, TEAL = 0x14a3a8;
+        sky([[0, '#0f0d3a'], [.3, '#2c1a6e'], [.42, '#5f2a96'], [.47, '#a53a98'], [.495, '#f0688a'], [.508, '#ffb08a'], [.53, '#2b1a3a']]);
+        floor(map, g => {
+          for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#b77a45' : '#9a5f37'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 40, i / 24 * TAU, (i + 1.03) / 24 * TAU); g.fill(); }
+          for (let i = 0; i < 1500; i++) { const a = i * 2.39996, r = Math.sqrt(i / 1500) * W; g.fillStyle = i % 3 ? '#ffdf9a26' : '#4a251a2e'; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, .2 + i % 4 * .1, .12); } // sawdust
+          for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; star(g, Math.cos(a) * 21, Math.sin(a) * 21, .8, i % 2 ? '#fff0d2' : '#14a3a8', 5, .45, a + Math.PI / 2); }
+          circle(g, 19.4, '#14a3a8', .5); circle(g, 22.6, '#14a3a8', .5); circle(g, 18.9, '#fff0d2aa', .16); circle(g, 23.1, '#fff0d2aa', .16);
+          g.fillStyle = '#14a3a8'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); circle(g, 9, '#fff0d2', .35); star(g, 0, 0, 8.6, '#ffc94d', 12, .62); star(g, 0, 0, 6.6, '#e8842f', 12, .62);
+        });
+        // around the ring: trodden grass with sandy paths
+        ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => { g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#3f5a48'; g.fillRect(-210, -210, 420, 420); for (let i = 0; i < 900; i++) { const a = i * 2.4, r = Math.sqrt(i / 900) * 200; g.fillStyle = ['#4a6a50', '#37503f', '#557a55'][i % 3]; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3 + i % 5, 2 + i % 3); } circle(g, 41, '#a77a58', 12); g.strokeStyle = '#a77a58'; g.lineWidth = 9; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); g.lineTo(Math.cos(a) * 160, Math.sin(a) * 160); g.stroke(); } })}));
+        const bulbs = [[], []];
+        walls(map, {paints: [CREAM, TEAL], foot: 0x7a3b52, top: GOLD, post: 0x7a3b52, more(g, long, i) { mesh(new THREE.OctahedronGeometry(.45), F(i % 2 ? CREAM : TEAL), 0, .75, -.45, g).scale.z = .35; const a = g.rotation.y; for (let k = 0; k < 5; k++) { const x = (k / 5 - .4) * long; bulbs[k % 2].push(g.position.x + x * Math.cos(a), 1.75, g.position.z - x * Math.sin(a)); } }});
+        // the boxes: circus stages with zigzags
+        const stage = group(), zig = (g, long, turn, x, z) => { const n = Math.round(long / 1), o = group(x, 0, z, g); o.rotation.y = turn; for (let i = 0; i < n; i++) { const c = mesh(new THREE.ConeGeometry(.5 * long / n * 1.15, 1, 4), F(GOLD), (i + .5 - n / 2) * long / n, .62, 0, o); c.scale.z = .16; } };
+        for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.35, d), F(TEAL), x, .68, z, stage); mesh(box(w + .1, .2, d + .1), F(0x0c6f78), x, .1, z, stage); mesh(box(w + .12, .16, d + .12), G(0xffe08a), x, 1.36, z, stage); mesh(box(w - .3, .26, d - .3), F(CREAM), x, 1.5, z, stage); const g = group(x, 0, z, stage); for (const s of [1, -1]) if (w > d) zig(g, w - .3, 0, 0, s * d / 2); else zig(g, d - .3, Math.PI / 2, s * w / 2, 0); }
+        fuse(stage); ramps(map, 0x7a3b52, 0xe8842f);
+        const posts = map.posts.map((p, i) => i ? post(p, i % 2 ? 0x2ee6d6 : 0xffc94d, i % 2 ? TEAL : 0xe8842f) : merry(p));
+        function merry([x, z, r]) { // the merry-go-round in the middle: kicks like a post
+          const g = group(x, 0, z), base = group(0, 0, 0, g), turn = group(0, 0, 0, g), roof = new THREE.ConeGeometry(r * 1.16, 1.3, 16, 1, true);
+          mesh(cyl(r, r, .4, 24), F(CREAM), 0, .2, 0, base); mesh(new THREE.TorusGeometry(r * .98, .2, 6, 28).rotateX(Math.PI / 2), G(0x2ee6d6), 0, .5, 0, base); mesh(cyl(r * .92, r * .92, .1, 24), F(0xe8842f), 0, .44, 0, base); fuse(base, true);
+          mesh(cyl(.65, .8, 3, 12), F(TEAL), 0, 1.9, 0, turn); for (let i = 0; i < 6; i++) mesh(box(.3, 1.6, .06), G(0xffe9a8), Math.sin(i * TAU / 6) * .75, 2, Math.cos(i * TAU / 6) * .75, turn).rotation.y = i * TAU / 6;
+          mesh(roof, new THREE.MeshLambertMaterial({map: striped(['#fff0d2', '#e8323c'], 8), side: THREE.DoubleSide}), 0, 4.1, 0, turn); mesh(cyl(r * 1.16, r * 1.16, .34, 16), F(GOLD), 0, 3.36, 0, turn); ringed(16, (a, b) => mesh(ball(.13, 5), G(0xfff1b0), a * r * 1.18, 3.36, b * r * 1.18, turn)); mesh(ball(.32), G(0xfff1b0), 0, 4.85, 0, turn); fuse(turn, true);
+          const skin = [0xffffff, 0x9be4ff, 0xffc0dc], horses = [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3, h = group(Math.sin(a) * r * .72, 1.5, Math.cos(a) * r * .72, turn), k = F(skin[i % 3]); h.rotation.y = a; mesh(cyl(.05, .05, 2.8, 5), F(GOLD), 0, .4, 0, h); mesh(box(1, .42, .36), k, 0, 0, 0, h); mesh(box(.4, .12, .42), F(0xe8323c), 0, .24, 0, h); mesh(box(.24, .6, .28), k, .46, .36, 0, h); mesh(box(.42, .24, .26), k, .62, .6, 0, h); mesh(box(.1, .5, .1), F(0x7a3b52), .32, .5, 0, h); mesh(box(.3, .12, .12), F(0x7a3b52), -.6, .05, 0, h); for (const [q, w] of [[.38, .4], [-.38, -.4]]) mesh(box(.14, .5, .3), k, q, -.38, 0, h).rotation.z = w; fuse(h, true); return h; });
+          return {g, x, z, t: 0, c: 0x2ee6d6, turn, horses};
+        }
+        // the edge of the big top: poles, a striped canvas that runs up from it, and a scalloped border with lights
+        const R = W + 9, tent = group(), cloth = striped(['#fff0d2', '#d8323f'], 24);
+        ringed(12, (a, b, _, i) => { mesh(cyl(.24, .32, 12.6, 8), F(CREAM), a * R, 5.7, b * R, tent); for (const y of [1.5, 3.5, 5.5, 7.5]) mesh(cyl(.3, .3, .7, 8), F(0xd8323f), a * R, y, b * R, tent); mesh(ball(.55), G(0xfff1b0), a * R, 12.3, b * R, tent); mesh(new THREE.ConeGeometry(.6, 2.2, 3), F([GOLD, TEAL, 0xe8842f][i % 3]), a * R, 13.8, b * R, tent); });
+        fuse(tent);
+        const canvas = new THREE.MeshBasicMaterial({map: cloth, side: THREE.DoubleSide, color: 0xffe6d0});
+        mesh(new THREE.CylinderGeometry(R - 8, R, 4.6, 48, 1, true), canvas, 0, 14.2, 0);
+        const hem = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, b = (i + 1) / 48 * TAU, p = (q, y) => hem.push(Math.sin(q) * R, y, Math.cos(q) * R), m = (a + b) / 2; p(a, 11.9); p(a, 10.7); p(b, 11.9); p(b, 11.9); p(a, 10.7); p(b, 10.7); p(a, 10.7); p(m, 9.7); p(b, 10.7); }
+        const hemG = new THREE.BufferGeometry(), hc = []; hemG.setAttribute('position', new THREE.Float32BufferAttribute(hem, 3)); for (let i = 0; i < 48; i++) { const c = new THREE.Color(i % 2 ? 0xd8323f : 0xffe9cf); for (let k = 0; k < 9; k++) hc.push(c.r, c.g, c.b); } hemG.setAttribute('color', new THREE.Float32BufferAttribute(hc, 3)); mesh(hemG, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
+        ringed(12, (a, b, at) => { for (let k = 0; k < 10; k++) { const t = k / 10, q = at + t * TAU / 12, f = Math.cos(Math.PI / 12) / Math.cos((t - .5) * TAU / 12) * R; bulbs[k % 2].push(Math.sin(q) * f, 9.4 - Math.sin(t * Math.PI) * 1.9, Math.cos(q) * f); } });
+        const lamps = bulbs.map(l => points(l, {color: 0xffd98a, size: 1.7}));
+        // the stalls around it, each with its own sign
+        const row = group(), roofs = ['#e8323c', '#14a3a8', '#e8842f', '#7a4fd0'].map(c => new THREE.MeshLambertMaterial({map: striped(['#fff0d2', c], 5), side: THREE.DoubleSide}));
+        ['POPCORN', 'DUCKS', 'TICKETS', 'DONUTS', 'DARTS', 'CANDY', 'LEMONADE', 'PRIZES', 'HOT DOGS', 'RING TOSS'].forEach((t, i) => {
+          const a = (i + .5) / 10 * TAU, g = group(Math.sin(a) * 50, -.6, Math.cos(a) * 50, row), c = [0xe8323c, TEAL, 0xe8842f, 0x7a4fd0][i % 4]; g.rotation.y = a + Math.PI; // the front looks at the ring
+          mesh(box(9, 2, 4.4), F(c), 0, 1, 0, g); mesh(box(9.4, .3, 5), F(CREAM), 0, 2.1, 0, g); mesh(box(9, 5.5, .3), F(0x5a2f4e), 0, 3.6, -2.1, g); mesh(box(8.6, 2.8, .1), G(0xffcf85), 0, 3.8, -1.9, g); for (const s of [1, -1]) { mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, 2.1, g); mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, -2.1, g); }
+          const r = mesh(new THREE.PlaneGeometry(10, 5.6), roofs[i % 4], 0, 6.6, .3, g); r.rotation.x = UP + .32; mesh(box(10, .7, .12), F(c), 0, 5.6, 3, g);
+          for (let k = 0; k < 7; k++) mesh(i % 2 ? ball(.36, 6) : cyl(.24, .34, .8, 6), F([GOLD, 0xff7fb0, 0x7fe0ff, 0xffffff][(k + i) % 4]), -3.4 + k * 1.13, 2.6, .6 + k % 2, g);
+          board(7.4, 1.9, paint(256, 64, q => lay(q, 256, 64, '#2b1a3a', t, 44, '#ffd98a')), 0, 8.1, 2.4, g);
+        }); fuse(row);
+        const far = group(); [[-78, 40, 0xe8323c, 1.4], [-82, -30, 0x14a3a8, 1.1], [80, -36, 0xe8842f, 1.3], [40, -84, 0x7a4fd0, 1.2], [-34, -86, 0xe8323c, 1]].forEach(([x, z, c, s]) => { const g = group(x, -.6, z, far); g.scale.setScalar(s); mesh(cyl(11, 11, 6, 12), F(CREAM), 0, 3, 0, g); mesh(cyl(11.3, 11.3, 1, 12), F(c), 0, 6, 0, g); for (let k = 0; k < 6; k++) { for (const [j, m] of [[0, CREAM], [.5, c]]) mesh(new THREE.CylinderGeometry(.4, 12.4, 9, 2, 1, true, (k + j) * TAU / 6, TAU / 12), F(m), 0, 10.9, 0, g); } mesh(ball(.9), G(0xfff1b0), 0, 15.8, 0, g); });
+        for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 100 + i * 13 % 34; tree(Math.sin(a) * r, Math.cos(a) * r, 1.6 + i % 3 * .5, far, 0x2a4a52, 0x355c5a); } fuse(far);
+        const roll = bigWheel(34, 30, 100, 25, [0xe8323c, GOLD, TEAL, 0xff7fb0], 0xff6fae, 0x8d6bb0);
+        // a wooden coaster with a train
+        const track = new THREE.CatmullRomCurve3([[-96, 8, 10], [-88, 30, 44], [-62, 9, 74], [-30, 22, 92], [-14, 7, 112], [-60, 18, 120], [-112, 32, 84], [-122, 12, 34]].map(p => new THREE.Vector3(...p)), true), wood = group(); for (const s of [.9, -.9]) { const t = mesh(new THREE.TubeGeometry(track, 150, .28, 4, true), F(0xff7fb0), 0, s > 0 ? 0 : -1, 0, wood); t.position.x = s; }
+        for (let i = 0; i < 46; i++) { const p = track.getPointAt(i / 46); mesh(cyl(.3, .4, p.y + .6, 5), F(CREAM), p.x, p.y / 2 - .5, p.z, wood); } fuse(wood);
+        const train = [0, 1, 2, 3].map(i => { const g = group(); mesh(box(2.4, 1.4, 3), F(i ? GOLD : 0xe8323c), 0, 1.1, 0, g); mesh(ball(.55, 6), F(0xffffff), .5, 2.3, 0, g); mesh(ball(.55, 6), F(0x7fe0ff), -.5, 2.3, 0, g); fuse(g, true); return g; }), at = new THREE.Vector3();
+        // bunches of balloons that sway
+        const bunch = [[43, 8], [-43, -10], [8, -44], [-12, 44]].map(([x, z], n) => { const g = group(x, 0, z); [[0, 7, 0], [1.1, 6.2, .4], [-1, 6.3, .5], [.3, 6, -1], [-.5, 7.6, -.6], [.8, 7.7, .4]].forEach(([a, b, c], i) => { mesh(ball(.85, 8), F([0xe8323c, GOLD, 0x2ee6d6, 0xff7fb0, 0x7a4fd0, 0xffffff][(i + n) % 6]), a, b, c, g).scale.y = 1.2; const s = mesh(cyl(.03, .03, b, 3), F(CREAM), a / 2, b / 2, c / 2, g); s.rotation.set(c / b, 0, -a / b); }); fuse(g, true); return g; });
+        return {posts, fog: 0x6d357c, light: [0xffd9c0, 0x7a4a5a, .95, 0xffcf9a, .55], tick(S, dt, now) {
+          roll(now); const m = posts[0]; m.turn.rotation.y = now * .7; m.horses.forEach((h, i) => h.position.y = 1.5 + Math.sin(now * 2.2 + i * 2.1) * .22);
+          lamps.forEach((l, i) => l.material.opacity = now * 1.6 % 1 < .5 === !i ? 1 : .35); bunch.forEach((g, i) => { g.rotation.z = Math.sin(now * .9 + i) * .06; g.rotation.x = Math.cos(now * .7 + i * 2) * .05; });
+          train.forEach((g, i) => { const t = (now * .035 - i * .0085 + 9) % 1; track.getPointAt(t, g.position); track.getPointAt((t + .004) % 1, at); g.lookAt(at); });
+        }};
+      },
+
+      /* ---------- ICE RINK: a full arena on match night ---------- */
+      ice(map) {
+        const W = span(), NAVY = 0x14305c, BLUE = 0x1f6fe0, RED = 0xe02a4c;
+        sky([[0, '#050a18'], [.3, '#0c1a36'], [.5, '#1b3a66'], [.53, '#0a1a30']]);
+        floor(map, g => {
+          const l = g.createRadialGradient(0, 0, 4, 0, 0, 36); l.addColorStop(0, '#b4dcf2'); l.addColorStop(.6, '#92c4e4'); l.addColorStop(1, '#75add4'); g.fillStyle = l; g.fillRect(-W, -W, W * 2, W * 2);
+          for (let i = 0; i < 9; i++) { g.fillStyle = '#ffffff12'; g.fillRect(-W, -20 + i * 4.6, W * 2, 2.3); } // the lanes of the ice machine
+          for (let i = 0; i < 420; i++) { const x = (Math.random() - .5) * 66, y = (Math.random() - .5) * 40, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff55' : '#3f7fae40'; g.lineWidth = .06 + Math.random() * .1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
+          for (const [x] of map.boxes) { g.fillStyle = '#4aa3e8'; g.beginPath(); g.arc(x, 0, 6, 0, 7); g.fill(); g.save(); g.translate(x, 0); circle(g, 6, '#d61f3f', .25); g.restore(); }
+          g.fillStyle = '#d61f3f'; g.fillRect(-.3, -W, .6, W * 2); g.fillStyle = '#ffffff99'; for (let i = -10; i < 10; i++) g.fillRect(-.12, i * 2 + .5, .24, 1); g.fillStyle = '#d61f3f'; for (const [x, , w] of map.boxes) g.fillRect(x - Math.sign(x) * w / 2 - .12, -W, .24, W * 2); g.fillStyle = '#1d55cf'; for (const s of [1, -1]) g.fillRect(s * 9 - .4, -W, .8, W * 2);
+          g.fillStyle = '#1d55cf'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); circle(g, 6, '#ffffff', .3); star(g, 0, 0, 5.4, '#ffffff', 6, .5); star(g, 0, 0, 4.3, '#d61f3f', 6, .5);
+          for (const x of [1, -1]) for (const y of [1, -1]) { g.save(); g.translate(x * 18.5, y * 9); circle(g, 4, '#d61f3f', .25); g.fillStyle = '#d61f3f'; g.beginPath(); g.arc(0, 0, .5, 0, 7); g.fill(); for (const a of [1, -1]) for (const b of [1, -1]) { g.fillRect(a * 1 - (a < 0 ? 1.2 : 0), b * .7 - .08, 1.2, .16); g.fillRect(a * 1 - .08, b * .7 - (b < 0 ? .8 : 0), .16, .8); } g.restore(); }
+          for (const q of map.zones) if (q.on === 'dry') { const [x, y, w, d] = q.rect; g.fillStyle = '#ffc62e'; g.fillRect(x - w / 2, y - d / 2, w, d); g.fillStyle = '#20243a'; g.fillRect(x - w / 2 + .3, y - d / 2 + .3, w - .6, d - .6); g.fillStyle = '#343a58'; for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) if ((i + j) % 2) g.fillRect(x - 2.1 + i * .39, y - 2.1 + j * .39, .3, .3); }
+        });
+        ground(F(0x0e2444));
+        // white boards with a yellow foot, ads, and glass on top
+        const glass = new THREE.MeshBasicMaterial({color: 0xbfe6ff, transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false}), ads = [['RAM COLA', '#e02a4c', '#fff'], ['BUMP TIRES', '#ffc62e', '#20243a'], ['SPIN CITY', '#1f6fe0', '#fff'], ['CART CARE', '#14a37a', '#fff'], ['NO BRAKES', '#20243a', '#ffc62e'], ['BIG BONK', '#7a4fd0', '#fff']].map(([t, a, b]) => glow(0xe8eef6, {map: paint(256, 64, g => lay(g, 256, 64, a, t, 44, b))}));
+        walls(map, {paints: [0xf4f8ff], foot: 0xffc62e, top: BLUE, post: NAVY, more(g, long, i) {
+          mesh(new THREE.PlaneGeometry(long, 2), glass, 0, 2.4, 0, g); mesh(box(.12, 2.1, .16), F(0xdfe9f6), -long / 2, 2.4, 0, g); mesh(box(long, .1, .14), F(0xdfe9f6), 0, 3.42, 0, g);
+          if (long > 9) for (let k = 0, n = Math.floor(long / 5); k < n; k++) mesh(new THREE.PlaneGeometry(3.6, .8), ads[(k + i) % 6], (k + .5 - n / 2) * long / n, .78, -.52, g).rotation.y = Math.PI; else if (i % 2) mesh(new THREE.PlaneGeometry(2.8, .7), ads[i % 6], 0, .78, -.52, g).rotation.y = Math.PI;
+        }});
+        const posts = map.posts.map(p => post(p, 0x22d8ff, BLUE, 0xffffff)), soft = group(), snowM = flat(0xffffff, {emissive: 0x4a5a70}), pile = group(0, 0, 0, soft);
+        for (const q of map.zones) if (q.on === 'snow') { const [x, z, r] = q.disc; const s = mesh(new THREE.SphereGeometry(r, 16, 8, 0, 7, 0, Math.PI / 2), snowM, x, 0, z, pile); s.scale.y = .1; for (let i = 0; i < 9; i++) { const a = i * 1.3 + x, b = mesh(new THREE.DodecahedronGeometry(.35 + i % 4 * .16), snowM, x + Math.sin(a) * r * (.4 + i % 3 * .22), .28, z + Math.cos(a) * r * (.4 + i % 3 * .22), pile); b.scale.y = .7; } }
+        fuse(pile, true);
+        // the goals
+        const net = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { g.strokeStyle = '#ffffffdd'; g.lineWidth = 3; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }), transparent: true, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
+        const sheet = (w, h) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 1.2, u.getY(i) * h / 1.2); return q; }, goal = group(), pipeM = G(0xff2f48);
+        for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, goal); if (x < 0) g.rotation.y = Math.PI; for (const s of [1, -1]) { mesh(cyl(.16, .16, 2.3, 8), pipeM, -w / 2, 1.15, s * d / 2, g); mesh(cyl(.12, .12, 1.5, 6), pipeM, w / 2, .75, s * d / 2, g); mesh(sheet(w, 1.8), net, 0, .9, s * d / 2, g); } mesh(cyl(.16, .16, d + .3, 8).rotateX(Math.PI / 2), pipeM, -w / 2, 2.3, 0, g); mesh(cyl(.12, .12, d, 6).rotateX(Math.PI / 2), pipeM, w / 2, 1.5, 0, g); mesh(sheet(d, 1.5).rotateY(Math.PI / 2), net, w / 2, .75, 0, g); const top = mesh(sheet(d, Math.hypot(w, .8)).rotateX(UP).rotateY(Math.PI / 2), net, 0, 1.9, 0, g); top.rotation.z = -Math.atan2(.8, w); mesh(box(w, .12, d), F(0xeaf6ff), 0, .06, 0, g); }
+        fuse(goal);
+        // the stands go all the way around, with a light band that runs along the front, and seats in the colors of both teams
+        const P = [], stand = group(), band = paint(1024, 64, g => { g.fillStyle = '#071028'; g.fillRect(0, 0, 1024, 64); g.font = `700 46px ${FONT}`; g.textBaseline = 'middle'; [['RAM RAM RAM', '#ffc62e', 20], ['★', '#ff2f48', 356], ['MAKE SOME NOISE', '#22d8ff', 420], ['★', '#ff2f48', 900]].forEach(([t, c, x]) => { g.fillStyle = c; g.fillText(t, x, 35); }); }); band.wrapS = THREE.RepeatWrapping; const bandM = glow(0xffffff, {map: band});
+        let run = 0; map.sides.forEach((s, i) => {
+          const home = s.x + s.ux * s.len / 2 < 0;
+          { const {g, long} = outside(map, i, 5.4, stand), q = new THREE.PlaneGeometry(long, 1.5), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setX(k, (u.getX(k) * long + run) / 24); run += long; mesh(q, bandM, 0, 1.5, 0, g).rotation.y = Math.PI; mesh(box(long, .16, .3), G(0x22d8ff), 0, 2.34, 0, g); mesh(box(long, 3, .5), F(NAVY), 0, .8, .35, g); }
+          for (let r = 0; r < 6; r++) { const {g, long} = outside(map, i, 8 + r * 2.7, stand), a = g.rotation.y, y = 1.2 + r * 1.75; mesh(box(long, y + .6, 2.7), F(r % 2 ? 0x1b3d70 : NAVY), 0, y / 2 - .3, 0, g); mesh(box(long, .5, .3), F(home ? RED : BLUE), 0, y + .25, 1.1, g); const n = Math.floor(long / 1.75); for (let j = 0; j < n; j++) { if (n > 8 && j % 9 === 4) { mesh(box(1, .3, 2.7), F(0x9fb4d0), (j + .5 - n / 2) * long / n, y + .1, 0, g); continue; } if (Math.random() < .84) { const x = (j + .5 - n / 2) * long / n; P.push([g.position.x + x * Math.cos(a), y + .75, g.position.z - x * Math.sin(a), j * .7 + r + i, a, home]); } } }
+        });
+        fuse(stand);
+        const some = (geo, n) => { const o = new THREE.InstancedMesh(geo, flat(0xffffff), n); o.frustumCulled = false; land(o); return o; }, bodies = some(box(.95, 1.2, .7), P.length), heads = some(new THREE.IcosahedronGeometry(.4, 0), P.length), O = new THREE.Object3D(), K = new THREE.Color();
+        P.forEach((p, i) => { bodies.setColorAt(i, K.set((p[5] ? [0xe02a4c, 0xff5a5a, 0xffffff, 0xffc62e] : [0x1f6fe0, 0x35b6ff, 0xffffff, 0x25d0a0])[i * 7 % 4]).multiplyScalar(.92)); heads.setColorAt(i, K.set([0xf2c7a0, 0xc98d62, 0x8a5a3c, 0xffdcc0][i * 5 % 4])); });
+        const cheer = now => { P.forEach((p, i) => { const wave = Math.max(0, Math.sin(now * 1.1 - Math.atan2(p[0], p[2]) * 2) - .8) * 4, up = Math.max(0, Math.sin(now * 2.4 + p[3])) * .22 + wave; O.position.set(p[0], p[1] + up, p[2]); O.rotation.y = p[4]; O.updateMatrix(); bodies.setMatrixAt(i, O.matrix); O.position.y += .95; O.updateMatrix(); heads.setMatrixAt(i, O.matrix); }); bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }; cheer(0);
+        // under the roof: steel, lamps, flags, and a cube with screens over the middle
+        const roof = group(), steel = F(0x51709c); for (const z of [-24, -8, 8, 24]) { for (const y of [19, 21]) mesh(box(110, .35, .35), steel, 0, y, z, roof); for (let i = -13; i < 13; i++) { const q = mesh(box(.2, 4.6, .2), steel, i * 4.2 + 2, 20, z, roof); q.rotation.z = i % 2 ? .9 : -.9; } for (let i = -2; i <= 2; i++) { mesh(box(3, .7, 1.4), F(0x20304c), i * 13, 18.4, z, roof); mesh(box(2.7, .2, 1.2), G(0xffffff), i * 13, 18, z, roof); } }
+        for (let i = 0; i < 12; i++) { const x = (i % 6 - 2.5) * 11, s = i < 6 ? 1 : -1; mesh(box(4, 5.5, .12), F([RED, BLUE, 0xffc62e][i % 3]), x, 15.5, s * 27, roof); mesh(box(3, .5, .2), F(0xffffff), x, 16.8, s * 27, roof); mesh(new THREE.OctahedronGeometry(1), F(0xffffff), x, 14.8, s * 27, roof).scale.z = .15; }
+        for (const s of [1, -1]) mesh(cyl(.12, .12, 6, 5), steel, s * 2.5, 18.5, 0, roof); fuse(roof);
+        const cube = group(0, 13.4, 0), face = paint(512, 288, g => { g.fillStyle = '#071028'; g.fillRect(0, 0, 512, 288); g.strokeStyle = '#22d8ff'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 272); g.textAlign = 'center'; g.font = `700 74px ${FONT}`; g.fillStyle = '#ffc62e'; g.fillText('ICE RINK', 256, 92, 460); g.font = `700 34px ${FONT}`; g.fillStyle = '#ff6a7c'; g.fillText('HOME', 130, 150); g.fillStyle = '#6ab8ff'; g.fillText('AWAY', 382, 150); g.font = `700 96px ${FONT}`; g.fillStyle = '#fff'; g.fillText('3', 130, 244); g.fillText('3', 382, 244); g.fillText(':', 256, 236); });
+        for (let i = 0; i < 4; i++) { const q = group(0, 0, 0, cube); q.rotation.y = i * Math.PI / 2; board(8, 4.6, face, 0, 0, 4.06, q); } mesh(box(8.1, 4.8, 8.1), F(0x20304c), 0, 0, 0, cube); for (const y of [2.7, -2.7]) mesh(cyl(6, 6, .7, 24), F(0x20304c), 0, y, 0, cube); mesh(new THREE.TorusGeometry(6, .16, 6, 32).rotateX(Math.PI / 2), G(0xff2f48), 0, -2.7, 0, cube); mesh(new THREE.TorusGeometry(6, .16, 6, 32).rotateX(Math.PI / 2), G(0x22d8ff), 0, 2.7, 0, cube); fuse(cube, true);
+        // cold mist low over the ice, and flashes from the crowd
+        const mist = Array.from({length: 14}, (_, i) => ({o: mesh(new THREE.PlaneGeometry(16, 9).rotateX(UP), glow(0xe8f6ff, {map: disc, transparent: true, depthWrite: false, opacity: .13}), 0, .3, 0), a: i * 1.7, z: (i * 7 % 13 - 6) * 2.6})), flash = points(P.slice(0, 1).flatMap(p => p.slice(0, 3)), {color: 0xffffff, size: 5});
+        // the ice machine, and the fresh ice behind it
+        const car = group(), body = group(0, 0, 0, car), blue = F(BLUE), dark = F(0x1a2236), white = F(0xffffff), m = map.machine;
+        mesh(box(m.wide, 1.1, m.long), blue, 0, 1, 0, body); mesh(box(m.wide + .05, .3, m.long + .05), F(0xffc62e), 0, .62, 0, body); mesh(box(m.wide - .2, 1.2, 2.5), white, 0, 2.1, 1, body); mesh(box(m.wide - .5, .2, 2.2), F(0xd8ecfa), 0, 2.75, 1, body); mesh(box(1.4, .7, .7), dark, 0, 1.9, -1.5, body); mesh(box(.9, 1.1, .7), F(RED), 0, 2.4, -1.4, body); mesh(ball(.42), F(0xffdcc0), 0, 3.3, -1.4, body); mesh(box(.75, .25, .75), F(RED), 0, 3.65, -1.4, body); mesh(new THREE.TorusGeometry(.35, .07, 5, 12), dark, 0, 2.4, -.75, body); mesh(box(m.wide + .5, .6, .8), F(0xb8c8dc), 0, .35, -m.long / 2, body); mesh(box(m.wide + .3, .15, 1.2), dark, 0, .12, -m.long / 2 - .3, body);
+        for (const x of [1, -1]) { for (const z of [1.5, -1.3]) { mesh(cyl(.6, .6, .4, 14).rotateZ(Math.PI / 2), dark, x * (m.wide / 2), .55, z, body); mesh(cyl(.28, .28, .46, 8).rotateZ(Math.PI / 2), white, x * (m.wide / 2), .55, z, body); } mesh(ball(.22), G(0xfff1b0), x * 1, 1.1, m.long / 2, body); } fuse(body, true); const lamp = mesh(ball(.3), glow(0xff8a1e), 0, 3, 1.4, car);
+        const trail = []; for (let i = 0; i < 10; i++) trail.push(mesh(new THREE.PlaneGeometry(m.wide, m.speed * m.fresh / 10 + .05).rotateX(UP), glow(0xffffff, {transparent: true, depthWrite: false, opacity: .5 * (1 - i / 10)}), 0, .025, 0));
+        return {posts, soft, fog: 0x14305c, light: [0xf0f8ff, 0x5f86b4, 1, 0xffffff, .5], line: [0xffffff, .7], tick(S, dt, now) {
+          const p = M.machine('ice', S.t); car.position.set(p.x, 0, p.z); car.rotation.y = Math.atan2(p.dx, p.dz); lamp.visible = now * 2 % 1 < .5;
+          trail.forEach((q, i) => { const b = (i + .5) * m.fresh / 10, o = M.machine('ice', S.t - b); q.visible = S.t > b; q.position.x = o.x; q.position.z = o.z; q.rotation.y = Math.atan2(o.dx, o.dz); });
+          cheer(now); band.offset.x = now * .06 % 1; cube.rotation.y = now * .12;
+          mist.forEach(q => { const t = (now * .012 + q.a) % 1; q.o.position.x = (t - .5) * 64; q.o.position.z = q.z + Math.sin(now * .2 + q.a) * 2; q.o.material.opacity = .15 * Math.sin(t * Math.PI); });
+          const f = now * 1.5 | 0, w = P[f * 7919 % P.length]; flash.position.set(w[0] - P[0][0], w[1] - P[0][1], w[2] - P[0][2]); flash.visible = now * 1.5 % 1 < .15;
+        }};
+      },
+
+      /* ---------- CAR WASH: four wash tunnels around a yard, on a bright day ---------- */
+      wash(map) {
+        const W = span(), WHITE = 0xf6fbff, BLUE = 0x1277e0, AQUA = 0x20c4e8, STEEL = 0xa9bccd, YELLOW = 0xffc928, BAY = [['SOAP', 0xff5fb4, '#ff5fb4'], ['RINSE', 0x2aa8ff, '#2aa8ff'], ['WAX', 0xffc928, '#ffc928'], ['DRY', 0x35d07f, '#35d07f']];
+        const bay = (k, p) => { const g = group(0, 0, 0, p); g.rotation.y = k * Math.PI / 2; return g; }; // z runs out of the bay, x across
+        sky([[0, '#0f62c4'], [.3, '#3d9ce8'], [.46, '#a5dbf7'], [.5, '#e4f6ff'], [.53, '#6f8aa0']]);
+        floor(map, g => {
+          // slabs of wet concrete, tiles in the bays
+          for (let i = -10; i < 10; i++) for (let j = -10; j < 10; j++) { g.fillStyle = ['#5d748c', '#647c95', '#586e86'][Math.abs(i * 7 + j * 3) % 3]; g.fillRect(i * 4, j * 4, 4.02, 4.02); g.fillStyle = '#3f526a'; g.fillRect(i * 4, j * 4, 4, .09); g.fillRect(i * 4, j * 4, .09, 4); }
+          for (let i = 0; i < 40; i++) { const a = i * 2.4, r = Math.sqrt(i / 40) * 15; g.fillStyle = '#8fd0f022'; g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r, 1 + i % 4 * .6, .6 + i % 3 * .4, a, 0, 7); g.fill(); }
+          for (let k = 0; k < 4; k++) {
+            g.save(); g.rotate(-k * Math.PI / 2); // the same bay as in bay(k)
+            for (let i = -12; i < 12; i++) for (let j = 16; j < 30; j++) { g.fillStyle = (i + j) % 2 ? '#cfe4f0' : '#a9c8dc'; g.fillRect(i, j, 1.02, 1.02); }
+            g.fillStyle = '#24344a'; g.fillRect(-12, 15.2, 24, .9); g.fillStyle = '#8aa0b4'; for (let i = 0; i < 48; i++) g.fillRect(-12 + i * .5, 15.32, .28, .66); // the drain
+            for (const s of [1, -1]) { g.fillStyle = BAY[k][2]; g.fillRect(s * 9.9 - .3, 16.1, .6, 14); g.fillStyle = '#ffc928'; g.fillRect(s * 2.6 - .28, 11, .56, 19); g.fillStyle = '#7a5c10'; for (let i = 0; i < 19; i++) g.fillRect(s * 2.6 - .28, 11.4 + i, .56, .12); } // guide rails for the wheels
+            g.save(); g.translate(0, 13); g.rotate(Math.PI); g.fillStyle = '#ffffff'; g.font = `700 2.1px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(BAY[k][0], 0, 0); g.restore();
+            g.restore();
+          }
+          // a big drop of water in the middle, in soap
+          g.fillStyle = '#eaf8ff'; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; g.beginPath(); g.arc(Math.cos(a) * 3.6, Math.sin(a) * 3.6, .75 + i % 3 * .18, 0, 7); g.fill(); } g.fillStyle = '#1277e0'; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, -2.7); g.bezierCurveTo(.5, -1.4, 1.8, -.4, 1.8, .9); g.arc(0, .9, 1.8, 0, Math.PI); g.bezierCurveTo(-1.8, -.4, -.5, -1.4, 0, -2.7); g.fill(); g.strokeStyle = '#20c4e8'; g.lineWidth = .35; g.beginPath(); g.arc(0, .9, 1.1, .3, 1.7); g.stroke();
+        });
+        // the street: asphalt with parking lines, a road and grass
+        ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => {
+          g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#6fbf73'; g.fillRect(-210, -210, 420, 420); g.fillStyle = '#c9d3dc'; g.fillRect(-64, -64, 128, 128); g.fillStyle = '#6b7a8c'; g.fillRect(-62, -62, 124, 124);
+          for (const s of [1, -1]) { g.fillStyle = '#566373'; g.fillRect(-210, s * 78 - 9, 420, 18); g.fillRect(s * 78 - 9, -210, 18, 420); g.fillStyle = '#ffffff'; for (let i = -26; i < 26; i++) { g.fillRect(i * 8, s * 78 - .4, 4, .8); g.fillRect(s * 78 - .4, i * 8, .8, 4); } }
+          g.fillStyle = '#ffffffcc'; for (const s of [1, -1]) for (let i = 0; i < 5; i++) { g.fillRect(s * (26 + i * 6), -s * 44, .5, -s * 11); g.fillRect(-s * 44, s * (26 + i * 6), -s * 11, .5); }
+        })}));
+        walls(map, {paints: [WHITE], foot: BLUE, top: AQUA, post: BLUE, more(g, long) { mesh(box(long, .42, 1.06), F(AQUA), 0, .86, 0, g); for (let i = 1; i < long / 1.5; i++) mesh(box(.05, 1, .04), F(0xbcd2e2), i * 1.5 - long / 2, .7, -.52, g); }});
+
+        // wet floor: soapy water with a thick edge of foam
+        const soft = group(), blob = (g, x, y, r) => { g.fillStyle = '#bfe2f4'; g.beginPath(); g.arc(x + .06, y + .08, r, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r * .93, 0, 7); g.fill(); }, wet = map.zones.map(({rect: [x, z, w, d, r]}, n) => {
+          const k = 40, pad = 1, t = paint((w + pad * 2) * k, (d + pad * 2) * k, g => {
+            g.scale(k, k); g.translate(pad, pad); const path = () => { g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, d, r); g.arcTo(w, d, 0, d, r); g.arcTo(0, d, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.closePath(); };
+            path(); g.fillStyle = '#0f7fd4ec'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#8fe4ff88'; g.lineWidth = .1;
+            for (let i = 0; i < 60; i++) { const a = i * 5.3 % w, b = i * 3.7 % d; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + .8, b + (i % 2 ? .5 : -.5), a + 1.7, b); g.stroke(); } // light on the water
+            for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * (w + d), l = g.createLinearGradient(a - d, 0, a - d + 1.6, 1); l.addColorStop(0, '#fff0'); l.addColorStop(.5, '#ffffff3c'); l.addColorStop(1, '#fff0'); g.fillStyle = l; g.beginPath(); g.moveTo(a - d, d); g.lineTo(a - d + 1.6, d); g.lineTo(a + 1.6, 0); g.lineTo(a, 0); g.fill(); }
+            g.restore(); path(); g.strokeStyle = '#eafaff'; g.lineWidth = .3; g.stroke();
+            const L = 2 * (w + d); for (let i = 0; i < 74; i++) { let s = i / 74 * L, q; q = s < w ? [s, 0] : (s -= w) < d ? [w, s] : (s -= d) < w ? [w - s, d] : [0, d - s + w]; blob(g, Math.max(.25, Math.min(w - .25, q[0])), Math.max(.25, Math.min(d - .25, q[1])), .2 + (i * 7 + n) % 5 * .09); }
+            for (let i = 0; i < 9; i++) { const a = 1.6 + i * 4.7 % (w - 3), b = 1.5 + i * 2.9 % (d - 3); for (let j = 0; j < 4; j++) blob(g, a + j * .42, b + j % 2 * .3, .22 + (i + j) % 3 * .1); }
+          });
+          return {o: mesh(new THREE.PlaneGeometry(w + pad * 2, d + pad * 2).rotateX(UP), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}), x, .02, z, soft), w, d};
+        });
+
+        // a roller of bristles, in layers of colors. The middle of it is on 0, 0
+        function roller(r, h, cols, way, p, tips = 11) {
+          const g = group(0, 0, 0, p), n = Math.round(h / .42); mesh(cyl(r * .3, r * .3, h + .5, 8), F(STEEL), 0, 0, 0, g);
+          for (let i = 0; i < n; i++) { const q = new THREE.Shape(), R = r * (.93 + .07 * Math.sin(i * 1.9)); for (let j = 0; j < tips; j++) { const a = j / tips * TAU, b = (j + .55) / tips * TAU; q.lineTo(Math.cos(a + way * .3) * R, Math.sin(a + way * .3) * R); q.lineTo(Math.cos(b) * R * .7, Math.sin(b) * R * .7); } const o = mesh(new THREE.ExtrudeGeometry(q, {depth: h / n * .9, bevelEnabled: false, curveSegments: 1}).rotateX(UP), F(cols[Math.floor(i / 2) % cols.length]), 0, (i / n - .5) * h, 0, g); o.rotation.y = i * .21 * way; }
+          fuse(g, true); return g;
+        }
+        // the brushes in the yard: they throw you the way they turn
+        const posts = map.posts.map(([x, z, r, way], i) => {
+          const c = i % 3 ? 0xff4fae : BLUE, g = group(x, 0, z), s = group(0, 2.35, 0, g), hold = group(0, 0, 0, g); roller(r * .98, 3.5, [c, c, 0xffffff], way, s, 20);
+          mesh(cyl(r * .85, r, .45, 20), F(0x33475f), 0, .22, 0, hold); mesh(new THREE.TorusGeometry(r * 1, .13, 6, 26).rotateX(Math.PI / 2), G(YELLOW), 0, .34, 0, hold); mesh(cyl(r * .6, r * .75, .5, 14), F(YELLOW), 0, 4.45, 0, hold); mesh(box(.9, .5, .9), F(0x33475f), 0, 4.9, 0, hold); mesh(ball(.22), G(way > 0 ? 0x35ff9a : 0xff8a1e), 0, 5.3, 0, hold); fuse(hold, true); return {g, s, x, z, t: 0, way, c};
+        });
+
+        // over each bay: a foam arch, and strips of cloth that swing. Behind the red wall: the tunnel
+        const still = group(), spin = [], strips = [], glass = new THREE.MeshBasicMaterial({color: 0xaeeaff, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false}), tile = new THREE.MeshLambertMaterial({map: paint(256, 128, g => { g.fillStyle = '#f2faff'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#c4dcea'; for (let i = 0; i <= 16; i++) g.fillRect(i * 16, 0, 1.5, 128); for (let i = 0; i <= 8; i++) g.fillRect(0, i * 16, 256, 1.5); g.fillStyle = '#20c4e8'; g.fillRect(0, 34, 256, 14); }), side: THREE.DoubleSide});
+        const lights = [], wetTile = new THREE.MeshLambertMaterial({map: paint(256, 256, g => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = (i + j) % 2 ? '#cfe6f2' : '#9cc3da'; g.fillRect(i * 16, j * 16, 16, 16); } for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? '#ffffffcc' : '#4fb0e688'; g.beginPath(); g.ellipse(i * 71 % 256, i * 113 % 256, 9 + i % 5 * 4, 6 + i % 4 * 3, i, 0, 7); g.fill(); } })});
+        for (let k = 0; k < 4; k++) {
+          const [name, col, css] = BAY[k], g = bay(k, still), live = bay(k), D0 = 31.2, D1 = 56, HX = 13.3;
+          // two arches over the bay: one on thin legs outside the walls, one that hangs from the tunnel
+          for (const [z, y, c] of [[17.5, 9.6, WHITE], [24.5, 8.8, col]]) { for (const s of [1, -1]) if (c === WHITE) { mesh(cyl(.16, .16, y + 1, 8), F(STEEL), s * HX, y / 2 - .3, z, g); mesh(cyl(.4, .5, .6, 8), F(BLUE), s * HX, -.1, z, g); } else mesh(box(.5, .5, 7), F(c), s * (HX - 1), y + .2, z + 3.4, g); mesh(box(HX * 2 + .7, .8, .8), F(c), 0, y + .2, z, g); mesh(box(HX * 2, .14, .86), G(0xffffff), 0, y + .2, z, g); }
+          for (let i = -5; i <= 5; i++) { const n = mesh(cyl(.32, .16, .7, 8), F(YELLOW), i * 2.1, 8.2, 24.5, g); n.rotation.x = .25; }
+          for (let i = 0; i < 15; i++) strips.push([(i - 7) * 1.62, 9.4, 17.5, k, i]);
+          // the front of the tunnel, with its name
+          mesh(box(HX * 2 + 2.4, 4, 1.4), F(col), 0, 11.6, D0 + .6, g); mesh(box(HX * 2 + 2.8, .5, 1.8), F(WHITE), 0, 13.7, D0 + .6, g); mesh(box(HX * 2 + 2.8, .4, 1.8), F(WHITE), 0, 9.5, D0 + .6, g);
+          board(17, 3.6, paint(1024, 216, q => { q.font = `700 190px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 22; q.lineJoin = 'round'; q.strokeStyle = '#0d3f86'; q.strokeText(name, 512, 118); q.fillStyle = '#fff'; q.fillText(name, 512, 118); }), 0, 11.6, D0 - .14, g, {transparent: true}).rotation.y = Math.PI;
+          for (const s of [1, -1]) { const no = mesh(new THREE.CircleGeometry(1.6, 24), glow(0xffffff, {map: paint(128, 128, q => { q.fillStyle = '#fff'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#0d3f86'; q.beginPath(); q.arc(64, 64, 54, 0, 7); q.fill(); q.fillStyle = '#fff'; q.font = `700 84px ${FONT}`; q.textAlign = 'center'; q.fillText(k + 1, 64, 94); })}), s * 11.4, 11.6, D0 - .16, g); no.rotation.y = Math.PI; }
+          // legs of the front, stripes of warning on them, and the walls: tiles below, glass above
+          for (const s of [1, -1]) {
+            mesh(box(1.2, 10.4, 1.4), F(WHITE), s * (HX + .4), 4.6, D0 + .6, g); for (let i = 0; i < 4; i++) mesh(box(1.26, .6, 1.46), F(i % 2 ? 0x24344a : YELLOW), s * (HX + .4), .4 + i * .6, D0 + .6, g);
+            mesh(new THREE.PlaneGeometry(6, 3.4), tile, s * HX, 1.1, D0 + 3, g).rotation.y = Math.PI / 2; mesh(new THREE.PlaneGeometry(6, 6.8), glass, s * HX, 6.2, D0 + 3, g).rotation.y = Math.PI / 2; mesh(box(.5, .3, 6), F(BLUE), s * HX, 2.9, D0 + 3, g); // low and glass where the camera can get
+            mesh(new THREE.PlaneGeometry(D1 - D0 - 6, 10.4), tile, s * HX, 4.6, (D0 + D1) / 2 + 3, g).rotation.y = Math.PI / 2; mesh(box(.2, .9, D1 - D0 - 6), F(col), s * (HX - .12), 6.6, (D0 + D1) / 2 + 3, g);
+            for (let z = D0 + 6; z <= D1; z += 6) mesh(box(.45, 10, .45), F(WHITE), s * HX, 4.6, z, g);
+            for (const z of [38, 44, 50]) { mesh(box(.5, 8.6, .5), F(STEEL), s * 11.9, 3.9, z, g); mesh(box(1.8, .5, .5), F(STEEL), s * 11, 8.2, z, g); }
+            for (let i = 0; i < 2; i++) { const o = group(s * (10.2 - i * .3), 4, 42 + i * 7, live); roller(2, 7.4, i ? [YELLOW, 0xffffff, AQUA] : [col, 0xffffff, col], s, o); spin.push([o, 'y', s * 3.2]); }
+          }
+          mesh(box(HX * 2 + 1.6, .6, D1 - D0), F(WHITE), 0, 10, (D0 + D1) / 2, g); for (const x of [-7, 0, 7]) mesh(box(.7, .2, D1 - D0 - 3), G(0xf2fcff), x, 9.6, (D0 + D1) / 2, g); mesh(box(HX * 2 + 2.6, .4, D1 - D0 + 1), F(col), 0, 10.4, (D0 + D1) / 2, g);
+          mesh(new THREE.PlaneGeometry(HX * 2, D1 - D0).rotateX(UP), wetTile, 0, -.5, (D0 + D1) / 2, g); for (let i = 0; i < 17; i++) mesh(box(1.5, 6.4 + i % 3 * .4, .12), F(i % 2 ? WHITE : col), (i - 8) * 1.56, 6.7, D1 - .2, g); // a curtain at the end for (const x of [2.6, -2.6]) mesh(box(.4, .3, D1 - D0), F(YELLOW), x, -.35, (D0 + D1) / 2, g);
+          // the big roller that lies across the mouth, and blowers behind it
+          const over = group(0, 8, 34.6, live); over.rotation.z = Math.PI / 2; const lie = group(0, 0, 0, over); roller(1.6, 21, [col, col, 0xffffff], 1, lie); spin.push([lie, 'y', 3.6]); for (const s of [1, -1]) mesh(box(.8, 1.4, 1.4), F(0x33475f), s * 11.4, 8, 34.6, g);
+          for (let i = -2; i <= 2; i++) { const q = mesh(cyl(1, 1.3, 1.8, 12), F(YELLOW), i * 4.2, 8.4, 53, g); q.rotation.x = .5; mesh(cyl(.95, .95, .2, 12), F(0x24344a), i * 4.2, 7.55, 52.55, g).rotation.x = .5; }
+          // a car that is being washed, deep in the tunnel
+          car(0, 47, 0, [0xff5a4a, 0xffb52e, 0x35c98f, 0x8a6bff][k], g, true);
+          // a light that says when it is your turn
+          mesh(box(1, 2.4, .8), F(0x24344a), HX + .4, 7.6, D0 - .4, g); for (const [y, c, on] of [[8.2, 0xff3b4e, 0], [7, 0x35ff9a, 1]]) lights.push([mesh(ball(.36), glow(c), HX + .4, y, D0 - .85, live), on, k]);
+        }
+        // a car: body, windows, wheels, and foam on it when it is being washed
+        function car(x, z, turn, color, p, foam) {
+          const g = group(x, -.5, z, p), k = F(color), dark = F(0x24344a), pane = F(0xbfeaff); g.rotation.y = turn; mesh(box(3.3, 1, 6.8), k, 0, 1.05, 0, g); mesh(box(3, .35, 6.4), k, 0, 1.7, 0, g); const top = mesh(cyl(1.5, 2.25, 1.15, 4, 1), pane, 0, 2.4, .4, g); top.rotation.y = Math.PI / 4; top.scale.z = 1; mesh(box(2.3, .22, 2.4), k, 0, 3, .4, g); mesh(box(3.5, .35, .4), F(0xe3edf5), 0, .75, -3.4, g); mesh(box(3.5, .35, .4), F(0xe3edf5), 0, .75, 3.4, g);
+          for (const s of [1, -1]) { for (const w of [2.1, -2.1]) { mesh(cyl(.72, .72, .5, 12).rotateZ(Math.PI / 2), dark, s * 1.5, .7, w, g); mesh(cyl(.36, .36, .56, 8).rotateZ(Math.PI / 2), F(0xe3edf5), s * 1.5, .7, w, g); } mesh(box(.7, .35, .1), G(0xfff6c8), s * 1.1, 1.3, -3.42, g); mesh(box(.7, .3, .1), G(0xff4a4a), s * 1.1, 1.3, 3.42, g); }
+          if (foam) for (let i = 0; i < 16; i++) mesh(new THREE.IcosahedronGeometry(.45 + i % 3 * .16, 0), F(0xffffff), (i * 7 % 5 - 2) * .7, i % 3 ? 1.95 : 3.1, (i * 5 % 9 - 4) * .75, g);
+          else for (let i = 0; i < 5; i++) mesh(box(.5 + i % 3 * .3, .3, .1), F(0x8a6a4a), (i - 2) * .6, .95 + i % 2 * .25, -3.42, g); // mud
+        }
+        // the corners between the bays: a pay booth, vacuums, soap and sponges, and the queue
+        const corner = (k, f) => { const c = group(0, -.6, 0, still); c.rotation.y = k * Math.PI / 2 + Math.PI / 4; f(c); }; // here z runs out along the diagonal
+        for (let k = 0; k < 4; k++) corner(k, c => {
+          mesh(box(9, .5, 5), F(0xd4dde6), 0, .25, 27, c); mesh(box(8.4, .6, 4.4), F(0x4caf5e), 0, .4, 27, c); for (let i = 0; i < 9; i++) mesh(new THREE.IcosahedronGeometry(.6, 0), F([0x3d9a52, 0xff7fb0, 0x5cc46e, YELLOW][i % 4]), (i % 5 - 2) * 1.7, .95, 26 + i % 2 * 2, c);
+          if (k === 0) { mesh(box(6, 6, 6), F(WHITE), 0, 3, 40, c); mesh(box(6.1, 2.2, 4.4), F(0x7fd4f5), 0, 3.8, 40, c); mesh(box(4.4, 2.2, 6.1), F(0x7fd4f5), 0, 3.8, 40, c); mesh(box(8, .8, 8), F(BLUE), 0, 6.4, 40, c); mesh(box(6.1, .7, 6.1), F(AQUA), 0, 1.2, 40, c); board(5, 1.6, paint(256, 80, q => lay(q, 256, 80, '#ffc928', 'PAY HERE', 50, '#24344a')), 0, 7.6, 36.2, c).rotation.y = Math.PI; }
+          if (k === 1) for (const x of [-6, 0, 6]) { mesh(cyl(1.1, 1.1, 3.6, 12), F(BLUE), x, 1.8, 37, c); mesh(cyl(1.15, 1.15, .7, 12), F(WHITE), x, 2.4, 37, c); mesh(ball(1.1, 10), F(YELLOW), x, 3.6, 37, c); mesh(new THREE.TorusGeometry(1.5, .16, 6, 16, Math.PI), F(0x24344a), x + 1.3, 3.4, 37, c); mesh(cyl(.16, .3, 2.6, 6), F(0x24344a), x + 2.8, 2.1, 37, c); }
+          if (k === 2) { mesh(cyl(2.6, 2.8, 7, 16), F(0xff4fae), 0, 3.5, 38, c); mesh(cyl(1, 2.6, 1.7, 16), F(0xff4fae), 0, 7.8, 38, c); mesh(cyl(1, 1, 1.6, 12), F(WHITE), 0, 9.3, 38, c); mesh(cyl(2.82, 2.9, 2.6, 16), F(WHITE), 0, 3.6, 38, c); mesh(box(1.8, .5, .6), F(WHITE), .6, 10.2, 38, c); const s = mesh(box(6, 2.6, 4), F(YELLOW), 7.4, 1.3, 38, c); s.rotation.y = .4; const t = mesh(box(6.05, .7, 4.05), F(0x35b46a), 7.4, 2.9, 38, c); t.rotation.y = .4; mesh(cyl(2, 1.6, 3, 14), F(AQUA), -6.5, 1.5, 38, c); for (let i = 0; i < 7; i++) mesh(new THREE.IcosahedronGeometry(.8, 1), F(0xffffff), -6.5 + Math.sin(i) * 1.2, 3.1 + i % 2 * .4, 38 + Math.cos(i) * 1.2, c); }
+          if (k === 3) [[-4, 35, 0xff7f3a], [4, 38, 0x5a7dff], [-4, 45, 0xe8424e], [4, 48, 0x35c98f]].forEach(([x, z, p]) => car(x, z, 0, p, c));
+          tree(-10, 42, 1.3, c); tree(11, 45, 1.6, c);
+        });
+        // the town around it
+        const pane = [['#ffd9a8', '#c98f5c'], ['#f7b8c4', '#b86d80'], ['#bfe3c8', '#6fa582'], ['#c5d6f5', '#7088b8'], ['#fff0c4', '#c9a860']].map(([a, b]) => new THREE.MeshLambertMaterial({map: paint(128, 128, g => { g.fillStyle = a; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = b; g.fillRect(9 + i * 30, 9 + j * 30, 20, 21); g.fillStyle = '#e8f8ff'; g.fillRect(11 + i * 30, 11 + j * 30, 16, 17); g.fillStyle = '#7fc0e8'; g.fillRect(11 + i * 30, 20 + j * 30, 16, 8); } })}));
+        const town = group(); ringed(26, (a, b, at, i) => { const h = 13 + i * 7 % 5 * 4, g = group(a * 112, -.6, b * 112, town); g.rotation.y = at; mesh(box(20, h, 16), pane[i % 5], 0, h / 2, 0, g); mesh(box(21, 1, 17), F([0xc98f5c, 0xb86d80, 0x6fa582, 0x7088b8, 0xc9a860][i % 5]), 0, h, 0, g); if (i % 3 === 0) { mesh(cyl(2.4, 2.4, 4, 10), F(0xb88a66), 3, h + 3, 0, g); mesh(new THREE.ConeGeometry(3, 2, 10), F(0x8a5a4a), 3, h + 6, 0, g); } if (i % 2) tree(12, -14, 2, g); });
+        for (let i = 0; i < 9; i++) { const a = i * 2.4; cloud(Math.sin(a) * 160, 44 + i % 3 * 15, Math.cos(a) * 160, 1.6 + i % 3 * .7, new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), town); }
+        fuse(still); fuse(town);
+        // two tall signs with a drop on top
+        const sign = paint(1024, 384, g => { g.fillStyle = '#1277e0'; g.fillRect(0, 0, 1024, 384); g.strokeStyle = '#fff'; g.lineWidth = 16; g.strokeRect(18, 18, 988, 348); g.textAlign = 'center'; g.font = `700 210px ${FONT}`; g.fillStyle = '#fff'; g.fillText('CAR WASH', 512, 222, 920); g.font = `700 84px ${FONT}`; g.fillStyle = '#ffc928'; g.fillText('SHINY IN 60 SECONDS', 512, 326, 900); });
+        const pole = group(); for (const s of [1, -1]) { const g = group(s * 40, 0, s * 40, pole); g.rotation.y = Math.PI / 4 + (s > 0 ? Math.PI : 0); for (const x of [8, -8]) mesh(cyl(.5, .6, 15, 8), F(STEEL), x, 7, -.7, g); board(24, 9, sign, 0, 18, 0, g); mesh(box(25, 10, .8), F(WHITE), 0, 18, -.6, g); mesh(ball(2, 14), F(AQUA), 0, 25, -.5, g); mesh(new THREE.ConeGeometry(1.75, 3, 14), F(AQUA), 0, 27.4, -.5, g); } fuse(pole);
+
+        // strips of cloth
+        const cloth = new THREE.InstancedMesh(box(1.35, 2.5, .1).translate(0, -1.25, 0), flat(0xffffff), strips.length), O = new THREE.Object3D(), K = new THREE.Color(), turn = [0, 1, 2, 3].map(k => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k * Math.PI / 2)), T = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0); cloth.frustumCulled = false; land(cloth);
+        strips.forEach(([, , , k, i], n) => cloth.setColorAt(n, K.set(i % 2 ? 0xffffff : BAY[k][1])));
+        const hang = now => { strips.forEach(([x, y, z, k, i], n) => { O.position.set(x, y, z).applyQuaternion(turn[k]); O.quaternion.copy(turn[k]).multiply(T.setFromAxisAngle(X, Math.sin(now * 1.7 + i * .5 + k) * .38)); O.updateMatrix(); cloth.setMatrixAt(n, O.matrix); }); cloth.instanceMatrix.needsUpdate = true; }; hang(0);
+        // foam that drips from the arches, soap bubbles, foam on the wet edges, and the sprinkler rain
+        const drip = Array.from({length: 96}, (_, i) => ({k: i % 4, x: ((i / 4 | 0) % 11 - 5) * 2.1 + (Math.random() - .5) * .5, s: Math.random(), v: .5 + Math.random() * .3})), foamP = [0, 1, 2, 3].map(k => points(drip.filter(d => d.k === k).flatMap(d => [0, 0, 0]), {color: [0xffb8de, 0xc9efff, 0xffecae, 0xc4ffdc][k], size: 1, blending: THREE.NormalBlending, opacity: .95}));
+        const drops4 = [0, 1, 2, 3].map(k => drip.filter(d => d.k === k)), way4 = [0, 1, 2, 3].map(k => [Math.sin(k * Math.PI / 2), Math.cos(k * Math.PI / 2)]);
+        const bub = Array.from({length: 46}, () => ({x: (Math.random() - .5) * 62, z: (Math.random() - .5) * 62, s: Math.random() * 14, v: .5 + Math.random()})), ringT = paint(64, 64, g => { g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.fillStyle = '#c8f0ff40'; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#ff9ad8'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 21, .3, 1.5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(23, 22, 5, 0, 7); g.fill(); }), bubbles = points(bub.flatMap(b => [b.x, b.s, b.z]), {map: ringT, blending: THREE.NormalBlending, size: .8, opacity: .85});
+        const foamM = new THREE.MeshBasicMaterial({map: disc, color: 0xffffff, transparent: true, opacity: .6, depthWrite: false}), foam = wet.flatMap((q, n) => [0, 1, 2].map(i => ({o: mesh(new THREE.PlaneGeometry(2.4 + i * .7, 1.8 + i * .5).rotateX(UP), foamM, 0, .04, 0, soft), q, a: n * 1.7 + i * 2.1})));
+        const drops = [], RN = 260; for (let i = 0; i < RN; i++) { const [x, z, w, d] = map.zones[i % 4].rect, px = x + (Math.random() - .5) * (w + 2), pz = z + (Math.random() - .5) * (d + 2), y = Math.random() * 9; drops.push(px, y, pz, px, y + .9, pz); }
+        const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, depthWrite: false, opacity: .75})); rain.frustumCulled = false; soft.add(rain);
+        return {posts, soft, fog: 0xbfe2f5, light: [0xffffff, 0xc4d4e4, .82, 0xfff4dc, .5], line: [0x7fd0ff, .5], tick(S, dt, now) {
+          const g = M.wetGrow('wash', S.t); wet.forEach(q => q.o.scale.set(1 + 2 * g / q.w, 1, 1 + 2 * g / q.d));
+          posts.forEach(p => { p.s.rotation.y += p.way * dt * 5; }); spin.forEach(([o, a, v]) => { o.rotation[a] += v * dt; }); hang(now);
+          lights.forEach(([o, on, k]) => { o.visible = (now * .2 + k * .25) % 1 < .5 === !!on; });
+          foamP.forEach((q, k) => { const P = q.geometry.attributes.position; drops4[k].forEach((d, i) => { const t = (d.s + now * d.v) % 1, z = 24.2 - t * 1.6; P.setXYZ(i, d.x * way4[k][1] + z * way4[k][0], 8 * (1 - t * t), z * way4[k][1] - d.x * way4[k][0]); }); P.needsUpdate = true; });
+          foam.forEach(f => { const a = f.a + now * .05, e = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); f.o.position.x = f.q.o.position.x + Math.cos(a) * e * (f.q.w / 2 + g); f.o.position.z = f.q.o.position.z + Math.sin(a) * e * (f.q.d / 2 + g); });
+          const b = bubbles.geometry.attributes.position; bub.forEach((q, i) => { b.setXYZ(i, q.x + Math.sin(now * q.v + i), (q.s + now * q.v) % 14, q.z); }); b.needsUpdate = true;
+          const on = S.t > map.rain.every && S.t % map.rain.every < map.rain.last; rain.visible = on; if (on) { const r = rain.geometry.attributes.position; for (let i = 0; i < RN; i++) { const y = (r.getY(i * 2) - dt * 16 + 9) % 9; r.setY(i * 2, y); r.setY(i * 2 + 1, y + .9); } r.needsUpdate = true; }
+        }};
+      },
+
+      /* ---------- PIXEL ARCADE: inside an old game, with hills, trees, castles and clouds of cubes ---------- */
+      arcade(map) {
+        const W = span(), CYAN = 0x22f0ff, PINK = 0xff2a85, LIME = 0xc6ff3d, GOLD = 0xffd23e, cubes = (n, m, w, h, d) => { const o = new THREE.InstancedMesh(box(w, h, d), m, n); o.frustumCulled = false; land(o); return o; }, O = new THREE.Object3D(), K = new THREE.Color();
+        const set = (o, i, x, y, z, s = 1) => { O.position.set(x, y, z); O.scale.setScalar(s); O.updateMatrix(); o.setMatrixAt(i, O.matrix); };
+        // a sky in hard bands, like a screen with few colors
+        sky([['#04030f', 0], ['#0b0730', .3], ['#1c0f56', .38], ['#3a1680', .43], ['#7a1f98', .465], ['#c92a8e', .487], ['#ff5d6e', .5], ['#070616', .512]].flatMap(([c, a], i, l) => [[a, c], [l[i + 1] ? l[i + 1][1] - .0005 : 1, c]]));
+        floor(map, g => {
+          g.fillStyle = '#0c0b22'; g.fillRect(-W, -W, W * 2, W * 2); for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) { const x = i - W, y = j - W, r = Math.hypot(x + .5, y + .5); if ((i + j) % 2 && r % 9 < 4.5) { g.fillStyle = r < 9 ? '#1d2a6a' : r < 18 ? '#2a1a62' : '#3a1558'; g.fillRect(x, y, 1, 1); } } // rings of loose pixels
+          // the lines of a maze, with dots to eat between them
+          const line = (l, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); l.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.stroke(); }, both = (l, c) => { line(l, c + '55', .7); line(l, c, .22); };
+          for (const a of [1, -1]) for (const b of [1, -1]) { both([[3.6, 12.6], [12.6, 12.6], [12.6, 3.6], [7.4, 3.6], [7.4, 7.4], [3.6, 7.4]].map(([x, y]) => [x * a, y * b]), '#3d6bff'); both([[16, 5], [21, 5], [21, 9], [16, 9]].map(([x, y]) => [x * a, y * b]), '#ff2a85'); both([[5, 16], [9, 16], [9, 21], [5, 21]].map(([x, y]) => [x * a, y * b]), '#ff2a85'); }
+          g.fillStyle = '#ffd9a0'; for (let i = -24; i <= 24; i += 2) for (const s of [14.4, -14.4]) { if (Math.abs(i) < 19) { g.fillRect(i - .18, s - .18, .36, .36); g.fillRect(s - .18, i - .18, .36, .36); } } for (let i = 4; i <= 24; i += 2) for (const s of [1, -1]) { g.fillRect(s * i - .18, -.18, .36, .36); g.fillRect(-.18, s * i - .18, .36, .36); }
+          g.fillStyle = '#ffd23e'; for (const a of [1, -1]) for (const b of [1, -1]) { g.fillRect(a * 14.4 - .7, b * 14.4 - .4, 1.4, .8); g.fillRect(a * 14.4 - .4, b * 14.4 - .7, .8, 1.4); }
+          g.fillStyle = '#ffffff50'; for (const [x, y] of map.blocks) g.fillRect(x - 1.95, y - 1.95, 3.9, 3.9); g.fillStyle = '#0c0b22'; for (const [x, y] of map.blocks) { g.fillRect(x - 1.75, y - 1.75, 3.5, 3.5); } g.fillStyle = '#ffffff28'; for (const [x, y] of map.blocks) { g.fillRect(x - .3, y - 1, .6, 2); g.fillRect(x - 1, y - .3, 2, .6); } // where a block comes back
+        });
+        // a ground with a grid that glows
+        const grid = paint(64, 64, g => { g.fillStyle = '#090720'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#6a2bd0'; g.fillRect(0, 0, 64, 2.5); g.fillRect(0, 0, 2.5, 64); }); grid.wrapS = grid.wrapT = THREE.RepeatWrapping; grid.repeat.set(70, 70); ground(new THREE.MeshBasicMaterial({map: grid}));
+        // walls of bricks, with a crown of cubes
+        walls(map, {paints: [0x2c4be0, 0x6a35d8], foot: 0x151245, top: CYAN, post: 0x3b3490, more(g, long, i) { const a = F(i % 2 ? 0x8a5bff : 0x4f7bff), n = Math.round(long / 2); for (let k = 0; k < n; k++) { const x = (k + .5 - n / 2) * long / n; mesh(box(.9, .5, .08), a, x - .45, .95, -.51, g); mesh(box(.9, .5, .08), a, x + .1, .3, -.51, g); if (k % 2 === 0) mesh(box(1, .7, .9), F(i % 2 ? 0x6a35d8 : 0x2c4be0), x, 1.75, .05, g); } }});
+
+        // the blocks: each one is 4 x 2 x 4 cubes, that come back one by one
+        const nB = map.blocks.length, block = cubes(nB * 32, flat(0xffffff, {emissive: 0x1a1040}), .94, .94, .94), grow = map.blocks.map(() => 1), drawn = map.blocks.map(() => -1);
+        const cell = i => [i % 4 - 1.5, i >> 4, (i >> 2) % 4 - 1.5];
+        for (let i = 0; i < nB * 32; i++) { const [x, y, z] = cell(i % 32), edge = Math.abs(x) > 1 || Math.abs(z) > 1; block.setColorAt(i, K.set(y ? edge ? BLOCK[(x + z + 9) % 2 ? 0 : 1] : GOLD : BLOCK[2])); }
+        const build = (b, up) => { const [bx, bz] = map.blocks[b]; for (let i = 0; i < 32; i++) { const [x, y, z] = cell(i), f = Math.max(0, Math.min(1, up * 34 - i)); set(block, b * 32 + i, bx + x, y + .5 + (1 - f) * 5, bz + z, f || .0001); } block.instanceMatrix.needsUpdate = true; };
+
+        // pictures of cubes. Every letter is a color
+        const INK = {a: LIME, b: CYAN, c: PINK, w: 0xffffff, k: 0x120c30, y: GOLD, o: 0xff8a2e, g: 0x3fd07a, h: 0x2a9a5c, t: 0x8a5a3c, r: 0xff3b4e, p: 0xffb8e0};
+        const HEART = ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], COIN = ['..yyyy..', '.yyyyyy.', 'yyyooyyy', 'yyyoyyyy', 'yyyoyyyy', 'yyyooyyy', '.yyyyyy.', '..yyyy..'], TREE = ['...gg...', '..gggg..', '..ggwg..', '.gggggg.', '.hgggwg.', 'hhgggggg', '...tt...', '...tt...', '...tt...'], CLOUD = ['....wwww....', '..wwwwwwww..', '.wwwwwwwwwww', 'wwwwwwwwwwww', '.pppppppppp.'], SHIP = ['.....ww.....', '....wbbw....', '....wwww....', '.r.wwwwww.r.', 'rwwwwrrwwwwr', 'rwwwwwwwwwwr', 'r...oyyo...r'];
+        const sprite = (art, s, p, deep = 1, m = G) => { art.forEach((r, j) => [...r].forEach((c, i) => { if (INK[c]) mesh(box(s, s, s * deep), m(INK[c]), (i + .5 - r.length / 2) * s, (art.length - j - .5) * s, 0, p); })); return p; };
+        const single = (art, s, x, y, z, turn, m) => { const g = group(x, y, z); sprite(art, s, g, 1, m); fuse(g, true); g.rotation.y = turn; return g; };
+
+        // the block in the middle kicks and never breaks: a box with a gem on it and a coin over it
+        const mid = group(), midM = glow(GOLD); mesh(box(4, 2, 4), F(0x1aa6a0), 0, 1, 0, mid); for (const x of [1.75, -1.75]) for (const z of [1.75, -1.75]) for (const y of [.25, 1.75]) mesh(box(.6, .6, .6), F(0x0d5f6a), x, y, z, mid); fuse(mid, true); mesh(box(4.1, .28, 4.1), midM, 0, 2.05, 0, mid); for (let i = 0; i < 4; i++) { const q = group(0, 0, 0, mid); q.rotation.y = i * Math.PI / 2; ['..w..', '.www.', 'wwwww', '.www.', '..w..'].forEach((r, y) => [...r].forEach((c, x) => { if (c === 'w') mesh(box(.27, .27, .1), G(0xffffff), (x - 2) * .28, 1.55 - y * .28, 2.02, q); })); fuse(q, true); }
+        const prize = single(COIN, .24, 0, 2.6, 0, 0), posts = [{g: mid, x: 0, z: 0, t: 0, c: GOLD}];
+
+        // hills in steps around it: grass on top, earth below
+        const hill = []; for (let x = -74; x <= 74; x += 4) for (let z = -74; z <= 74; z += 4) { const r = Math.hypot(x, z), d = -M.near('arcade', x, z).d; if (d < 8 || r > 74) continue; const n = Math.sin(x * .09 + 1) * Math.cos(z * .08) * 2.4 + Math.sin(x * .21 + z * .13) * 1.3; hill.push([x, z, Math.max(0, Math.round(Math.min(2.6, (d - 8) / 7) + Math.min(1, d / 30) * n))]); }
+        const grown = hill.filter(h => h[2] > 0), tops = cubes(grown.length, flat(0xffffff), 4, 1, 4), earth = cubes(grown.length, flat(0xffffff), 3.98, 1, 3.98); grown.forEach(([x, z, h], i) => { const y = h * 2 - .6; O.scale.set(1, 1, 1); O.position.set(x, y - .5, z); O.updateMatrix(); tops.setMatrixAt(i, O.matrix); tops.setColorAt(i, K.set((x + z >> 2) % 2 ? 0x2fc488 : 0x26a878)); O.position.y = (y - 1) / 2 - .3; O.scale.y = y - .4; O.updateMatrix(); earth.setMatrixAt(i, O.matrix); earth.setColorAt(i, K.set((x + z >> 2) % 2 ? 0x5a2f86 : 0x4c2878)); }); O.scale.set(1, 1, 1);
+        const still = group(); grown.filter((_, i) => i % 23 === 5).forEach(([x, z, h], i) => { if (Math.hypot(x, z) < 42) return; const g = group(x, h * 2 - .6, z, still); g.rotation.y = Math.atan2(-x, -z); sprite(TREE, .95, g, 1, F); });
+        // a castle on both sides
+        for (const s of [1, -1]) { const g = group(s * 64, 2, s * -20, still); g.rotation.y = Math.atan2(-s, s * .3); const a = F(0x8f7bd8), b = F(0x6a58b0); mesh(box(18, 10, 6), a, 0, 5, 0, g); for (const x of [-10, 10]) { mesh(box(6, 17, 6), b, x, 8, 0, g); for (const q of [-2.2, 0, 2.2]) mesh(box(1.3, 1.6, 6.2), b, x + q, 17.2, 0, g); mesh(box(1.6, 2.6, .2), G(GOLD), x, 11, 3.05, g); mesh(box(.3, 5, .3), F(0xffffff), x, 20, 0, g); mesh(box(3, 1.8, .3), G(PINK), x + 1.6, 21.6, 0, g); } for (let q = -3; q <= 3; q++) mesh(box(1.4, 1.6, 6), a, q * 2.6, 10.7, 0, g); mesh(box(4.4, 6, .3), G(0x120c30), 0, 3, 3.05, g); for (const q of [-5.5, 5.5]) mesh(box(1.6, 2.2, .2), G(GOLD), q, 6.4, 3.05, g); }
+        fuse(still);
+        // a low sun with stripes, twice, so that it is there whichever way you drive
+        for (const s of [1, -1]) { const g = group(0, 0, s * 165); for (let i = 0; i < 26; i++) { const y = i * 2.4 - 6, w = Math.sqrt(Math.max(0, 1 - ((y - 14) / 34) ** 2)) * 34; if (i < 14 && i % 2 && i > 1) continue; mesh(box(Math.round(w / 2) * 4, 2.4, .5), G([0xff3d84, 0xff5a6e, 0xff7f57, 0xffa845, GOLD][Math.min(4, i / 5 | 0)]), 0, y, 0, g); } fuse(g, true); }
+        // clouds, a ship that flies by, hearts and coins over the walls
+        const sky2 = group(); for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * TAU, g = group(Math.sin(a) * 84, 24 + i % 3 * 7, Math.cos(a) * 84, sky2); g.rotation.y = a + Math.PI; sprite(CLOUD, 1.5, g, 1.5); } fuse(sky2);
+        const ship = group(); sprite(SHIP, .8, ship); fuse(ship, true);
+        const toys = []; for (let k = 0; k < 4; k++) for (const s of [1, -1]) { const a = k * Math.PI / 2, x = s * 23.5, z = 24.5; toys.push(single((k + (s > 0)) % 2 ? COIN : HEART, .5, x * Math.cos(a) + z * Math.sin(a), 4, z * Math.cos(a) - x * Math.sin(a), 0)); }
+        // the score on top, and stars of cubes
+        const score = [0, 1].map(on => paint(1024, 160, g => { g.fillStyle = '#04030f'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#22f0ff'; for (let i = 0; i < 128; i++) for (const y of [0, 152]) if (i % 2 === on) g.fillRect(i * 8, y, 8, 8); g.textAlign = 'center'; g.font = `700 46px ${FONT}`; g.fillStyle = '#ff2a85'; g.fillText('1UP', 150, 58); g.fillText('HI-SCORE', 512, 58); g.fillText('2UP', 874, 58); g.font = `700 62px ${FONT}`; g.fillStyle = '#fff'; g.fillText('012800', 150, 124); g.fillText('999990', 512, 124); if (on) g.fillText('INSERT', 874, 92 + 30); else g.fillText('COIN', 874, 92 + 30); })), scoreM = glow(0xffffff, {map: score[0]}), rack = group();
+        for (const s of [1, -1]) { const g = group(s * 39, 0, s * 39); g.rotation.y = Math.PI / 4 + (s > 0 ? Math.PI : 0); mesh(new THREE.PlaneGeometry(32, 5), scoreM, 0, 14.5, 0, g); const r = group(g.position.x, 0, g.position.z, rack); r.rotation.y = g.rotation.y; mesh(box(33.6, 6.6, 1), F(0x3b3490), 0, 14.5, -.7, r); for (const x of [12, -12]) mesh(box(1.6, 14, 1.6), F(0x3b3490), x, 6, -.8, r); } fuse(rack);
+        const stars = cubes(170, glow(0xffffff), .8, .8, .8), SC = [0xffffff, CYAN, PINK, GOLD]; for (let i = 0; i < 170; i++) { const a = i * 2.4, r = 110 + i * 37 % 50; set(stars, i, Math.sin(a) * r, 26 + i * 53 % 80, Math.cos(a) * r, .6 + i % 3 * .5); stars.setColorAt(i, K.set(SC[i % 4])); }
+        return {posts, fog: 0x1c0f56, light: [0xe0dcff, 0x3a2a80, 1, 0xffffff, .5], tick(S, dt, now) {
+          for (let b = 0; b < nB; b++) { if (S.blocks[b]) grow[b] = 0; else grow[b] = S.t < 1 ? 1 : Math.min(1, grow[b] + dt * 1.4); if (drawn[b] !== grow[b]) build(b, drawn[b] = grow[b]); }
+          const beat = Math.floor(now * 1.6);
+          midM.color.set(now * 1.5 % 1 < .5 ? GOLD : 0xfff1b0); scoreM.map = score[beat >> 1 & 1]; const turn = Math.floor(now * 8) / 8 * 2; prize.rotation.y = turn; prize.position.y = 2.6 + (beat % 2) * .15; toys.forEach((g, i) => { g.rotation.y = turn + i; g.position.y = 4 + ((beat + i) % 2) * .5; });
+          const f = Math.floor(now * 12) / 12 * 14 % 260 - 130; ship.position.set(f, 32, -60); ship.rotation.z = -.1;
+        }};
+      },
+
+      /* ---------- BROKEN PIER: old wood high above a green sea, at the last light ---------- */
+      pier(map) {
+        const W = span(), SEA = -map.pits[0][4], gapZ = map.pits[0][3], WOOD = 0x8a5a3c, OLD = 0x5a3826, DARK = 0x3f281e, CREAM = 0xfff0d2, RED = 0xe0483c, TEAL = 0x1f8f94;
+        sky([[0, '#23407c'], [.22, '#4f6aa8'], [.36, '#c78aa0'], [.44, '#ff9a5e'], [.49, '#ffcf72'], [.512, '#fff0b8'], [.53, '#2d6f78']]);
+        const boards = (g, x, y, w, h, tint) => { for (let i = 0; i < w / 1.3; i++) { const n = Math.abs(Math.sin((x + i) * 12.9898) * 43758.5) % 1, px = x + i * 1.3, r = tint[n * tint.length | 0]; g.fillStyle = r; g.fillRect(px, y, 1.24, h); g.strokeStyle = '#2a140c30'; g.lineWidth = .05; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(px + .2 + k * .36, y); g.lineTo(px + .25 + k * .36 + n * .1, y + h); g.stroke(); } g.fillStyle = '#ffe2b01c'; g.fillRect(px, y, .14, h); for (let q = (n * 9 | 0) + y; q < y + h; q += 7 + n * 3) { g.fillStyle = '#23120c'; g.fillRect(px, q, 1.24, .12); for (const e of [.25, .9]) for (const f of [-.25, .32]) { g.fillStyle = '#d9b48a'; g.fillRect(px + e, q + f, .1, .1); } } } };
+        floor(map, g => {
+          g.fillStyle = '#23120c'; g.fillRect(-W, -W, W * 2, W * 2); boards(g, -W, -W, W * 2, W * 2, ['#96653f', '#a57048', '#8a5b3a', '#ad7a50', '#9d6b49']);
+          for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 6 + i * 11 % 26; g.fillStyle = '#3a4a4a30'; g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r, 1 + i % 3, .7 + i % 4 * .4, a, 0, 7); g.fill(); } // wet spots
+          for (const s of [1, -1]) { g.save(); g.translate(s * 22, 0); g.globalAlpha = .75; circle(g, 6, '#fff0d2', .35); star(g, 0, 0, 5.4, '#1f8f94', 8, .4); star(g, 0, 0, 3.4, '#e0483c', 4, .3); g.globalAlpha = 1; g.restore(); for (let i = 0; i < 15; i++) { g.fillStyle = i % 2 ? '#fff0d2' : '#e0483c'; g.fillRect(s * 2.9 - .3, i * 2 - 15, .6, 2); } } // worn paint, and a warning along the gap
+        });
+        pits(map, 0x4a2c20, new THREE.MeshBasicMaterial({map: paint(512, 256, g => { g.scale(512 / 12, 256 / 6); g.fillStyle = '#1a0e0c'; g.fillRect(0, 0, 12, 6); boards(g, 0, 0, 12, 6, ['#5e4a42', '#685248', '#54423c']); })}));
+        ramps(map, OLD, 0xb87a48); const posts = map.posts.map(p => post(p, 0xffc94d, RED));
+        // a fence of planks with rope, life buoys and flags
+        walls(map, {paints: [WOOD, 0x7d5036], foot: DARK, top: 0xffc36a, post: OLD, high: 1.15, more(g, long, i) {
+          const n = Math.max(1, Math.round(long / 2.6)); for (let k = 0; k <= n; k++) { const x = (k / n - .5) * long; mesh(cyl(.24, .28, 2.9, 7), F(OLD), x, .9, .1, g); mesh(cyl(.3, .3, .2, 7), F(CREAM), x, 2.35, .1, g); if (k < n) for (let j = 0; j < 4; j++) { const a = -Math.sin(j / 4 * Math.PI) * .35, b = -Math.sin((j + 1) / 4 * Math.PI) * .35, l = long / n / 4, r = mesh(cyl(.07, .07, l * 1.06, 5), F(0xe8cf9a), x + (j + .5) * l, 2.1 + (a + b) / 2, .1, g); r.rotation.z = Math.PI / 2 + Math.atan2(b - a, l); } }
+          for (let k = 0; k < long / 1.3 - 1; k++) mesh(box(.07, 1.1, .05), F(DARK), (k + 1) * 1.3 - long / 2, .5, -.51, g);
+          if (long > 7) for (const x of long > 18 ? [-long / 4, long / 4] : [0]) for (let k = 0; k < 8; k++) mesh(new THREE.TorusGeometry(.55, .17, 6, 4, TAU / 8), F(k % 2 ? 0xffffff : RED), x, .85, -.62, g).rotation.z = k * TAU / 8;
+        }});
+        // the boxes: crates with fish and nets
+        const crates = group(); for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.3, d), F(WOOD), x, .65, z, crates); const n = Math.round(d / 1.75); for (let i = 0; i <= n; i++) mesh(box(w + .12, 1.42, .16), F(OLD), x, .7, z + (i / n - .5) * (d - .16), crates); for (const y of [.2, 1.2]) mesh(box(w + .1, .18, d + .1), F(OLD), x, y, z, crates); mesh(box(w + .14, .1, d + .14), G(0xffd98a), x, 1.42, z, crates); for (let i = 0; i < 9; i++) { const f = mesh(new THREE.OctahedronGeometry(.36), F([0x9fd4e8, 0xffb08a, 0xd8e6ee][i % 3]), x + (i % 3 - 1) * .45, 1.55, z + (i - 4) * .7, crates); f.scale.set(.5, .4, 1.3); f.rotation.y = i; } } fuse(crates);
+        // the legs under it, and the beams
+        const under = group(), leg = (x, z) => { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), x, SEA / 2 - .6, z, under); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), x, SEA + .6, z, under); };
+        map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .4, under), n = Math.max(1, Math.round(long / 7)); for (let k = 0; k < n; k++) { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), (k / n - .5) * long, SEA / 2 - .6, 0, g); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), (k / n - .5) * long, SEA + .6, 0, g); } mesh(box(long, .5, .7), F(WOOD), 0, -.8, 0, g); });
+        for (const s of [1, -1]) { for (let i = -2; i <= 2; i++) leg(s * 2.9, i * gapZ / 4); for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, gapZ / 4 + 1.6), F(OLD), s * 2.9, SEA / 2 - 1, (i + .5) * gapZ / 4, under); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, gapZ + 2), F(WOOD), s * 2.8, -.75, 0, under); }
+        // where it broke: loose ends of planks over the gap, and planks that hang down
+        for (const s of [1, -1]) for (let i = 0; i < gapZ - 1; i++) { const l = .25 + (i * 37 + s * 5) % 11 / 16; mesh(box(l, .12, .8), F([0x96653f, 0xa57048, 0x8a5b3a][i % 3]), s * (2.25 - l / 2), -.12, i + 1 - gapZ / 2, under); }
+        for (const [x, z, y, a, b] of [[1.9, -11, -1.6, .2, 1.3], [-1.9, 2, -1.7, -.1, -1.35], [1.9, 12, -1.5, .1, 1.4]]) mesh(box(3.2, .14, .8), F(0xa57048), x, y, z, under).rotation.set(0, a, b);
+        fuse(under);
+
+        // houses on their own legs in the water, joined by foot bridges
+        const town = group(), house = (x, z, w, d, h, wall, roof, name) => {
+          const g = group(x, 0, z, town); g.rotation.y = Math.atan2(-x, -z); mesh(box(w + 4, .6, d + 4), F(WOOD), 0, -.9, 0, g); for (const a of [1, 0, -1]) for (const b of [1, -1]) mesh(cyl(.5, .55, -SEA, 7), F(OLD), a * w / 2, SEA / 2 - 1, b * d / 2, g);
+          mesh(box(w, h, d), F(wall), 0, h / 2 - .6, 0, g); for (let i = 0; i < h; i++) mesh(box(w + .08, .1, d + .08), F(OLD), 0, i, 0, g); mesh(box(w + .3, .5, d + .3), F(CREAM), 0, h - .6, 0, g); for (const s of [1, -1]) { const r = mesh(box(w + 2, .4, d * .64), F(roof), 0, h + d * .17, s * d * .27, g); r.rotation.x = s * .62; } mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[-d / 2, 0], [d / 2, 0], [0, d * .36]].map(p => new THREE.Vector2(...p))), {depth: w - .1, bevelEnabled: false}).rotateY(Math.PI / 2), F(wall), .05 - w / 2, h - .5, 0, g);
+          for (const q of [-.33, .33]) { mesh(box(w * .2, 2, .1), G(0xffdf90), q * w, 2.6, d / 2 + .06, g); mesh(box(w * .2 + .4, .25, .3), F(CREAM), q * w, 1.5, d / 2 + .1, g); } mesh(box(2, 3.4, .1), F(OLD), 0, 1.1, d / 2 + .08, g); board(w * .82, w * .15, paint(512, 96, q => lay(q, 512, 96, '#2a1712', name, 62, '#ffd98a')), 0, h - .4 - w * .02, d / 2 + .75, g); mesh(box(w * .84, w * .17, .3), F(CREAM), 0, h - .4 - w * .02, d / 2 + .55, g);
+        };
+        house(54, 18, 17, 9, 6, TEAL, RED, 'FISH AND CHIPS'); house(-54, -18, 17, 9, 6, 0xd8784a, 0x3f5f8a, 'BAIT SHOP'); house(-50, 30, 14, 9, 7, 0xe8c27a, TEAL, 'BOAT RIDES'); house(50, -30, 14, 9, 7, 0x9a6fa8, 0xffb35c, 'ICE CREAM');
+        for (const s of [1, -1]) { const b = group(s * 41.5, 0, s * 9, town); for (let i = 0; i < 9; i++) mesh(box(.9, .16, 2.4), F(i % 2 ? WOOD : 0x96653f), i * 1.02 - 4.2, -.7 - Math.sin(i / 8 * Math.PI) * .7, i * .4 * s, b); } fuse(town);
+        // a lighthouse on a rock; its light goes around
+        const rock = group(-66, SEA, 58), tower = group(0, 0, 0, rock); [[0, 0, 11], [8, 4, 7], [-8, -3, 8], [3, -9, 6]].forEach(([x, z, r], i) => { mesh(new THREE.DodecahedronGeometry(r), F(i % 2 ? 0x5f6a78 : 0x6f7a88), x, -r * .35, z, tower).rotation.set(i, i * 2, 0); });
+        for (let i = 0; i < 6; i++) mesh(cyl(4.6 - (i + 1) * .3, 4.6 - i * .3, 5.2, 16), F(i % 2 ? 0xffffff : RED), 0, 7 + i * 5.2, 0, tower); mesh(cyl(4, 4, .8, 16), F(DARK), 0, 36, 0, tower); mesh(cyl(2, 2, 3.6, 12), G(0xfff3c0), 0, 38, 0, tower); mesh(new THREE.ConeGeometry(3.2, 3, 16), F(RED), 0, 41.4, 0, tower); fuse(tower, true);
+        const ray = group(0, 38, 0, rock); for (const s of [1, -1]) { const c = mesh(new THREE.CylinderGeometry(9, 1, 80, 14, 1, true).rotateX(Math.PI / 2), glow(0xfff0b8, {...add, opacity: .13, side: THREE.DoubleSide}), 0, 0, s * 41, ray); if (s < 0) c.rotation.y = Math.PI; }
+        // boats: two to row, two that sail, and buoys
+        const afloat = [[43, 0, .3, 0], [-43, 0, 3.4, 0], [30, 48, 1.2, 2], [-28, -52, 4.2, 2], [40, 24, 0, 1], [-40, -24, 0, 1], [8, 44, 0, 1]].map(([x, z, a, kind], i) => {
+          const g = group(x, SEA, z), c = [RED, TEAL, 0xffc94d, 0xffffff][i % 4]; g.rotation.y = a; if (kind === 1) { mesh(cyl(.5, 1.1, 1.6, 8), F(RED), 0, .6, 0, g); mesh(cyl(.35, .5, .8, 8), F(0xffffff), 0, 1.8, 0, g); mesh(ball(.3), G(0xfff1b0), 0, 2.4, 0, g); fuse(g, true); return g; }
+          const k = kind ? 2.2 : 1; mesh(box(2.2 * k, k, 5 * k), F(c), 0, .3 * k, 0, g); const p = mesh(cyl(1.1 * k, 1.1 * k, k, 3), F(c), 0, .3 * k, 2.9 * k, g); p.scale.z = 1.4; mesh(box(1.7 * k, .1, 4.4 * k), F(OLD), 0, .82 * k, 0, g); for (const q of [1, -1]) mesh(box(1.9 * k, .14, .5), F(CREAM), 0, .95 * k, q * k, g);
+          if (kind) { mesh(cyl(.18, .24, 19, 6), F(OLD), 0, 10, .6, g); for (const [w, h, s, y] of [[7, 14, -1, 4], [5, 11, 1, 4.4]]) { const t = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w * s, 0), new THREE.Vector2(0, h)]); mesh(new THREE.ExtrudeGeometry(t, {depth: .12, bevelEnabled: false}).rotateY(-Math.PI / 2), F(s > 0 ? c : CREAM), 0, y, .6 + s * .4, g); } } fuse(g, true); return g;
+        });
+        // the sea, with the sun in it, and foam around the legs
+        const waves = paint(512, 512, g => { g.fillStyle = '#1b7f8c'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 210; i++) { const x = i * 197 % 512, y = i * 121 % 512, l = 18 + i * 7 % 60; g.strokeStyle = ['#ffd08a66', '#39a9ae', '#8fe0d44d', '#13626f'][i % 4]; g.lineWidth = 2 + i % 3 * 1.5; for (const q of [0, -512]) { g.beginPath(); g.moveTo(x + q, y); g.quadraticCurveTo(x + q + l / 2, y - 7, x + q + l, y); g.stroke(); } } }); waves.wrapS = waves.wrapT = THREE.RepeatWrapping; waves.repeat.set(15, 15);
+        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: waves}), 0, SEA, 0); const glint = mesh(new THREE.PlaneGeometry(26, 170).rotateX(UP), glow(0xffc070, {...add, opacity: .6, map: disc}), 0, SEA + .1, 110); mesh(new THREE.CircleGeometry(17, 40).rotateY(Math.PI), glow(0xfff4c8), 0, 6, 160); mesh(new THREE.PlaneGeometry(110, 110).rotateY(Math.PI), glow(0xffb060, {...add, map: disc, opacity: .6}), 0, 8, 158);
+        const foamM = glow(0xe8fff8, {transparent: true, opacity: .4, depthWrite: false}), feet = group(); map.sides.forEach(s => { const n = Math.max(1, Math.round(s.len / 7)); for (let k = 0; k < n; k++) mesh(new THREE.RingGeometry(.75, 1.4, 12).rotateX(UP), foamM, s.x + s.ux * s.len * k / n, SEA + .06, s.z + s.uz * s.len * k / n, feet); }); fuse(feet);
+        // the fair on the shore, far behind, with hills and clouds
+        const shore = group(); for (const [x, z, r, c] of [[-60, 165, 60, 0x4a6a72], [40, 178, 46, 0x567680], [-130, 130, 50, 0x43616c], [120, 150, 40, 0x4a6a72]]) { const h = mesh(new THREE.IcosahedronGeometry(r, 1), F(c), x, SEA - r * .12, z, shore); h.scale.y = .34; } for (const [x, c] of [[-96, RED], [-24, TEAL], [-8, 0xffb35c]]) { mesh(cyl(6, 6, 6, 10), F(CREAM), x, -1.5, 122, shore); mesh(cyl(.2, 8, 7, 10), F(c), x, 5, 122, shore); } mesh(box(110, 6, 22), F(0xc9a070), -60, SEA + 1, 124, shore); fuse(shore);
+        const roll = bigWheel(-56, 21, 122, 22, [RED, 0xffc94d, TEAL, 0xff9ab8], 0xff8a6a, 0x6a5a78), haze = new THREE.MeshBasicMaterial({color: 0xffc9a0, fog: false}), high = group(); for (let i = 0; i < 8; i++) { const a = i * 2.4 + 1; cloud(Math.sin(a) * 165, 34 + i % 3 * 14, Math.cos(a) * 165, 1.5 + i % 3 * .6, haze, high); } fuse(high);
+        // lamps on strings, and gulls
+        const lamps = [], masts = group(); map.sides.forEach((s, i) => { // from corner to corner, all the way around
+          const {g, long} = outside(map, i, 2.2, masts), a = g.rotation.y, n = Math.max(2, Math.round(long / 1.9)), low = Math.min(1.8, long / 7); mesh(cyl(.14, .2, 9.4, 6), F(OLD), -long / 2, 4, 0, g); mesh(ball(.3), G(0xfff1b0), -long / 2, 8.8, 0, g);
+          for (let k = 0; k < n; k++) { const x = (k / n - .5) * long; lamps.push(g.position.x + x * Math.cos(a), 8.6 - Math.sin(k / n * Math.PI) * low, g.position.z - x * Math.sin(a)); }
+        }); fuse(masts); points(lamps, {color: 0xffd98a, size: 1.7});
+        const wing = new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide}), wingG = new THREE.PlaneGeometry(1.5, .5).rotateX(UP).translate(.75, 0, 0), gulls = [0, 1, 2, 3, 4, 5, 6].map(i => { const g = group(), l = mesh(wingG, wing, 0, 0, 0, g), r = mesh(wingG, wing, 0, 0, 0, g); r.rotation.y = Math.PI; mesh(box(.3, .28, 1), F(0xffffff), 0, 0, 0, g); return {g, l, r, i}; });
+        // where the ring will close
+        const goal = mesh(new THREE.RingGeometry(8.5, 9, 56).rotateX(UP), glow(0xff2244, {transparent: true, depthWrite: false, opacity: .6}), 0, .03, 0);
+        return {posts, fog: 0xe0a080, light: [0xffe6cc, 0x7a5a54, .92, 0xffc27a, .6], tick(S, dt, now) {
+          roll(now); waves.offset.set(now * .008, Math.sin(now * .5) * .015); glint.material.opacity = .5 + .1 * Math.sin(now * 2); ray.rotation.y = now * .5; foamM.opacity = .4 + .15 * Math.sin(now * 1.6);
+          gulls.forEach(({g, l, r, i}) => { const a = now * (.16 + i * .02) + i * 1.9, R = 42 + i * 6; g.position.set(Math.sin(a) * R, 11 + i * 1.6 + Math.sin(now + i), Math.cos(a) * R); g.rotation.y = a + Math.PI / 2; l.rotation.z = .25 + Math.sin(now * 7 + i) * .4; r.rotation.z = -l.rotation.z; });
+          afloat.forEach((g, i) => { g.position.y = SEA + Math.sin(now * 1.3 + i * 2) * .18; g.rotation.z = Math.sin(now * 1.1 + i) * .07; });
+          goal.position.x = S.mid[0]; goal.position.z = S.mid[1]; goal.material.opacity = S.t > S.ring ? .6 + .3 * Math.sin(now * 5) : .4;
+        }};
+      }
+    };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

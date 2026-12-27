@@ -72,7 +72,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 /* home: your cart on the left, everything to press on the right */
 #menu[data-page=home]{touch-action:pan-y;background:linear-gradient(90deg,#07071200 34%,#070712d9 56%,#070712 72%)}
 #home{max-width:none;margin:0;align-self:center;justify-content:end;grid-template-columns:min(430px,46vw)}
-#bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;text-shadow:0 1px 4px #000}
+#bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;padding:2px 12px;border-radius:4px 12px;background:#070712a8}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}
@@ -147,6 +147,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="cart-body.js"></script>
 <script src="cart-fx.js"></script>
 <script src="cart-garage.js"></script>
+<script src="map-scenes.js"></script>
 <script src="map-look.js"></script>
 <script src="cart-power-look.js"></script>
 <script src="cart-bounty-look.js"></script>
@@ -180,7 +181,6 @@ let R; if (!window.THREE) fail('The 3D library did not load. Reload the page to 
 try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, powerPreference: 'high-performance'}); } catch (e) { fail('This game needs 3D graphics (WebGL), and this browser has it turned off.'); throw e; }
 const sharp = () => R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); sharp();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 400); scene.fog = new THREE.Fog(0x1a0b33, 60, 170);
-scene.add(new THREE.HemisphereLight(0xb8a8ff, 0x2a1450, .95)); const sun = new THREE.DirectionalLight(0xffe2c4, .75); sun.position.set(18, 40, -12); scene.add(sun);
 const D = MapLook(THREE, scene), {flat, glow, add, mesh, box, cyl, paint, disc} = D;
 
 // closing ring
@@ -501,7 +501,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -17, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down

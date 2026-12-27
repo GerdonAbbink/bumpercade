@@ -2,7 +2,7 @@
 *
 !index.html
 !cart-*.js
-!map-look.js
+!map-*.js
 !lib
 !lib/**
 !manifest.webmanifest

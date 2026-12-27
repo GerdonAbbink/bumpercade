@@ -30,11 +30,11 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 
 Every map has its own shape.
 
-- **Fairground:** a round circus ring with a merry-go-round in the middle. Dry floor, and two loose ramps to jump over other carts. The one to learn on.
-- **Ice Rink:** a long hockey rink with two goals. Everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
-- **Car Wash:** a cross with four wash bays, and wet floor in front of the red wall at the end of each. Ram over it and you slide straight on, whatever way you turn.
+- **Fairground:** a round ring of sawdust under the edge of a circus tent, with a merry-go-round in the middle and the fair around it. Dry floor, and two loose ramps to jump over other carts. The one to learn on.
+- **Ice Rink:** a long hockey rink with two goals, in a full arena. Everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
+- **Car Wash:** a yard with four wash tunnels: Soap, Rinse, Wax and Dry, with soapy floor in front of the red wall at each. Ram over it and you slide straight on, whatever way you turn.
 - **Broken Pier:** two halves of a pier that slid apart, with a dock at each end. Ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
-- **Pixel Arcade:** a circle drawn in big pixels, with steps for walls. Ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
+- **Pixel Arcade:** a circle drawn in big pixels, with steps for walls, inside an old game. Ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
 ## Power-ups
 
@@ -93,7 +93,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
 - `cart-model.js`: the shapes of the carts (bumper car, hot rod, coach, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
-- `map-look.js`: how the maps are drawn.
+- `map-look.js`: the parts every map is drawn with: floor, walls, ramps, light. `map-scenes.js`: what stands on and around each map.
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
 - `cart-net.js`: online rules. The host sends the truth, a guest plays it forward to hide the lag. Also the fake lag practice.
