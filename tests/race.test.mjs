@@ -12,7 +12,7 @@ import '../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = Object.keys(CartMaps.MAPS);
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'race', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
 // puts a cart on the line of a gate, beside the middle if a post stands there
-const jump = (S, c, g) => { const [x, z] = [.5, .25, .75].map(t => [g.ax + (g.bx - g.ax) * t, g.az + (g.bz - g.az) * t]).find(([x, z]) => C.free(S, x, z)); Object.assign(c, {x, z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
+const jump = (S, c, g) => { const [x, z] = [.5, .25, .75].map(t => [g.ax + (g.bx - g.ax) * t, g.az + (g.bz - g.az) * t]).sort((a, b) => C.free(S, ...b) - C.free(S, ...a))[0]; Object.assign(c, {x, z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
 
 for (const map of MAPS) test(`Race on ${map}: somebody finishes in about a minute, and the race goes on until all are in, or 30 seconds are over`, () => {
   let t = 0, all = 0, home = 0; const M = 10;
