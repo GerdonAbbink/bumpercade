@@ -14,7 +14,8 @@ test('one player can not flood the others with faces, and does not block somebod
 });
 
 test('a face hangs above the bounty crown, the crown and the bomb', () => {
-  const S = {bounty: 2, game: {own: 3}}; assert.ok(E.height(S, 2) > E.height(S, 3)); assert.ok(E.height(S, 3) > E.height(S, 1)); assert.ok(E.height({bounty: -1, game: {own: -1}}, 0) > 2);
+  const S = {mode: 'crown', bounty: 2, game: {own: 3}}; assert.ok(E.height(S, 2) > E.height(S, 3)); assert.ok(E.height(S, 3) > E.height(S, 1)); assert.ok(E.height({bounty: -1, game: {own: -1}}, 0) > 2);
+  assert.equal(E.height({...S, mode: 'gold'}, 3), E.height(S, 1)); // the richest in Gold Rush has nothing on its head
 });
 
 test('the page loads the faces before the online part, and every face has a key', () => {

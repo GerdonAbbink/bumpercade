@@ -26,7 +26,7 @@
   const canvas = f => { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'), f); return c; };
 
   // how high the face hangs: above the crown, the bomb or the bounty when the cart has one
-  const height = (S, id) => id === S.bounty && id ? 7.2 : S.game && S.game.own === id ? 5.4 : id ? 3.9 : 3.3;
+  const height = (S, id) => id === S.bounty && id ? 7.2 : ['crown', 'bomb'].includes(S.mode) && S.game.own === id ? 5.4 : id ? 3.9 : 3.3;
   function look(THREE, scene) {
     const maps = FACES.map((_, f) => new THREE.CanvasTexture(canvas(f))), on = new Map(); // on: by cart, {s: the picture, age}
     const clear = () => { for (const q of on.values()) q.s.visible = false; };
