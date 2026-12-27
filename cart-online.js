@@ -12,22 +12,32 @@
 #mpL{display:grid;gap:10px}#mpL .b,#mpL .row{width:100%}#quick{min-height:clamp(60px,15vh,110px);font-size:26px}#joinR{display:grid;grid-template-columns:1fr 1fr;gap:10px}#incode{text-transform:uppercase;letter-spacing:.2em;text-align:center}
 .cap{font-size:14px;color:var(--mut)}.vis{display:grid;gap:6px}#rules{flex-wrap:wrap}#rules button{flex:1 0 40%}#oops{color:#ff8ba0;margin:0}#mp #wait{margin:20px 0;font-size:20px}
 #pub{display:flex;align-items:center;gap:10px}#pub b{flex:1;font-size:18px}#pub b small{color:var(--mut);font-weight:500;font-size:14px;margin-left:8px}#pub button{min-height:40px;font-size:15px;padding:0 14px}
-#list{max-height:44vh;overflow:auto;margin-top:6px}#list div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}#list b{font-size:17px;line-height:1.2}#list small{display:block;font-size:14px;font-weight:500;color:var(--mut)}#list i{font-style:normal;color:var(--mut);font-size:15px}#list button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}#list button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
+#pub .row{flex:1;min-width:0}#pub .row button{height:40px}:is(#list,#friends){max-height:44vh;overflow:auto;margin-top:6px}#friends{display:grid;gap:8px;align-content:start}#friends p{margin:0;font-size:15px;color:var(--mut)}#friends #frS{color:var(--l)}#friends p+.b{margin-top:8px;width:100%}#addF{display:flex;gap:8px}#mp #addF :is(input,.b){height:42px;min-height:42px}#addF input{flex:1}#addF .b{flex:none;padding:0 14px;font-size:15px}
+:is(#list,#friends>div)>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}:is(#list,#friends) b{font-size:17px;line-height:1.2}:is(#list,#friends) small{display:block;font-size:14px;font-weight:500;color:var(--mut)}:is(#list,#friends) i{font-style:normal;color:var(--mut);font-size:15px}#friends>div>div{grid-template-columns:minmax(0,1fr) auto}#friends .off b{color:var(--mut)}#friends .pub small{color:var(--l)}:is(#list,#friends>div>div) button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}:is(#list,#friends>div>div) button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
 #rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}
 #code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:30px}#who li button{margin-left:auto}#who button{min-height:40px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
-@media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}#list{max-height:calc(100dvh - 134px)}.bar .b{min-height:42px}}
+@media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:42px;height:42px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:42px}}
 @media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
-  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, sure = 0; // sure: the player you want to remove, after the first tap
+  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.nick) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
+  // friends only work with an account, so not on every address
+  const friends = G.account && window.CartFriends ? CartFriends({account: G.account, rooms: () => rooms, join, audio: G.audio, settings() { state = 'off'; G.go('set'); }, changed: badge,
+    doing: () => ({room: state === 'room', pub: info.pub, code: R && R.code, match: G.mode !== 'menu'})}) : null;
+  function badge(n) { const b = $('goOn'); b.textContent = 'Multiplayer'; if (n) { const i = el('i', n); i.setAttribute('aria-label', `${n} friend request${n > 1 ? 's' : ''}`); b.append(i); } if ($('tabF')) $('tabF').textContent = tabName(n); }
+  function tabName(n) { return n ? `Friends (${n})` : 'Friends'; }
+  function tabs() {
+    const b = (k, t, id) => { const e = el('button', t, {id, onclick() { tab = k; draw(); if (k === 'friends') friends.load(); }}); e.setAttribute('aria-pressed', tab === k); return e; };
+    return el('div', '', {className: 'row'}, b('pub', 'Public', 'tabP'), b('friends', tabName(friends.asks), 'tabF'));
+  }
   function visRow() {
     const pick = v => () => { pub = v; if (R && host) { info.pub = v; meta(); tell(); } draw(); }, b = (t, v) => { const e = el('button', t, {onclick: pick(v)}); e.setAttribute('aria-pressed', pub === v); return e; };
     return el('div', '', {className: 'vis'}, el('div', '', {className: 'row'}, b('Private', false), b('Public', true)), el('span', pub ? 'Your room is in the list, everyone can join' : 'Your room only opens with the code', {className: 'cap'}));
@@ -50,7 +60,7 @@
     $('rec').textContent = ''; $('rec').append(num(r.wins, 'Wins'), num(r.kills, 'Wrecks'), num(Y.kd(r), 'W/D'), num(r.streak, 'Best streak'));
     box.className = 'two'; box.append(
       el('div', '', {id: 'mpL'}, ...oops ? [el('p', oops, {id: 'oops'})] : [], el('button', 'Quick Play', {id: 'quick', className: 'b go', onclick: quick}), el('div', '', {id: 'joinR'}, c, el('button', 'Join Room', {id: 'join', className: 'b', onclick: go})), el('button', 'Host Room', {id: 'host', className: 'b', onclick: hostRoom}), visRow()),
-      el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick: refresh})), el('div', '', {id: 'list'})));
+      el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, friends ? tabs() : el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick() { refresh(); if (friends && tab === 'friends') friends.load(); }})), friends && tab === 'friends' ? friends.el : el('div', '', {id: 'list'})));
     drawList();
   }
   // a room shows on its own page, and next to the match menu while you play
@@ -78,7 +88,7 @@
     const b = el('button', sure === id ? 'Sure?' : 'Remove', {onclick() { if (sure === id) { sure = 0; R.tell({t: 'kick', id}); b.disabled = true; } else { sure = id; drawRoom(); } }}); b.setAttribute('aria-label', `Remove ${name}`); return b;
   }
   function drawList() {
-    const box = $('list'); if (!box) return; $('live').textContent = busy ? 'Refreshing' : rooms.length ? `${rooms.length} live` : '';
+    if (friends && tab === 'friends') return friends.draw(); const box = $('list'); if (!box) return; if ($('live')) $('live').textContent = busy ? 'Refreshing' : rooms.length ? `${rooms.length} live` : '';
     const back = left && Date.now() - left.at < KEEP && !rooms.some(r => r.code === left.code) ? left : null; box.textContent = '';
     const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `${modeName(r.mode)}, ${r.code}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
     if (back) row(back, 'Open', 'Keep playing', () => playOpen(back), true);

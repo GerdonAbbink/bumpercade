@@ -86,7 +86,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;padding:2px 12px;border-radius:4px 12px;background:#070712a8}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
-#links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}
+#links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}#goOn i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--p);color:#fff;font-size:15px;line-height:24px;font-style:normal}
 /* the game as an app, see cart-install.js */
 #inst{position:fixed;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb));width:min(300px,calc(100vw - 80px - min(430px,46vw) - var(--sl) - var(--sr)));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 6px 12px 14px;border:2px solid var(--c);border-radius:4px 14px;background:var(--panel);font-size:15px;line-height:1.3}
 #inst strong{font-size:17px}#inst p{grid-column:1/-1;margin:0;padding-right:8px}#inst p svg{width:18px;height:18px;vertical-align:-3px}#inst .go{grid-column:1/-1;margin:6px 8px 0 0;min-height:44px}#inst .x{width:44px;height:44px;padding:11px;border:0;background:none}
@@ -598,5 +598,6 @@ window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, g
 </script>
 <script src="cart-room.js"></script>
 <script src="cart-lobby.js"></script>
+<script src="cart-friends.js"></script>
 <script src="cart-online.js"></script>
 </body></html>

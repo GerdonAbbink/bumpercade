@@ -154,6 +154,8 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
     addEventListener('online', () => { if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
-    return {open: () => { draw(); load(); }, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
+    // what the friends list needs. why: out (not signed in), nick (no nickname yet) or wait
+    const link = () => ready() && store.nick ? {db: F.D, fs: F.fs, root: ROOT, uid: user.uid, nick: store.nick} : {why: ready() ? 'nick' : user || store.sync && !store.sync.off && !note ? 'wait' : 'out'};
+    return {get link() { return link(); }, pick: open, open: () => { draw(); load(); }, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
   }, {merge, tidy, enter, step, adopt, cleanNick: name, key});
 })(typeof window !== 'undefined' ? window : globalThis);
