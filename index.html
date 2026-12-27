@@ -340,7 +340,7 @@ function go(p) {
 // at the end of a match the last wreck comes back in slow motion; when you are out before the end, your own. See cart-wreck.js
 const tape = CartWreck.recorder(); let film = null; // film: what is shown now. i: which step, end: the match as it really ended
 function startFilm() {
-  if (S.mode === 'race') return false; const f = tape.take(!!rest); if (!f) return false; // a race is about the finish, not about the last wreck const {id, by} = f.e;
+  if (S.mode === 'race') return false; const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e; // a race is about the finish, not about the last wreck
   film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
   S.carts.forEach((c, i) => { const v = V[i]; FX.reset(v); FX.trail(v, 0, false); v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; });
   $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${id ? NAMES[id] : 'you'}`; $('filmS').textContent = touch ? 'Tap to skip' : 'Click or Space to skip';

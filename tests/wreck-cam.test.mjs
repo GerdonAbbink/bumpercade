@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
@@ -50,4 +51,9 @@ test('a guest with lag gets a film too', () => {
 test('it is slow around the hit and short as a whole', () => {
   let t = 0; for (let i = 0; i < LONG; i++) t += C.DT / W.speed(i * C.DT - W.BEFORE);
   assert.ok(W.speed(0) < .5 && t > 3 && t < 6, `${t} seconds`);
+});
+
+test('Race has no wreck cam, and the film still reads who wrecked whom', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), fn = page.match(/function startFilm\(\) \{[\s\S]*?\n\}/)[0], code = fn.replace(/\/\/.*$/gm, '');
+  assert.match(code, /if \(S\.mode === 'race'\) return false/); assert.match(code, /const \{id, by\} = f\.e/); assert.match(code, /NAMES\[id\]/);
 });

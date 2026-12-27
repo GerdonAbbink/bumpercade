@@ -9,9 +9,11 @@ import '../cart-modes.js';
 import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = Object.keys(CartMaps.MAPS);
+const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = Object.keys(CartMaps.MAPS), TRACKS = CartMaps.TRACKS;
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'race', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
-const jump = (S, c, g) => { Object.assign(c, {x: g.x, z: g.z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
+// some gates have a post on the middle: stand on a free piece of the line
+const at = (S, g) => { if (C.free(S, g.x, g.z)) return [g.x, g.z]; for (let t = .15; t <= .85; t += .05) { const x = g.ax + (g.bx - g.ax) * t, z = g.az + (g.bz - g.az) * t; if (C.free(S, x, z)) return [x, z]; } return [g.x, g.z]; };
+const jump = (S, c, g) => { const [x, z] = at(S, g); Object.assign(c, {x, z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
 
 for (const map of MAPS) test(`Race on ${map}: somebody finishes in about a minute, and the race goes on until all are in, or 30 seconds are over`, () => {
   let t = 0, all = 0, home = 0; const M = 10;
@@ -55,4 +57,21 @@ test('other modes still start and come back where they did', () => { const S = C
 
 test('the rare power-up lies on the road, also for a guest', () => {
   for (const map of MAPS) { const S = make({map}), it = S.items.find(i => i.k === 'ball'), g = new N.Guest({n: 5, mode: 'race', map}, 1, () => {}); assert.ok(C.free(S, it.x, it.z), map); assert.deepEqual([g.S.items.find(i => i.k === 'ball')].map(i => [i.x, i.z])[0], [it.x, it.z]); }
+});
+
+test('the race tracks are only for Race, and every other mode stays on the arenas', () => {
+  assert.deepEqual(TRACKS, ['toys', 'canyon', 'frost']); assert.deepEqual(CartMaps.ids('race'), [...TRACKS, ...CartMaps.ids()]);
+  for (const map of TRACKS) {
+    assert.equal(C.create({map, mode: 'race'}).map, map); assert.equal(C.create({map, mode: 'last'}).map, 'fair'); assert.equal(C.create({map, mode: 'flag'}).map, 'fair');
+    const S = make({map}), M = CartMaps.MAPS[map]; assert.ok(M.road); assert.equal(M.track.laps, 3);
+    for (const c of S.carts) assert.ok(C.free(S, c.x, c.z), `${map} start`);
+  }
+});
+
+test('a fast strip on a race track speeds you up, Frost Pass bends are ice, Canyon Jump pits wreck', () => {
+  const go = (map, x, z, head, n = 90) => { const S = C.create({n: 2, map, mode: 'race'}), c = S.carts[0]; Object.assign(S.carts[1], {x: 0, z: 0, prot: 99}); Object.assign(c, {x, z, head, vx: 0, vz: 0, prot: 0}); const I = {mx: Math.sin(head), mz: Math.cos(head), ram: false}; for (let i = 0; i < n; i++) C.step(S, {0: I, 1: N.REST}); return Math.hypot(c.vx, c.vz); };
+  assert.equal(CartMaps.floorAt('toys', 18, 36.5, 0), 'fast'); assert.ok(go('toys', 18, 36.5, Math.PI / 2) > go('toys', 18, 30, Math.PI / 2) + 1);
+  assert.equal(CartMaps.floorAt('frost', 47, 13, 0), 'ice'); assert.equal(CartMaps.floorAt('frost', 8, 37, 0), 'dry');
+  const S = make({map: 'canyon', n: 2}), c = S.carts[0]; S.carts[1].alive = false; S.carts[1].respT = 1e9; Object.assign(c, {x: 17, z: 36, y: 0, vx: 0, vz: 0, air: false, prot: 0});
+  for (let i = 0; i < 180 && c.alive; i++) C.step(S, still(S)); assert.ok(!c.alive); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 0 && e.how === 'fall'));
 });

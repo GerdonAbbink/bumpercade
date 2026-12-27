@@ -13,7 +13,7 @@ test('names can not carry page code', () => {
 });
 test('a device number and a mode can not carry anything strange', () => {
   assert.equal(cleanId('ab12cd34ef56'), 'ab12cd34ef56'); for (const bad of ['', 'short', 'A'.repeat(12), 'a'.repeat(99), null]) assert.equal(cleanId(bad), '');
-  assert.equal(cleanMode('crown'), 'crown'); for (const bad of ['', '<b>', null, 'x'.repeat(50)]) assert.equal(cleanMode(bad), 'last');
+  assert.equal(cleanMode('crown'), 'crown'); for (const mode of ['race', 'flag', 'gold', 'team', 'bomb', 'infect']) assert.equal(cleanMode(mode), mode); for (const bad of ['', '<b>', null, 'x'.repeat(50)]) assert.equal(cleanMode(bad), 'last');
 });
 test('a room is full at 8 people, and a free place is used again', () => {
   assert.equal(freeId([0]), 1);

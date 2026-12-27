@@ -37,3 +37,28 @@ test('the pink team can win too', () => {
   const won = new Set(); for (let seed = 1; seed <= 12 && won.size < 2; seed++) { const S = C.create({n: 6, seed, mode: 'team', side: 1, human: -1}); while (!S.over) C.step(S); won.add(S.carts[0].place); assert.equal(S.carts[0].place === 1, C.ranks(S)[0].team === 1); }
   assert.equal(won.size, 2);
 });
+
+test('during a match you trade places with a bot of the other team, and the score stays with the old side', () => {
+  for (const mode of KINDS) {
+    const S = C.create({n: 6, mode, seed: 2, side: 0}), a = S.carts[0], b = S.carts.find(c => c.team === 1); a.kills = 4; a.pts = 2; b.kills = 1; b.pts = 0;
+    assert.equal(C.toSide(S, 0, 0), false); assert.equal(C.toSide(S, 0, 7), false); assert.ok(C.toSide(S, 0, 1));
+    assert.equal(a.team, 1); assert.equal(b.team, 0); assert.equal(a.kills, 1); assert.equal(b.kills, 4); assert.equal(a.pts, 0); assert.equal(b.pts, 2);
+    assert.equal(S.carts.filter(c => c.team).length, 3); assert.ok(S.ev.some(e => e.k === 'side' && e.id === 0) && S.ev.some(e => e.k === 'side' && e.id === b.id));
+    assert.equal(C.toSide(S, 0, 1), false); S.over = true; assert.equal(C.toSide(S, 0, 0), false);
+  }
+  assert.equal(C.toSide(C.create({mode: 'ffa'}), 0, 1), false);
+  const T = C.create({n: 6, mode: 'team'}); assert.equal(C.toSide(T, 0, 1, [0, 1, 3, 5]), false); // every cart of that team is a person
+});
+
+test('Capture the Flag: changing team drops the flag you carry', () => {
+  const S = C.create({n: 6, mode: 'flag', seed: 2, human: -1}), blue = S.carts.find(c => c.team === 0); Object.assign(blue, {x: S.flags[1].x, z: S.flags[1].z, vx: 0, vz: 0, prot: 0});
+  for (let i = 0; i < 5; i++) C.step(S); assert.equal(S.flags[1].own, blue.id); assert.ok(C.toSide(S, blue.id, 1));
+  assert.equal(S.flags[1].own, -1); assert.ok(S.flags[1].out); assert.equal(blue.team, 1);
+});
+
+test('online a player can change team in the match, and a guest sees the new sides', () => {
+  const sent = [], h = new N.Host({n: 8, seed: 3, mode: 'team'}, (p, m) => sent.push(m)), me = h.seat(1, 0), other = h.seat(2, 1);
+  assert.equal(h.S.carts[me].team, 0); h.toSide(me, 1); assert.equal(h.S.carts[me].team, 1); assert.equal(h.S.carts.filter(c => c.team).length, 4);
+  const g = new N.Guest(h.opts, me, () => {}); g.first(h.now()); assert.equal(g.S.carts[0].team, 1); g.S.carts.forEach((c, k) => assert.equal(c.team, h.S.carts[N.swap(k, me)].team));
+  const was = h.S.carts[other].team; h.toSide(other, was); assert.equal(h.S.carts[other].team, was);
+});
