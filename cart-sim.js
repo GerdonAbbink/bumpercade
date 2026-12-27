@@ -18,15 +18,15 @@
 
   function create({n = 5, seed = 1, skill = 1, tune = {}, human = 0, map = 'fair', mode = 'last', rules = []} = {}) {
     if (!Object.keys(MODES).includes(mode)) mode = 'last';
-    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
+    const S = {t: 0, over: false, winner: -1, zone: 40, mid: [0, 0], ev: [], dice: seed, map: Object.keys(MAPS).includes(map) ? map : 'fair', mode, ring: MODES[mode].open ? 1e9 : MODES[mode].ring, end: MODES[mode].end || 0, tune: {...TUNE, ...tune}, skill: SKILL[skill], human, rules: RULES.on(rules), bounty: -1, carts: []};
     S.rad = RAD * (S.rules.tiny ? RULES.TINY : 1); if (S.rules.knock) S.tune.knock *= RULES.KNOCK; // rad: how big the carts are
     S.lives = S.rules.one && !S.end ? 1 : n > 6 && MODES[mode].few || LIVES; // how many everybody starts with
-    const M = MAPS[S.map]; if (M.mids) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = M.wide || 40; // where the ring closes, and how wide it starts
+    const M = MAPS[S.map]; if (M.mids && !MODES[mode].open) S.mid = M.mids[rand(S) * M.mids.length | 0]; S.wide = S.zone = M.wide || 40; // where the ring closes, and how wide it starts
     POWER.match(S, MODES[mode].rare); setBlocks(S, (MAPS[S.map].blocks || []).map(() => 0));
     for (let i = 0; i < n; i++) {
       const c = {id: i, lives: S.lives, kills: 0, deaths: 0, bumps: 0, crashes: 0, place: 0, ai: {tgt: -1, item: -1, leap: null, think: 0, side: i % 2 ? 1 : -1}};
-      if (mode === 'team') c.team = i % 2;
-      STYLE.match(c); S.carts.push(c); put(S, c, MAPS[S.map].spawns[i]); c.prot = 4;
+      if (MODES[mode].teams) c.team = i % 2;
+      STYLE.match(c); S.carts.push(c); put(S, c, GAME.start(S, c)); c.prot = 4;
     }
     GAME.match(S); return S;
   }
@@ -45,15 +45,15 @@
   const teamKills = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.kills : 0), 0);
   // the carts from best to worst. Same wrecks: who was wrecked less often is better, then who landed more rams
   function ranks(S) {
-    const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {kills: 0, deaths: 0, bumps: 0});
+    const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({pts: o.pts + c.pts, kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {pts: 0, kills: 0, deaths: 0, bumps: 0});
     if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
-    if (S.mode !== 'team') return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
-    const first = by(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads
-    return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : by(a, b) || a.id - b.id);
+    if (!MODES[S.mode].teams) return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
+    const best = (a, b) => b.pts - a.pts || by(a, b), first = best(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads. Points are flags; plain Teams has none
+    return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : best(a, b) || a.id - b.id);
   }
   // the match is over, because time is up or somebody reached the goal. In Teams the whole team that won is first
   function timeUp(S) {
-    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = S.mode === 'team' ? c.team === l[0].team ? 1 : 2 : GAME.won(S, c) ? 1 : i + 1);
+    const l = ranks(S); S.over = true; S.winner = l[0].id; l.forEach((c, i) => c.place = MODES[S.mode].teams ? c.team === l[0].team ? 1 : 2 : GAME.won(S, c) ? 1 : i + 1);
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
@@ -62,7 +62,7 @@
   }
   function respawn(S, c) {
     let best = null, bd = -1;
-    for (const p of MAPS[S.map].spawns) {
+    for (const p of GAME.spawns(S, c.team)) {
       const [mx, mz] = S.mid, k = Math.min(1, Math.max(0, S.zone - 3) / (Math.hypot(p[0] - mx, p[1] - mz) || 1)), q = [mx + (p[0] - mx) * k, mz + (p[1] - mz) * k];
       if (!free(S, q[0], q[1])) continue;
       let d = 99; for (const o of S.carts) if (o.alive) d = Math.min(d, Math.hypot(o.x - q[0], o.z - q[1]));
