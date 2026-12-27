@@ -23,7 +23,8 @@
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
-  const LK = window.CartLooks; let wears = new Map(); // peer: what that player wears
+  const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
+  let wears = new Map(); // peer: what that player wears
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.nick) || 'Player';
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
@@ -111,7 +112,7 @@
         open() { up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (H && G.net === H) enter(id, 0); tell(); },
         left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); if (H) H.unseat(id); tell(); },
-        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } } else if (id === 0) fromHost(m); },
+        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, at: Date.now()};
@@ -157,6 +158,11 @@
   }
   function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
   function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(looks(0)); }
+  // a face over a cart: the host shows it and tells the others. peer 0 is the host, who already sees it. A player who sends too many is not heard
+  function passFace(peer, f) {
+    if (!H || G.net !== H || !E.valid(f)) return; const s = H.seats.get(peer), cart = peer ? s ? s.cart : -1 : 0; if (cart < 0 || !(H.S.carts[cart].lives > 0) || !calm(peer, performance.now() / 1000)) return;
+    if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
+  }
   function start() {
     stopClock(); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn()}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id);
@@ -170,6 +176,7 @@
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
     if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: MAPS.includes(i.map) ? i.map : 'fair', mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules)}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
+    else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       const tune = {}; for (const k in CartSim.TUNE) if (m.opts.tune && Number.isFinite(m.opts.tune[k])) tune[k] = m.opts.tune[k];
@@ -184,7 +191,7 @@
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room' || $('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
-  window.online = {start, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
+  window.online = {start, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
     saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
   if (q.get('room')) page();
 })();
