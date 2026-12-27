@@ -65,6 +65,14 @@ Spend your style on looks: skins (each with its own cart), colors, drivers and t
 
 On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
+## Account
+
+Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along the first time. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
+
+Test addresses save in a place of their own, so test style never gets in your real bank.
+
+Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published, and `gerdon262.workers.dev` is an authorized domain. For the iPhone home screen app, `https://bumpercade.gerdon262.workers.dev` also has to be an authorized JavaScript origin of the Google sign-in client.
+
 ## Music and sound
 
 One funky fairground tune, played live by the game. No sound files, nothing taken from elsewhere. The band follows the fight: a chain brings in claps and then the whole band, getting wrecked muffles it, the closing ring makes it faster and higher, and with two carts left only drums and bass stay. Hits play in the chord of that moment. Each map has its own instruments. Music and effects have their own slider in Settings.
@@ -92,6 +100,7 @@ Online needs the room server. On your own computer: `npm run online`, then open 
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
+- `cart-account.js`: signing in, and how your style from two devices is added up. `server/bumper.rules`: who may read and write it.
 - `cart-model.js`: the shapes of the carts (bumper car, hot rod, coach, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: the parts every map is drawn with: floor, walls, ramps, light. `map-scenes.js`: what stands on and around each map.
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits, in key with the band.
