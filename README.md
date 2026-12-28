@@ -140,7 +140,7 @@ Online needs the room server. On GitHub Pages the game calls `https://bumpercade
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
 - `cart-account.js`: signing in, and how your style from two devices is added up. `server/bumper.rules`: who may read and write it.
-- `cart-model.js`: the shapes of the carts (bumper car, hot rod, rubber duck, coach, teacup, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
+- `cart-model.js`: the shapes of the carts (faceted bumper car, hot rod, rubber duck, coach, teacup, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: the parts every map is drawn with: floor, walls, ramps, light. `map-scenes.js`: what stands on and around each map.
 - `cart-music.js`: the tune, who plays when, and the band that plays it. `cart-sfx.js`: the hits and the horns, in key with the band.
 - `index.html`: camera, menus and controls, and switching the sound on.
