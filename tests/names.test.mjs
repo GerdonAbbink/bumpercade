@@ -17,5 +17,5 @@ test('a name hangs above the crown, the bomb and the bounty', () => {
 });
 
 test('the page loads the names, and shows them over the carts', () => {
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(page.includes('"cart-names.js"')); assert.ok(page.includes('tags.tick('));
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(page.includes('"./cart-names.js"')); assert.ok(page.includes('tags.tick('));
 });

@@ -6,7 +6,11 @@ You against four bots. Ram carts into the red walls, or out of the closing ring.
 
 ## Play
 
-Open `index.html` in a browser, or run `npm start` and open the address it prints. No build step.
+**Play:** https://gerdonabbink.github.io/bumpercade/
+
+That is the game. Multiplayer talks to the room server at https://bumpercade.gerdon262.workers.dev.
+
+Open `index.html` in a browser, or run `npm start` and open the address it prints. No build step. GitHub Pages serves the files from `main` (Settings, Pages, branch `main`, folder `/`). `.nojekyll` keeps Pages from running Jekyll.
 
 | | Drive | Ram | Look around |
 |---|---|---|---|
@@ -102,7 +106,7 @@ Settings, Sign in with Google: your style, what you bought and what you wear are
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
-Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdon262.workers.dev` is an authorized domain. For the iPhone home screen app, `https://bumpercade.gerdon262.workers.dev` also has to be an authorized JavaScript origin of the Google sign-in client.
+Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdonabbink.github.io` and `gerdon262.workers.dev` are authorized domains. For the iPhone home screen app, `https://gerdonabbink.github.io` and `https://bumpercade.gerdon262.workers.dev` also have to be authorized JavaScript origins of the Google sign-in client.
 
 ## Music and sound
 
@@ -122,7 +126,7 @@ The host can pick extra rules for the room, one or more: double knockback, tiny 
 
 To test with lag, alone: put `?lag=100` behind the address (50, 100, 150 or 200) and press Play. Such a match pays no style.
 
-Online needs the room server. On your own computer: `npm run online`, then open the address it prints. A push to `main` puts it on Cloudflare.
+Online needs the room server. On GitHub Pages the game calls `https://bumpercade.gerdon262.workers.dev`. On your own computer: `npm run online`, then open the address it prints. A push to `main` puts the Worker on Cloudflare.
 
 ## Files
 

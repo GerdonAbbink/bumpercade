@@ -30,9 +30,25 @@
   }
   const record = r => { const o = {}; for (const k of ['wins', 'kills', 'deaths', 'streak']) o[k] = Math.max(0, (r && r[k]) | 0); return o; };
   const kd = r => (r.kills / Math.max(1, r.deaths)).toFixed(2);
+  // the room server. On the Worker itself and on your own computer that is this address; on GitHub Pages and any other static host it is the live Worker
+  const WORKER = 'https://bumpercade.gerdon262.workers.dev';
+  function workerBase(loc = typeof location !== 'undefined' ? location : {}) {
+    const h = String(loc.hostname || '');
+    if (h === 'localhost' || h === '127.0.0.1' || h === 'workers.dev' || h.endsWith('.workers.dev')) return String(loc.origin || '').replace(/\/$/, '');
+    return WORKER;
+  }
+  // the page you are on, with a trailing slash, so /bumpercade stays in the link
+  function pageUrl(loc = typeof location !== 'undefined' ? location : {}) {
+    const u = new URL(loc.href || 'https://gerdonabbink.github.io/bumpercade/');
+    u.hash = ''; u.search = '';
+    if (/\/index\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/index\.html$/i, '');
+    if (!u.pathname.endsWith('/')) u.pathname += '/';
+    return u.href;
+  }
+  const shareUrl = (code, loc) => { const u = new URL(pageUrl(loc)); u.searchParams.set('room', code); return u.href; };
   // ?room=CODE from a share link: 4 letters or digits, else nothing
   const roomQuery = search => { const v = String(new URLSearchParams(String(search || '').replace(/^\?/, '')).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v.length === 4 ? v : ''; };
   // the field keeps what you typed. The query only fills it the first time, and never after you edit, join or leave
   const roomField = ({typed, held, query, used}) => typed != null ? typed : held != null && held !== '' ? held : used ? '' : roomQuery(query);
-  root.CartLobby = {code, device, openRooms, fill, best, seat, count, record, kd, roomQuery, roomField};
+  root.CartLobby = {code, device, openRooms, fill, best, seat, count, record, kd, roomQuery, roomField, workerBase, pageUrl, shareUrl, WORKER};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,14 +6,29 @@ import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanName, freeId} f
 import {Lobby} from './lobby.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
-const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+const PAGES = 'https://gerdonabbink.github.io';
 
-// Only our own page may use this, or a page on your own computer
+// GitHub Pages is the game. This Worker is the room server, so those pages may call it
 function originOk(request) {
   const o = request.headers.get('Origin');
   if (!o) return true;
-  try { const u = new URL(o); return u.host === new URL(request.url).host || u.hostname === 'localhost' || u.hostname === '127.0.0.1'; } catch (e) { return false; }
+  try {
+    const u = new URL(o);
+    return u.origin === PAGES || u.host === new URL(request.url).host || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  } catch (e) { return false; }
 }
+function corsHeaders(request) {
+  const o = request.headers.get('Origin') || '', h = {
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Vary': 'Origin',
+    'Cache-Control': 'no-store'
+  };
+  if (o && originOk(request)) h['Access-Control-Allow-Origin'] = o;
+  else if (!o) h['Access-Control-Allow-Origin'] = PAGES;
+  return h;
+}
+const json = (request, body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', ...corsHeaders(request)}});
 
 // The relay login is optional: without the two secrets players still get a direct link, or go through the room itself
 async function ice(env) {
@@ -30,14 +45,15 @@ const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('all'));
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), room = url.pathname.match(/^\/room\/([^/]+)$/);
-    if (url.pathname === '/health') return json({ok: true, game: 'bumpercade'});
-    if (!room && url.pathname !== '/ice' && url.pathname !== '/lobbies') return json({ok: false, error: 'not found'}, 404);
-    if (!originOk(request)) return json({ok: false, error: 'forbidden'}, 403);
-    if (url.pathname === '/lobbies') return json({ok: true, lobbies: await lobby(env).list()});
-    if (!room) return json({iceServers: await ice(env)});
+    if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
+    if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade'});
+    if (!room && url.pathname !== '/ice' && url.pathname !== '/lobbies') return json(request, {ok: false, error: 'not found'}, 404);
+    if (!originOk(request)) return json(request, {ok: false, error: 'forbidden'}, 403);
+    if (url.pathname === '/lobbies') return json(request, {ok: true, lobbies: await lobby(env).list()});
+    if (!room) return json(request, {iceServers: await ice(env)});
     const code = cleanCode(room[1]);
-    if (!code) return json({ok: false, error: 'bad room code'}, 400);
-    if (request.headers.get('Upgrade') !== 'websocket') return json({ok: false, error: 'expected websocket'}, 426);
+    if (!code) return json(request, {ok: false, error: 'bad room code'}, 400);
+    if (request.headers.get('Upgrade') !== 'websocket') return json(request, {ok: false, error: 'expected websocket'}, 426);
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   }
 };

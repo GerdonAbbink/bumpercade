@@ -2,7 +2,7 @@
   "name": "BumperCade",
   "short_name": "BumperCade",
   "description": "Neon bumper cart arena. Ram, wreck, one more round.",
-  "id": "/index.html",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

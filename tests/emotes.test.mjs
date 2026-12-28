@@ -19,7 +19,7 @@ test('a face hangs above the bounty crown, the crown and the bomb', () => {
 });
 
 test('the page loads the faces before the online part, and every face has a key', () => {
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('"cart-emotes.js"') > 0 && page.indexOf('"cart-emotes.js"') < page.indexOf('"cart-online.js"')); assert.equal(E.FACES.length, 6);
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('"./cart-emotes.js"') > 0 && page.indexOf('"./cart-emotes.js"') < page.indexOf('"./cart-online.js"')); assert.equal(E.FACES.length, 6);
 });
 
 test('on a phone the face button sits above Ram, and the six faces open beside that stack', () => {
