@@ -26,6 +26,15 @@ test('the cubes have the color of the cart now, also after it changed', () => {
   v.wear({skin: 'bumper'}); v.tint(0xff3b4e); const n = v.cubes().filter(q => q.c === 0xff3b4e).length; assert.ok(n > 100);
   v.tint(0x22f0ff); assert.equal(v.cubes().filter(q => q.c === 0xff3b4e).length, 0);
 });
+test('the default bumper cart is a light faceted shell, and the racer stays low-poly', () => {
+  const kit = globalThis.CartModel(T), b = kit.of('bumper'), p = b.shell.attributes.position, tris = (b.shell.index ? b.shell.index.count : p.count) / 3;
+  assert.ok(tris > 20 && tris < 120, `bumper tris ${tris}`);
+  let maxR = 0, maxY = 0; for (let i = 0; i < p.count; i++) { maxR = Math.max(maxR, Math.hypot(p.getX(i), p.getZ(i))); maxY = Math.max(maxY, p.getY(i)); }
+  assert.ok(maxR < 1.25, `bumper radius ${maxR}`); assert.ok(maxY > 1.5, `cowl ${maxY}`);
+  const lamps = b.lamps.attributes.position; assert.ok(lamps.count >= 24);
+  const racer = globalThis.CartDrivers(T, kit.tools, [], .2)('racer'), rp = racer.all.attributes.position, rt = (racer.all.index ? racer.all.index.count : rp.count) / 3;
+  assert.ok(rt > 40 && rt < 250, `racer tris ${rt}`);
+});
 test('pixel build: the real cart shows before the cubes are gone, and is whole when the wait is over', () => {
   const fx = globalThis.CartFx(T, scene, D, {calm: () => false, low: () => false}); v.wear({skin: 'chrome', spawn: 'pixel'}); fx.spawn(v); assert.equal(v.all.visible, false);
   for (let i = 0; i < 25; i++) { fx.pose(v, 1 / 60); fx.tick(1 / 60); } assert.ok(v.all.visible && v.act);
