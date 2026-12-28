@@ -18,17 +18,11 @@
     // body and head: [shape, color] pairs. lit: the part in the color of the cart
     const MAKE = {
       racer(t) {
-        const helm = new THREE.IcosahedronGeometry(.43, 0).scale(1.02, .94, 1.08).translate(0, 1.95, 0);
-        const visor = new THREE.BoxGeometry(.50, .20, .16).translate(0, 1.93, .34);
-        const chin = new THREE.BoxGeometry(.34, .12, .20).translate(0, 1.74, .22);
-        const torso = new THREE.BoxGeometry(.50, .58, .36).translate(0, 1.28, -.18);
-        const hip = new THREE.BoxGeometry(.42, .16, .30).translate(0, .96, -.16);
-        const arm = s => new THREE.BoxGeometry(.14, .14, .46).rotateX(.55).rotateZ(-s * .35).translate(s * .30, 1.40, .08);
-        const hand = s => new THREE.BoxGeometry(.12, .10, .12).translate(s * .20, 1.46, .36);
+        const R = .42, at = [0, 1.95, 0];
         return {
-          body: [[torso, t.suit], [hip, t.suit], ...sides(s => [[arm(s), t.suit], [hand(s), PALE], [new THREE.BoxGeometry(.16, .16, .16).translate(s * .30, 1.52, -.16), t.suit]])],
-          head: [[helm, t.coat], [visor, DARK], [chin, t.coat], [new THREE.BoxGeometry(.46, .08, .40).translate(0, 1.70, -.02), STEEL], ...sides(s => [[new THREE.BoxGeometry(.08, .12, .10).translate(s * .42, 1.94, 0), STEEL]])],
-          lit: [[new THREE.BoxGeometry(.42, .06, .04).translate(0, 1.93, .43)], [new THREE.BoxGeometry(.10, .08, .36).translate(0, 2.28, -.02)], [new THREE.BoxGeometry(.28, .08, .04).translate(0, 1.40, .02)]] // visor glow, helmet stripe, chest plate
+          body: [chest(t.suit), ...arms(t.suit, PALE)],
+          head: [[ball(R, ...at, 1, 1, 1.05, 18), t.coat], [shield(R + .015, 1.2, 1.0, 1.1).scale(1, 1, 1.05).translate(...at), DARK], [new THREE.TorusGeometry(R * .84, .045, 6, 20).rotateX(Math.PI / 2).translate(0, 1.72, 0), STEEL], ...sides(s => [[across(.11, .06, s * .41, 1.95, 0), STEEL]])],
+          lit: [[shield(R + .03, 1.08, .56, 1.28).scale(1, 1, 1.05).translate(...at)], [new THREE.TorusGeometry(R, .032, 5, 14, 2.1).rotateY(-Math.PI / 2).rotateX(-1.95).translate(...at)]] // the glass, and a stripe over the top
         };
       },
       robot(t) {
