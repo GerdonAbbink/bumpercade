@@ -7,7 +7,7 @@
   const TEAMS = window.CartModes.TEAMS, HALF = PEOPLE / 2; // a team is full with this many people
   const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS), surprise = () => { const l = info.mode === 'race' ? TRACKS : MAPS; return l[Math.random() * l.length | 0]; };
   const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
-  const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = location.origin;
+  const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = Y.workerBase(location);
 
   document.head.insertAdjacentHTML('beforeend', `<style>
 #mp input,#room input{height:48px;min-width:0;width:100%;border-radius:4px 14px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
@@ -80,7 +80,7 @@
     if (people.size) G.preview(info.map); // a guest first has to hear which map it is
     const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
-    sh.onclick = async () => { const url = `${base}/?room=${R.code}`; try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
+    sh.onclick = async () => { const url = Y.shareUrl(R.code, location); try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
     const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), MODES[info.mode].teams ? sideRow(playing) : el('ul', '', {id: 'who'}, ...[...people].map(person))));
     const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));

@@ -1,5 +1,5 @@
-# One Worker does both: it serves the game page and connects players.
-# Its own thing: BeamCade has another Worker, and this file must never use that name.
+# The Worker connects players. GitHub Pages is the game: https://gerdonabbink.github.io/bumpercade/
+# The Worker can still serve the page itself. BeamCade has another Worker; this file must never use that name.
 name = "bumpercade"
 main = "server/worker.js"
 compatibility_date = "2025-12-01"

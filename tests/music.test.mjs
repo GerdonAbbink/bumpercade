@@ -38,7 +38,7 @@ test('the fight decides who plays', () => {
 
 test('every map has its own instruments, and the page loads the band', () => {
   for (const m of Object.keys(globalThis.CartMaps.MAPS)) assert.ok(M.OUTFIT[m], m);
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); for (const f of ['cart-music.js', 'cart-sfx.js']) assert.ok(page.includes(`<script src="${f}">`), f);
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); for (const f of ['cart-music.js', 'cart-sfx.js']) assert.ok(page.includes(`<script src="./${f}">`), f);
 });
 
 test('the band sits behind the hits: quieter layers, a warmer top, notes that ring into the next', () => {

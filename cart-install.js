@@ -21,7 +21,7 @@
     addEventListener('beforeinstallprompt', e => { if (!is('(pointer:coarse)')) return; e.preventDefault(); ask = e; draw(); }); // a PC keeps the button of its own browser
     addEventListener('appinstalled', () => { ask = null; draw(); });
     draw();
-    if (!framed && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (!framed && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
   const api = {card, start};
   if (typeof module !== 'undefined') module.exports = api; else root.CartInstall = api;

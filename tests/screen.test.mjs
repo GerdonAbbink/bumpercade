@@ -47,6 +47,6 @@ test('landscape touch HUD keeps the face button above Ram on a short phone', () 
 
 test('every map has its own scene, and the files for it go on the web', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), web = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8').split('\n');
-  assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"map-scenes.js"') > 0 && page.indexOf('"map-scenes.js"') < page.indexOf('"map-look.js"'));
+  assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"./map-scenes.js"') > 0 && page.indexOf('"./map-scenes.js"') < page.indexOf('"./map-look.js"'));
   assert.deepEqual(Object.keys(globalThis.MapScenes({}, {})).sort(), Object.keys(globalThis.CartMaps.MAPS).sort());
 });

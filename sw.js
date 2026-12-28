@@ -2,7 +2,7 @@
 // There is no list of files to keep: the page itself says what it needs.
 'use strict';
 const BOX = 'bumpercade', PAGE = './';
-const parts = html => [...new Set([...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^":]+)"|url\(([^):]+)\)/g)].map(m => m[1] || m[2]))];
+const parts = html => [...new Set([...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^":]+)"|url\(([^):]+)\)/g)].map(m => (m[1] || m[2]).replace(/^\.\//, '')))];
 // what this file looks after: the page and its own files. Rooms, lobbies and everything from another address go straight through
 const mine = (url, home) => { const u = new URL(url), h = new URL(home); if (u.origin !== h.origin || !u.pathname.startsWith(h.pathname)) return ''; const p = u.pathname.slice(h.pathname.length); return p === '' || p === 'index.html' ? PAGE : /^(lib\/)?[\w.-]+\.(js|woff2|png|webmanifest)$/.test(p) && p !== 'sw.js' ? p : ''; };
 

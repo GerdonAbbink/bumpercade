@@ -26,3 +26,11 @@ test('rooms and other addresses are left alone', () => {
   assert.equal(of('https://x.dev/'), './'); assert.equal(of('https://x.dev/index.html'), './'); assert.equal(of('https://x.dev/?lag=100'), './');
   for (const u of ['https://x.dev/ice', 'https://x.dev/lobbies', 'https://x.dev/health', 'https://x.dev/room/ABCD', 'https://x.dev/sw.js', 'https://www.gstatic.com/a.js']) assert.equal(of(u), '', u);
 });
+
+test('under /bumpercade/ the service worker still finds the game files', () => {
+  const home = 'https://gerdonabbink.github.io/bumpercade/', of = u => W.mine(u, home);
+  assert.equal(of(home), './'); assert.equal(of(home + 'index.html'), './');
+  assert.equal(of(home + 'cart-sim.js'), 'cart-sim.js'); assert.equal(of(home + 'lib/three.min.js'), 'lib/three.min.js');
+  assert.equal(of(home + 'manifest.webmanifest'), 'manifest.webmanifest');
+  for (const u of [home + 'ice', home + 'lobbies', 'https://bumpercade.gerdon262.workers.dev/lobbies', 'https://gerdonabbink.github.io/cart-sim.js']) assert.equal(of(u), '', u);
+});
