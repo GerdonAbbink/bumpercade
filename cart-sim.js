@@ -264,7 +264,7 @@
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
     if (mates(a, b)) { // a teammate is pushed, but never spins
       if (A !== B) { const w = A ? a : b, v = A ? b : a, s = A ? 1 : -1; v.vx += nx * s * S.tune.knock * .4; v.vz += nz * s * S.tune.knock * .4; w.ramT = 0; }
-      if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
+      if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl, a: a.id, b: b.id});
       return;
     }
     if (cl > 4 && A === B) for (const [w, v] of [[a, b], [b, a]]) { const pts = STYLE.bump(S, w, v); if (pts) S.ev.push({k: 'airbump', id: v.id, by: w.id, pts}); } // nobody spins, but a bump in the air still pays
@@ -275,7 +275,7 @@
       const w = a.spinT > 0 ? a : b, v = w === a ? b : a, s = w === a ? 1 : -1;
       if (w.by >= 0 && w.by !== v.id && !mates(w, v) && !mates(S.carts[w.by], v)) chain(S, w, v, nx * s, nz * s, cl, mx, mz);
       else if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
-    } else if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl});
+    } else if (cl > 4) S.ev.push({k: 'bump', x: mx, z: mz, v: cl, a: a.id, b: b.id});
   }
   // clash shockwave: nearby carts fly out from the middle of the clash
   function shock(S, a, b, mx, mz) {
@@ -314,7 +314,7 @@
     const k = S.tune.knock * (w.ramUp || 1) * (w.heavyT > 0 && !ball ? HEAVY.push : 1) * (v.heavyT > 0 ? HEAVY.still : 1);
     v.vx += nx * k; v.vz += nz * k; if (ball) w.ramNo++; else { w.vx *= .5; w.vz *= .5; w.ramT = 0; }
     v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: STYLE.ram(S, w, v, ball)}); GAME.rammed(S, w, v);
+    const ram = STYLE.ram(S, w, v, ball), hit = !ball && w.paid[v.id] === S.t ? STYLE.flank(S, w, v) : {pts: 0, kind: ''}; S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: ram + hit.pts, flank: hit.kind}); GAME.rammed(S, w, v);
   }
 
   function bounce(S, c, nx, nz, e, kick = 0) {

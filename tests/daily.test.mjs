@@ -96,12 +96,12 @@ test('a guest gets local style once; a signed-in claim is not this path', () => 
 test('home daily line is one row, 44px tall, and fits the short landscape home rules', () => {
   const page = read('index.html');
   assert.match(page, /id="daily"/);
-  assert.match(page, /#daily\{min-height:44px/);
+  assert.match(page, /#daily,#day\{min-height:44px/);
   assert.match(page, /src="\.\/cart-daily\.js"/);
   assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
-  assert.match(page, /#daily\{font-size:13px\}/);
-  // 667x375: pad 8*2 + h1 28 + play 68 + pick 48 + daily 44 + links 44 + 5 gaps of 8 = 288, under 375
-  assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 8 * 5 <= 375);
+  assert.match(page, /#daily,#day\{font-size:13px\}/);
+  // 667x375: pad 8*2 + h1 28 + play 68 + pick 48 + daily 44 + day 44 + links 44 + 6 gaps of 8 = 340, under 375
+  assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 44 + 8 * 6 <= 375);
 });
 
 test('daily pay reuses LobbyDO and adds no Durable Object class', () => {
