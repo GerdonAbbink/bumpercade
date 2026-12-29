@@ -132,7 +132,7 @@
     let best = K.greed, at = -1;
     S.items.forEach((it, i) => {
       if (!POWER.up(S, it)) return;
-      if (it.box) { const d = Math.hypot(it.x - c.x, it.z - c.z); if (d < best) { best = d; at = i; } return; }
+      if (it.box) { if (Object.keys(POWER.KINDS).some(k => c[POWER.KINDS[k].key] > 0)) return; const d = Math.hypot(it.x - c.x, it.z - c.z); if (d < best) { best = d; at = i; } return; }
       const P = POWER.KINDS[it.k]; if (c[P.key] > 0) return;
       const d = Math.hypot(it.x - c.x, it.z - c.z) * (P.rare ? .5 : 1); if (d < best) { best = d; at = i; }
     });

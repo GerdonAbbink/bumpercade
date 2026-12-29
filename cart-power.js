@@ -33,7 +33,7 @@
   const king = c => c.ballT > 0; // holds the rare one: everybody sees it, and a wreck pays extra
   // host/sim dice: same seed, same roll. Guest never takes, so it never rolls
   function roll(S) {
-    const kinds = Object.keys(KINDS);
+    const kinds = Object.keys(KINDS).filter(k => !KINDS[k].rare); // race boxes never give the wrecking ball
     return kinds[root.CartSim.rand(S) * kinds.length | 0];
   }
 

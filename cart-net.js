@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 9; // goes up when the messages change; a host and a guest need the same one
+  const VERSION = 10; // goes up when the messages change; a host and a guest need the same one
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT', 'beatT'], 30000: ['mx', 'mz'], 500: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
