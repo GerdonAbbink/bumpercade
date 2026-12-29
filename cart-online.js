@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, MD = window.CartModes, $ = id => document.getElementById(id); if (!G) return;
-  const PEOPLE = 8, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; seconds between two rounds of an open room; how long you can go on without the host
+  const PEOPLE = 8, TVN = 9, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; TV + 8 phones; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.fit(map, mode), mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
   const TEAMS = window.CartModes.TEAMS, HALF = PEOPLE / 2; // a team is full with this many people
   const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS), surprise = () => { const l = info.mode === 'race' ? TRACKS : MAPS; return l[Math.random() * l.length | 0]; };
@@ -17,7 +17,16 @@
 #pub .row{flex:1;min-width:0}#pub .row button{height:44px}:is(#list,#friends){max-height:44vh;overflow:auto;margin-top:6px}#friends{display:grid;gap:8px;align-content:start}#friends p{margin:0;font-size:15px;color:var(--mut)}#friends #frS{color:var(--l)}#friends p+.b{margin-top:8px;width:100%}#addF{display:flex;gap:8px}#mp #addF :is(input,.b){height:44px;min-height:44px}#addF input{flex:1}#addF .b{flex:none;min-width:44px;padding:0 14px;font-size:15px}
 :is(#list,#friends>div)>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}:is(#list,#friends) b{font-size:17px;line-height:1.2}:is(#list,#friends) small{display:block;font-size:14px;font-weight:500;color:var(--mut)}:is(#list,#friends) i{font-style:normal;color:var(--mut);font-size:15px}#friends>div>div{grid-template-columns:minmax(0,1fr) auto}#friends .off b{color:var(--mut)}#friends .pub small{color:var(--l)}:is(#list,#friends>div>div) button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}:is(#list,#friends>div>div) button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
 #rec{display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}#rec b{color:var(--ink);font-size:18px;margin-right:5px}
-#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}:is(#who,#sides li) small{color:var(--mut)}#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}#sides>div>button{width:100%;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:16px}#sides>div>button:disabled{opacity:.5}#sides button small{margin-left:8px;font-weight:500;font-size:14px;color:var(--mut)}#sides li{gap:4px;overflow-wrap:anywhere}#sides li button{padding:0 8px!important;min-width:44px;min-height:44px;flex:none;white-space:nowrap}#sides ul{list-style:none;margin:4px 0;padding:0 0 0 4px;font-size:17px}:is(#who,#sides) li{display:flex;align-items:center;gap:8px;min-height:44px}:is(#who,#sides) li button{margin-left:auto}:is(#who,#sides li) button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
+#code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}
+#tvBox{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:linear-gradient(90deg,#07071200 34%,#070712d9 56%,#070712 72%)}
+#tvBox[hidden],#tvId[hidden]{display:none!important}
+#tvBox .in{width:min(430px,46vw);display:grid;gap:14px;justify-items:stretch;text-align:center}
+#tvBig{font-weight:700;font-size:clamp(42px,7vw,84px);letter-spacing:.16em;color:var(--l);line-height:1}
+#tvWho{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:20px;text-align:left}
+#tvWho li{display:flex;align-items:center;gap:10px}#tvWho i{width:14px;height:14px;border-radius:4px;background:currentColor}
+#tvId{position:fixed;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));z-index:7;font-weight:700;font-size:18px;letter-spacing:.14em;color:var(--l);text-shadow:0 1px 4px #000;pointer-events:none}
+body.tv #hud,body.tv #top,body.tv #bank,body.tv #inst{display:none!important}
+body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}:is(#who,#sides li) small{color:var(--mut)}#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}#sides>div>button{width:100%;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:16px}#sides>div>button:disabled{opacity:.5}#sides button small{margin-left:8px;font-weight:500;font-size:14px;color:var(--mut)}#sides li{gap:4px;overflow-wrap:anywhere}#sides li button{padding:0 8px!important;min-width:44px;min-height:44px;flex:none;white-space:nowrap}#sides ul{list-style:none;margin:4px 0;padding:0 0 0 4px;font-size:17px}:is(#who,#sides) li{display:flex;align-items:center;gap:8px;min-height:44px}:is(#who,#sides) li button{margin-left:auto}:is(#who,#sides li) button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
 #toasts{position:fixed;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);z-index:8;display:grid;gap:8px;width:min(420px,calc(100vw - 24px - var(--sl) - var(--sr)));pointer-events:none}
@@ -28,12 +37,14 @@
 @media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:44px;height:44px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:44px}#toasts{left:auto;right:calc(12px + var(--sr));transform:none;top:calc(64px + var(--st));width:min(280px,42vw)}}
 @media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="tvBox" hidden><div class="in"><div id="tvBig"></div><ul id="tvWho"></ul></div></div><div id="tvId" hidden></div>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
   let sides = new Map(), mine = 0; // peer: the team that player is on, in modes with teams. The host keeps it, also between rounds. mine: which peer you are
-  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: [], laps: MD.LAPS0}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
+  let R = null, H = null, M = null, host = false, tv = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: [], laps: MD.LAPS0, skill: 1}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
+  const phones = () => [...people.keys()].filter(id => id), boss = () => tv ? (host ? info.mgr : mine === info.mgr) : host;
   let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
   const dropRoomQuery = () => { if (!q.has('room') && !new URLSearchParams(location.search).has('room')) return; q.delete('room'); queryUsed = true; const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); };
   const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), lapsOn = () => MD.laps(info.laps), cls = (n, on) => document.body.classList.toggle(n, on), nickOk = n => window.CartAccount && CartAccount.ok(n), myName = () => nickOk(G.store.nick) ? G.store.nick : 'Player';
@@ -55,22 +66,23 @@
   }
   // extra rules, only the host of a room can pick them
   function ruleRow() {
-    const has = k => info.rules.includes(k), b = ([k, n]) => { const e = el('button', n, {onclick() { info.rules = RU.clean(has(k) ? info.rules.filter(r => r !== k) : [...info.rules, k]); tell(); }}); e.dataset.r = k; e.disabled = !RU.fits([k], info.mode).length; e.setAttribute('aria-pressed', has(k)); return e; }, row = el('div', '', {id: 'rules', className: 'row'}, ...Object.entries(RU.RULES).map(b));
+    const has = k => info.rules.includes(k), b = ([k, n]) => { const e = el('button', n, {onclick() { info.rules = RU.clean(has(k) ? info.rules.filter(r => r !== k) : [...info.rules, k]); if (host) tell(); else sendCfg(); }}); e.dataset.r = k; e.disabled = !RU.fits([k], info.mode).length; e.setAttribute('aria-pressed', has(k)); return e; }, row = el('div', '', {id: 'rules', className: 'row'}, ...Object.entries(RU.RULES).map(b));
     row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Extra rules'); return el('div', '', {className: 'vis'}, el('span', 'Extra rules', {className: 'cap'}), row);
   }
   // race laps, only the host of a room can pick them, and only in Race
   function lapRow() {
-    const n = lapsOn(), b = k => { const e = el('button', String(k), {onclick() { info.laps = MD.laps(k); tell(); }}); e.dataset.n = k; e.setAttribute('aria-pressed', k === n); return e; }, row = el('div', '', {id: 'roomLaps', className: 'row'}, ...MD.LAPS.map(b));
+    const n = lapsOn(), b = k => { const e = el('button', String(k), {onclick() { info.laps = MD.laps(k); if (host) tell(); else sendCfg(); }}); e.dataset.n = k; e.setAttribute('aria-pressed', k === n); return e; }, row = el('div', '', {id: 'roomLaps', className: 'row'}, ...MD.LAPS.map(b));
     row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Laps'); return el('div', '', {className: 'vis'}, el('span', 'Advanced', {className: 'cap'}), el('span', 'Laps', {className: 'cap'}), row);
   }
   function draw() {
-    const inside = state === 'room'; cls('inroom', inside); cls('guest', inside && !host); cls('autoroom', inside && info.auto);
+    const inside = state === 'room'; cls('inroom', inside); cls('guest', inside && !boss()); cls('autoroom', inside && info.auto); cls('tv', tv && host);
     if (!inside) G.preview(); // out of the room: your own map again
-    if (state === 'off') return;
+    if (state === 'off') { hideTv(); return; }
+    if (tv && host && (state === 'wait' || inside)) return drawTv();
     if (inside) return drawRoom();
     if (G.page !== 'mp') G.go('mp');
     const box = $('net'), typed = $('incode'); if (typed && state !== 'wait') codeWant = typed.value; box.textContent = ''; box.className = '';
-    if (state === 'wait') { box.append(el('p', 'Connecting...', {id: 'wait'})); return; }
+    if (state === 'wait') { if (tv) { $('tvBox').hidden = false; $('tvBig').textContent = '…'; return; } box.append(el('p', 'Connecting...', {id: 'wait'})); return; }
     const c = el('input', '', {id: 'incode', maxLength: 6, value: Y.roomField({typed: typed ? typed.value : null, held: codeWant, query: location.search, used: queryUsed}), placeholder: 'XXXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
     c.setAttribute('aria-label', 'Room code'); queryUsed = true; c.oninput = () => { codeWant = c.value; dropRoomQuery(); }; c.onkeydown = e => { if (e.key === 'Enter') go(); };
     const r = Y.record(G.store.mp), num = (v, t) => el('span', '', {}, el('b', v), t);
@@ -80,38 +92,70 @@
       el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, friends ? tabs() : el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick() { refresh(); if (friends && tab === 'friends') friends.load(); }})), friends && tab === 'friends' ? friends.el : el('div', '', {id: 'list'})));
     drawList();
   }
+  function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
+  function phonesIn() { return [...people].filter(([id]) => id); }
+  function drawTv() {
+    const playing = !!G.net, list = phonesIn(), code = R && R.code || '';
+    const showMenu = on => { if ($('menu').hidden === !on) return; $('menu').hidden = !on; };
+    document.body.classList.add('tv'); document.body.classList.toggle('tvplay', playing || list.length > 0);
+    if ($('tvId')) { $('tvId').textContent = code; $('tvId').hidden = !list.length && !playing; }
+    if (state === 'wait') { showMenu(true); if (G.page !== 'home') G.go('home'); $('tvBox').hidden = false; $('tvBig').textContent = '…'; $('tvWho').textContent = ''; return; }
+    if (playing) { $('tvBox').hidden = true; showMenu(false); $('hud').hidden = true; return; }
+    if (!list.length) {
+      showMenu(true); if (G.page !== 'home') G.go('home');
+      $('tvBox').hidden = false; $('tvBig').textContent = code; $('tvWho').textContent = '';
+      for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = true;
+      return;
+    }
+    for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false;
+    showMenu(false); $('tvBox').hidden = false; $('tvBig').textContent = '';
+    $('tvWho').textContent = '';
+    for (const [id, n] of list) { const li = document.createElement('li'); li.style.color = G.sideCss ? '#22f0ff' : '#fff'; const pip = document.createElement('i'); li.append(pip, document.createTextNode(n + (id === info.mgr ? ' · picks' : ''))); $('tvWho').append(li); }
+    G.preview(info.map);
+  }
+  function pickMgr() { info.mgr = phones()[0] || 0; }
+  function applyCfg(m) {
+    if (!m || typeof m !== 'object') return;
+    if (KINDS.includes(m.mode)) info.mode = m.mode;
+    info.map = fits(m.map, info.mode); info.rules = RU.clean(m.rules); info.laps = MD.laps(m.laps); info.skill = [0, 1, 2].includes(m.skill) ? m.skill : info.skill;
+    G.preview(info.map); meta(); tell();
+  }
+  function sendCfg() { if (!R || host || !boss()) return; R.send(0, {t: 'cfg', map: G.map, mode: G.kind, skill: G.skill, rules: info.rules, laps: lapsOn()}); }
   // a room shows on its own page, and next to the match menu while you play
   function drawRoom() {
     const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end', 'set'].includes(G.page)) G.go('room');
     if (people.size) G.preview(info.map); // a guest first has to hear which map it is
     const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
+    const can = boss();
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = Y.shareUrl(R.code, location); try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
-    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), MODES[info.mode].teams ? sideRow(playing) : el('ul', '', {id: 'who'}, ...[...people].map(person))));
-    const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
-    if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
+    const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), MODES[info.mode].teams ? sideRow(playing) : el('ul', '', {id: 'who'}, ...[...people].filter(([id]) => !tv || id).map(person))));
+    const why = nextAt ? el('p', '', {className: 'next'}) : can ? null : el('p', info.on ? 'A match is on. You play from the next round.' : tv ? 'The first phone starts the match.' : 'The host starts the match.');
+    if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: () => { if (host) start(); else { sendCfg(); R.send(0, {t: 'go'}); } }}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
-    if (host && !info.auto) sets.append(...playing ? [] : [ruleRow(), ...info.mode === 'race' ? [lapRow()] : []], visRow());
+    if (boss() && !info.auto) sets.append(...playing ? [] : [ruleRow(), ...info.mode === 'race' ? [lapRow()] : []], tv ? [] : visRow());
     if (friends) sets.append(friends.room());
-    if (!playing) sets.prepend(...keep);
-    if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? `${modeName(info.mode)}. The next map is a surprise.` : `${modeName(info.mode)}, ${mapName(info.map)}`));
-    if ((playing || !host) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
-    if ((playing || !host || info.auto) && info.mode === 'race') sets.append(el('p', `Laps: ${lapsOn()}`));
-    if (host) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
+    if (!playing && can) sets.prepend(...keep);
+    if (!playing && (info.auto || !can)) sets.append(el('p', nextAt ? `${modeName(info.mode)}. The next map is a surprise.` : `${modeName(info.mode)}, ${mapName(info.map)}`));
+    if ((playing || !boss()) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
+    if ((playing || !boss() || info.auto) && info.mode === 'race') sets.append(el('p', `Laps: ${lapsOn()}`));
+    if (host && !tv) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
+    if (tv && !host && boss()) sets.append(el('p', 'You pick the match. The TV shows it.', {className: 'cap'}));
+    if (tv && !host && !boss()) sets.append(el('p', 'The first phone in the room starts the match.', {className: 'cap'}));
     $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
     if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
     if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
     G.showMap(); clock();
   }
-  const person = ([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', '(host)')] : host && !info.auto ? [kickB(id, n)] : []);
+  const person = ([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', tv ? '(TV)' : '(host)')] : (host || boss()) && !info.auto && id ? [kickB(id, n)] : []);
   /* teams: everybody is always on one, and can go to the other as long as it has room */
-  const onSide = t => [...people.keys()].filter(id => sides.get(id) === t).length;
+  const onSide = t => [...people.keys()].filter(id => (!tv || id) && sides.get(id) === t).length;
   function toSide(id, t) { // host
-    if (!people.has(id) || t !== 0 && t !== 1 || sides.get(id) === t || onSide(t) >= HALF) return; sides.set(id, t); if (H && G.net === H && (!id || H.seats.has(id))) H.toSide(id ? H.seats.get(id).cart : 0, t); tell();
+    if (!people.has(id) || tv && !id || t !== 0 && t !== 1 || sides.get(id) === t || onSide(t) >= HALF) return; sides.set(id, t); if (H && G.net === H && H.seats.has(id)) H.toSide(H.seats.get(id).cart, t); else if (H && G.net === H && !id && !tv) H.toSide(0, t); tell();
   }
   function sideRow(playing) {
     const col = (name, t) => {
-      const n = onSide(t), me = sides.get(mine) === t, b = el('button', name, {onclick() { if (me) return; if (host) toSide(0, t); else R.send(0, {t: 'side', side: t}); }}, el('small', n >= HALF && !me ? 'Full' : `${n} of ${HALF}`));
+      const n = onSide(t), me = sides.get(mine) === t, b = el('button', name, {onclick() { if (me) return; if (host && !tv) toSide(0, t); else R.send(0, {t: 'side', side: t}); }}, el('small', n >= HALF && !me ? 'Full' : `${n} of ${HALF}`));
       b.dataset.t = t; b.style.setProperty('--k', G.sideCss(t)); b.disabled = !me && n >= HALF; b.setAttribute('aria-pressed', me); return el('div', '', {}, b, el('ul', '', {}, ...[...people].filter(([id]) => sides.get(id) === t).map(person)));
     };
     return el('div', '', {className: 'vis'}, el('span', playing ? 'Change team, also during the match' : 'Pick your team. Bots fill the empty seats', {className: 'cap'}), el('div', '', {id: 'sides'}, ...TEAMS.map(col)));
@@ -139,21 +183,21 @@
   const page = (why = '') => { if (!named()) { state = 'page'; oops = why || (G.account && G.account.user ? 'Pick a nickname to play online.' : 'Pick a guest nickname, or sign in with Google and pick a nickname.'); if (G.account) G.account.pick(); draw(); return; } state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), laps: MD.laps(o.laps), on: false};
+    G.audio(); host = asHost; tv = !!o.tv; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), laps: MD.laps(o.laps), skill: [0, 1, 2].includes(o.skill) ? o.skill : G.skill, tv, mgr: 0, on: false};
     return new Promise(done => {
       let up = false;
       const on = {
-        open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); if (friends) friends.load(); done(''); },
-        join(id, name) { people.set(id, clean(name) || 'Player'); if (!sides.has(id)) sides.set(id, onSide(0) > onSide(1) ? 1 : 0); if (H && G.net === H) enter(id, 0); tell(); },
-        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); sides.delete(id); if (H) H.unseat(id); tell(); },
-        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); } else if (id === 0) fromHost(m); },
+        open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, tv ? 'TV' : myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); if (friends) friends.load(); done(''); },
+        join(id, name) { people.set(id, clean(name) || 'Player'); if (!sides.has(id)) sides.set(id, onSide(0) > onSide(1) ? 1 : 0); if (tv && host && !info.mgr) info.mgr = id; if (H && G.net === H) enter(id, 0); tell(); },
+        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); sides.delete(id); if (H) H.unseat(id); if (tv && host && id === info.mgr) pickMgr(); tell(); },
+        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); else if (tv && id === info.mgr && m.t === 'cfg') applyCfg(m); else if (tv && id === info.mgr && m.t === 'go' && !G.net) start(); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, laps: info.laps, at: Date.now()};
-          R = H = null; stopClock(); state = 'page'; G.stopNet(true); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
+          R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(true); if (wasTv) G.go('home'); else page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
-      R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), uid: G.account && G.account.user && G.account.user.uid, on});
+      R = CartRoom.room({base, code, host: asHost, name: tv ? 'TVHost' : myName(), who: device(), uid: G.account && G.account.user && G.account.user.uid, tv: tv && asHost, on});
     });
   }
   async function join(code) {
@@ -165,6 +209,12 @@
     const why = await connect(false, code); if (why) page(WHY[why]);
   }
   async function hostRoom() { if (!named()) return page(); let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind, laps: G.laps}); if (why) page(WHY[why]); }
+  async function tvHost() {
+    const Tv = window.CartTv, wide = innerWidth, high = innerHeight, coarse = matchMedia('(pointer:coarse)').matches;
+    if (!Tv || !Tv.desk({w: wide, h: high, coarse, ua: navigator.userAgent, touch: navigator.maxTouchPoints | 0})) return;
+    let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {tv: true, pub: false, map: fits(G.map, G.kind), mode: G.kind, laps: G.laps, skill: G.skill});
+    if (why) { tv = false; hideTv(); G.go('home'); const lead = document.getElementById('lead'); if (lead) { lead.textContent = WHY[why] || WHY.lost; lead.hidden = false; } }
+  }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
     if (!named()) return page();
@@ -179,7 +229,7 @@
     if (r && !await connect(false, r.code)) return;
     playOpen(openRooms()[0]);
   }
-  function leave() { if (R) R.leave(); R = H = null; stopClock(); state = 'page'; G.stopNet(); queryUsed = true; dropRoomQuery(); page(); }
+  function leave() { if (R) R.leave(); R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(); queryUsed = true; dropRoomQuery(); if (wasTv) G.go('home'); else page(); }
 
   /* between two rounds of an open room */
   function clock() { if (nextAt) for (const e of document.querySelectorAll('.next')) e.textContent = `Next round in ${Math.max(0, Math.ceil((nextAt - Date.now()) / 1000))}`; }
@@ -190,50 +240,61 @@
   /* host */
   const meta = () => { if (R && host) R.tell({t: 'meta', pub: info.pub, map: mapName(info.map), mode: info.mode}); };
   setInterval(meta, 20000); setInterval(() => { if (state === 'page' && !document.hidden) refresh(); }, 10000);
-  function tell() { for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], sides: [...sides], info}); draw(); }
+  function tell() { if (!R || !host) return; for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], sides: [...sides], info}); draw(); }
+  function cartNames() {
+    const by = tv ? G.BOTS.slice() : [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
+    return by;
+  }
   function names(me) { // by cart, as seen from cart `me`
-    const by = [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
+    const by = cartNames();
     return by.map((n, i) => by[N.swap(i, me)]).map((n, i) => i ? n : 'You');
   }
+  function cartLooks() {
+    const by = G.BOTS.map(() => null).slice(0, PEOPLE); if (!tv) by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
+    return by;
+  }
   function looks(me) { // the same, but what they wear; a bot has null
-    const by = G.BOTS.map(() => null).slice(0, PEOPLE); by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
+    const by = cartLooks();
     return by.map((n, i) => by[N.swap(i, me)]);
   }
   function enter(id, wait) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id, sides.get(id)); if (cart < 0) return; if (!wait) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
-  function refreshNames(but) { names(0).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(looks(0)); }
+  function refreshNames(but) { (tv ? cartNames() : names(0)).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(tv ? cartLooks() : looks(0)); }
   // a face over a cart: the host shows it and tells the others. peer 0 is the host, who already sees it. A player who sends too many is not heard
   function passFace(peer, f) {
     if (!H || G.net !== H || !E.valid(f)) return; const s = H.seats.get(peer), cart = peer ? s ? s.cart : -1 : 0; if (cart < 0 || !(H.S.carts[cart].lives > 0) || !calm(peer, performance.now() / 1000)) return;
     if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
   }
   function start() {
-    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0), laps: lapsOn()}, (id, m) => R && R.send(id, m));
+    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: tv ? info.skill : info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0), laps: lapsOn(), tv}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id, sides.get(id));
     for (const id of H.seats.keys()) enter(id, 3);
-    H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
+    H.names = tv ? cartNames() : names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, tv ? cartLooks() : looks(0)); meta(); tell(); if (tv) drawTv();
   }
 
   /* guest */
   const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
-    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); sides = new Map((Array.isArray(m.sides) ? m.sides : []).slice(0, PEOPLE).filter(Array.isArray).map(([i, t]) => [+i, t === 1 ? 1 : 0])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps)}; draw(); }
+    if (m.t === 'who' && Array.isArray(m.who)) { const i = m.info || {}; tv = i.tv === true; const cap = tv ? TVN : PEOPLE; people = new Map(m.who.slice(0, cap).map(([k, n]) => [+k, clean(n) || 'Player'])); sides = new Map((Array.isArray(m.sides) ? m.sides : []).slice(0, cap).filter(Array.isArray).map(([k, t]) => [+k, t === 1 ? 1 : 0])); if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps), skill: [0, 1, 2].includes(i.skill) ? i.skill : 1, tv, mgr: i.mgr | 0}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
     else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
-    else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
+    else if (m.t === 'start' && m.me >= (info.tv ? 0 : 1) && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }
 
-  $('maps').addEventListener('click', () => { if (host && R && !info.auto && !G.net) { const next = fits(G.map, info.mode); if (info.map !== next) { info.map = next; meta(); tell(); } } }); // the host picks the map
-  $('modes').addEventListener('click', () => { if (host && R && !info.auto && !G.net && info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } }); // and the mode; Race keeps a track, other modes keep an arena
+  $('maps').addEventListener('click', () => { if (!R || info.auto || G.net) return; if (host && !tv) { const next = fits(G.map, info.mode); if (info.map !== next) { info.map = next; meta(); tell(); } } else if (boss()) sendCfg(); }); // the host, or the manager phone in a TV room, picks the map
+  $('modes').addEventListener('click', () => { if (!R || info.auto || G.net) return; if (host && !tv) { if (info.mode !== G.kind) { info.mode = G.kind; info.map = fits(G.map, info.mode); meta(); tell(); } } else if (boss()) sendCfg(); }); // and the mode; Race keeps a track, other modes keep an arena
+  $('skill').addEventListener('click', () => { if (tv && boss() && !host) sendCfg(); });
+  $('laps').addEventListener('click', () => { if (tv && boss() && !host) sendCfg(); });
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; queryUsed = true; dropRoomQuery(); draw(); G.go('home'); };
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
-  new MutationObserver(() => { if (state !== 'room' || $('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
-  window.online = {start, join, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; },
-    saw(e) { if (state !== 'room') return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
+  new MutationObserver(() => { if (state !== 'room') return; if (tv && host) { if (!G.net && H) { ended(); draw(); } return; } if ($('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
+  window.online = {start, join, tvHost, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; }, get tv() { return tv && host; }, get watch() { return tv; },
+    back() { if (tv && host && !G.net && H) ended(); draw(); },
+    saw(e) { if (state !== 'room' || tv && host) return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
   if (codeWant) page(); else if (q.get('room')) dropRoomQuery();
 })();

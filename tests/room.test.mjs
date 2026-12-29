@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanCode, cleanId, cleanMap, cleanMode, cleanName, cleanNick, freeId, MAX_PEERS, nickOk} from '../server/room.js';
+import {cleanCode, cleanId, cleanMap, cleanMode, cleanName, cleanNick, freeId, MAX_PEERS, MAX_TV, nickOk} from '../server/room.js';
 
 test('room codes are 6 letters or digits, nothing else', () => {
   assert.equal(cleanCode('ab2c12'), 'AB2C12');
@@ -29,4 +29,9 @@ test('a room is full at 8 people, and a free place is used again', () => {
   assert.equal(freeId([0]), 1);
   assert.equal(freeId([0, 1, 3]), 2);
   assert.equal(freeId([...Array(MAX_PEERS).keys()]), -1);
+});
+test('a TV room takes the TV plus 8 phones', () => {
+  assert.equal(MAX_TV, 9);
+  assert.equal(freeId([0, 1, 2, 3, 4, 5, 6, 7], MAX_TV), 8);
+  assert.equal(freeId([...Array(MAX_TV).keys()], MAX_TV), -1);
 });

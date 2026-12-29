@@ -97,6 +97,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
 #daily,#day{min-height:44px;width:100%;padding:0 10px;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}#goOn i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--p);color:#fff;font-size:15px;line-height:24px;font-style:normal}
+#tvB{display:none;width:100%;min-height:56px}body.desk #tvB{display:block}
 /* the game as an app, see cart-install.js */
 #inst{position:fixed;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb));width:min(300px,calc(100vw - 80px - min(430px,46vw) - var(--sl) - var(--sr)));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 6px 12px 14px;border:2px solid var(--c);border-radius:4px 14px;background:var(--panel);font-size:15px;line-height:1.3}
 #inst strong{font-size:17px}#inst p{grid-column:1/-1;margin:0;padding-right:8px}#inst p svg{width:18px;height:18px;vertical-align:-3px}#inst .go{grid-column:1/-1;margin:6px 8px 0 0;min-height:44px}#inst .x{width:44px;height:44px;padding:11px;border:0;background:none}
@@ -131,6 +132,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <button class="b" id="daily" type="button"></button>
 <button class="b" id="day" type="button"></button>
 <div id="links"><button class="b" id="garB">Garage</button><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div>
+<button class="b" id="tvB" type="button">TV mode</button>
 <div id="inst" hidden><strong>Get the app</strong><button class="x" aria-label="Close, do not show again"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><p></p><button class="b go">Install</button></div></section>
 
 <section class="page" id="pick"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1></div>
@@ -199,6 +201,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-net.js"></script>
 <script src="./cart-wreck.js"></script>
 <script src="./cart-bet.js"></script>
+<script src="./cart-tv.js"></script>
 <script src="./cart-screen.js"></script>
 <script src="./cart-install.js"></script>
 <script src="./cart-music.js"></script>
@@ -241,7 +244,8 @@ const ringL = mesh(new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), gl
 const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c));
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
-function dress(l = looks) { looks = l; const all = V.map((_, i) => i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
+const tvOn = () => !!(window.online && window.online.tv);
+function dress(l = looks) { looks = l; const all = V.map((_, i) => tvOn() || i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
 const PW = CartPowerLook.look(THREE, scene, D, V), GAME = ML.look(THREE, scene, D), FUNL = CartFunLook.look(THREE, scene, D), BL = CartBountyLook, crown = BL.look(THREE, scene, D), EM = CartEmotes, mood = EM.look(THREE, scene), tags = CartNames.look(THREE, scene);
 
 /* ---------- sound ---------- */
@@ -287,7 +291,7 @@ function levels() { if (out) out.gain.value = loud(); if (band) band.volume(loud
 const inp = {x: 0, y: 0, aim: 0, look: 0, ram: false}, key = {}; let mode = 'menu', touch = matchMedia('(pointer:coarse)').matches, locked = false;
 const setTouch = t => { touch = t; document.body.classList.toggle('touch', t); $('keys').textContent = t ? (lefty ? 'Right thumb drives, Ram on the left. ' : 'Left thumb drives, Ram on the right. ') + 'Drag to look around.' : 'WASD drives, click or Space rams, mouse or arrow keys look around, 1 to 6 shows a face. Esc or P pauses.'; }; setTouch(touch);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
-  if (film && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(); return; }
+  if (film && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat && !tvOn()) skip(); return; }
   if (mode === 'menu' && !$('menu').hidden && e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !$('play').disabled) { if (page === 'home' || page === 'pick') { e.preventDefault(); play(); return; } if (page === 'end' && Date.now() - endAt > 1000 && !$('again').hidden) { e.preventDefault(); $('again').click(); return; } } // the ram key also starts
   if (e.code === 'Escape' && mode !== 'play' && !e.repeat) { const b = $('menu').querySelector(`#${page} .back`); if (b) return b.click(); }
   if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!e.repeat) { if (e.code === 'Escape') pause(); if (e.code === 'Space' || e.code.startsWith('Shift')) inp.ram = true; } } key[e.code] = true; if (e.code === 'KeyP' && !e.repeat) pause(); });
@@ -307,8 +311,8 @@ const up = e => { if (e.pointerId === sid) freeStick(); if (e.pointerId === aid)
 for (const id of ['ram']) $(id).addEventListener('pointerdown', e => { e.preventDefault(); inp[id] = true; try { $(id).setPointerCapture(e.pointerId); } catch (x) {} if (aid === null) { aid = e.pointerId; ax = e.clientX; } }); // a thumb on the button can keep looking
 const watching = () => !S.carts[0].lives; // out for good: the mouse is free for the buttons, drag to look around
 const lock = () => { if (touch || locked) return; try { const p = view.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && mode === 'play' && !watching()) pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && mode === 'play' && !watching() && !tvOn()) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !tvOn()) pause(); });
 matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change', e => { if (e.matches && mode === 'play') pause(); }); // the turn-your-phone picture is showing
 
 /* ---------- match ---------- */
@@ -328,10 +332,11 @@ function play() { fit(); roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice({...opts(), side: 1 - side}, lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
 function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
+let rushAt = [], filmRush = false;
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(E = S) {
-  if (net instanceof CartNet.Practice) return; const raw = ST.due(E.carts[0], stat.raw || 0), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!raw && !b) return;
+  if (tvOn() || net instanceof CartNet.Practice) return; const raw = ST.due(E.carts[0], stat.raw || 0), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!raw && !b) return;
   stat.raw = (stat.raw || 0) + raw; const n = Math.max(0, Math.min(ST.MOST, DAY.boost(Math.floor(E.carts[0].style) || 0, E.mode)) - stat.paid);
   stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(raw, net && window.online && window.online.room && window.online.room.code, stat.id, E.mode, b);
 }
@@ -342,10 +347,10 @@ function face(i, f) { if (!S || !S.carts[i] || !V[i]) return; mood.show(i, f); c
 const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].lives > 0, pick(f) { face(0, f); if (net && window.online) window.online.face(f); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
-function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, raw: 0, bet: 0, id: Date.now().toString(36)}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (!tvOn()) lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, id: Date.now().toString(36)}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
-function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
+function pause() { if (tvOn() || mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
 const showDaily = () => { DY.state(store); $('daily').textContent = DY.line(store); $('day').textContent = DAY.line(); };
 let dailyBusy = false;
@@ -373,14 +378,17 @@ function go(p) {
 const tape = CartWreck.recorder(); let film = null; // film: what is shown now. i: which step, end: the match as it really ended
 function startFilm() {
   if (S.mode === 'race') return false; const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e; // a race is about the finish, not about the last wreck
-  film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
+  film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0, rush: filmRush}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
   S.carts.forEach((c, i) => { const v = V[i]; FX.reset(v); FX.trail(v, 0, false); v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; });
-  $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${id ? NAMES[id] : 'you'}`; $('filmS').textContent = touch ? 'Tap to skip' : 'Click or Space to skip';
+  $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${tvOn() || id ? NAMES[id] : 'you'}`; $('filmS').textContent = tvOn() || filmRush ? '' : touch ? 'Tap to skip' : 'Click or Space to skip';
   $('hud').hidden = true; $('film').hidden = false; return true;
 }
-function endFilm() { if (!film) return; S = film.end; film = null; acc = 0; $('film').hidden = true; }
-const skip = () => { if (film.age > .4) finish(); }; // not by the last tap of the fight
-addEventListener('pointerdown', e => { if (film) { e.preventDefault(); skip(); } }, {capture: true});
+function startRush() {
+  if (!tvOn() || S.mode === 'race' || film) return false; filmRush = true; const ok = startFilm(); filmRush = false; if (ok) { $('filmT').textContent = 'Double wreck'; $('filmS').textContent = ''; } return ok;
+}
+function endFilm() { if (!film) return; const rush = film.rush; S = film.end; film = null; acc = 0; $('film').hidden = true; if (rush) { mode = 'play'; if (!tvOn()) $('hud').hidden = false; } }
+const skip = () => { if (film.age > .4) { if (film.rush) endFilm(); else finish(); } }; // not by the last tap of the fight
+addEventListener('pointerdown', e => { if (film && !tvOn()) { e.preventDefault(); skip(); } }, {capture: true});
 // the next step of the film; false when it is over
 function nextFrame() {
   if (++film.i >= film.frames.length) return false; S = film.frames[film.i];
@@ -395,6 +403,7 @@ function filmEye() {
 let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
 function finish() {
   endFilm();
+  if (tvOn()) { mode = 'menu'; freeStick(); aid = null; fresh(false); $('menu').hidden = true; if (window.online && online.back) online.back(); return; }
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, out = c => E.mode === 'race' && !CartModes.done(E, c), pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : out(me) ? 'You did not finish' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
@@ -404,6 +413,9 @@ function finish() {
   $('tab').classList.toggle('many', l.length > 6); $('again').hidden = false; $('endNote').hidden = true; $('endM').textContent = 'Menu'; demoT = 0; go('end'); fresh(false);
 }
 $('play').onclick = $('pickGo').onclick = play;
+const deskNow = () => window.CartTv && CartTv.desk({w: innerWidth, h: innerHeight, coarse: matchMedia('(pointer:coarse)').matches, ua: navigator.userAgent, touch: navigator.maxTouchPoints | 0});
+const showDesk = () => document.body.classList.toggle('desk', !!deskNow()); showDesk(); addEventListener('resize', showDesk);
+$('tvB').onclick = () => { if (!deskNow() || !window.online || !online.tvHost) return; audio(); online.tvHost(); };
 $('resume').onclick = () => { audio(); drive(); };
 $('restart').onclick = round;
 $('exit').onclick = quit;
@@ -476,10 +488,11 @@ function pokeCarts(e, live, near) {
   }
   if (ticked && live) sfx.poke(near(e.x, e.z) * .7);
 }
+let wantRush = false;
 function events() {
   const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[seat].x, z - S.carts[seat].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
-    if (live && net && window.online) window.online.saw(e);
+    if (live && net && window.online && !tvOn()) window.online.saw(e);
     if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.saw(store, S, e); if (DY.state(store).n !== was) noteDaily(); }
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
@@ -500,6 +513,7 @@ function events() {
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
       const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; const sunk = e.how === 'fall'; dead.g.position.set(e.x, sunk ? Math.max(e.y, -1.5) : e.y || 0, e.z); if (sunk) { FX.splash(e.x, e.z, e.y); if (live) noise(.7, 1300, .5 * near(e.x, e.z)); } FX.death(dead, {kill: by ? by.kill : '', sunk, id: e.id});
+      if (tvOn()) { rushAt.push(S.t); if (CartTv.rush(rushAt, S.t)) wantRush = true; }
       if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); } if (dead.look.wreck === 'confetti') cheer(v); board(); const how = e.how === 'late' ? 'did not finish' : sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
@@ -555,6 +569,7 @@ function events() {
     else if (e.k === 'over' && live) { pay(); if (endT) continue; endT = 1.8; const win = S.carts[0].place === 1; if (band) band.end(win); if (S.end && !win) say(S.t >= S.end ? 'Time is up' : C.MODES[S.mode].teams ? 'The other team wins' : S.mode === 'crown' ? `${NAMES[S.winner]} wins` : 'Only one is clean', '', '#fff', 2); { const w = V[e.id]; if (w && S.carts[e.id]) setTimeout(() => { if (mode === 'play') HORN[w.look.horn](e.id ? .7 : 1); }, 900); } if (win) { say(S.end ? 'You win' : 'Last cart standing', '', '#d9ff00', 2); } }
   }
   S.ev.length = 0;
+  if (wantRush) { wantRush = false; startRush(); }
 }
 
 function humanInput() {
@@ -597,14 +612,15 @@ function frame(dt, now) {
     inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
     if (cd > 0) { cd -= dt; run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1); sfx.count(n); } else { say('Go', '', '#d9ff00', .6); if (band) band.go(); } } }
     if (rest) ahead(100);
-    if (endT && (endT -= dt) <= 0) { if (!startFilm()) finish(); return; }
+    if (endT && (endT -= dt) <= 0) { if (tvOn() || !startFilm()) finish(); return; }
   } else if (film) { film.age += dt; dt *= CartWreck.speed((film.i - film.at) * C.DT); } // effects slow down too
   else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { if (net && !film) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (film) { if (!nextFrame()) { finish(); return; } } else if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); if (live) tape.add(S, net && net.off); if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.hold(store, S, C.DT); if (DY.state(store).n !== was) noteDaily(); } events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net && !film) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && !tvOn() && S.carts[0].alive ? humanInput() : null; if (film) { if (!nextFrame()) { if (film && film.rush) { endFilm(); return; } finish(); return; } } else if (net) net.step(tvOn() ? null : mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); if (live) tape.add(S, net && net.off); if (live && DY.counts(net, lag) && !tvOn()) { const was = DY.state(store).n; DY.hold(store, S, C.DT); if (DY.state(store).n !== was) noteDaily(); } events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = !film && net && net.off; if (net && !film) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
-  const stage = mode === 'menu' && page !== 'end'; aside(stage && (page === 'home' || page === 'garage') ? page : '');
+  const tvFill = tvOn() && window.online && online.state === 'room' && !net && online.people && [...online.people.keys()].some(id => id);
+  const stage = mode === 'menu' && page !== 'end' && !tvFill; aside(stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
     v.g.position.set(v.px + (c.x - v.px) * k, v.py + (c.y - v.py) * k, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.y += off[i].y; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
@@ -615,7 +631,7 @@ function frame(dt, now) {
     if (c.slide && !v.slide && live) noise(.4, 1500, .3 * (i ? Math.max(0, 1 - Math.hypot(c.x - me.x, c.z - me.z) / 26) : 1)); v.slide = c.slide;
     v.sh.visible = c.spinT <= 0; chainLook(c, v, h, now); v.stars.visible = c.spinT > 0; v.stars.rotation.y = now * 6; v.guard.visible = c.prot > 0; v.guard.material.opacity = .1 + .07 * Math.sin(now * 12); wave(v, now, flow, c.spinT > 0, Math.hypot(c.vx, c.vz)); FX.pose(v, dt); FX.trail(v, dt, c.ramT > 0);
   });
-  if (live || film) tags.tick(S, V, cam.position, NAMES, css, live ? seat : -1); else tags.clear(); // not over the cart you look from
+  if (live || film || tvFill) tags.tick(S, V, cam.position, NAMES, css, tvOn() ? -1 : live ? seat : -1); else tags.clear(); // not over the cart you look from
   if (live) mood.tick(S, V, dt, cam.position, calm, tags.top); else mood.clear();
   if (stage) { PW.hide(); GAME.hide(); FUNL.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect' || C.MODES[S.mode].teams) S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); FUNL.tick(S, V, now, calm); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
@@ -624,15 +640,19 @@ function frame(dt, now) {
   // camera
   const tall = innerHeight > innerWidth; 
   if (!stage && (mode !== 'paused' || net)) {
-    if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
+    if (live && tvOn() && window.CartTv) {
+      const Tv = CartTv, wide = (S.wide || 40), q = S.mode === 'race' ? Tv.packEye(S.carts, now, Tv.peek(now, S.carts.filter(c => c.alive).map(c => c.id))) : Tv.arenaEye(now, wide);
+      eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz);
+    } else if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
       const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
+    else if (tvFill && window.CartTv) { const q = CartTv.arenaEye(now, S.wide || 40); eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
-  if (live) hudTick(dt, me); bandTick(live, me);
+  if (live && !tvOn()) hudTick(dt, me); bandTick(live, me);
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
@@ -692,7 +712,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, get side() { return side; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get laps() { return laps; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, get side() { return side; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get laps() { return laps; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp, get tv() { return tvOn(); }};
 }
 </script>
 <script src="./cart-room.js"></script>

@@ -73,7 +73,7 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 - **Oil drop:** for 3 seconds you leave slippery oil behind you.
 - **Wrecking ball:** rare, twice a match at most, under a gold light. 12 seconds. Turn hard to swing it. Wreck the one who has it for the Kingslayer bonus.
 
-On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again.
+On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again. The count shows only in a match, not on the main menu.
 
 ## Style
 
@@ -140,6 +140,8 @@ A nickname is 4 to 10 letters or digits. The game offers a default like `Bumper`
 
 The Multiplayer page: host a private or public room, join with a 6 character code, pick a public lobby, or Quick Play. Old 4 character codes no longer open a room. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
+**TV mode** is on the main menu only on a desktop-size landscape screen (and on a smart TV browser). The TV is not a player: it hosts the room and shows the match. The room code is big until the first phone joins, then it sits small in the bottom right. Up to 8 phones join with that code. The first phone picks bots, map, mode and laps, and starts. If that phone leaves, the next one picks. The TV looks down on the arena, shows names, and in Race follows the pack. Two wrecks within 3 seconds get a short slow-mo cut. Race has no slow-mo. A TV room holds the TV plus 8 phones.
+
 Friends: sign in, pick a nickname, and open Multiplayer, Friends. Add somebody by nickname; the other one has to accept. You then see who is online, and that updates within a few seconds. A friend in a public match has a Join button; a friend in a private room shows as In private match, and the code of that room is never sent. In a room you can invite a friend: they get a toast with Join, also during a match. A friend request also shows as a toast, with Accept. A number on the Multiplayer button means that somebody asks to be your friend. This also needs the newest `server/bumper.rules`.
 
 The host of a room can remove a player (two taps). That player can not come back in as long as the room is open. In open rooms, that start by themselves, nobody can.
@@ -172,6 +174,7 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 - `cart-bet.js`: the bet on the winner, its panel, and which cart you watch. It runs on your own screen only.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
+- `cart-tv.js`: TV mode, desktop check, drone camera, race pack camera, double wreck.
 - `cart-names.js`: the names over the carts.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.

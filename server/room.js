@@ -1,5 +1,6 @@
 // Small room rules without anything from Cloudflare, so the tests can use them.
 export const MAX_PEERS = 8; // an online match has 8 carts
+export const MAX_TV = 9; // TV rooms: the TV plus 8 phones
 export const CODE = 6;
 export const cleanCode = s => { const c = String(s || '').toUpperCase(); return /^[A-Z0-9]{6}$/.test(c) ? c : ''; };
 export const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10) || 'Player';
@@ -12,4 +13,4 @@ export const cleanMode = s => typeof s === 'string' && /^[a-z]{1,10}$/.test(s) ?
 const RACE_MAPS = new Set(['toys', 'canyon', 'frost', 'Toy Town', 'Canyon Jump', 'Canyon Jum', 'Frost Pass']);
 export const raceMap = s => RACE_MAPS.has(String(s || '')) || RACE_MAPS.has(cleanName(s));
 export const cleanMap = (map, mode) => { const name = cleanName(map); return cleanMode(mode) === 'race' ? (raceMap(name) ? name : 'Toy Town') : (raceMap(name) ? 'Fairground' : name); };
-export function freeId(used) { for (let i = 1; i < MAX_PEERS; i++) if (!used.includes(i)) return i; return -1; }
+export function freeId(used, max = MAX_PEERS) { for (let i = 1; i < max; i++) if (!used.includes(i)) return i; return -1; }
