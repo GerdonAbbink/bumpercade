@@ -23,7 +23,8 @@ function wreck(S, k, v, t, how = 'crash') { S.t = t; S.carts[k].ramNo++; T.ram(S
 test('a ram into the red wall pays 25, then 200 for the wreck', () => {
   const {S, a, go} = duel(); go(); const k = S.ev.find(e => e.k === 'kill');
   assert.deepEqual([k.id, k.by, k.how, k.pts, k.mult, k.tricks], [1, 0, 'crash', 200, 1, []]);
-  assert.equal(S.ev.find(e => e.k === 'spin').pts, 25); assert.equal(a.style, 225); assert.equal(a.chain, 1);
+  // cart 0 is behind cart 1, so the ram is a back hit: 25 + 30. The wreck still pays 200, no extra +100
+  assert.equal(S.ev.find(e => e.k === 'spin').pts, 55); assert.equal(a.style, 255); assert.equal(a.chain, 1);
 });
 
 test('every wreck in the same life pays more, up to x3, and a new life starts again', () => {
