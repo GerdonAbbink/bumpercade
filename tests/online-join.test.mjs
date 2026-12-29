@@ -47,7 +47,15 @@ test('toast, kick, invite and friend Add/Edit stay at least 44px', () => {
   assert.match(online, /:is\(#who,#sides li\) button\{min-height:44px;min-width:44px/);
   assert.match(online, /#invF \.b\{min-height:44px;min-width:44px/);
   assert.match(online, /#mp #addF :is\(input,\.b\)\{height:44px;min-height:44px\}/);
-  assert.match(page, /#acct \.b\{[^}]*min-height:44px;min-width:44px/);
+  assert.match(page, /#acct \.b\{[^}]*min-height:48px;min-width:44px/);
   assert.doesNotMatch(online, /min-height:40px/);
   assert.doesNotMatch(online, /height:42px/);
+});
+
+test('short Customize Back and mode, map, skill and team buttons stay at least 44px', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /#pick \.bar \.b\{min-height:44px\}/);
+  assert.match(page, /#pick \.row button\{height:44px\}/);
+  assert.doesNotMatch(page, /#pick \.bar \.b\{min-height:38px\}/);
+  assert.doesNotMatch(page, /#pick \.row button\{height:3[26]px\}/);
 });
