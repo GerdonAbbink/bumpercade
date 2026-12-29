@@ -22,9 +22,9 @@ function duel(o = {}) {
 function wreck(S, k, v, t, how = 'crash') { S.t = t; S.carts[k].ramNo++; T.ram(S, S.carts[k], S.carts[v]); return T.wreck(S, S.carts[k], S.carts[v], how); }
 
 test('a ram into the red wall pays 25, then 200 for the wreck', () => {
-  const {S, a, go} = duel(); go(); const k = S.ev.find(e => e.k === 'kill');
+  const {S, a, go} = duel(); go(); const k = S.ev.find(e => e.k === 'kill'), spin = S.ev.find(e => e.k === 'spin');
   assert.deepEqual([k.id, k.by, k.how, k.pts, k.mult, k.tricks], [1, 0, 'crash', 200, 1, []]);
-  assert.equal(S.ev.find(e => e.k === 'spin').pts, 25); assert.equal(a.style, 225); assert.equal(a.chain, 1);
+  assert.equal(spin.flank, 'back'); assert.equal(spin.pts, 55); assert.equal(a.style, 255); assert.equal(a.chain, 1); // 25 ram + 30 back, wreck still 200
 });
 
 test('every wreck in the same life pays more, up to x3, and a new life starts again', () => {
