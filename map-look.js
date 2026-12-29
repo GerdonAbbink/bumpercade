@@ -133,6 +133,23 @@
     // each map has its own light: from the sky, from the ground, how strong, the sun, how strong
     const air = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.position.set(18, 40, -12); scene.add(air, sun);
     const made = {}; let now = null;
+    // hub count: bumps still needed, 20 down to 1. Arcade sits on the block; round hubs float above
+    const HUB_Y = {arcade: 4.15, fair: 6.6, ice: 4.1, wash: 6.9}, hubPic = document.createElement('canvas'); hubPic.width = hubPic.height = 128;
+    const hubTex = new THREE.CanvasTexture(hubPic), hubSpr = new THREE.Sprite(new THREE.SpriteMaterial({map: hubTex, transparent: true, depthWrite: false, depthTest: false, fog: false}));
+    hubSpr.scale.set(3.1, 3.1, 1); hubSpr.visible = false; hubSpr.renderOrder = 2; scene.add(hubSpr); let hubWas = -1, hubPop = 0;
+    function hubDraw(n, hot, blink) {
+      const g = hubPic.getContext('2d'); g.clearRect(0, 0, 128, 128);
+      g.font = '700 92px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 14;
+      g.strokeStyle = '#070712'; g.strokeText(String(n), 64, 70); g.fillStyle = hot ? (blink ? '#ff3355' : '#ff8a9a') : '#fff4c2'; g.fillText(String(n), 64, 70);
+      hubTex.needsUpdate = true;
+    }
+    function hubTick(S, dt, t) {
+      const H = S && S.hub && M.MAPS[S.map] && M.MAPS[S.map].hub; if (!H) { hubSpr.visible = false; hubWas = -1; return; }
+      const left = Math.max(1, (root.CartSim && root.CartSim.HUB || 20) - (S.hub.n | 0)), hot = left <= 3, blink = hot && ((t * 6 | 0) % 2);
+      if (left !== hubWas) { hubDraw(left, hot, blink); hubPop = 1; hubWas = left; } else if (hot) hubDraw(left, hot, blink);
+      hubPop = Math.max(0, hubPop - dt * 4); const s = 3.1 * (1 + hubPop * .22); hubSpr.scale.set(s, s, 1);
+      hubSpr.position.set(H.x, HUB_Y[S.map] || 4.2, H.z); hubSpr.visible = true; hubSpr.material.opacity = hot && blink ? .25 : 1;
+    }
     return {
       flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       // makes a map the first time it is shown, then keeps it
@@ -141,7 +158,7 @@
         W = M.MAPS[id].span; if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
         now = made[id]; now.g.visible = true; freeze(id, ice); const [a, b, c, d, e] = now.light; air.color.set(a); air.groundColor.set(b); air.intensity = c; sun.color.set(d); sun.intensity = e; scene.fog.color.set(now.fog); lines.visible = !!marks; clear(); pen.length = 0;
       },
-      tick(S, dt, t) { pops(now.posts, dt); now.tick(S, dt, t); track(S, dt); hazF.opacity = .22 + .12 * Math.sin(t * 7); },
+      tick(S, dt, t) { pops(now.posts, dt); now.tick(S, dt, t); track(S, dt); hazF.opacity = .22 + .12 * Math.sin(t * 7); hubTick(S, dt, t); },
       // the post or brush at a spot was hit: pops it, and gives its color
       hit(x, z) { let best = now.posts[0], d = 99; for (const p of now.posts) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; best = p; } } best.t = 1; return best.c; }
     };

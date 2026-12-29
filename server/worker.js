@@ -8,7 +8,7 @@ import {Lobby} from './lobby.js';
 import {originOk, corsHeaders, tryBank} from './origin.js';
 import {take, clientIp} from './limit.js';
 import {PROJECT, GAP, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey, cleanMatch, cleanPay} from './pay.js';
-import {utcDay, reward} from './daily.js';
+import {utcDay, reward, boostPay} from './daily.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
 const PLAY = 'https://gerdonabbink.github.io/bumpercade/';
@@ -111,7 +111,8 @@ async function award(request, env) {
     if (!inRoom) return json(request, {ok: false, error: 'not in room'}, 403);
   }
   try {
-    const n = await lobby(env).claim(uid, body.match, body.bots, body.n); if (!n) return json(request, {ok: false, error: 'already paid'}, 409);
+    const n = Math.min(50000, boostPay(body.n, body.mode) + (body.bet || 0)); if (!n) return json(request, {ok: false, error: 'bad pay'}, 400);
+    const got = await lobby(env).claim(uid, body.match, body.bots, n); if (!got) return json(request, {ok: false, error: 'already paid'}, 409);
     const token = await adminToken(env), col = tryBank(request) ? 'bumperTry' : 'bumper';
     const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
     return json(request, {ok: true, style, n});

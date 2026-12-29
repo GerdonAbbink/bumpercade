@@ -4,6 +4,7 @@
   'use strict';
   const RAM = 25, WRECK = 100, HOW = {crash: 100, fall: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
   const AGAIN = 3, RUSH = 3; // seconds before the same victim pays ram points again; seconds between two wrecks of a double
+  const FLANK = 50, BACK = 30, SIDE0 = 50, SIDE1 = 130; // style for a side hit and a back hit; degrees from the victim nose
   const AIR = 25, FLOAT = .5; // what bumping somebody out of a jump pays, on top of a ram; seconds in the air before air time pays
   const TIGHT = .6, DRIFT = 1, SIDE = 3; // how far a ram has to turn (radians) for a sidewinder; seconds of drifting for a slide on ice; how fast it has to go sideways for that
   // tricks, biggest first; the first one is the name you see
@@ -14,7 +15,7 @@
   const next = c => mult(c.chain + 1);
 
   // c.paid, c.aired and c.hit are never changed inside, only replaced, so a copied match keeps its own
-  function match(c) { Object.assign(c, {style: 0, chain: 0, best: 0, paid: {}, aired: {}, foe: -1, rush: 0, rushT: -99, wreckRam: -1, ramNo: 0}); }
+  function match(c) { Object.assign(c, {style: 0, chain: 0, best: 0, paid: {}, aired: {}, flanked: {}, foe: -1, rush: 0, rushT: -99, wreckRam: -1, ramNo: 0}); }
   function life(c) { Object.assign(c, {chain: 0, hit: null, pin: false, arc: 0, drift: 0, ramDrift: 0}); }
 
   // w rammed v into a spin, or hit it with the wrecking ball. Gives the points
@@ -24,6 +25,20 @@
     v.hit = {by: w.id, ram: w.ramNo, king: v.ballT > 0, air: !ball && !chain && w.jumpT > 0, slip: !ball && !chain && (w.slide || w.ramDrift >= DRIFT), side: !ball && !chain && Math.abs(w.arc) >= TIGHT, chain: !!chain}; v.pin = false;
     if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return up;
     w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM + up;
+  }
+  // degrees from the victim nose to the hitter: under 50 head-on, 50 to 130 side, over 130 back
+  function angle(v, w) {
+    const dx = w.x - v.x, dz = w.z - v.z; if (!(dx || dz)) return 0;
+    let a = Math.atan2(dx, dz) - v.head; a = Math.atan2(Math.sin(a), Math.cos(a));
+    return Math.abs(a) * 180 / Math.PI;
+  }
+  function kind(v, w) { const d = angle(v, w); return d >= SIDE0 && d <= SIDE1 ? 'side' : d > SIDE1 ? 'back' : ''; }
+  // style only, after a ram that landed. Same victim pays again after 3 seconds. No extra knock, no wreck trick
+  function flank(S, w, v, ball = false, chain = false) {
+    if (S.guess || ball || chain) return {pts: 0, kind: ''};
+    const k = kind(v, w); if (!k) return {pts: 0, kind: ''};
+    if (S.t - (w.flanked[v.id] ?? -99) < AGAIN) return {pts: 0, kind: ''};
+    w.flanked = {...w.flanked, [v.id]: S.t}; const pts = k === 'side' ? FLANK : BACK; w.style += pts; return {pts, kind: k};
   }
   // w touches v in a jump or right after landing, also when nobody spins. Gives the points; like a ram, the same victim pays again after a while
   function bump(S, w, v) {
@@ -63,5 +78,5 @@
   const bank = v => Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
   const names = l => Array.isArray(l) ? l.filter(t => Object.hasOwn(TRICKS, t)).map(t => TRICKS[t][0]) : []; // l can come from another player
   const show = n => Math.floor(n).toLocaleString('en-US');
-  root.CartStyle = {SIDE, TRICKS, RAM, AIR, WIN, MOST, mult, next, match, life, ram, bump, fly, wreck, win, due, bank, names, show};
+  root.CartStyle = {SIDE, TRICKS, RAM, AIR, WIN, MOST, FLANK, BACK, SIDE0, SIDE1, mult, next, match, life, ram, bump, fly, wreck, win, due, bank, names, show, angle, kind, flank};
 })(typeof window !== 'undefined' ? window : globalThis);

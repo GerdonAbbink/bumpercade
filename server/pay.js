@@ -15,11 +15,14 @@ export function parseSa(raw) {
   } catch (e) { return null; }
 }
 
+export const cleanMode = s => typeof s === 'string' && /^[a-z]{2,12}$/.test(s) ? s : '';
+export const cleanBet = n => { n = Math.floor(+n); return n > 0 && n <= MOST ? n : 0; };
+
 export function payBody(b) {
   if (!b || typeof b !== 'object') return null;
   const n = cleanPay(b.n), match = cleanMatch(b.match), code = typeof b.code === 'string' ? b.code : '';
   if (!n || !match) return null;
-  return {n, match, code, bots: b.bots === true};
+  return {n, match, code, bots: b.bots === true, mode: cleanMode(b.mode), bet: cleanBet(b.bet)};
 }
 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');

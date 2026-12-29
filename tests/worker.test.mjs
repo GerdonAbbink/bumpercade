@@ -45,7 +45,8 @@ test('room codes are 6 characters', () => {
 test('match pay is capped, and a service account JSON is read or refused', () => {
   assert.equal(MOST, 50000);
   assert.equal(cleanPay(12.9), 12); assert.equal(cleanPay(50000), 50000); assert.equal(cleanPay(50001), 0); assert.equal(cleanPay(0), 0); assert.equal(cleanPay(-3), 0);
-  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12'}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false});
+  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12'}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false, mode: '', bet: 0});
+  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12', mode: 'gold', bet: 40}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false, mode: 'gold', bet: 40});
   assert.equal(payBody({n: 20, match: 'x'}), null);
   assert.equal(parseSa(''), null); assert.equal(parseSa('{'), null);
   assert.equal(parseSa({client_email: 'a@b', private_key: 'k', project_id: 'beamcade-valtrix'}).client_email, 'a@b');

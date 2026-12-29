@@ -32,3 +32,15 @@ export function reward(now = Date.now()) {
   const n = Math.floor(+pick(utcDay(now)).pay) || 0;
   return n > 0 && n <= MOST ? n : 0;
 }
+
+// Mode of the day: same hash as the daily challenge, over the mode ids. Race can be it.
+export const DAY_MODES = ['last', 'ffa', 'team', 'crown', 'bomb', 'infect', 'gold', 'flag', 'race'];
+export function modeOf(day = utcDay()) {
+  day = cleanDay(day) || utcDay();
+  return DAY_MODES[hashDay(day) % DAY_MODES.length];
+}
+// Worker adds 25% only when the client mode matches today's pick. Cap is applied by the caller.
+export function boostPay(n, mode, day = utcDay()) {
+  n = Math.floor(+n) || 0; if (!(n > 0)) return 0;
+  return mode === modeOf(day) ? Math.floor(n * 1.25) : n;
+}
