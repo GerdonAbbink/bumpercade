@@ -1,14 +1,14 @@
 // Gold Rush: coins on the floor, coins that fall out of a cart, and bots that go for them on every map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, {GOLD} = globalThis.CartModes, MAPS = CartMaps.ids();
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'gold', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
 const all = S => S.coins.length + S.carts.reduce((n, c) => n + c.pts, 0), sum = (S, k) => S.ev.filter(e => e.k === k).reduce((n, e) => n + e.n, 0);

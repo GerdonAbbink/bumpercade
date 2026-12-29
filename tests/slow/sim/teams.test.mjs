@@ -1,14 +1,14 @@
 // Picking a team: blue is team 0 and pink is team 1 on every screen, and everybody gets the side they want while it has room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, KINDS = Object.keys(C.MODES).filter(k => C.MODES[k].teams);
 
 test('you are on the side you picked, and both teams are the same size', () => {

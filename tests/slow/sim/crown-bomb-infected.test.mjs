@@ -1,14 +1,14 @@
 // Crown, Tag Bomb and Infected: their own rules, and bots that play them on every map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-rules.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-rules.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = CartMaps.ids();
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o}), count = (S, k) => S.ev.filter(e => e.k === k).length;
 // the first cart rams the second one; the others stand far away

@@ -2,13 +2,13 @@
 // One test file per map and bot level, because the runner plays separate files side by side.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
 const C = globalThis.CartSim;
 
 export function match(seed, skill, map = 'fair') {

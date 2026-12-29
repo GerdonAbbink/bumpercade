@@ -1,14 +1,14 @@
 // The race: gates in order, laps, coming back after a wreck, and bots that get around on every race track.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, TRACKS = CartMaps.TRACKS;
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'race', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
 // some gates have a post on the middle: stand on a free piece of the line

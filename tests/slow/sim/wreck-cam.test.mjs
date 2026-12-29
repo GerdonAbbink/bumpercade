@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
-import '../cart-wreck.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
+import '../../../cart-wreck.js';
 const C = globalThis.CartSim, M = globalThis.CartMaps, N = globalThis.CartNet, W = globalThis.CartWreck, LONG = Math.round((W.BEFORE + W.AFTER) / C.DT) + 1;
 
 // bots play a whole match, the tape runs along
@@ -66,6 +66,6 @@ test('it is slow around the hit and short as a whole', () => {
 });
 
 test('Race has no wreck cam, and the film still reads who wrecked whom', () => {
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), fn = page.match(/function startFilm\(\) \{[\s\S]*?\n\}/)[0], code = fn.replace(/\/\/.*$/gm, '');
+  const page = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'), fn = page.match(/function startFilm\(\) \{[\s\S]*?\n\}/)[0], code = fn.replace(/\/\/.*$/gm, '');
   assert.match(code, /if \(S\.mode === 'race'\) return false/); assert.match(code, /const \{id, by\} = f\.e/); assert.match(code, /NAMES\[id\]/);
 });
