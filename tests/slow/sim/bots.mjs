@@ -9,6 +9,7 @@ import '../../../cart-rules.js';
 import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
+import {n, full} from './size.mjs';
 const C = globalThis.CartSim;
 
 export function match(seed, skill, map = 'fair') {
@@ -19,14 +20,16 @@ export function match(seed, skill, map = 'fair') {
 }
 
 export const checkLevel = (name, skill, map = 'fair') => test(`${name} bots on ${CartMaps.MAPS[map].name}: matches end, and rams decide them`, () => {
-  const N = 40; let time = 0, crash = 0, zone = 0;
+  const N = n(40, 5); let time = 0, crash = 0, zone = 0;
   for (let seed = 1; seed <= N; seed++) {
     const {S, wrecks} = match(seed, skill, map);
     assert.ok(S.over, `seed ${seed} never ended`);
     for (const c of S.carts) assert.ok(Number.isFinite(c.x + c.z + c.vx + c.vz + c.head), `seed ${seed} lost cart ${c.id}`);
     time += S.t; crash += wrecks.crash + wrecks.fall; zone += wrecks.zone;
   }
-  assert.ok(time / N > 55 && time / N < 130, `average match is ${(time / N).toFixed(1)} s`);
+  // 5 matches wander more than 40, so small gets a slightly wider average window
+  const lo = full ? 55 : 50, hi = full ? 130 : 140;
+  assert.ok(time / N > lo && time / N < hi, `average match is ${(time / N).toFixed(1)} s`);
   assert.ok(crash > zone, `red walls ${crash}, ring ${zone}`);
 });
 

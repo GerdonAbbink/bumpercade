@@ -10,6 +10,7 @@ import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
 import '../../../cart-emotes.js';
+import {n as simN} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, {FLAG} = G, {MAPS} = globalThis.CartMaps, IDS = globalThis.CartMaps.ids();
 const make = (o = {}) => C.create({n: 6, human: -1, mode: 'flag', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST])), has = (S, k) => S.ev.some(e => e.k === k);
 // a match on the fairground with everybody far from both flags; blue and pink are the first cart of each team
@@ -19,7 +20,7 @@ function quiet(o) {
 }
 
 for (const map of IDS) test(`Capture the Flag on ${map}: flags are taken, saved and scored, and the team with more wins`, () => {
-  let up = 0, saved = 0, score = 0, time = 0; const n = 8;
+  let up = 0, saved = 0, score = 0, time = 0; const n = simN(8, 5);
   for (let seed = 1; seed <= n; seed++) {
     const S = make({seed, map, n: seed % 2 ? 6 : 8});
     while (!S.over && S.t < 300) { C.step(S); assert.equal(S.zone, S.wide); for (const [k, f] of S.flags.entries()) if (f.own >= 0) { const c = S.carts[f.own]; assert.ok(c.alive && c.team !== k && c.spinT <= 0); } }

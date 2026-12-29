@@ -9,11 +9,12 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l.filter(m => m instanceof ArrayBuffer).pop();
 
 for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 100 ms of lag: ends the same for the guest, and carts hardly jump`, () => {
-  const err = []; for (let seed = 1; seed <= 3; seed++) {
+  const err = []; for (let seed = 1; seed <= n(3, 1); seed++) {
     const pool = CartMaps.ids(mode), o = {n: 8, seed, mode, map: pool[seed % pool.length]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
     assert.deepEqual(p.S.carts.map(c => c.team), p.host.S.carts.map((_, i) => p.host.S.carts[N.swap(i, 1)].team)); assert.equal(p.S.game.first, N.swap(p.host.S.game.first, 1)); // known before the first step
     for (let i = 0; !p.S.over && i < 24000; i++) {
@@ -70,6 +71,6 @@ test('one life only counts in modes with lives', () => {
 });
 
 test('Tag Bomb with 8 carts has 2 lives each, so that it does not take forever', () => {
-  let t = 0; for (let seed = 1; seed <= 10; seed++) { const S = C.create({n: 8, seed, mode: 'bomb', map: MAPS[seed % 5]}); assert.ok(S.carts.every(c => c.lives === 2)); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over); t += S.t; }
-  assert.ok(t / 10 > 80 && t / 10 < 200, `${t / 10} s`); assert.equal(C.create({n: 5, mode: 'bomb'}).carts[0].lives, 3); assert.equal(C.create({n: 8, mode: 'bomb', rules: ['one']}).carts[0].lives, 1);
+  const seeds = n(10, 5); let t = 0; for (let seed = 1; seed <= seeds; seed++) { const S = C.create({n: 8, seed, mode: 'bomb', map: MAPS[seed % 5]}); assert.ok(S.carts.every(c => c.lives === 2)); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over); t += S.t; }
+  assert.ok(t / seeds > 80 && t / seeds < 200, `${t / seeds} s`); assert.equal(C.create({n: 5, mode: 'bomb'}).carts[0].lives, 3); assert.equal(C.create({n: 8, mode: 'bomb', rules: ['one']}).carts[0].lives, 1);
 });

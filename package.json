@@ -6,10 +6,11 @@
     "start": "npx --yes http-server -c-1 .",
     "online": "npx --yes wrangler dev",
     "test": "node --test tests/*.test.mjs",
-    "test:sim": "node --test tests/slow/sim/*.test.mjs",
+    "test:sim": "node --test --test-concurrency=4 tests/slow/sim/*.test.mjs",
     "test:rules": "node tests/slow/wrap-rules.mjs && firebase emulators:exec --only firestore --project demo-bumpercade \"node --test tests/slow/firestore.rules.test.mjs\"",
     "test:rooms": "node --test tests/slow/rooms.do.test.mjs",
-    "test:slow": "npm run test:sim && npm run test:rules && npm run test:rooms"
+    "test:slow": "npm run test:sim && npm run test:rules && npm run test:rooms",
+    "test:full": "SIM=full npm run test:slow"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

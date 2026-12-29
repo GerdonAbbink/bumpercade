@@ -9,6 +9,7 @@ import '../../../cart-rules.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n as simN} from './size.mjs';
 const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const chains = (S, l) => { S.carts.forEach((c, i) => c.chain = l[i]); R.bounty(S); return S.bounty; };
 const still = Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, N.REST]));
@@ -30,7 +31,7 @@ test('wrecking the leader pays 300 more, once, and only then', () => {
 });
 
 test('in every bot match the bounty is on a living cart with the longest chain, and it shows up often enough', () => {
-  let had = 0, paid = 0; const n = 24;
+  let had = 0, paid = 0; const n = simN(24, 8);
   for (let seed = 1; seed <= n; seed++) {
     const S = C.create({n: 5, seed, human: -1, map: MAPS[seed % MAPS.length], mode: seed % 2 ? 'last' : 'ffa'});
     while (!S.over && S.t < 300) { C.step(S); const b = S.carts[S.bounty], top = Math.max(...S.carts.filter(c => c.alive).map(c => c.chain)); if (!b) assert.ok(top < 2); else assert.ok(b.alive && b.chain === top); }
@@ -54,7 +55,7 @@ test('double knockback, tiny carts, all ice and one life do what they say', () =
 });
 
 for (const rules of [['knock'], ['tiny'], ['ice'], ['one'], ['knock', 'tiny', 'ice', 'one']]) test(`bots can play with ${rules.join(' + ')}, on every map`, () => {
-  let time = 0, by = 0, all = 0; const n = 8;
+  let time = 0, by = 0, all = 0; const n = simN(8, 5);
   for (const map of MAPS) for (let seed = 1; seed <= n; seed++) {
     const S = C.create({n: 5, seed, human: -1, map, rules}); while (!S.over && S.t < 300) { C.step(S); for (const c of S.carts) assert.ok(!c.alive || CartMaps.near(map, c.x, c.z).d > S.rad - .15, `${map} ${seed}: a cart left the arena`); }
     assert.ok(S.over, `${map} ${seed} never ended`); time += S.t; for (const e of S.ev) if (e.k === 'kill') { all++; by += e.by >= 0; }

@@ -10,12 +10,13 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n as simN} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, MAPS = CartMaps.ids();
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o});
 
 for (const mode of ['ffa', 'team']) test(`${C.MODES[mode].name}: ends on time, nobody runs out of lives, and there is enough to do`, () => {
   let kills = 0, n = 0;
-  for (const map of MAPS) for (let seed = 1; seed <= 6; seed++) {
+  for (const map of MAPS) for (let seed = 1; seed <= simN(6, 5); seed++) {
     const S = make(mode, {seed, map}); let spin = 0;
     while (!S.over && S.t < 300) { C.step(S); if (S.t < S.ring) assert.equal(S.zone, S.wide); }
     assert.ok(S.over && Math.abs(S.t - S.end) < .1, `${map} ${seed} stopped at ${S.t}`);

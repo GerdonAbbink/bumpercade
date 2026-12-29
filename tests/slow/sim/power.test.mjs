@@ -10,6 +10,7 @@ import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-look.js';
 import '../../../cart-net.js';
+import {n} from './size.mjs';
 const C = globalThis.CartSim, P = globalThis.CartPower, T = globalThis.CartStyle, N = globalThis.CartNet, L = globalThis.CartLook, MAPS = CartMaps.ids();
 const TRACKS = CartMaps.TRACKS;
 const still = Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [i, N.REST]));
@@ -89,15 +90,15 @@ test('Kingslayer: wreck the one with the wrecking ball, 300 extra', () => {
 });
 
 test('the rare one comes twice at most, and never in a small ring', () => {
-  for (const mode of Object.keys(C.MODES)) { if (mode === 'race') continue; let all = 0; for (let seed = 1; seed <= 4; seed++) {
+  for (const mode of Object.keys(C.MODES)) { if (mode === 'race') continue; let all = 0; for (let seed = 1; seed <= n(4, 2); seed++) {
     const pool = CartMaps.ids(mode), S = C.create({n: C.MODES[mode].carts, seed, mode, human: -1, map: pool[seed % pool.length]}); let n = 0;
     while (!S.over && S.t < 300) { C.step(S); for (const e of S.ev) if (e.k === 'take' && P.KINDS[e.item].rare) { n++; assert.ok(S.zone >= 20); } S.ev.length = 0; }
     assert.ok(n <= 2, `${mode} ${seed}: ${n}`); all += n;
-  } assert.ok(all >= 4, `${mode}: ${all}`); } // a short match can end before anybody took one
+  } assert.ok(all >= n(4, 2), `${mode}: ${all}`); } // a short match can end before anybody took one
 });
 
 test('bots pick up all kinds, on every map', () => {
-  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= 4; seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).length, map); }
+  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 3); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).length, map); }
 });
 
 test('a guest sees the same power-ups, clocks, ball and oil as the host', () => {

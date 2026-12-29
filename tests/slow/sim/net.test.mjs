@@ -9,6 +9,7 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
@@ -28,8 +29,8 @@ function play(ms, seeds, map = 'fair') {
   out.err.sort((a, b) => a - b); return out;
 }
 for (const map of ['fair', 'ice', 'wash', 'arcade', 'pier']) test(`with 100 ms of lag, a ram that you see land nearly always counts, and carts hardly jump: ${map}`, () => {
-  const r = play(100, 10, map); // enough matches for more than 40 rams
-  assert.ok(r.hits > 40, `only ${r.hits} rams`);
+  const seeds = n(10, 5), r = play(100, seeds, map); // enough matches for more than 40 rams when full
+  assert.ok(r.hits > n(40, 20), `only ${r.hits} rams`);
   assert.ok(r.came / r.hits > .85, `${r.came} of ${r.hits} counted`);
   assert.ok(r.err[r.err.length * .95 | 0] < .4, 'carts jump too far');
 });

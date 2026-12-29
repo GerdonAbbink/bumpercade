@@ -10,6 +10,7 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, TRACKS = CartMaps.TRACKS;
 const make = (o = {}) => C.create({n: 5, human: -1, mode: 'race', ...o}), still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
 // some gates have a post on the middle: stand on a free piece of the line
@@ -17,7 +18,7 @@ const at = (S, g) => { if (C.free(S, g.x, g.z)) return [g.x, g.z]; for (let t = 
 const jump = (S, c, g) => { const [x, z] = at(S, g); Object.assign(c, {x, z, vx: 0, vz: 0, spinT: 0}); C.step(S, still(S)); };
 
 for (const map of TRACKS) test(`Race on ${map}: somebody finishes in about a minute, and the race goes on until all are in, or 30 seconds are over`, () => {
-  let t = 0, all = 0, home = 0; const M = 10;
+  let t = 0, all = 0, home = 0; const M = n(10, 5);
   for (let seed = 1; seed <= M; seed++) {
     const S = make({seed, map, skill: seed % 3, n: seed % 2 ? 5 : 8}); let first = 0; while (!S.over) { C.step(S); assert.equal(S.zone, S.wide); if (!first && S.game.at) first = S.t; }
     const l = C.ranks(S); assert.ok(first && first < S.end, `seed ${seed} took too long`); assert.ok(S.t <= first + C.MODES.race.late + .1); assert.ok(G.done(S, l[0])); assert.equal(l[0].id, S.winner); assert.deepEqual(l.map(c => c.place), l.map((_, i) => i + 1)); assert.ok(l.every((c, i) => c.lives === C.LIVES && (!i || !G.done(S, c) || c.sickAt >= l[i - 1].sickAt))); for (const c of S.carts) if (!G.done(S, c)) assert.ok(!c.alive);
