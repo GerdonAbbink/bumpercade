@@ -123,10 +123,13 @@
       enter(store, uid); keep();
       try {
         const wrote = await fs.runTransaction(D, async t => {
-          const d = await t.get(ref), out = step(store, d.exists() ? d.data() : null, newId()); keep(); // kept before it is sent
+          const d = await t.get(ref), cloud = d.exists() ? d.data() : null, had = cloud && cloud.look && cloud.look.nick;
+          if (had && !ok(had)) store.oldNick = had;
+          const out = step(store, cloud, newId()); keep(); // kept before it is sent
           if (out) t.set(ref, {...out, t: fs.serverTimestamp()}); return !!out;
         });
         if (wrote && store.sync.sent) { adopt(store, store.sync.sent); keep(); }
+        await dropOld();
         note = '';
       } catch (e) { want = true; late = Date.now() + 20000; note = navigator.onLine === false ? 'No connection. Your style is safe on this device' : 'Could not reach your account. Your style is safe on this device'; }
       busy = false; draw(); shown(); ask();
@@ -170,8 +173,17 @@
     }
     function scrub() {
       if (store.nick && !ok(store.nick)) { store.oldNick = store.nick; delete store.nick; }
-      if (store.look && store.look.nick && !ok(store.look.nick)) delete store.look.nick;
+      if (store.look && store.look.nick && !ok(store.look.nick)) { store.oldNick = store.oldNick || store.look.nick; delete store.look.nick; }
       draft(); keep();
+    }
+    async function dropOld() {
+      const had = store.oldNick; if (!had || !user || !F) return;
+      const k = oldKey(had); if (!k) { delete store.oldNick; keep(); return; }
+      try {
+        const {fs, D} = F, spot = fs.doc(D, ROOT + 'Names', k), d = await fs.getDoc(spot);
+        if (d.exists() && d.data().uid === user.uid && !ok(d.data().name)) await fs.deleteDoc(spot);
+        delete store.oldNick; keep();
+      } catch (e) {}
     }
     scrub();
     setInterval(() => { run(); ask(); }, 2500);

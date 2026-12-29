@@ -79,3 +79,8 @@ test('a default nickname is Bumper plus 4 digits, and it is valid', () => {
   for (let i = 0; i < 20; i++) assert.equal(A.ok(A.fresh()), true);
   assert.equal(A.oldKey('Tur bo'), 'turbo');
 });
+test('an invalid saved nickname is dropped from the account save', () => {
+  const s = {style: 10, look: {nick: 'ab', color: 'lime'}, nick: 'ab'};
+  const t = A.tidy(s); assert.equal(t.look.nick, undefined); assert.equal(t.look.color, 'lime');
+  const c = cloud(); sync({style: 10, look: {nick: 'Go'}, nick: 'Go'}, c); assert.equal(c.doc.look.nick, undefined);
+});
