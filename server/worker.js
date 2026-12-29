@@ -1,6 +1,6 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /nick looks up a nickname.
+// /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /daily awards the daily challenge once a UTC day. /nick looks up a nickname.
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
@@ -8,6 +8,7 @@ import {Lobby} from './lobby.js';
 import {originOk, corsHeaders, tryBank} from './origin.js';
 import {take, clientIp} from './limit.js';
 import {PROJECT, GAP, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey, cleanMatch, cleanPay} from './pay.js';
+import {utcDay, reward} from './daily.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
 const PLAY = 'https://gerdonabbink.github.io/bumpercade/';
@@ -54,7 +55,7 @@ export default {
     const url = new URL(request.url), room = url.pathname.match(/^\/room\/([^/]+)$/);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
     if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade', pay: !!saOf(env), nick: !!saOf(env)});
-    const known = room || ['/ice', '/lobbies', '/pay', '/nick'].includes(url.pathname);
+    const known = room || ['/ice', '/lobbies', '/pay', '/daily', '/nick'].includes(url.pathname);
     if (!known) {
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return Response.redirect(PLAY, 302);
       return json(request, {ok: false, error: 'not found'}, 404);
@@ -67,6 +68,7 @@ export default {
     }
     if (url.pathname === '/nick') return nickLookup(request, env);
     if (url.pathname === '/pay') return award(request, env);
+    if (url.pathname === '/daily') return dailyPay(request, env);
     if (!room) return json(request, {iceServers: await ice(env)});
     if (!roomsOn(env)) return noRooms(request);
     const code = cleanCode(room[1]);
@@ -114,6 +116,24 @@ async function award(request, env) {
     const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
     return json(request, {ok: true, style, n});
   } catch (e) { try { await lobby(env).unclaim(uid, body.match); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
+}
+
+// Signed-in daily reward. Date is the Worker's UTC day. Amount is today's pool pay, never what the client sent. Once per uid per day.
+async function dailyPay(request, env) {
+  if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
+  if (await limited(env, request, 'daily')) return json(request, {ok: false, error: 'slow down'}, 429);
+  if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
+  if (!lobbyOn(env)) return noRooms(request);
+  const sa = saOf(env), uid = await verifyIdToken(bearer(request), sa.project_id || PROJECT);
+  if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+  const day = utcDay(), n = reward(); if (!n) return json(request, {ok: false, error: 'bad pay'}, 400);
+  const tryB = tryBank(request);
+  try {
+    const got = await lobby(env).daily(uid, day, tryB); if (!got) return json(request, {ok: false, error: 'already paid'}, 409);
+    const token = await adminToken(env), col = tryB ? 'bumperTry' : 'bumper';
+    const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
+    return json(request, {ok: true, style, n, day});
+  } catch (e) { try { await lobby(env).undaily(uid, day, tryB); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
 }
 
 // One room. Who is in it lives on the sockets themselves, so the room can sleep between messages.
@@ -211,7 +231,7 @@ export class RoomDO extends DurableObject {
   }
 }
 
-// One for everybody: which public rooms are there, rate limits per IP, and one award per player per match
+// One for everybody: which public rooms are there, rate limits per IP, one award per player per match, and one daily per player per UTC day
 export class LobbyDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -235,5 +255,14 @@ export class LobbyDO extends DurableObject {
   async unclaim(uid, match) {
     uid = cleanUid(uid); match = cleanMatch(match); if (!uid || !match) return;
     await this.ctx.storage.delete('m:' + uid + ':' + match);
+  }
+  async daily(uid, day, tryB) {
+    uid = cleanUid(uid); day = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''; if (!uid || !day) return false;
+    const k = 'd:' + (tryB ? 't:' : '') + uid + ':' + day; if (await this.ctx.storage.get(k)) return false;
+    await this.ctx.storage.put(k, 1); return true;
+  }
+  async undaily(uid, day, tryB) {
+    uid = cleanUid(uid); day = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''; if (!uid || !day) return;
+    await this.ctx.storage.delete('d:' + (tryB ? 't:' : '') + uid + ':' + day);
   }
 }

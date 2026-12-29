@@ -201,7 +201,17 @@
       } catch (e) {}
       return false;
     }
+    // daily style: Worker only. The game never raises style for this
+    async function daily() {
+      if (!user || !payOn) return false;
+      try {
+        const token = await user.getIdToken();
+        const r = await fetch(worker() + '/daily', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: '{}'});
+        const d = await r.json(); if (d && (d.ok || d.error === 'already paid')) { if (store.sync) store.sync.serverPay = true; pull(); return true; }
+      } catch (e) {}
+      return false;
+    }
     const readyNick = () => ok(store.nick) && (!user || ready());
-    return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
+    return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, daily, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
   }, {merge, tidy, enter, step, adopt, cleanNick: name, key, banked, ok, fresh, oldKey});
 })(typeof window !== 'undefined' ? window : globalThis);
