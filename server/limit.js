@@ -4,7 +4,8 @@ export const LIMITS = {
   join: {cap: 16, refill: 3000},
   lobby: {cap: 24, refill: 2000},
   nick: {cap: 12, refill: 4000},
-  pay: {cap: 10, refill: 5000}
+  pay: {cap: 10, refill: 5000},
+  daily: {cap: 8, refill: 5000}
 };
 
 export function take(map, key, kind, now = Date.now()) {

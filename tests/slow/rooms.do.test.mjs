@@ -165,6 +165,16 @@ test('LobbyDO lists a public room and drops it when the host leaves', async () =
   assert.equal(list.some(r => r.code === 'PUB123'), false);
 });
 
+test('daily pay needs POST, Origin, and the service account; preview without Lobby is 503', async () => {
+  const miss = await mf.dispatchFetch(HOST + '/daily', {method: 'POST', headers: {'CF-Connecting-IP': '8.0.0.1'}});
+  assert.equal(miss.status, 403);
+  const get = await mf.dispatchFetch(HOST + '/daily', {headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.2'}});
+  assert.equal(get.status, 405);
+  const off = await mf.dispatchFetch(HOST + '/daily', {method: 'POST', headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.3', 'Content-Type': 'application/json'}, body: '{}'});
+  assert.equal(off.status, 503);
+  assert.equal((await off.json()).error, 'off');
+});
+
 test('LobbyDO rate limits host, join, and lobby calls per IP', async () => {
   const ipHost = '7.0.0.1';
   for (let i = 0; i < LIMITS.room.cap; i++) {

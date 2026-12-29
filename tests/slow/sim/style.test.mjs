@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet;
 const still = {mx: 0, mz: 0, ram: false}, all = I => ({0: still, 1: still, 2: still, 3: still, 4: still, ...I});
 

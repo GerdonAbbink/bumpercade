@@ -2,14 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, MAPS = CartMaps.ids();
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o});
 
@@ -43,7 +43,7 @@ test('a mode that does not exist becomes Last standing', () => { for (const mode
 
 test('the flag mode keeps id flag and shows CTF in the UI', () => {
   assert.equal(C.MODES.flag.name, 'CTF');
-  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
   assert.match(page, /data-k="\$\{k\}">\$\{m\.name\}/);
   assert.doesNotMatch(page, /Capture the Flag/);
 });

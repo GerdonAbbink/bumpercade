@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './bots.mjs';
-import '../cart-net.js';
-import '../cart-bet.js';
+import '../../../cart-net.js';
+import '../../../cart-bet.js';
 const C = globalThis.CartSim, B = globalThis.CartBet, N = globalThis.CartNet;
 
 // bots play on until cart 0 is out for good, in the first match where at least `left` others are still in then

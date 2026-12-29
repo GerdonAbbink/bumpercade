@@ -95,6 +95,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;padding:2px 12px;border-radius:4px 12px;background:#070712a8}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
+#daily{min-height:44px;width:100%;padding:0 10px;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}#goOn i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--p);color:#fff;font-size:15px;line-height:24px;font-style:normal}
 /* the game as an app, see cart-install.js */
 #inst{position:fixed;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb));width:min(300px,calc(100vw - 80px - min(430px,46vw) - var(--sl) - var(--sr)));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 6px 12px 14px;border:2px solid var(--c);border-radius:4px 14px;background:var(--panel);font-size:15px;line-height:1.3}
@@ -102,7 +103,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #inst svg{display:inline-block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#menu[data-page=home]:has(#inst:not([hidden]))~#tip{display:none}
 /* customize: mode and bot level left, maps right. When there is no room the middle scrolls, never under Play */
 #menu[data-page=pick]{grid-template-rows:minmax(0,1fr);overflow:hidden}#pick{max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}#pick .two{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}#pick .two>div{min-height:0;overflow:auto;overscroll-behavior:contain}:is(#inSide,#inSkill){margin-top:10px}#side button::before,#sides>div>button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:3px;background:var(--k)}:is(#side,#sides) button[aria-pressed=true]{border-color:var(--k)!important;background:color-mix(in srgb,var(--k) 28%,#101026)!important}#pick #maps button{flex-basis:40%}
-#pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}
+#pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes,#laps){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}#inLaps{margin-top:10px}#laps button{flex:1;min-height:44px;height:44px}
 #pickGo{width:100%;min-height:64px;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
 /* settings */
 #opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
@@ -121,18 +122,20 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 @media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}:is(#inSide,#inSkill){margin-top:8px}.opt{min-height:46px}}
 @media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:44px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:44px}:is(#inSide,#inSkill){margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
 @media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
-@media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
-#menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules){order:-1}#room #maps button,#room #modes button{font-size:13px}#room #code{font-size:28px}}
+@media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#daily{font-size:13px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
+#menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules),#room .rm>.vis:has(#roomLaps){order:-1}#room #maps button,#room #modes button{font-size:13px}#room #roomLaps button{min-height:44px;height:44px}#room #code{font-size:28px}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
 <button class="b go" id="play">Play</button><button class="b" id="pickB">Customize<small id="pickS"></small></button>
+<button class="b" id="daily" type="button"></button>
 <div id="links"><button class="b" id="garB">Garage</button><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div>
 <div id="inst" hidden><strong>Get the app</strong><button class="x" aria-label="Close, do not show again"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><p></p><button class="b go">Install</button></div></section>
 
 <section class="page" id="pick"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1></div>
 <div class="two"><div><div id="inModes"><span class="cap">Mode</span><div class="row" id="modes" role="group" aria-label="Mode"></div></div>
-<div id="inSkill"><span class="cap">Bot level</span><div class="row" id="skill" role="group" aria-label="Bot level"></div></div></div>
+<div id="inSkill"><span class="cap">Bot level</span><div class="row" id="skill" role="group" aria-label="Bot level"></div></div>
+<div id="inLaps" hidden><span class="cap">Advanced</span><span class="cap">Laps</span><div class="row" id="laps" role="group" aria-label="Laps"></div></div></div>
 <div><div id="inMaps"><span class="cap">Map</span><div class="row" id="maps" role="group" aria-label="Map"></div></div>
 <div id="inSide"><span class="cap">Your team</span><div class="row" id="side" role="group" aria-label="Your team"></div></div></div></div>
 <button class="b go" id="pickGo">Play</button></section>
@@ -166,6 +169,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./lib/three.min.js"></script>
 <script src="./cart-maps.js"></script>
 <script src="./cart-style.js"></script>
+<script src="./cart-daily.js"></script>
 <script src="./cart-power.js"></script>
 <script src="./cart-rules.js"></script>
 <script src="./cart-modes.js"></script>
@@ -197,7 +201,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-sfx.js"></script>
 <script>
 {
-const C = CartSim, L = CartLook, ST = CartStyle, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
+const C = CartSim, L = CartLook, ST = CartStyle, DY = CartDaily, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
 const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
 const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
@@ -213,7 +217,7 @@ const tune = {...C.TUNE, tilt: 6}; // tilt only changes the look
 const lag = [50, 100, 150, 200].find(n => n === +new URLSearchParams(location.search).get('lag')) || 0; // only for testing: ?lag=100 behind the address plays alone with 100 ms of fake lag
 delete store.tune; delete store.lag; // from when Settings had sliders for these
 const known = (o, k, or) => Object.keys(o).includes(k) ? k : or;
-let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, side = store.side === 1 ? 1 : 0, lefty = !!store.lefty, low = !!store.low;
+let pick = known(MAPS, store.pick, 'any'), map = known(MAPS, store.pick, known(MAPS, store.map, 'fair')), kind = known(C.MODES, store.mode, 'last'), skill = [0, 1, 2].includes(store.skill) ? store.skill : 1, laps = CartModes.laps(store.laps), mute = !!store.mute, vol = store.vol >= 0 && store.vol <= 100 ? store.vol : 100, tuneVol = store.music >= 0 && store.music <= 100 ? store.music : 70, page = 'home', calm = store.calm == null ? matchMedia('(prefers-reduced-motion:reduce)').matches : !!store.calm, side = store.side === 1 ? 1 : 0, lefty = !!store.lefty, low = !!store.low;
 // the tracks are only for the race: with another mode the map is random again
 const mapsNow = () => CartMaps.ids(kind), fit = () => { const l = mapsNow(); if (pick !== 'any' && !l.includes(pick)) pick = 'any'; if (!l.includes(map)) map = l[Math.random() * l.length | 0]; }; fit(); // Race: only tracks; other modes: only arenas
 
@@ -311,7 +315,7 @@ let smallT = 0; const small = t => { $('small').textContent = t; $('small').clas
 let shown = '';
 const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + ice; D.show(id, ice); } };
 // what a new match needs, for the mode you picked
-const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: mapsNow().includes(map) ? kind : 'race', side}); // behind the menu can be the track of a room
+const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: mapsNow().includes(map) ? kind : 'race', side, laps}); // behind the menu can be the track of a room
 function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 // the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
@@ -338,11 +342,23 @@ function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
+const showDaily = () => { DY.state(store); $('daily').textContent = DY.line(store); };
+let dailyBusy = false;
+async function claimDaily() {
+  if (dailyBusy || !DY.done(store) || DY.state(store).paid) return;
+  dailyBusy = true;
+  try {
+    const signed = !!(account && (account.user || store.sync && store.sync.uid && !store.sync.off));
+    if (signed) { if (account.daily && await account.daily()) { DY.mark(store); save(); showDaily(); showBank(); } }
+    else { const n = DY.guestPay(store); if (n) { store.style = ST.bank(store.style) + n; save(); showBank(); showDaily(); small(`Daily +${n}`); } }
+  } finally { dailyBusy = false; }
+}
+function noteDaily() { save(); showDaily(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); }
 // open a page of the menu: home, pick (customize), set, stop (match menu), end, mp and room (both in cart-online.js)
 function go(p) {
   if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
-  if (p === 'home') { showBank(); showMap(); } if (p === 'set' && account) account.open();
+  if (p === 'home') { showBank(); showDaily(); showMap(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); } if (p === 'set' && account) account.open();
   if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); $('inMaps').after($('inSide')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
   if (p === 'stop' && !net) { $('resume').after($('inSide')); showMap(); } // against bots you can change team here too
   if (p === 'stop') { if (net) $('inMaps').after($('inSide')); $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
@@ -394,6 +410,9 @@ $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribute('aria-pressed', i === skill)); showSkill();
 $('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); };
+$('laps').innerHTML = CartModes.LAPS.map(n => `<button data-n="${n}">${n}</button>`).join('');
+const showLaps = () => { $('inLaps').hidden = kind !== 'race'; [...$('laps').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === laps)); }; showLaps();
+$('laps').onclick = e => { const n = e.target.dataset.n; if (n == null) return; laps = CartModes.laps(+n); store.laps = laps; save(); showLaps(); };
 $('maps').innerHTML = '<button data-m="any">Random</button>' + [...CartMaps.TRACKS, ...CartMaps.ids()].map(k => `<button data-m="${k}">${MAPS[k].name}</button>`).join('');
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
 $('side').innerHTML = CartModes.TEAMS.map((n, t) => `<button data-t="${t}" style="--k:${sideCss(t)}">${n}</button>`).join('');
@@ -401,6 +420,7 @@ const showMap = () => {
   $('inSide').hidden = !C.MODES[kind].teams; [...$('side').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === side));
   const l = mapsNow(); [...$('maps').children].forEach(b => b.hidden = b.dataset.m !== 'any' && !l.includes(b.dataset.m));
   [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
+  showLaps();
   $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
 }; showMap();
 // a random map is never the one you just had
@@ -409,6 +429,7 @@ $('maps').onclick = e => { const m = e.target.dataset.m; if (!m || m !== 'any' &
 $('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) return; store.side = side = +t; save(); showMap(); if (mode !== 'paused') fresh(false); };
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; fit(); store.pick = pick; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');
+$('daily').onclick = () => { if (DY.done(store) && !DY.state(store).paid) claimDaily(); };
 $('pickBack').onclick = () => go('home');
 
 /* ---------- settings ---------- */
@@ -443,6 +464,7 @@ function events() {
   const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[seat].x, z - S.carts[seat].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
     if (live && net && window.online) window.online.saw(e);
+    if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.saw(store, S, e); if (DY.state(store).n !== was) noteDaily(); }
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (e.perfect) { burst(S.carts[e.id].x, 1.1, S.carts[e.id].z, 0xd9ff00, 18, 9); if (live) { sfx.perfect(near(S.carts[e.id].x, S.carts[e.id].z)); if (!e.id) small('Perfect ram'); } } if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else sfx.ram(e.id, v); } }
@@ -482,7 +504,7 @@ function events() {
     else if (e.k === 'coin') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, ML.COL.gold, 4 + Math.min(12, e.n * 3), 6); if (live) sfx.run([4, 6], 79, .05, .08, 'square', e.id ? .03 * near(c.x, c.z) : .12); }
     else if (e.k === 'spill') { burst(e.x, 1.4, e.z, ML.COL.gold, 24, 9); if (live) { sfx.run([6, 4, 5, 2], 79, .04, .06, 'triangle', .18 * near(e.x, e.z)); if (!e.id) small(`You dropped ${e.n | 0} ${e.n === 1 ? 'coin' : 'coins'}`); } }
     else if (e.k === 'gate') { // lap: a new lap starts here
-      const n = e.lap | 0, last = n === MAPS[S.map].track.laps; if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
+      const n = e.lap | 0, last = n === CartModes.nLaps(S); if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
       if (n > 1) { say(last ? 'Last lap' : `Lap ${n}`, '', '#d9ff00', 1.1); sfx.run(last ? [0, 2, 4, 6] : [0, 2, 4], 74, .07, .12, 'triangle', .2); } else sfx.run([4], 79, .05, .09, 'triangle', .12);
     }
     else if (e.k === 'finish') { // over the line: the first one starts the clock for the others
@@ -548,7 +570,7 @@ function frame(dt, now) {
   } else if (film) { film.age += dt; dt *= CartWreck.speed((film.i - film.at) * C.DT); } // effects slow down too
   else if (run && S.over && (demoT += dt) > 2) { demoT = 0; fresh(false); }
   slow = Math.max(0, slow - dt); if (run) acc += dt * (slow > 0 ? .25 : 1);
-  while (acc >= C.DT) { if (net && !film) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (film) { if (!nextFrame()) { finish(); return; } } else if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); if (live) tape.add(S, net && net.off); events(); acc -= C.DT; }
+  while (acc >= C.DT) { if (net && !film) S = net.pull(); S.carts.forEach((c, i) => { const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); const I = live && S.carts[0].alive ? humanInput() : null; if (film) { if (!nextFrame()) { finish(); return; } } else if (net) net.step(mode === 'play' && I || CartNet.REST); else C.step(S, I ? {0: I} : {}); if (live) tape.add(S, net && net.off); if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.hold(store, S, C.DT); if (DY.state(store).n !== was) noteDaily(); } events(); acc -= C.DT; }
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = !film && net && net.off; if (net && !film) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
   const stage = mode === 'menu' && page !== 'end'; aside(stage && (page === 'home' || page === 'garage') ? page : '');
@@ -614,7 +636,7 @@ if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, k
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;
-  band.set({scene, map: S.map, x: on ? ST.next(me) : 1, down: on && !me.alive && (!!S.end || me.lives > 0), duel: on && left <= 2, final: on && (S.mode === 'race' ? S.carts.some(c => c.pts && CartModes.lap(S, c) === MAPS[S.map].track.laps) : S.mode !== 'bomb' && S.t >= S.ring)});
+  band.set({scene, map: S.map, x: on ? ST.next(me) : 1, down: on && !me.alive && (!!S.end || me.lives > 0), duel: on && left <= 2, final: on && (S.mode === 'race' ? S.carts.some(c => c.pts && CartModes.lap(S, c) === CartModes.nLaps(S)) : S.mode !== 'bomb' && S.t >= S.ring)});
 }
 let bounty = -1, beep = 0, points = '', zoneTxt = '', styleTxt = '', styleX = 1, had = C.RAMS; // had: how many ram charges you had
 function styleTick(me) { // the multiplier is what your next wreck pays
@@ -639,7 +661,7 @@ function hudTick(dt, me) {
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
-window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, get side() { return side; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
+window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, get side() { return side; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get laps() { return laps; }, get S() { return S; }, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp};
 }
 </script>
 <script src="./cart-room.js"></script>

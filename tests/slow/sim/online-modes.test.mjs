@@ -1,14 +1,14 @@
 // Every mode online: 8 carts, a guest with lag, and players who come in halfway.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l.filter(m => m instanceof ArrayBuffer).pop();
 

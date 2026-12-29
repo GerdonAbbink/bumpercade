@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import '../cart-maps.js';
-import '../cart-style.js';
-import '../cart-power.js';
-import '../cart-rules.js';
-import '../cart-modes.js';
-import '../cart-height.js';
-import '../cart-sim.js';
-import '../cart-net.js';
+import '../../../cart-maps.js';
+import '../../../cart-style.js';
+import '../../../cart-power.js';
+import '../../../cart-rules.js';
+import '../../../cart-modes.js';
+import '../../../cart-height.js';
+import '../../../cart-sim.js';
+import '../../../cart-net.js';
 const C = globalThis.CartSim, N = globalThis.CartNet;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
@@ -57,10 +57,10 @@ test('a guest sees itself as cart 0, with the same truth as the host', () => {
 test('a map that does not exist becomes the fairground', () => { for (const map of ['nope', 'toString', '__proto__', null]) assert.equal(C.create({map}).map, 'fair'); });
 test('Race never starts on an arena, even when that map is asked for', () => { for (const map of ['fair', 'ice', 'wash', 'arcade', 'pier', 'nope']) assert.equal(C.create({map, mode: 'race'}).map, 'toys'); });
 
-test('host and guest need the same online version, now 10', () => { assert.equal(N.VERSION, 10); });
+test('host and guest need the same online version, now 11', () => { assert.equal(N.VERSION, 11); });
 
 test('a guest with another online version is sent away', () => {
-  const online = readFileSync(new URL('../cart-online.js', import.meta.url), 'utf8');
+  const online = readFileSync(new URL('../../../cart-online.js', import.meta.url), 'utf8');
   assert.match(online, /if \(i\.v !== N\.VERSION\) \{ leave\(\); return page\(WHY\.version\); \}/);
 });
 

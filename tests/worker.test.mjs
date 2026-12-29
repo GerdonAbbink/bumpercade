@@ -70,7 +70,7 @@ test('the Worker is API only; game files stay on GitHub Pages', () => {
   assert.doesNotMatch(toml, /\[assets\]/);
   assert.match(toml, /API only/);
   assert.match(toml, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
-  assert.match(src, /\/health/); assert.match(src, /\/lobbies/); assert.match(src, /\/pay/); assert.match(src, /\/nick/); assert.match(src, /\/room\//);
+  assert.match(src, /\/health/); assert.match(src, /\/lobbies/); assert.match(src, /\/pay/); assert.match(src, /\/daily/); assert.match(src, /\/nick/); assert.match(src, /\/room\//);
   assert.match(src, /Response\.redirect\(PLAY, 302\)/);
   assert.match(src, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
   assert.match(src, /error: 'not found'/);

@@ -1,0 +1,34 @@
+// Daily challenge: same pick for everybody on a UTC day, and the style it pays. No Cloudflare in here, so the tests can use it.
+export const MOST = 2000; // one daily never pays more than this
+export const POOL = [
+  {id: 'pin', say: 'Get 3 Pinball wrecks', need: 3, pay: 800, kind: 'trick', trick: 'pin'},
+  {id: 'king', say: 'Get 2 Kingslayer wrecks', need: 2, pay: 1000, kind: 'trick', trick: 'king'},
+  {id: 'air', say: 'Get 3 Air mail wrecks', need: 3, pay: 800, kind: 'trick', trick: 'air'},
+  {id: 'slip', say: 'Get 3 Slip and slide wrecks', need: 3, pay: 800, kind: 'trick', trick: 'slip'},
+  {id: 'rush', say: 'Get 2 Double wrecks', need: 2, pay: 800, kind: 'trick', trick: 'rush'},
+  {id: 'wreck', say: 'Wreck 8 carts', need: 8, pay: 800, kind: 'wreck'},
+  {id: 'race', say: 'Win a Race', need: 1, pay: 1000, kind: 'win', mode: 'race'},
+  {id: 'crown', say: 'Hold the crown 20 s', need: 20, pay: 1000, kind: 'crown'},
+  {id: 'last', say: 'Win Last standing', need: 1, pay: 1000, kind: 'win', mode: 'last'},
+  {id: 'gold', say: 'Win Gold Rush', need: 1, pay: 1000, kind: 'win', mode: 'gold'},
+  {id: 'infect', say: 'Win Infected', need: 1, pay: 1000, kind: 'win', mode: 'infect'},
+  {id: 'flag', say: 'Score 2 flags', need: 2, pay: 1000, kind: 'flag'},
+  {id: 'power', say: 'Take 4 power-ups', need: 4, pay: 600, kind: 'take'},
+  {id: 'ball', say: 'Get the Wrecking ball', need: 1, pay: 800, kind: 'take', item: 'ball'},
+  {id: 'ice', say: 'Win on Ice Rink', need: 1, pay: 1000, kind: 'win', map: 'ice'}
+];
+
+export const utcDay = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+export const cleanDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+export function hashDay(day) {
+  let h = 2166136261; for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+export function pick(day = utcDay()) {
+  day = cleanDay(day) || utcDay();
+  return POOL[hashDay(day) % POOL.length];
+}
+export function reward(now = Date.now()) {
+  const n = Math.floor(+pick(utcDay(now)).pay) || 0;
+  return n > 0 && n <= MOST ? n : 0;
+}
