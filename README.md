@@ -53,7 +53,7 @@ Three more are race tracks: a road that goes around, only for Race. The arrows o
 
 ## Power-ups
 
-Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have.
+Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen.
 
 - **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
 - **Overcharge:** your ram charges fill twice as fast for 10 seconds.

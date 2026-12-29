@@ -59,6 +59,57 @@ test('the rare power-up lies on the road, also for a guest', () => {
   for (const map of TRACKS) { const S = make({map}), it = S.items.find(i => i.k === 'ball'), g = new N.Guest({n: 5, mode: 'race', map}, 1, () => {}); assert.ok(C.free(S, it.x, it.z), map); assert.deepEqual([g.S.items.find(i => i.k === 'ball')].map(i => [i.x, i.z])[0], [it.x, it.z]); }
 });
 
+const P = globalThis.CartPower;
+const grab = (S, i = 0) => {
+  const it = S.items[i], c = S.carts[0];
+  S.carts.slice(1).forEach(o => { o.alive = false; o.respT = 1e9; });
+  Object.assign(c, {x: it.x, z: it.z, y: 0, vx: 0, vz: 0, spinT: 0, prot: 0, hold: 0});
+  C.step(S, still(S));
+  return S.ev.find(e => e.k === 'take');
+};
+
+test('race pads are mystery boxes, up from the start, and a pickup rolls from the pool', () => {
+  for (const map of TRACKS) {
+    const S = make({map, seed: 3});
+    assert.ok(S.items.length); assert.ok(S.items.every(it => it.box && P.up(S, it) && !P.rare(it)));
+    const e = grab(S); assert.ok(e); assert.ok(Object.hasOwn(P.KINDS, e.item));
+    const K = P.KINDS[e.item]; assert.ok(S.carts[0][K.key] > 0);
+    assert.ok(!P.up(S, S.items[0])); S.t += 20.1; assert.ok(P.up(S, S.items[0])); assert.ok(S.items[0].box);
+  }
+});
+
+test('same seed, same race pickup; other seeds can roll another kind', () => {
+  const take = seed => { const S = make({map: 'toys', seed, n: 2, human: 0}); return grab(S).item; };
+  assert.equal(take(11), take(11));
+  const kinds = new Set(Array.from({length: 40}, (_, i) => take(i + 1)));
+  assert.ok(kinds.size > 1, [...kinds]);
+  for (const k of kinds) assert.ok(Object.hasOwn(P.KINDS, k));
+});
+
+test('arena pickups stay the kind that lies there', () => {
+  const S = C.create({n: 2, seed: 1, map: 'fair'}), it = S.items.find(i => i.k === 'boost'), c = S.carts[0];
+  assert.ok(!it.box); S.carts[1].alive = false; S.carts[1].respT = 1e9;
+  Object.assign(c, {x: it.x, z: it.z, vx: 0, vz: 0, prot: 0, hold: 0}); C.step(S, {0: N.REST, 1: N.REST});
+  assert.equal(S.ev.find(e => e.k === 'take').item, 'boost'); assert.ok(c.boostT > 7);
+});
+
+test('host rolls the race pickup; guest does not, and both end with the same power-up', () => {
+  const sent = [], h = new N.Host({n: 8, seed: 5, mode: 'race', map: 'frost'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
+  assert.equal(me, 1); g.first(h.now());
+  assert.ok(h.S.items.every(it => it.box)); assert.ok(g.S.items.every(it => it.box));
+  const it = h.S.items[0];
+  h.S.carts.forEach((c, i) => { if (i) { c.alive = false; c.respT = 1e9; } });
+  Object.assign(h.S.carts[0], {x: it.x, z: it.z, y: 0, vx: 0, vz: 0, spinT: 0, prot: 0, hold: 0});
+  Object.assign(g.S.carts[0], {x: it.x, z: it.z, y: 0, vx: 0, vz: 0, prot: 0, hold: 0});
+  const dice = g.S.dice; g.step(N.REST); assert.equal(g.S.dice, dice); assert.ok(!g.S.ev.some(e => e.k === 'take'));
+  h.step(N.REST); h.step(N.REST);
+  const ev = sent.find(m => m && m.t === 'ev' && m.ev.some(e => e.k === 'take')); assert.ok(ev);
+  const got = ev.ev.find(e => e.k === 'take').item; assert.ok(Object.hasOwn(P.KINDS, got));
+  const buf = sent.filter(m => m instanceof ArrayBuffer).pop(); assert.ok(buf); g.events(ev); g.state(buf); const S = g.pull();
+  const host = h.S.carts[0], guest = S.carts[N.swap(0, me)], K = P.KINDS[got];
+  assert.ok(host[K.key] > 0); assert.ok(Math.abs(guest[K.key] - host[K.key]) < .05);
+});
+
 test('the race tracks are only for Race, and every other mode stays on the arenas', () => {
   assert.deepEqual(TRACKS, ['toys', 'canyon', 'frost']); assert.deepEqual(CartMaps.ids('race'), TRACKS);
   for (const map of TRACKS) {

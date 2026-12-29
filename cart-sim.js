@@ -131,7 +131,9 @@
   function wish(S, c, K) {
     let best = K.greed, at = -1;
     S.items.forEach((it, i) => {
-      const P = POWER.KINDS[it.k]; if (!POWER.up(S, it) || c[P.key] > 0) return;
+      if (!POWER.up(S, it)) return;
+      if (it.box) { const d = Math.hypot(it.x - c.x, it.z - c.z); if (d < best) { best = d; at = i; } return; }
+      const P = POWER.KINDS[it.k]; if (c[P.key] > 0) return;
       const d = Math.hypot(it.x - c.x, it.z - c.z) * (P.rare ? .5 : 1); if (d < best) { best = d; at = i; }
     });
     return at;
@@ -157,7 +159,7 @@
     else if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
     else if (off > K.line + .3 && D.d < 16) want = Math.atan2(tx - D.nx * 7, tz - D.nz * 7);
     // drive to a power-up while the ram is not ready or nobody is near; a rare one is always worth it
-    const it = S.items[a.item], chase = it && c.ramT <= 0 && POWER.up(S, it) && (POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9);
+    const it = S.items[a.item], chase = it && c.ramT <= 0 && POWER.up(S, it) && (it.box || POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9);
     if (chase) want = Math.atan2(it.x - c.x, it.z - c.z);
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
     // what this mode is about goes first: get the crown, or run from who is after you
