@@ -58,6 +58,9 @@ test('the Worker deploy uses only the existing Durable Objects', () => {
   const toml = read('wrangler.toml'), src = read('server/worker.js');
   assert.match(toml, /class_name = "RoomDO"/); assert.match(toml, /class_name = "LobbyDO"/);
   assert.doesNotMatch(toml, /GateDO/); assert.doesNotMatch(toml, /tag = "v3"/);
+  assert.doesNotMatch(toml, /previews\.durable_objects/);
+  assert.match(toml, /tag = "v1"/); assert.match(toml, /tag = "v2"/);
   assert.match(src, /export class LobbyDO/); assert.match(src, /allow\(ip, kind\)/);
+  assert.match(src, /error: 'no rooms'/); assert.match(src, /503/);
   assert.doesNotMatch(src, /GateDO/); assert.doesNotMatch(src, /env\.GATE/);
 });

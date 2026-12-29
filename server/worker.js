@@ -23,10 +23,14 @@ async function ice(env) {
   } catch (e) { return STUN; }
 }
 
+const lobbyOn = env => !!(env && env.LOBBY);
+const roomsOn = env => !!(env && env.ROOMS);
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('all'));
 const saOf = env => parseSa(env.FIREBASE_SERVICE_ACCOUNT);
+const noRooms = request => json(request, {ok: false, error: 'no rooms'}, 503);
 
 async function limited(env, request, kind) {
+  if (!lobbyOn(env)) return false;
   try { return !await lobby(env).allow(clientIp(request), kind); } catch (e) { return false; }
 }
 
@@ -53,12 +57,14 @@ export default {
     if (!known) return json(request, {ok: false, error: 'not found'}, 404);
     if (!originOk(request)) return json(request, {ok: false, error: 'forbidden'}, 403);
     if (url.pathname === '/lobbies') {
+      if (!lobbyOn(env)) return noRooms(request);
       if (await limited(env, request, 'lobby')) return json(request, {ok: false, error: 'slow down'}, 429);
       return json(request, {ok: true, lobbies: await lobby(env).list()});
     }
     if (url.pathname === '/nick') return nickLookup(request, env);
     if (url.pathname === '/pay') return award(request, env);
     if (!room) return json(request, {iceServers: await ice(env)});
+    if (!roomsOn(env)) return noRooms(request);
     const code = cleanCode(room[1]);
     if (!code) return json(request, {ok: false, error: 'bad room code'}, 400);
     if (request.headers.get('Upgrade') !== 'websocket') return json(request, {ok: false, error: 'expected websocket'}, 426);
@@ -88,6 +94,7 @@ async function award(request, env) {
   if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
   if (await limited(env, request, 'pay')) return json(request, {ok: false, error: 'slow down'}, 429);
   if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
+  if (!lobbyOn(env) || !roomsOn(env)) return noRooms(request);
   const body = payBody(await readJson(request)); if (!body) return json(request, {ok: false, error: 'bad pay'}, 400);
   const sa = saOf(env), uid = await verifyIdToken(bearer(request), sa.project_id || PROJECT);
   if (!uid) return json(request, {ok: false, error: 'auth'}, 401);

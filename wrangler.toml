@@ -23,11 +23,5 @@ new_sqlite_classes = ["RoomDO"]
 tag = "v2"
 new_sqlite_classes = ["LobbyDO"]
 
-# A test address for each pull request, with rooms of its own
-[[previews.durable_objects.bindings]]
-name = "ROOMS"
-class_name = "RoomDO"
-
-[[previews.durable_objects.bindings]]
-name = "LOBBY"
-class_name = "LobbyDO"
+# Pull request previews get no Durable Object bindings, so they do not create new namespaces.
+# Production keeps ROOMS and LOBBY. Preview /health still works; rooms and lobby answer 503.
