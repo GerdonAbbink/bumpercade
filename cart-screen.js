@@ -56,6 +56,6 @@
     addEventListener('orientationchange', later); doc.addEventListener('visibilitychange', () => { if (!doc.hidden) later(); });
     if (root.visualViewport) visualViewport.addEventListener('resize', size);
   }
-  const api = {ios, offer, silence, start};
+  const api = {ios, offer, silence, start, desk: root.CartTv && root.CartTv.desk};
   if (typeof module !== 'undefined') module.exports = api; else root.CartScreen = api;
 })(typeof window !== 'undefined' ? window : globalThis);

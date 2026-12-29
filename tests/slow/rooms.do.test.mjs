@@ -123,6 +123,24 @@ test('a guest can not open a room that has no host, and a second host is refused
   host.ws.close();
 });
 
+test('a TV room is full at the TV plus 8 phones', async () => {
+  const host = await open('/room/TVROOM?role=host&name=TVHost&tv=1', {ip: '5.1.0.1'});
+  const hello = await host.box.next(m => m.t === 'hello');
+  assert.equal(hello.id, 0); assert.equal(hello.max, 9); assert.equal(hello.tv, true);
+  const guests = [];
+  for (let i = 1; i <= 8; i++) {
+    const g = await open('/room/TVROOM?role=guest&name=G' + i, {ip: '5.1.0.' + (i + 1)});
+    const h = await g.box.next(m => m.t === 'hello');
+    assert.equal(h.id, i); assert.equal(h.max, 9);
+    guests.push(g);
+    await host.box.next(m => m.t === 'join' && m.from === i);
+  }
+  const extra = await open('/room/TVROOM?role=guest&name=Late', {ip: '5.1.0.20'});
+  assert.deepEqual(await extra.box.next(m => m.t === 'no'), {t: 'no', why: 'full'});
+  host.ws.close();
+  for (const g of guests) try { g.ws.close(); } catch (e) {}
+});
+
 test('a room is full at 8 people', async () => {
   const host = await open('/room/FULL88?role=host&name=Host', {ip: '5.0.0.1'});
   await host.box.next(m => m.t === 'hello');

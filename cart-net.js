@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 13; // goes up when the messages change; a host and a guest need the same one. 13: map fun (tickets, puck, train, …)
+  const VERSION = 14; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections)
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT', 'beatT'], 30000: ['mx', 'mz'], 500: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
@@ -77,13 +77,14 @@
   class Host {
     // send(peer, message): text messages always arrive and in order, state messages may get lost
     constructor(opts, send) {
-      this.S = C.create(opts); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.stalled = false;
+      this.tv = !!opts.tv; this.S = C.create({...opts, human: this.tv ? -1 : opts.human}); this.opts = opts; this.send = send; this.tick = 0; this.seats = new Map(); this.off = this.S.carts.map(() => ({x: 0, y: 0, z: 0, h: 0})); this.stalled = false;
     }
     // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
     // You go on with what the cart has: its lives, and in the modes with a clock its wrecks. So nobody comes in as the leader,
     // in Teams you go to the side you want, or else the one with fewer people, and in Infected you come in as a hunter
+    // a TV host is not a cart: every seat, also cart 0, can go to a phone
     seat(peer, want) {
-      const S = this.S, used = new Set([0, ...[...this.seats.values()].map(s => s.cart)]), teams = C.MODES[S.mode].teams, side = t => teams ? [...used].filter(i => S.carts[i].team === t).length : 0;
+      const S = this.S, used = new Set([...(this.tv ? [] : [0]), ...[...this.seats.values()].map(s => s.cart)]), teams = C.MODES[S.mode].teams, side = t => teams ? [...used].filter(i => S.carts[i].team === t).length : 0;
       const low = c => S.end && !teams ? S.mode === 'infect' ? S.t > 0 ? -c.team : 0 : c.pts * 100 + c.kills : 0, held = c => root.CartModes.holds(S, c) ? 1 : 0;
       const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || (teams ? (b.team === want) - (a.team === want) : 0) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
       if (this.S.over || !free.length) return -1;
@@ -94,7 +95,7 @@
     now() { return [...new Uint8Array(packState(this.S, this.tick))]; }
     // a player changes team during the match
     toSide(cart, team) {
-      const S = this.S, old = S.ev.length; if (!C.toSide(S, cart, team, [0, ...[...this.seats.values()].map(s => s.cart)])) return;
+      const S = this.S, old = S.ev.length; if (!C.toSide(S, cart, team, [...(this.tv ? [] : [0]), ...[...this.seats.values()].map(s => s.cart)])) return;
       const m = {t: 'ev', at: this.tick + 1, ev: S.ev.slice(old)}; for (const p of this.seats.keys()) this.send(p, m);
     }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on

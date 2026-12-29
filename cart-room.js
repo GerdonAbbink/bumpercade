@@ -6,8 +6,8 @@
   const FULL = 65536; // more than this still waiting to go out: skip a state message, a newer one follows
 
   // on: {open(id), join(id, name), left(id), data(id, message), close(why)}
-  function room({base, code, host, name, who, uid, on}) {
-    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/room/${code}?role=${host ? 'host' : 'guest'}&name=${encodeURIComponent(name)}&who=${who}${uid ? '&uid=' + encodeURIComponent(uid) : ''}`), links = new Map();
+  function room({base, code, host, name, who, uid, tv, on}) {
+    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/room/${code}?role=${host ? 'host' : 'guest'}&name=${encodeURIComponent(name)}&who=${who}${uid ? '&uid=' + encodeURIComponent(uid) : ''}${host && tv ? '&tv=1' : ''}`), links = new Map();
     let me = -1, done = false, ping = 0, iceList; ws.binaryType = 'arraybuffer';
     const servers = fetch(base + '/ice').then(r => r.json()).then(d => iceList = d.iceServers).catch(() => iceList = []);
     const text = (to, m) => { if (ws.readyState === 1) ws.send(JSON.stringify({...m, to})); };

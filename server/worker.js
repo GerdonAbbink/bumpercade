@@ -3,7 +3,7 @@
 // /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /daily awards the daily challenge once a UTC day. /nick looks up a nickname.
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
-import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
+import {MAX_PEERS, MAX_TV, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
 import {Lobby} from './lobby.js';
 import {originOk, corsHeaders, tryBank} from './origin.js';
 import {take, clientIp} from './limit.js';
@@ -150,11 +150,12 @@ export class RoomDO extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanNick(url.searchParams.get('name')), who = cleanId(url.searchParams.get('who')), uid = cleanUid(url.searchParams.get('uid'));
     const [client, ws] = Object.values(new WebSocketPair()), all = this.peers(), boss = all.find(p => p.id === 0);
-    const id = host ? 0 : freeId(all.map(p => p.id)), no = host ? boss && 'taken' : !boss ? 'no-room' : who && (boss.out || []).includes(who) ? 'kicked' : id < 0 && 'full';
+    const tv = host ? url.searchParams.get('tv') === '1' : !!(boss && boss.tv), cap = tv ? MAX_TV : MAX_PEERS;
+    const id = host ? 0 : freeId(all.map(p => p.id), cap), no = host ? boss && 'taken' : !boss ? 'no-room' : who && (boss.out || []).includes(who) ? 'kicked' : id < 0 && 'full';
     this.ctx.acceptWebSocket(ws);
     if (no) { ws.serializeAttachment({id: -1}); ws.send(JSON.stringify({t: 'no', why: no})); ws.close(4001, no); return new Response(null, {status: 101, webSocket: client}); }
-    ws.serializeAttachment({id, name, who, uid, try: tryBank(request), code: cleanCode(url.pathname.split('/')[2])});
-    ws.send(JSON.stringify({t: 'hello', id, max: MAX_PEERS}));
+    ws.serializeAttachment({id, name, who, uid, try: tryBank(request), code: cleanCode(url.pathname.split('/')[2]), tv});
+    ws.send(JSON.stringify(tv ? {t: 'hello', id, max: cap, tv: true} : {t: 'hello', id, max: cap}));
     if (!host) { boss.ws.send(JSON.stringify({t: 'join', from: id, name})); await this.tell(); }
     return new Response(null, {status: 101, webSocket: client});
   }
@@ -196,7 +197,7 @@ export class RoomDO extends DurableObject {
   async hostPay(m) {
     const sa = parseSa(this.env.FIREBASE_SERVICE_ACCOUNT); if (!sa) return;
     const match = cleanMatch(m.match); if (!match) return;
-    const rows = Array.isArray(m.rows) ? m.rows.slice(0, MAX_PEERS) : [];
+    const rows = Array.isArray(m.rows) ? m.rows.slice(0, MAX_TV) : [];
     let token = '';
     try { token = await googleToken(sa); } catch (e) { return; }
     if (!token) return;
