@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const SIGNS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', OPEN = 3; // no signs that look alike; rows that are always there to play
-  const code = (rnd = Math.random) => Array.from({length: 4}, () => SIGNS[rnd() * SIGNS.length | 0]).join('');
+  const CODE = 6, code = (rnd = Math.random) => Array.from({length: CODE}, () => SIGNS[rnd() * SIGNS.length | 0]).join('');
   function dice(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   // Always-open rooms: rows that become a real room when someone presses one. Everybody gets the same codes, so people meet.
@@ -46,9 +46,9 @@
     return u.href;
   }
   const shareUrl = (code, loc) => { const u = new URL(pageUrl(loc)); u.searchParams.set('room', code); return u.href; };
-  // ?room=CODE from a share link: 4 letters or digits, else nothing
-  const roomQuery = search => { const v = String(new URLSearchParams(String(search || '').replace(/^\?/, '')).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v.length === 4 ? v : ''; };
+  // ?room=CODE from a share link: 6 letters or digits, else nothing. Old 4-character links are ignored
+  const roomQuery = search => { const v = String(new URLSearchParams(String(search || '').replace(/^\?/, '')).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v.length === CODE ? v : ''; };
   // the field keeps what you typed. The query only fills it the first time, and never after you edit, join or leave
   const roomField = ({typed, held, query, used}) => typed != null ? typed : held != null && held !== '' ? held : used ? '' : roomQuery(query);
-  root.CartLobby = {code, device, openRooms, fill, best, seat, count, record, kd, roomQuery, roomField, workerBase, pageUrl, shareUrl, WORKER};
+  root.CartLobby = {CODE, code, device, openRooms, fill, best, seat, count, record, kd, roomQuery, roomField, workerBase, pageUrl, shareUrl, WORKER};
 })(typeof window !== 'undefined' ? window : globalThis);

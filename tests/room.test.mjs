@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanCode, cleanId, cleanMap, cleanMode, cleanName, freeId, MAX_PEERS} from '../server/room.js';
+import {cleanCode, cleanId, cleanMap, cleanMode, cleanName, cleanNick, freeId, MAX_PEERS, nickOk} from '../server/room.js';
 
-test('room codes are 4 letters or digits, nothing else', () => {
-  assert.equal(cleanCode('ab2c'), 'AB2C');
-  for (const bad of ['', 'ABC', 'ABCDE', 'AB/C', null]) assert.equal(cleanCode(bad), '');
+test('room codes are 6 letters or digits, nothing else', () => {
+  assert.equal(cleanCode('ab2c12'), 'AB2C12');
+  for (const bad of ['', 'ABC', 'AB2C', 'ABCDE', 'ABCDEFG', 'AB/C12', null]) assert.equal(cleanCode(bad), '');
 });
 test('names can not carry page code', () => {
   assert.equal(cleanName('<b>G</b>'), 'bGb');
   assert.equal(cleanName('  Zoë 2 '), 'Zoë 2');
   assert.equal(cleanName('<>'), 'Player');
+});
+test('relayed nicknames are 4 to 10 letters or digits', () => {
+  assert.equal(nickOk('Bumper'), true); assert.equal(cleanNick('ab'), 'Player'); assert.equal(cleanNick('Turbo!'), 'Turbo');
+  assert.equal(cleanNick('  Hex9  '), 'Hex9'); assert.equal(cleanNick('WayTooLongName'), 'WayTooLong');
 });
 test('a device number and a mode can not carry anything strange', () => {
   assert.equal(cleanId('ab12cd34ef56'), 'ab12cd34ef56'); for (const bad of ['', 'short', 'A'.repeat(12), 'a'.repeat(99), null]) assert.equal(cleanId(bad), '');

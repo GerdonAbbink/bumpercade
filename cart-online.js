@@ -36,7 +36,8 @@
   let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
   const dropRoomQuery = () => { if (!q.has('room') && !new URLSearchParams(location.search).has('room')) return; q.delete('room'); queryUsed = true; const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); };
-  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), myName = () => clean(G.store.nick) || 'Player';
+  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), nickOk = n => window.CartAccount && CartAccount.ok(n), myName = () => nickOk(G.store.nick) ? G.store.nick : 'Player';
+  const named = () => G.account && G.account.user ? G.account.readyNick() : nickOk(G.store.nick);
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
   // friends only work with an account, so not on every address
@@ -65,7 +66,7 @@
     if (G.page !== 'mp') G.go('mp');
     const box = $('net'), typed = $('incode'); if (typed && state !== 'wait') codeWant = typed.value; box.textContent = ''; box.className = '';
     if (state === 'wait') { box.append(el('p', 'Connecting...', {id: 'wait'})); return; }
-    const c = el('input', '', {id: 'incode', maxLength: 4, value: Y.roomField({typed: typed ? typed.value : null, held: codeWant, query: location.search, used: queryUsed}), placeholder: 'XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
+    const c = el('input', '', {id: 'incode', maxLength: 6, value: Y.roomField({typed: typed ? typed.value : null, held: codeWant, query: location.search, used: queryUsed}), placeholder: 'XXXXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false}), go = () => join(c.value);
     c.setAttribute('aria-label', 'Room code'); queryUsed = true; c.oninput = () => { codeWant = c.value; dropRoomQuery(); }; c.onkeydown = e => { if (e.key === 'Enter') go(); };
     const r = Y.record(G.store.mp), num = (v, t) => el('span', '', {}, el('b', v), t);
     $('rec').textContent = ''; $('rec').append(num(r.wins, 'Wins'), num(r.kills, 'Wrecks'), num(Y.kd(r), 'W/D'), num(r.streak, 'Best streak'));
@@ -123,12 +124,12 @@
   }
   async function refresh() {
     busy = true; drawList();
-    try { const d = await (await fetch(base + '/lobbies')).json(); rooms = (Array.isArray(d.lobbies) ? d.lobbies : []).filter(r => /^[A-Z0-9]{4}$/.test(r.code)).map(r => ({code: r.code, map: String(r.map).slice(0, 16), mode: String(r.mode), players: r.players | 0, max: r.max | 0})); } catch (e) { rooms = []; }
+    try { const d = await (await fetch(base + '/lobbies')).json(); rooms = (Array.isArray(d.lobbies) ? d.lobbies : []).filter(r => /^[A-Z0-9]{6}$/.test(r.code)).map(r => ({code: r.code, map: String(r.map).slice(0, 16), mode: String(r.mode), players: r.players | 0, max: r.max | 0})); } catch (e) { rooms = []; }
     busy = false; drawList(); return rooms;
   }
 
   const WHY = {'no-room': 'No room with that code.', full: 'That room is full.', taken: 'That code is in use. Try again.', kicked: 'The host removed you from that room.', version: 'You and the host have different versions of the game. Both close it and open it again.', 'host-left': 'The host left, so the room is closed.', lost: 'The connection was lost.', unreachable: 'The online server can not be reached.'};
-  const page = (why = '') => { state = 'page'; oops = why; draw(); refresh(); };
+  const page = (why = '') => { if (!named()) { state = 'page'; oops = why || (G.account && G.account.user ? 'Pick a nickname to play online.' : 'Pick a guest nickname, or sign in with Google and pick a nickname.'); if (G.account) G.account.pick(); draw(); return; } state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
     G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), on: false};
@@ -145,25 +146,28 @@
           R = H = null; stopClock(); state = 'page'; G.stopNet(true); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
-      R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), on});
+      R = CartRoom.room({base, code, host: asHost, name: myName(), who: device(), uid: G.account && G.account.user && G.account.user.uid, on});
     });
   }
   async function join(code) {
+    if (!named()) return page();
     code = String(code || '').trim().toUpperCase(); codeWant = code; queryUsed = true; dropRoomQuery(); if ($('incode')) $('incode').value = code;
-    if (!/^[A-Z0-9]{4}$/.test(code)) { oops = 'A code has 4 letters or digits.'; if (state === 'off') return page(oops); return draw(); }
+    if (!/^[A-Z0-9]{6}$/.test(code)) { oops = code.length === 4 ? 'Old 4-character codes no longer work. Ask for a 6-character code.' : 'A code has 6 letters or digits.'; if (state === 'off') return page(oops); return draw(); }
     if (state === 'room' && R && R.code === code) return;
     if (state === 'room') leave(); else if (G.net) G.stopNet();
     const why = await connect(false, code); if (why) page(WHY[why]);
   }
-  async function hostRoom() { let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
+  async function hostRoom() { if (!named()) return page(); let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
+    if (!named()) return page();
     const o = {pub: true, auto: r.auto !== false, map: r.map, mode: r.mode, rules: r.rules}; let why = await connect(true, r.code, o);
     if (why === 'taken') { why = await connect(false, r.code); if (['full', 'no-room', 'kicked'].includes(why)) why = await connect(true, Y.code(), o); }
     if (why) return page(WHY[why]);
     if (host && info.auto) start();
   }
   async function quick() {
+    if (!named()) return page();
     state = 'wait'; oops = ''; draw(); const r = Y.best(await refresh());
     if (r && !await connect(false, r.code)) return;
     playOpen(openRooms()[0]);

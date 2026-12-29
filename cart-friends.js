@@ -15,7 +15,7 @@
   }
   // what your friends may know. The code of a room only goes along when the room is public
   function place({room, pub, code, match, hidden}) {
-    if (room) return pub && /^[A-Z0-9]{4}$/.test(code) ? {at: 'pub', code} : {at: 'priv', code: ''};
+    if (room) return pub && /^[A-Z0-9]{6}$/.test(code) ? {at: 'pub', code} : {at: 'priv', code: ''};
     return {at: hidden ? 'off' : match ? 'bots' : 'home', code: ''};
   }
   // what a friend said last, or offline when that is too long ago. A missing clock still counts as here, so a timestamp that is not ready yet does not look offline
@@ -45,14 +45,14 @@
   }
   // a room invite that is still good: right code, not from you, not too old
   function inviteLive(inv, t, me) {
-    if (!inv || inv.to !== me || inv.from === me || !/^[A-Z0-9]{4}$/.test(inv.code)) return false;
+    if (!inv || inv.to !== me || inv.from === me || !/^[A-Z0-9]{6}$/.test(inv.code)) return false;
     const at = millis(inv.t); return !at || t - at < INV;
   }
   function invites(list, t, me) { return (list || []).filter(inv => inviteLive(inv, t, me)).map(inv => ({id: inv.id, from: inv.from, name: String(inv.name || 'Player').slice(0, 10), code: inv.code})); }
   // Join on an invite goes into that room at once: one click, no second Join on the Multiplayer page
   function inviteJoin(inv, join) {
     const code = String(inv && inv.code || '').toUpperCase();
-    if (typeof join !== 'function' || !/^[A-Z0-9]{4}$/.test(code)) return false;
+    if (typeof join !== 'function' || !/^[A-Z0-9]{6}$/.test(code)) return false;
     join(code); return true;
   }
 
@@ -150,9 +150,17 @@
     async function change(f, why) { const L = check(); if (!L.db) return; say(''); try { await f(L); } catch (e) { say(why); } sure = ''; await loading; await load(); }
     const accept = id => change(L => L.fs.updateDoc(at(L, 'Friends', id), {ok: true}), 'Did not work. Try again'), drop = id => change(L => L.fs.deleteDoc(at(L, 'Friends', id)), 'Did not work. Try again');
     async function ask(L, name) {
-      const key = K.key(name); if (!key) return 'Use at least one letter or number'; if (key === K.key(L.nick)) return 'That is you';
-      const d = await L.fs.getDoc(at(L, 'Names', key)); if (!d.exists()) return 'Nobody has that nickname';
-      const {uid: to, name: nick} = d.data(); await loading; await load(); const old = (docs || []).find(d => d.who.includes(to));
+      const key = K.key(name); if (!key) return 'Use 4 to 10 letters or digits'; if (key === K.key(L.nick)) return 'That is you';
+      let to = '', nick = '';
+      try {
+        if (L.token && L.worker) {
+          const r = await fetch(L.worker + '/nick?name=' + encodeURIComponent(name), {headers: {Authorization: 'Bearer ' + await L.token()}});
+          if (r.status === 404) return 'Nobody has that nickname';
+          if (r.ok) { const row = await r.json(); to = row.uid; nick = row.name; }
+        }
+      } catch (e) {}
+      if (!to) { const d = await L.fs.getDoc(at(L, 'Names', key)); if (!d.exists()) return 'Nobody has that nickname'; ({uid: to, name: nick} = d.data()); }
+      await loading; await load(); const old = (docs || []).find(d => d.who.includes(to));
       if (old && old.ok) return `${nick} is already your friend`; if (old && old.from === L.uid) return `You already asked ${nick}`;
       if (old) { await L.fs.updateDoc(at(L, 'Friends', old.id), {ok: true}); toast('ok:' + old.id, `${nick} is now your friend`, [], 6000); return `${nick} is now your friend`; }
       if (docs && docs.length >= MOST) return `You can have ${MOST} friends`;
@@ -160,7 +168,7 @@
       toast('sent:' + to, `You asked ${nick}`, [], 5000); return `You asked ${nick}`;
     }
     async function invite(who, name) {
-      const L = check(), d = doing(); if (!L.db || !d.room || !/^[A-Z0-9]{4}$/.test(d.code || '')) return say('Open a room first');
+      const L = check(), d = doing(); if (!L.db || !d.room || !/^[A-Z0-9]{6}$/.test(d.code || '')) return say('Open a room first');
       try {
         await L.fs.setDoc(at(L, 'Invites', inviteId(who, L.uid)), {from: L.uid, to: who, name: L.nick, code: d.code, t: L.fs.serverTimestamp()});
         toast('sentinv:' + who, `Invite sent to ${name}`, [], 4000);

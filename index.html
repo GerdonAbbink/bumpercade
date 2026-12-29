@@ -192,6 +192,7 @@ const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK
 const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
+if (window.CartAccount) { if (store.nick && !CartAccount.ok(store.nick)) { store.oldNick = store.nick; delete store.nick; } if (!CartAccount.ok(store.nickDraft)) store.nickDraft = CartAccount.fresh(); }
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
 const LIVE = 'bumpercade.gerdon262.workers.dev', PAGES = location.hostname === 'gerdonabbink.github.io', TEST = /(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE; if (TEST && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
 let account = null; // signing in, see cart-account.js. Only on our own addresses
@@ -313,7 +314,7 @@ function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } /
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(E = S) {
   if (net instanceof CartNet.Practice) return; const n = ST.due(E.carts[0], stat.paid), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!n && !b) return;
-  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save();
+  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(n + b, net && window.online && window.online.room && window.online.room.code, stat.id);
 }
 // when you are out you may bet on the winner, and you watch that cart, or another one with the arrows. Alone you can go to the result at any time, see cart-bet.js
 const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), moved: () => sfx.run([0], 76, .05, .06, 'triangle', .1), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
@@ -323,7 +324,7 @@ const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].liv
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, bet: 0}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, bet: 0, id: Date.now().toString(36)}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };

@@ -108,15 +108,26 @@ Test addresses save in a place of their own, so test style never gets in your re
 
 Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdonabbink.github.io` and `gerdon262.workers.dev` are authorized domains. For the iPhone home screen app, `https://gerdonabbink.github.io` and `https://bumpercade.gerdon262.workers.dev` also have to be authorized JavaScript origins of the Google sign-in client.
 
+The style bank is still written by the game until the Worker has a Firebase service account. Interim rules only allow a rise of 50,000 style per write, wait 8 seconds between rises, and a drop only when it matches garage prices. After the secret is set, the Worker can add match pay itself (cap 50,000). Then a later rules change can stop the game from raising style.
+
+Owner steps, in this order:
+
+1. Firebase console, project `beamcade-valtrix`: Project settings, Service accounts, Generate new private key. Keep the JSON off the repo.
+2. In the Worker folder: `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT` and paste that JSON. Name must be exactly `FIREBASE_SERVICE_ACCOUNT`.
+3. Give that service account the Cloud Datastore User role (or Firebase Admin) on `beamcade-valtrix`.
+4. Publish `server/bumper.rules` in the Firestore rules editor. Do this after the secret is live, or friend-add cannot read nicknames.
+5. Optional later, after `/health` shows `"pay": true`: tighten rules so clients cannot raise `style` at all.
+6. One-off nickname cleanup in Firebase console, project `beamcade-valtrix`, Firestore: open `bumperNames` (and `bumperTryNames` on test). Delete any document whose `name` is not 4 to 10 letters or digits (example: a 2-character name). Then open `bumper/<uid>` for that player and clear `look.nick` if it is still the old name. The game also tries to drop an invalid name it owns after the new rules are published.
+
 ## Music and sound
 
 One funky fairground tune, played live by the game. No sound files, nothing taken from elsewhere. The band follows the fight: a chain brings in claps and then the whole band, getting wrecked muffles it, the closing ring makes it faster and higher, and with two carts left only drums and bass stay. Hits play in the chord of that moment. Each map has its own instruments. Music and effects have their own slider in Settings.
 
 ## Online
 
-After you sign in, the game asks for a nickname. You set it once, and nobody else can have the same one. That is the name other players see; without one you are Player. You find it in Settings.
+A nickname is 4 to 10 letters or digits. The game offers a default like `Bumper` plus 4 digits. Online play needs a valid nickname: as a guest you pick one, or you sign in with Google and pick one. Nobody else can have the same signed-in nickname. You find it in Settings. An old name that is too short or has other signs is cleared, and you pick a new one before you play online.
 
-The Multiplayer page: host a private or public room, join with a 4 character code, pick a public lobby, or Quick Play. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
+The Multiplayer page: host a private or public room, join with a 6 character code, pick a public lobby, or Quick Play. Old 4 character codes no longer open a room. The match runs in the host's game, up to 8 people, and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 
 Friends: sign in, pick a nickname, and open Multiplayer, Friends. Add somebody by nickname; the other one has to accept. You then see who is online, and that updates within a few seconds. A friend in a public match has a Join button; a friend in a private room shows as In private match, and the code of that room is never sent. In a room you can invite a friend: they get a toast with Join, also during a match. A friend request also shows as a toast, with Accept. A number on the Multiplayer button means that somebody asks to be your friend. This also needs the newest `server/bumper.rules`.
 
@@ -153,7 +164,7 @@ Online needs the room server. On GitHub Pages the game calls `https://bumpercade
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
-- `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up.
+- `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up. `FIREBASE_SERVICE_ACCOUNT` is the Worker secret for bank writes and nickname lookup.
 - `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.
 - `lib/`: Three.js r128 (MIT) and the Chakra Petch font (OFL).
 - `tests/`: run with `npm test`. Bots play whole matches in there, to catch a change that breaks the balance.

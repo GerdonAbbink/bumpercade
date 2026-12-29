@@ -1,8 +1,12 @@
 // Small room rules without anything from Cloudflare, so the tests can use them.
 export const MAX_PEERS = 8; // an online match has 8 carts
-export const cleanCode = s => { const c = String(s || '').toUpperCase(); return /^[A-Z0-9]{4}$/.test(c) ? c : ''; };
+export const CODE = 6;
+export const cleanCode = s => { const c = String(s || '').toUpperCase(); return /^[A-Z0-9]{6}$/.test(c) ? c : ''; };
 export const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10) || 'Player';
+export const nickOk = s => /^[A-Za-z0-9]{4,10}$/.test(String(s || ''));
+export const cleanNick = s => { const n = String(s || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10); return nickOk(n) ? n : 'Player'; };
 export const cleanId = s => /^[a-z0-9]{8,16}$/.test(s) ? s : ''; // made up by the game on each device, only to know who was removed
+export const cleanUid = s => /^[A-Za-z0-9]{10,128}$/.test(s) ? s : '';
 export const cleanMode = s => typeof s === 'string' && /^[a-z]{1,10}$/.test(s) ? s : 'last';
 // lobby names are cut to 10 letters, so Canyon Jump arrives as Canyon Jum
 const RACE_MAPS = new Set(['toys', 'canyon', 'frost', 'Toy Town', 'Canyon Jump', 'Canyon Jum', 'Frost Pass']);

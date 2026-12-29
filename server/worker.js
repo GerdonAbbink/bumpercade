@@ -1,33 +1,16 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. All else is the game page.
+// /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /nick looks up a nickname.
+// All else is the game page.
 import {DurableObject} from 'cloudflare:workers';
-import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanName, freeId} from './room.js';
+import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
 import {Lobby} from './lobby.js';
+import {originOk, corsHeaders, tryBank} from './origin.js';
+import {take, clientIp} from './limit.js';
+import {PROJECT, GAP, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey, cleanMatch, cleanPay} from './pay.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
-const PAGES = 'https://gerdonabbink.github.io';
 
-// GitHub Pages is the game. This Worker is the room server, so those pages may call it
-function originOk(request) {
-  const o = request.headers.get('Origin');
-  if (!o) return true;
-  try {
-    const u = new URL(o);
-    return u.origin === PAGES || u.host === new URL(request.url).host || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
-  } catch (e) { return false; }
-}
-function corsHeaders(request) {
-  const o = request.headers.get('Origin') || '', h = {
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Vary': 'Origin',
-    'Cache-Control': 'no-store'
-  };
-  if (o && originOk(request)) h['Access-Control-Allow-Origin'] = o;
-  else if (!o) h['Access-Control-Allow-Origin'] = PAGES;
-  return h;
-}
 const json = (request, body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', ...corsHeaders(request)}});
 
 // The relay login is optional: without the two secrets players still get a direct link, or go through the room itself
@@ -41,22 +24,87 @@ async function ice(env) {
 }
 
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('all'));
+const gate = env => env.GATE.get(env.GATE.idFromName('all'));
+const saOf = env => parseSa(env.FIREBASE_SERVICE_ACCOUNT);
+
+async function limited(env, request, kind) {
+  try { return !await gate(env).allow(clientIp(request), kind); } catch (e) { return false; }
+}
+
+async function adminToken(env) {
+  const sa = saOf(env); if (!sa) return '';
+  return googleToken(sa);
+}
+
+async function readJson(request) {
+  try { return await request.json(); } catch (e) { return null; }
+}
+
+function bearer(request) {
+  const h = request.headers.get('Authorization') || '';
+  return h.startsWith('Bearer ') ? h.slice(7) : '';
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), room = url.pathname.match(/^\/room\/([^/]+)$/);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
-    if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade'});
-    if (!room && url.pathname !== '/ice' && url.pathname !== '/lobbies') return json(request, {ok: false, error: 'not found'}, 404);
+    if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade', pay: !!saOf(env), nick: !!saOf(env)});
+    const known = room || ['/ice', '/lobbies', '/pay', '/nick'].includes(url.pathname);
+    if (!known) return json(request, {ok: false, error: 'not found'}, 404);
     if (!originOk(request)) return json(request, {ok: false, error: 'forbidden'}, 403);
-    if (url.pathname === '/lobbies') return json(request, {ok: true, lobbies: await lobby(env).list()});
+    if (url.pathname === '/lobbies') {
+      if (await limited(env, request, 'lobby')) return json(request, {ok: false, error: 'slow down'}, 429);
+      return json(request, {ok: true, lobbies: await lobby(env).list()});
+    }
+    if (url.pathname === '/nick') return nickLookup(request, env);
+    if (url.pathname === '/pay') return award(request, env);
     if (!room) return json(request, {iceServers: await ice(env)});
     const code = cleanCode(room[1]);
     if (!code) return json(request, {ok: false, error: 'bad room code'}, 400);
     if (request.headers.get('Upgrade') !== 'websocket') return json(request, {ok: false, error: 'expected websocket'}, 426);
+    const host = url.searchParams.get('role') === 'host';
+    if (await limited(env, request, host ? 'room' : 'join')) return json(request, {ok: false, error: 'slow down'}, 429);
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   }
 };
+
+async function nickLookup(request, env) {
+  if (request.method !== 'GET' && request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
+  if (await limited(env, request, 'nick')) return json(request, {ok: false, error: 'slow down'}, 429);
+  if (!saOf(env)) return json(request, {ok: false, error: 'off'}, 503);
+  const url = new URL(request.url), body = request.method === 'POST' ? await readJson(request) : null;
+  const key = nameKey(body && body.name || url.searchParams.get('name'));
+  if (!key) return json(request, {ok: false, error: 'bad name'}, 400);
+  const uid = await verifyIdToken(bearer(request), saOf(env).project_id || PROJECT);
+  if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+  try {
+    const token = await adminToken(env), col = tryBank(request) ? 'bumperTryNames' : 'bumperNames';
+    const row = await readName(token, saOf(env).project_id || PROJECT, col, key);
+    return row ? json(request, {ok: true, uid: row.uid, name: row.name}) : json(request, {ok: false, error: 'none'}, 404);
+  } catch (e) { return json(request, {ok: false, error: 'lookup'}, 502); }
+}
+
+async function award(request, env) {
+  if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
+  if (await limited(env, request, 'pay')) return json(request, {ok: false, error: 'slow down'}, 429);
+  if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
+  const body = payBody(await readJson(request)); if (!body) return json(request, {ok: false, error: 'bad pay'}, 400);
+  const sa = saOf(env), uid = await verifyIdToken(bearer(request), sa.project_id || PROJECT);
+  if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+  const code = cleanCode(body.code);
+  if (!body.bots) {
+    if (!code) return json(request, {ok: false, error: 'bad room code'}, 400);
+    let inRoom = false; try { inRoom = await env.ROOMS.get(env.ROOMS.idFromName(code)).hasUid(uid); } catch (e) {}
+    if (!inRoom) return json(request, {ok: false, error: 'not in room'}, 403);
+  }
+  try {
+    const n = await gate(env).claim(uid, body.match, body.bots, body.n); if (!n) return json(request, {ok: false, error: 'already paid'}, 409);
+    const token = await adminToken(env), col = tryBank(request) ? 'bumperTry' : 'bumper';
+    const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
+    return json(request, {ok: true, style, n});
+  } catch (e) { try { await gate(env).unclaim(uid, body.match); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
+}
 
 // One room. Who is in it lives on the sockets themselves, so the room can sleep between messages.
 // Peer 0 is the host. Text = JSON {to, ...}, passed on as {from, ...}. Binary = first byte is the peer, the rest is passed on.
@@ -66,14 +114,15 @@ export class RoomDO extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   peers() { return this.ctx.getWebSockets().map(ws => ({ws, ...ws.deserializeAttachment()})).filter(p => p.id >= 0 && p.ws.readyState === 1); }
+  hasUid(uid) { uid = cleanUid(uid); return !!uid && this.peers().some(p => p.uid === uid); }
 
   async fetch(request) {
-    const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanName(url.searchParams.get('name')), who = cleanId(url.searchParams.get('who'));
+    const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanNick(url.searchParams.get('name')), who = cleanId(url.searchParams.get('who')), uid = cleanUid(url.searchParams.get('uid'));
     const [client, ws] = Object.values(new WebSocketPair()), all = this.peers(), boss = all.find(p => p.id === 0);
     const id = host ? 0 : freeId(all.map(p => p.id)), no = host ? boss && 'taken' : !boss ? 'no-room' : who && (boss.out || []).includes(who) ? 'kicked' : id < 0 && 'full';
     this.ctx.acceptWebSocket(ws);
     if (no) { ws.serializeAttachment({id: -1}); ws.send(JSON.stringify({t: 'no', why: no})); ws.close(4001, no); return new Response(null, {status: 101, webSocket: client}); }
-    ws.serializeAttachment({id, name, who, code: cleanCode(url.pathname.split('/')[2])});
+    ws.serializeAttachment({id, name, who, uid, try: tryBank(request), code: cleanCode(url.pathname.split('/')[2])});
     ws.send(JSON.stringify({t: 'hello', id, max: MAX_PEERS}));
     if (!host) { boss.ws.send(JSON.stringify({t: 'join', from: id, name})); await this.tell(); }
     return new Response(null, {status: 101, webSocket: client});
@@ -100,6 +149,7 @@ export class RoomDO extends DurableObject {
         return;
       }
       if (m.t === 'kick') { if (id === 0) await this.kick(ws, m.id); return; }
+      if (m.t === 'pay') { if (id === 0) await this.hostPay(m); return; } // host reports match pay; the Worker writes the bank
       if (id === 0) to = m.to;
       delete m.to; out = JSON.stringify({...m, from: id});
     } else {
@@ -109,6 +159,25 @@ export class RoomDO extends DurableObject {
     }
     if (to === id) return;
     const p = this.peers().find(q => q.id === to); if (p) try { p.ws.send(out); } catch (e) {}
+  }
+
+  // Host says how much each peer earned. Caps at MOST, only for players still in this room, once per match id
+  async hostPay(m) {
+    const sa = parseSa(this.env.FIREBASE_SERVICE_ACCOUNT); if (!sa) return;
+    const match = cleanMatch(m.match); if (!match) return;
+    const rows = Array.isArray(m.rows) ? m.rows.slice(0, MAX_PEERS) : [];
+    let token = '';
+    try { token = await googleToken(sa); } catch (e) { return; }
+    if (!token) return;
+    const host = this.peers().find(p => p.id === 0), col = host && host.try ? 'bumperTry' : 'bumper';
+    for (const row of rows) {
+      const peer = this.peers().find(p => p.id === (row && row.id | 0)), n = cleanPay(row && row.n), uid = peer && cleanUid(peer.uid);
+      if (!uid || !n) continue;
+      try {
+        const give = await gate(this.env).claim(uid, match, false, n); if (!give) continue;
+        await addStyle(token, sa.project_id || PROJECT, col, uid, give);
+      } catch (e) { try { await gate(this.env).unclaim(uid, match); } catch (x) {} }
+    }
   }
 
   // The host removes a player, who can not come back as long as this room is open. The list is kept on the host's socket
@@ -142,4 +211,26 @@ export class LobbyDO extends DurableObject {
   async set(room) { this.lobby.set(room); await this.save(); }
   async drop(code) { this.lobby.drop(code); await this.save(); }
   list() { return this.lobby.list().map(({at, ...r}) => r); }
+}
+
+// Rate limits per IP, and one award per player per match
+export class GateDO extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.buckets = new Map();
+  }
+  allow(ip, kind) { return take(this.buckets, String(ip || 'unknown'), kind); }
+  async claim(uid, match, bots, n) {
+    uid = cleanUid(uid); match = cleanMatch(match); n = Math.floor(+n) || 0; if (!uid || !match || n < 1) return 0;
+    const seen = 'm:' + uid + ':' + match, had = await this.ctx.storage.get(seen) || 0; if (had >= 50000) return 0;
+    const last = await this.ctx.storage.get('t:' + uid) || 0, wait = bots ? GAP * 2 : GAP;
+    if (!had && Date.now() - last < wait) return 0;
+    const give = Math.min(n, 50000 - had);
+    await this.ctx.storage.put(seen, had + give); await this.ctx.storage.put('t:' + uid, Date.now());
+    return give;
+  }
+  async unclaim(uid, match) {
+    uid = cleanUid(uid); match = cleanMatch(match); if (!uid || !match) return;
+    await this.ctx.storage.delete('m:' + uid + ':' + match);
+  }
 }
