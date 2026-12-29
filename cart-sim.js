@@ -42,8 +42,8 @@
     const M = MAPS[S.map], due = S.blocks.map((b, i) => b && S.t >= b && S.carts.every(c => !c.alive || Math.abs(c.x - M.blocks[i][0]) > M.block / 2 + S.rad + .2 || Math.abs(c.z - M.blocks[i][1]) > M.block / 2 + S.rad + .2));
     if (due.includes(true)) setBlocks(S, S.blocks.map((b, i) => due[i] ? 0 : b));
   }
-  // a copy that can play on by itself; the tuning and the map are shared
-  const copy = S => ({...S, ev: [], game: {...S.game}, hub: S.hub ? {...S.hub} : null, items: S.items.map(i => ({...i})), carts: S.carts.map(c => ({...c, ai: {...c.ai}}))});
+  // a copy that can play on by itself; the map is shared, nested match state is not
+  const copy = S => { const T = structuredClone(S); T.ev = []; return T; };
   const mates = (a, b) => a.team !== undefined && a.team === b.team;
   // wrecks of a whole team
   const teamKills = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.kills : 0), 0);

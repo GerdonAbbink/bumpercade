@@ -151,7 +151,7 @@
     // the newest truth, played forward; the jump that this gives goes into `off` and fades out
     pull() {
       if (!this.news) { this.stalled = ++this.quiet > 60; return this.S; }
-      const v = this.news, was = this.S, S = {...was, ev: [], carts: was.carts.map(c => ({...c}))}; this.news = null; this.quiet = 0; this.stalled = false;
+      const v = this.news, was = this.S, S = C.copy(was); this.news = null; this.quiet = 0; this.stalled = false;
       this.tick = v.getUint32(4); const ack = v.getUint32(8); readState(v, S, this.me);
       this.wait = this.wait.filter(w => w.seq > ack);
       const back = S.carts.filter(c => c.alive && !was.carts[c.id].alive), dead = new Set(S.carts.filter(c => !c.alive).map(c => c.id));

@@ -4,21 +4,38 @@
   'use strict';
   const C = root.CartSim, BEFORE = 1.1, AFTER = 1.1, NEAR = 9, REST = {mx: 0, mz: 0, ram: false}; // seconds of play before and after the wreck; how far away the camera likes to be
   const steps = s => Math.round(s / C.DT);
+  const AI = {tgt: -1, item: -1, leap: null, think: 0, side: 1};
 
   // how fast the film runs, t seconds after the wreck (below 0: before it). Slowest from the hit until the cart has burst
   const speed = t => t < -.3 ? .8 : t < .6 ? .3 : .8;
 
+  // what the replay draws and what a roll still needs. Bot brains and style books stay out: they never show
+  function snap(S) {
+    return {
+      t: S.t, over: S.over, winner: S.winner, zone: S.zone, mid: [...S.mid], dice: S.dice, map: S.map, mode: S.mode, ring: S.ring, end: S.end,
+      tune: S.tune, skill: S.skill, human: S.human, rules: S.rules, bounty: S.bounty, rad: S.rad, lives: S.lives, wide: S.wide, guess: S.guess,
+      hub: S.hub ? {...S.hub} : null, rare: S.rare, ev: S.ev.map(e => ({...e})), game: {...S.game},
+      items: S.items.map(i => ({...i})), oil: S.oil.map(o => ({...o})), coins: (S.coins || []).map(q => ({...q})), flags: (S.flags || []).map(f => ({...f})),
+      blocks: [...S.blocks], walls: S.walls.map(w => w.slice()),
+      carts: S.carts.map(c => { const o = {...c}; delete o.ai; delete o.paid; delete o.aired; if (o.hit) o.hit = {...o.hit}; return o; })
+    };
+  }
+  function thaw(f) {
+    const S = snap(f); S.guess = f.guess; S.carts = f.carts.map((c, i) => ({...c, ai: {...AI, side: i % 2 ? 1 : -1}, paid: {}, aired: {}, hit: c.hit ? {...c.hit} : c.hit}));
+    return S;
+  }
+
   // off: how far beside its place each cart was shown, see cart-net.js
   function still(S, off) {
-    const f = C.copy(S); f.ev = [...S.ev];
+    const f = snap(S);
     if (off) f.carts.forEach((c, i) => { const o = off[i]; c.x += o.x; c.y += o.y; c.z += o.z; c.bx += o.x; c.bz += o.z; c.head += o.h; });
     return f;
   }
   // the match stops at the last wreck. In the film the others roll on a bit, and nothing else happens
   function roll(f) {
-    const n = C.copy(f), I = {}; n.over = false; n.guess = true;
+    const n = thaw(f), I = {}; n.over = false; n.guess = true;
     for (const c of n.carts) { c.byT = c.out = 0; c.respT = 9; I[c.id] = REST; }
-    C.step(n, I); n.ev = []; return n;
+    C.step(n, I); n.ev = []; return snap(n);
   }
   function recorder() {
     let past = [], open = [], last = null, mine = null; // open: films that still need their end
@@ -48,5 +65,5 @@
     }
     return {...best, y: 3 + (NEAR - best.d) * .7}; // with little room it looks down from higher up
   }
-  root.CartWreck = {BEFORE, AFTER, speed, recorder, spot};
+  root.CartWreck = {BEFORE, AFTER, speed, recorder, spot, snap};
 })(typeof window !== 'undefined' ? window : globalThis);

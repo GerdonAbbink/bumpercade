@@ -139,7 +139,6 @@
   function grid(S) {
     const g = gate(S, 0), n = S.carts.length, wide = Math.min(4, n, Math.floor((g.len - 3) / RACE.lane) + 1), at = S.carts.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const k = root.CartSim.rand(S) * (i + 1) | 0; [at[i], at[k]] = [at[k], at[i]]; }
     S.carts.forEach((c, i) => { const row = at[i] / wide | 0, side = (at[i] % wide - (wide - 1) / 2) * RACE.lane / g.len, back = 2.6 + row * RACE.row; c.x = g.x + (g.bx - g.ax) * side - g.dx * back; c.z = g.z + (g.bz - g.az) * side - g.dz * back; c.head = Math.atan2(g.dx, g.dz); });
-    const h = gate(S, track(S).gates.length / 2 | 0); for (const it of S.items) if (root.CartPower.KINDS[it.k].rare) { it.x = h.ax + (h.bx - h.ax) / 4; it.z = h.az + (h.bz - h.az) / 4; } // the old rare pad lies on the road, halfway a lap; in a race it is a mystery box like the rest
   }
   function drive(S) {
     for (const c of S.carts) {

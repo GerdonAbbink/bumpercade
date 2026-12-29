@@ -34,6 +34,17 @@ for (const map of ['fair', 'ice', 'wash', 'arcade', 'pier']) test(`with 100 ms o
   assert.ok(r.err[r.err.length * .95 | 0] < .4, 'carts jump too far');
 });
 
+test('guest pull does not share nested state with the last snapshot', () => {
+  const sent = [], h = new N.Host({n: 5, seed: 3, mode: 'gold'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
+  for (let i = 0; i < 40; i++) h.step({mx: 0, mz: 1, ram: false});
+  g.state(sent.filter(m => m instanceof ArrayBuffer).pop());
+  const was = g.S, S = g.pull();
+  assert.notEqual(S, was); assert.notEqual(S.carts, was.carts); assert.notEqual(S.carts[0], was.carts[0]);
+  assert.notEqual(S.carts[0].ai, was.carts[0].ai); assert.notEqual(S.items, was.items); assert.notEqual(S.game, was.game);
+  S.carts[0].x = 99; S.items[0].x = 88; S.game.own = 3; if (S.coins[0]) S.coins[0].x = 77;
+  assert.notEqual(was.carts[0].x, 99); assert.notEqual(was.items[0].x, 88); assert.notEqual(was.game.own, 3);
+});
+
 test('a guest sees itself as cart 0, with the same truth as the host', () => {
   const sent = [], h = new N.Host({n: 5, seed: 3}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   assert.equal(me, 1);
