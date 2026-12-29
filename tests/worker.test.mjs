@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {originOk, corsHeaders, tryBank} from '../server/origin.js';
 import {take, LIMITS, clientIp} from '../server/limit.js';
 import {cleanCode, CODE, cleanNick, nickOk} from '../server/room.js';
 import {cleanPay, payBody, parseSa, MOST, nameKey, cleanUid, cleanMatch} from '../server/pay.js';
+
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 const req = (origin, url = 'https://bumpercade.gerdon262.workers.dev/lobbies') => ({url, headers: {get: k => k === 'Origin' ? origin : k === 'CF-Connecting-IP' ? '1.2.3.4' : null}});
 
@@ -49,4 +52,15 @@ test('match pay is capped, and a service account JSON is read or refused', () =>
   assert.equal(cleanUid('abc'), ''); assert.ok(cleanUid('abcdefghij'));
   assert.equal(cleanMatch('ab'), ''); assert.equal(cleanMatch('match_1'), 'match_1');
   assert.equal(nameKey('Tur bo'), nameKey('t.u_r-BO'));
+});
+
+test('the Worker deploy uses only the existing Durable Objects', () => {
+  const toml = read('wrangler.toml'), src = read('server/worker.js');
+  assert.match(toml, /class_name = "RoomDO"/); assert.match(toml, /class_name = "LobbyDO"/);
+  assert.doesNotMatch(toml, /GateDO/); assert.doesNotMatch(toml, /tag = "v3"/);
+  assert.doesNotMatch(toml, /previews\.durable_objects/);
+  assert.match(toml, /tag = "v1"/); assert.match(toml, /tag = "v2"/);
+  assert.match(src, /export class LobbyDO/); assert.match(src, /allow\(ip, kind\)/);
+  assert.match(src, /error: 'no rooms'/); assert.match(src, /503/);
+  assert.doesNotMatch(src, /GateDO/); assert.doesNotMatch(src, /env\.GATE/);
 });
