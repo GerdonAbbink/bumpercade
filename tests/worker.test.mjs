@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {originOk, corsHeaders, tryBank} from '../server/origin.js';
+import {take, LIMITS, clientIp} from '../server/limit.js';
+import {cleanCode, CODE, cleanNick, nickOk} from '../server/room.js';
+import {cleanPay, payBody, parseSa, MOST, nameKey, cleanUid, cleanMatch} from '../server/pay.js';
+
+const req = (origin, url = 'https://bumpercade.gerdon262.workers.dev/lobbies') => ({url, headers: {get: k => k === 'Origin' ? origin : k === 'CF-Connecting-IP' ? '1.2.3.4' : null}});
+
+test('browser calls need an allowed Origin; a missing Origin is refused', () => {
+  assert.equal(originOk(req('https://gerdonabbink.github.io')), true);
+  assert.equal(originOk(req('https://bumpercade.gerdon262.workers.dev')), true);
+  assert.equal(originOk(req('http://localhost:8787')), true);
+  assert.equal(originOk(req('http://127.0.0.1:8787')), true);
+  assert.equal(originOk(req('https://evil.example')), false);
+  assert.equal(originOk(req(null)), false);
+  assert.equal(originOk(req('')), false);
+  const h = corsHeaders(req('https://gerdonabbink.github.io'));
+  assert.equal(h['Access-Control-Allow-Origin'], 'https://gerdonabbink.github.io');
+  assert.equal(corsHeaders(req(null))['Access-Control-Allow-Origin'], undefined);
+  assert.equal(tryBank(req('http://localhost:8787')), true);
+  assert.equal(tryBank(req('https://gerdonabbink.github.io')), false);
+});
+
+test('token buckets refill and then refuse', () => {
+  const m = new Map(), t0 = 1e6;
+  for (let i = 0; i < LIMITS.lobby.cap; i++) assert.equal(take(m, '1.1.1.1', 'lobby', t0), true);
+  assert.equal(take(m, '1.1.1.1', 'lobby', t0), false);
+  assert.equal(take(m, '8.8.8.8', 'lobby', t0), true);
+  assert.equal(take(m, '1.1.1.1', 'lobby', t0 + LIMITS.lobby.refill), true);
+  assert.equal(take(m, '1.1.1.1', 'nope', t0), false);
+  assert.equal(clientIp(req('https://gerdonabbink.github.io')), '1.2.3.4');
+});
+
+test('room codes are 6 characters', () => {
+  assert.equal(CODE, 6);
+  assert.equal(cleanCode('ab2c12'), 'AB2C12');
+  assert.equal(cleanCode('AB2C'), '');
+  assert.equal(nickOk('Go'), false); assert.equal(cleanNick('Go'), 'Player'); assert.equal(cleanNick('Bumper42'), 'Bumper42');
+});
+
+test('match pay is capped, and a service account JSON is read or refused', () => {
+  assert.equal(MOST, 50000);
+  assert.equal(cleanPay(12.9), 12); assert.equal(cleanPay(50000), 50000); assert.equal(cleanPay(50001), 0); assert.equal(cleanPay(0), 0); assert.equal(cleanPay(-3), 0);
+  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12'}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false});
+  assert.equal(payBody({n: 20, match: 'x'}), null);
+  assert.equal(parseSa(''), null); assert.equal(parseSa('{'), null);
+  assert.equal(parseSa({client_email: 'a@b', private_key: 'k', project_id: 'beamcade-valtrix'}).client_email, 'a@b');
+  assert.equal(cleanUid('abc'), ''); assert.ok(cleanUid('abcdefghij'));
+  assert.equal(cleanMatch('ab'), ''); assert.equal(cleanMatch('match_1'), 'match_1');
+  assert.equal(nameKey('Tur bo'), nameKey('t.u_r-BO'));
+});

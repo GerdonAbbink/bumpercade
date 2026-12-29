@@ -2,11 +2,48 @@
     // Goes in the Firestore rules of the Firebase project beamcade-valtrix, inside "match /databases/{database}/documents {",
     // next to the rules of BeamCade. bumperTry is for test addresses, so test style never gets in the real bank.
     function bumperKey(name) { return name.lower().replace('[ _.-]', ''); }
-    // a nickname is set once, and only when the list says that it is yours
+    function bumperNickOk(nick) { return nick is string && nick.matches('^[A-Za-z0-9]{4,10}$'); }
+    // a nickname is set once, and only when the list says that it is yours. An old name that is no longer valid may be replaced
     function bumperNick(names, uid, d) {
       let old = resource == null ? '' : resource.data.look.get('nick', '');
       let nick = d.look.get('nick', '');
-      return nick == old || (old == '' && getAfter(/databases/$(database)/documents/$(names)/$(bumperKey(nick))).data.uid == uid);
+      return nick == '' || bumperNickOk(nick) && (nick == old || ((old == '' || !bumperNickOk(old)) && getAfter(/databases/$(database)/documents/$(names)/$(bumperKey(nick))).data.uid == uid));
+    }
+    function bumperHas(own, slot, id) { return id in own.get(slot, []); }
+    function bumperNew(old, neu, slot, id) { return !bumperHas(old, slot, id) && bumperHas(neu, slot, id); }
+    function bumperGone(old, neu, slot, id) { return bumperHas(old, slot, id) && !bumperHas(neu, slot, id); }
+    function bumperItem(old, neu, slot, id, price) { return bumperNew(old, neu, slot, id) ? price : 0; }
+    // prices match cart-looks.js. A drop in style must be the sum of what you just bought
+    function bumperSpent(old, neu) {
+      return bumperItem(old, neu, 'skin', 'chrome', 75000) + bumperItem(old, neu, 'skin', 'duck', 100000) + bumperItem(old, neu, 'skin', 'gold', 150000)
+        + bumperItem(old, neu, 'skin', 'teacup', 200000) + bumperItem(old, neu, 'skin', 'pixel', 350000) + bumperItem(old, neu, 'skin', 'galaxy', 450000) + bumperItem(old, neu, 'skin', 'rainbow', 500000)
+        + bumperItem(old, neu, 'color', 'lime', 5000) + bumperItem(old, neu, 'color', 'orange', 5000) + bumperItem(old, neu, 'color', 'red', 5000) + bumperItem(old, neu, 'color', 'pink', 5000) + bumperItem(old, neu, 'color', 'violet', 5000)
+        + bumperItem(old, neu, 'driver', 'robot', 30000) + bumperItem(old, neu, 'driver', 'cat', 50000) + bumperItem(old, neu, 'driver', 'pixel', 60000)
+        + bumperItem(old, neu, 'shade', 'snow', 5000) + bumperItem(old, neu, 'shade', 'coal', 5000) + bumperItem(old, neu, 'shade', 'ginger', 5000) + bumperItem(old, neu, 'shade', 'cocoa', 5000)
+        + bumperItem(old, neu, 'shade', 'sun', 5000) + bumperItem(old, neu, 'shade', 'mint', 5000) + bumperItem(old, neu, 'shade', 'sky', 5000) + bumperItem(old, neu, 'shade', 'rose', 5000)
+        + bumperItem(old, neu, 'trail', 'pixel', 40000) + bumperItem(old, neu, 'trail', 'wall', 60000)
+        + bumperItem(old, neu, 'spawn', 'portal', 120000) + bumperItem(old, neu, 'spawn', 'pixel', 250000)
+        + bumperItem(old, neu, 'kill', 'confetti', 25000) + bumperItem(old, neu, 'kill', 'pixel', 150000)
+        + bumperItem(old, neu, 'death', 'parts', 25000) + bumperItem(old, neu, 'death', 'over', 75000)
+        + bumperItem(old, neu, 'horn', 'bit', 15000) + bumperItem(old, neu, 'horn', 'clown', 15000) + bumperItem(old, neu, 'horn', 'ship', 30000) + bumperItem(old, neu, 'horn', 'goat', 50000)
+        + bumperItem(old, neu, 'top', 'dice', 10000) + bumperItem(old, neu, 'top', 'star', 10000) + bumperItem(old, neu, 'top', 'flag', 15000) + bumperItem(old, neu, 'top', 'heart', 20000)
+        + bumperItem(old, neu, 'top', 'duck', 25000) + bumperItem(old, neu, 'top', 'skull', 30000) + bumperItem(old, neu, 'top', 'wheel', 60000);
+    }
+    function bumperRefund(old, neu) {
+      return (bumperGone(old, neu, 'skin', 'carbon') ? 25000 : 0) + (bumperGone(old, neu, 'skin', 'lava') ? 250000 : 0);
+    }
+    function bumperStyle(d) {
+      let oldS = resource == null ? 0 : resource.data.style;
+      let oldO = resource == null ? {} : resource.data.own;
+      let spent = bumperSpent(oldO, d.own), back = bumperRefund(oldO, d.own);
+      return resource == null
+        ? d.style <= 100000000
+        : d.style == oldS && spent == 0 && back == 0
+          || d.style == oldS - spent && spent > 0 && back == 0
+          || d.style == oldS + back && back > 0 && spent == 0
+          || oldS == 0 && d.style <= 100000000 && spent == 0 && back == 0
+          || d.style > oldS && d.style - oldS <= 50000 && spent == 0 && back == 0
+            && request.time > resource.data.t + duration.value(8, 's');
     }
     function bumperSave(names, uid) {
       let d = request.resource.data;
@@ -17,13 +54,14 @@
         && d.look is map && d.look.size() <= 40
         && d.ids is list && d.ids.size() <= 20
         && d.t == request.time
-        && bumperNick(names, uid, d);
+        && bumperNick(names, uid, d)
+        && bumperStyle(d);
     }
     // one name for one player: it can not be changed or removed, and it has to be the nickname in your own save
     function bumperName(saves, key) {
       let d = request.resource.data;
       return request.auth != null && d.keys().hasOnly(['uid', 'name']) && d.uid == request.auth.uid
-        && d.name is string && d.name.size() <= 10 && key.size() > 0 && bumperKey(d.name) == key
+        && bumperNickOk(d.name) && key.size() > 0 && bumperKey(d.name) == key
         && getAfter(/databases/$(database)/documents/$(saves)/$(d.uid)).data.look.nick == d.name;
     }
     match /bumper/{uid} {
@@ -31,16 +69,18 @@
       allow create, update: if bumperSave('bumperNames', uid);
     }
     match /bumperNames/{key} {
-      allow get: if request.auth != null;
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
       allow create: if bumperName('bumper', key);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid && !bumperNickOk(resource.data.name);
     }
     match /bumperTry/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow create, update: if bumperSave('bumperTryNames', uid);
     }
     match /bumperTryNames/{key} {
-      allow get: if request.auth != null;
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
       allow create: if bumperName('bumperTry', key);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid && !bumperNickOk(resource.data.name);
     }
 
     // Friends. bumperFriends/<a>_<b>: one asks, only the other one can say yes, both can stop it. The names have to be the real nicknames
@@ -69,7 +109,7 @@
     function bumperTell(uid) {
       let d = request.resource.data;
       return request.auth != null && request.auth.uid == uid && d.keys().hasOnly(['at', 'code', 't']) && d.t == request.time
-        && (d.at == 'pub' ? d.code.matches('^[A-Z0-9]{4}$') : d.at in ['off', 'home', 'bots', 'priv'] && d.code == '');
+        && (d.at == 'pub' ? d.code.matches('^[A-Z0-9]{6}$') : d.at in ['off', 'home', 'bots', 'priv'] && d.code == '');
     }
     match /bumperFriends/{id} {
       allow read, delete: if bumperIn();
@@ -81,12 +121,13 @@
       allow create, update: if bumperTell(uid);
     }
     // bumperInvites/<to>_<from>: a friend asks you into their room. The code is in the invite, also for a private room
-    function bumperInvite(friends, id) {
+    function bumperInvite(friends, names, id) {
       let d = request.resource.data;
       return request.auth != null && d.keys().hasOnly(['from', 'to', 'name', 'code', 't'])
         && d.from == request.auth.uid && d.to is string && d.to != d.from && id == d.to + '_' + d.from
-        && d.name is string && d.name.size() > 0 && d.name.size() <= 10
-        && d.code.matches('^[A-Z0-9]{4}$') && d.t == request.time
+        && bumperNickOk(d.name)
+        && bumperIs(names, d.from, d.name)
+        && d.code.matches('^[A-Z0-9]{6}$') && d.t == request.time
         && get(/databases/$(database)/documents/$(friends)/$(d.from < d.to ? d.from + '_' + d.to : d.to + '_' + d.from)).data.ok == true;
     }
     function bumperInviteSee() {
@@ -94,7 +135,7 @@
     }
     match /bumperInvites/{id} {
       allow read, delete: if bumperInviteSee();
-      allow create, update: if bumperInvite('bumperFriends', id);
+      allow create, update: if bumperInvite('bumperFriends', 'bumperNames', id);
     }
     match /bumperTryFriends/{id} {
       allow read, delete: if bumperIn();
@@ -107,5 +148,5 @@
     }
     match /bumperTryInvites/{id} {
       allow read, delete: if bumperInviteSee();
-      allow create, update: if bumperInvite('bumperTryFriends', id);
+      allow create, update: if bumperInvite('bumperTryFriends', 'bumperTryNames', id);
     }

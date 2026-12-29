@@ -28,30 +28,18 @@ test('GitHub Pages talks to the Worker; the Worker and localhost keep their own 
   assert.equal(Y.workerBase({hostname: 'bumpercade.gerdon262.workers.dev', origin: 'https://bumpercade.gerdon262.workers.dev'}), 'https://bumpercade.gerdon262.workers.dev');
   assert.equal(Y.workerBase({hostname: 'localhost', origin: 'http://localhost:8787'}), 'http://localhost:8787');
   assert.equal(Y.workerBase({hostname: '127.0.0.1', origin: 'http://127.0.0.1:8787'}), 'http://127.0.0.1:8787');
-  assert.equal(Y.shareUrl('AB2C', pages), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C');
-  assert.equal(Y.shareUrl('AB2C', {...pages, href: 'https://gerdonabbink.github.io/bumpercade'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C');
-  assert.equal(Y.shareUrl('AB2C', {...pages, href: 'https://gerdonabbink.github.io/bumpercade/index.html?lag=50'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C');
-  assert.equal(Y.shareUrl('ZZ99', {href: 'https://bumpercade.gerdon262.workers.dev/'}), 'https://bumpercade.gerdon262.workers.dev/?room=ZZ99');
+  assert.equal(Y.shareUrl('AB2C12', pages), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C12');
+  assert.equal(Y.shareUrl('AB2C12', {...pages, href: 'https://gerdonabbink.github.io/bumpercade'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C12');
+  assert.equal(Y.shareUrl('AB2C12', {...pages, href: 'https://gerdonabbink.github.io/bumpercade/index.html?lag=50'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C12');
+  assert.equal(Y.shareUrl('ZZ99YY', {href: 'https://bumpercade.gerdon262.workers.dev/'}), 'https://bumpercade.gerdon262.workers.dev/?room=ZZ99YY');
   const online = read('cart-online.js');
   assert.match(online, /Y\.workerBase\(location\)/); assert.match(online, /Y\.shareUrl\(R\.code, location\)/);
   assert.doesNotMatch(online, /base = location\.origin/); assert.doesNotMatch(online, /`\$\{base\}\/\?room=/);
 });
 
 test('the Worker lets GitHub Pages call lobby and room endpoints', () => {
-  const src = read('server/worker.js');
-  for (const h of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers']) assert.ok(src.includes(h), h);
+  const src = read('server/worker.js'), origin = read('server/origin.js');
+  for (const h of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers']) assert.ok(origin.includes(h), h);
   assert.match(src, /request\.method === 'OPTIONS'/);
-  assert.match(src, /https:\/\/gerdonabbink\.github\.io/);
-  const start = src.indexOf("const PAGES"), end = src.indexOf('const json');
-  const {originOk, corsHeaders} = new Function(src.slice(start, end) + '; return {originOk, corsHeaders};')();
-  const req = (origin, url = 'https://bumpercade.gerdon262.workers.dev/lobbies') => ({url, headers: {get: k => k === 'Origin' ? origin : null}});
-  assert.equal(originOk(req('https://gerdonabbink.github.io')), true);
-  assert.equal(originOk(req('https://bumpercade.gerdon262.workers.dev')), true);
-  assert.equal(originOk(req('http://localhost:8787')), true);
-  assert.equal(originOk(req('https://evil.example')), false);
-  const h = corsHeaders(req('https://gerdonabbink.github.io'));
-  assert.equal(h['Access-Control-Allow-Origin'], 'https://gerdonabbink.github.io');
-  assert.equal(h['Access-Control-Allow-Methods'], 'GET,POST,OPTIONS');
-  assert.equal(h['Access-Control-Allow-Headers'], 'Content-Type, Authorization');
-  assert.equal(corsHeaders(req('https://evil.example'))['Access-Control-Allow-Origin'], undefined);
+  assert.match(origin, /https:\/\/gerdonabbink\.github\.io/);
 });

@@ -10,7 +10,7 @@
     const own = {}, look = {}; s = obj(s) ? s : {};
     if (obj(s.own)) for (const k of Object.keys(s.own).sort()) if (Array.isArray(s.own[k])) own[k] = [...new Set(s.own[k].filter(i => typeof i === 'string'))].sort();
     if (obj(s.look)) for (const k of Object.keys(s.look).sort()) if (typeof s.look[k] === 'string') look[k] = s.look[k];
-    const nick = typeof s.nick === 'string' && s.nick || look.nick; delete look.nick; if (nick) look.nick = nick.slice(0, 10); // your nickname goes along with how you look, always last
+    const nick = typeof s.nick === 'string' && s.nick || look.nick; delete look.nick; if (ok(nick)) look.nick = nick; // your nickname goes along with how you look, always last. Invalid names are dropped
     return {style: bank(s.style), own, look};
   }
   const text = s => JSON.stringify(tidy(s)), same = (a, b) => text(a) === text(b), some = o => Object.keys(o).length > 0;
@@ -27,9 +27,14 @@
     const look = {}; for (const k of new Set([...Object.keys(m.look), ...Object.keys(t.look)])) look[k] = base && m.look[k] && m.look[k] !== (b.look[k] || free(k)) ? m.look[k] : t.look[k] || m.look[k]; // you put on something else here
     return tidy({style: Math.max(0, t.style + m.style - b.style), own, look, nick: t.look.nick || nick});
   }
+  // Worker pay is on: the cloud bank is the truth for earnings; this device may still spend
+  function banked(store, cloud) {
+    const s = store.sync, base = tidy(s && s.base), have = tidy(store), there = tidy(cloud);
+    return Math.max(0, there.style + Math.min(0, have.style - base.style));
+  }
   const put = (store, s) => { const n = tidy(s); if (n.look.nick) store.nick = n.look.nick; else delete store.nick; delete n.look.nick; store.style = n.style; store.own = n.own; if (some(n.look)) store.look = n.look; else delete store.look; };
   // a save arrived: what changed here in the meantime stays on top of it
-  const adopt = (store, {from, to}) => { put(store, merge(store, to, from)); store.sync.base = to; delete store.sync.sent; };
+  const adopt = (store, {from, to}) => { const n = merge(store, to, from); if (store.sync && store.sync.serverPay && to) n.style = banked(store, to); put(store, n); store.sync.base = to; delete store.sync.sent; };
 
   // store.sync = {uid, base, sent, park}. Another account on this device never gets what belongs to the last one: that is parked until its owner is back.
   // What you earned before you ever signed in goes to the first account
@@ -45,12 +50,16 @@
     const s = store.sync, ids = cloud && Array.isArray(cloud.ids) ? cloud.ids : [];
     if (s.sent && ids.includes(s.sent.id)) adopt(store, s.sent); delete s.sent;
     const from = tidy(store), to = merge(from, cloud, s.base, nick);
+    if (s.serverPay && cloud) to.style = banked(store, cloud);
     if (cloud && same(to, cloud)) { adopt(store, {from, to}); return null; }
     s.sent = {id, from, to}; return {...to, ids: [...ids, id].slice(-KEEP)};
   }
 
-  // nicknames: what may be in one, and how it is kept in the list. Big or small letters, spaces and dots make no difference there
-  const name = s => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10).trim(), key = s => name(s).toLowerCase().replace(/[ _.-]/g, '');
+  // nicknames: 4 to 10 letters or digits. The list key is the name in small letters
+  const ok = s => /^[A-Za-z0-9]{4,10}$/.test(String(s || ''));
+  const name = s => String(s || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10), key = s => ok(name(s)) ? name(s).toLowerCase() : '';
+  const oldKey = s => String(s || '').toLowerCase().replace(/[ _.-]/g, ''); // how an old invalid name was stored
+  const fresh = (rnd = Math.random) => 'Bumper' + String(Math.floor(rnd() * 1e4)).padStart(4, '0');
 
   /* ---------- the page ---------- */
   // The web config is public by design, the rules protect the data. The same project as BeamCade, so the same Google account works in both
@@ -61,13 +70,15 @@
   // bots: names nobody can take. calm: may a dialog open now.
   // store, keep: your save, and how to write it. idle: may the account change things now, so not in a match or in the Garage. shown: draw it again
   root.CartAccount = Object.assign(({store, keep, idle, calm, shown, test, el, bots}) => {
-    let F = null, loading = null, user = null, busy = false, want = false, late = 0, signing = false, note = '', gisNext = false, asked = false; const ROOT = test ? 'bumperTry' : 'bumper', NOT = new Set(['player', 'you', ...bots.map(key)]), newId = () => Math.random().toString(36).slice(2, 12);
+    let F = null, loading = null, user = null, busy = false, want = false, late = 0, signing = false, note = '', gisNext = false, asked = false, payOn = false; const ROOT = test ? 'bumperTry' : 'bumper', NOT = new Set(['player', 'you', ...bots.map(key)]), newId = () => Math.random().toString(36).slice(2, 12);
+    const worker = () => { const h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.workers.dev') ? location.origin : 'https://bumpercade.gerdon262.workers.dev'; };
+    fetch(worker() + '/health').then(r => r.json()).then(d => { payOn = !!(d && d.pay); }).catch(() => {});
     const app = (() => { try { return navigator.standalone === true; } catch (e) { return false; } })(); // the iPhone home screen app: there only Google's own window works
     el.innerHTML = '<small role="status"></small><b></b><button class="b" type="button">Pick a nickname</button><button class="b" type="button"></button>'; const [line, who, pick, btn] = el.children; el.hidden = false;
     // signed in you see your nickname, or a button to pick one. Words only when something is wrong
     function draw() {
       line.textContent = note || (user ? '' : 'Keep your style and garage on every device'); line.hidden = !line.textContent;
-      who.textContent = user && store.nick || ''; who.hidden = !who.textContent; pick.hidden = !ready() || !!store.nick;
+      who.textContent = (user && store.nick) || (!user && store.nick) || ''; who.hidden = !who.textContent; pick.hidden = user ? !ready() || ok(store.nick) : ok(store.nick);
       btn.textContent = user ? 'Sign out' : 'Sign in with Google'; btn.disabled = signing || !F && !note;
     }
     const say = t => { note = t; draw(); };
@@ -123,39 +134,62 @@
 
     /* the nickname, asked in a dialog after you sign in */
     const box = document.createElement('dialog'); box.id = 'nick';
-    box.innerHTML = '<form method="dialog"><h2>Pick a nickname</h2><p>Other players see this name. You can set it once.</p><div><input maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Nickname"><button class="b go">Save</button><button class="b" type="button">Later</button></div><p role="alert"></p></form>';
-    document.body.append(box); const [form] = box.children, field = box.querySelector('input'), [ok, later] = box.querySelectorAll('button'), oops = form.lastChild;
-    box.addEventListener('keydown', e => e.stopPropagation()); later.onclick = () => box.close(); field.oninput = () => { oops.textContent = ''; };
-    const open = () => { if (box.open) return; asked = true; oops.textContent = ''; field.value = field.value || name(store.name); box.showModal(); };
+    box.innerHTML = '<form method="dialog"><h2>Pick a nickname</h2><p>4 to 10 letters or digits. Other players see this name.</p><div><input maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nickname"><button class="b go">Save</button><button class="b" type="button">Later</button></div><p role="alert"></p></form>';
+    document.body.append(box); const [form] = box.children, field = box.querySelector('input'), [okBtn, later] = box.querySelectorAll('button'), oops = form.lastChild;
+    box.addEventListener('keydown', e => e.stopPropagation()); later.onclick = () => box.close(); field.oninput = () => { field.value = name(field.value); oops.textContent = ''; };
+    const draft = () => { if (!ok(store.nickDraft)) store.nickDraft = fresh(); return store.nickDraft; };
+    const open = () => { if (box.open) return; asked = true; oops.textContent = ''; field.value = name(field.value) || draft(); box.showModal(); };
     const ready = () => !!user && !!store.sync && store.sync.uid === user.uid && !!store.sync.base; // the account answered, so we know if it has a nickname
     pick.onclick = open;
-    function ask() { if (ready() && !store.nick && !asked && calm()) open(); }
+    function ask() { if (ready() && !ok(store.nick) && !asked && calm()) open(); }
     // Puts the name on the list and in your account, both or neither. Gives why not, or nothing
     async function claim(nick) {
-      if (!key(nick)) return 'Use at least one letter or number'; if (NOT.has(key(nick))) return 'That name is taken. Try another';
+      nick = name(nick); if (!ok(nick)) return 'Use 4 to 10 letters or digits'; if (NOT.has(key(nick))) return 'That name is taken. Try another';
       for (let i = 0; busy && i < 100; i++) await new Promise(f => setTimeout(f, 100)); if (busy || !user) return 'Did not work. Try again';
       busy = true; const {fs, D} = F, uid = user.uid, mine = fs.doc(D, ROOT, uid), spot = fs.doc(D, ROOT + 'Names', key(nick)); let why = '';
       try {
         const got = await fs.runTransaction(D, async t => {
-          const n = await t.get(spot), d = await t.get(mine), cloud = d.exists() ? d.data() : null, has = tidy(cloud).look.nick; // has: another device was first
-          if (!has && n.exists() && n.data().uid !== uid) return 'taken';
+          const d = await t.get(mine), cloud = d.exists() ? d.data() : null, had = cloud && cloud.look && cloud.look.nick, has = ok(had) ? had : ''; // has: another device was first
+          let mineName = false; try { const n = await t.get(spot); mineName = n.exists() && n.data().uid === uid; } catch (e) {}
           const out = step(store, cloud, newId(), nick); keep();
-          if (!has && !n.exists()) t.set(spot, {uid, name: nick}); if (out) t.set(mine, {...out, t: fs.serverTimestamp()}); return '';
+          if (!has && !mineName) t.set(spot, {uid, name: nick}); if (out) t.set(mine, {...out, t: fs.serverTimestamp()});
+          if (had && !ok(had)) { const old = fs.doc(D, ROOT + 'Names', oldKey(had)); try { const o = await t.get(old); if (o.exists() && o.data().uid === uid) t.delete(old); } catch (e) {} }
+          return '';
         });
         if (got) why = 'That name is taken. Try another'; else if (store.sync.sent) { adopt(store, store.sync.sent); keep(); }
       } catch (e) { why = e && e.code === 'permission-denied' ? 'Firebase did not take this name. Try another' : 'No connection. Try again'; want = true; }
       busy = false; draw(); shown(); return why;
     }
     form.onsubmit = async e => {
-      e.preventDefault(); if (ok.disabled) return; const nick = field.value = name(field.value); ok.disabled = true; oops.textContent = '';
-      const why = await claim(nick); ok.disabled = false; oops.textContent = why; if (!why) { field.value = ''; box.close(); }
+      e.preventDefault(); if (okBtn.disabled) return; const nick = field.value = name(field.value); okBtn.disabled = true; oops.textContent = '';
+      const why = user ? await claim(nick) : guest(nick); okBtn.disabled = false; oops.textContent = why; if (!why) { field.value = ''; box.close(); if (store.nickOk) delete store.nickOk; }
     };
+    function guest(nick) {
+      nick = name(nick); if (!ok(nick)) return 'Use 4 to 10 letters or digits'; if (NOT.has(key(nick))) return 'That name is taken. Try another';
+      store.nick = nick; store.nickGuest = true; keep(); draw(); shown(); return '';
+    }
+    function scrub() {
+      if (store.nick && !ok(store.nick)) { store.oldNick = store.nick; delete store.nick; }
+      if (store.look && store.look.nick && !ok(store.look.nick)) delete store.look.nick;
+      draft(); keep();
+    }
+    scrub();
     setInterval(() => { run(); ask(); }, 2500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
     addEventListener('online', () => { if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
     // what the friends list needs. why: out (not signed in), nick (no nickname yet) or wait
-    const link = () => ready() && store.nick ? {db: F.D, fs: F.fs, root: ROOT, uid: user.uid, nick: store.nick} : {why: ready() ? 'nick' : user || store.sync && !store.sync.off && !note ? 'wait' : 'out'};
-    return {get link() { return link(); }, pick: open, open: () => { draw(); load(); }, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
-  }, {merge, tidy, enter, step, adopt, cleanNick: name, key});
+    const link = () => ready() && ok(store.nick) ? {db: F.D, fs: F.fs, root: ROOT, uid: user.uid, nick: store.nick, token: () => user.getIdToken(), worker: worker()} : {why: ready() ? 'nick' : user || store.sync && !store.sync.off && !note ? 'wait' : 'out'};
+    async function award(n, code, match) {
+      n = Math.min(50000, Math.floor(n) || 0); if (!n || !user || !payOn) return false;
+      try {
+        const token = await user.getIdToken();
+        const r = await fetch(worker() + '/pay', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify({n, code: code || '', match: String(match || Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), bots: !code})});
+        const d = await r.json(); if (d && d.ok) { if (store.sync) store.sync.serverPay = true; pull(); return true; }
+      } catch (e) {}
+      return false;
+    }
+    const readyNick = () => ok(store.nick) && (!user || ready());
+    return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
+  }, {merge, tidy, enter, step, adopt, cleanNick: name, key, banked, ok, fresh, oldKey});
 })(typeof window !== 'undefined' ? window : globalThis);

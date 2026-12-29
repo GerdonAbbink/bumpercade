@@ -71,5 +71,11 @@ test('a nickname whose answer got lost is still yours, and another account does 
 });
 
 test('nicknames that look the same count as the same', () => {
-  assert.equal(A.key('Tur bo'), A.key('t.u_r-BO')); assert.equal(A.key(' ._- '), ''); assert.equal(A.cleanNick('<b>Zoë</b> the Great'), 'bZoëb the'); assert.notEqual(A.key('Turbo'), A.key('Turbo2'));
+  assert.equal(A.key('Turbo'), A.key('turbo')); assert.equal(A.key('Tur bo'), 'turbo'); assert.equal(A.key('ab'), ''); assert.equal(A.cleanNick('<b>Zoë</b> the Great'), 'bZobtheGre'); assert.notEqual(A.key('Turbo'), A.key('Turbo2'));
+  assert.equal(A.ok('Bumper'), true); assert.equal(A.ok('ab'), false); assert.equal(A.ok('Turbo!'), false); assert.equal(A.ok('abcd'), true);
+});
+test('a default nickname is Bumper plus 4 digits, and it is valid', () => {
+  assert.equal(A.fresh(() => 0), 'Bumper0000'); assert.equal(A.fresh(() => 0.9999), 'Bumper9999');
+  for (let i = 0; i < 20; i++) assert.equal(A.ok(A.fresh()), true);
+  assert.equal(A.oldKey('Tur bo'), 'turbo');
 });
