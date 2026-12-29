@@ -7,29 +7,51 @@ for (const f of ['cart-looks', 'cart-model', 'cart-drivers', 'cart-skins', 'cart
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), fx = globalThis.CartFx(T, scene, D, {calm: () => false, low: () => false});
-const fancy = {death: 'over', kill: 'confetti'}, cart = id => { const v = make(0x22f0ff); v.wear(fancy); v.g.position.set(0, 0, 0); return v; };
+const cart = look => { const v = make(0x22f0ff); v.wear(look); v.g.position.set(0, 0, 0); return v; };
 
-test('the local cart keeps its equipped wreck effect', () => {
-  const v = cart(); fx.death(v, {kill: 'confetti', id: 0});
-  assert.equal(v.act.name, 'over'); assert.equal(v.act.kill, 'confetti');
+test('each cart plays its own wreck, not the killer effect', () => {
+  const over = cart({wreck: 'over'}); fx.death(over, {kill: 'confetti', id: 0});
+  assert.equal(over.act.name, 'over'); assert.equal(over.act.kill, '');
+  const boom = cart({wreck: 'confetti'}); fx.death(boom, {kill: 'pixel', id: 2});
+  assert.equal(boom.act.name, 'pop'); assert.equal(boom.act.kill, 'confetti');
+  const burst = cart({wreck: 'burst'}); fx.death(burst, {kill: 'confetti', id: 1});
+  assert.equal(burst.act.kill, 'burst');
+  const parts = cart({wreck: 'parts'}); fx.death(parts, {kill: 'pixel', id: 7});
+  assert.equal(parts.act.name, 'parts'); assert.equal(parts.act.kill, '');
 });
 
-test('non-local wrecks use the default effect, even when that cart wears a fancy look', () => {
-  for (const id of [1, 2, 7]) {
-    const v = cart(); fx.death(v, {kill: 'confetti', id});
-    assert.equal(v.act.name, 'pop', `cart ${id} death`); assert.equal(v.act.kill, 'burst', `cart ${id} kill`);
-  }
-  const alone = cart(); fx.death(alone, {kill: '', id: 3});
-  assert.equal(alone.act.name, 'pop'); assert.equal(alone.act.kill, '');
+test('a bot with no look uses pop', () => {
+  const v = cart(null); fx.death(v, {kill: 'confetti', id: 3});
+  assert.equal(v.look.wreck, 'pop'); assert.equal(v.act.name, 'pop'); assert.equal(v.act.kill, '');
 });
 
-test('a garage preview with no cart id still shows the look on that cart', () => {
-  const v = cart(); fx.death(v, {kill: 'pixel'});
-  assert.equal(v.act.name, 'over'); assert.equal(v.act.kill, 'pixel');
+test('a garage preview shows the look on that cart', () => {
+  const v = cart({wreck: 'pixel'}); fx.death(v, {kill: ''});
+  assert.equal(v.act.name, 'pop'); assert.equal(v.act.kill, 'pixel');
 });
 
-test('the match, and the wreck cam, pass the cart that went down', () => {
+test('the match plays the wreck of the cart that went down, and cheers that cart confetti', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(page, /FX\.death\(dead, \{kill: by \? by\.kill : '', sunk, id: e\.id\}\)/);
-  assert.match(page, /e\.id === 0 && by\.kill === 'confetti'/);
+  assert.match(page, /dead\.look\.wreck === 'confetti'/);
+  assert.doesNotMatch(page, /e\.id === 0 && dead\.look\.wreck === 'confetti'/);
+});
+
+test('the garage wreck tab is one shelf, previewed on your cart', () => {
+  const garage = readFileSync(new URL('../cart-garage.js', import.meta.url), 'utf8');
+  assert.match(garage, /wreck: \['Wreck', \['wreck'\]\]/);
+  assert.match(garage, /Your wreck: everyone sees it when you go down/);
+  assert.doesNotMatch(garage, /What the others get when you wreck them/);
+  assert.doesNotMatch(garage, /How you go down/);
+  assert.match(garage, /slot === 'wreck'/);
+  assert.match(garage, /FX\.death\(v, \{kill: '', id: 0\}\)/);
+});
+
+test('online looks keep the wreck field after clean', () => {
+  const L = globalThis.CartLooks;
+  assert.equal(L.clean({wreck: 'confetti', kill: 'burst', death: 'pop'}).wreck, 'confetti');
+  assert.equal(L.clean({kill: 'pixel'}).wreck, 'pixel');
+  const online = readFileSync(new URL('../cart-online.js', import.meta.url), 'utf8');
+  assert.match(online, /LK\.clean\(m\.look\)/);
+  assert.match(online, /LK\.clean\(G\.look\(\)\)/);
 });

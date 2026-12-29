@@ -9,7 +9,7 @@ import '../cart-sfx.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
 
 test('each slot starts with one free thing, and nothing costs half a point', () => {
-  for (const s of L.SLOTS) { assert.equal(L.ITEMS[s][0].price, 0); for (const i of L.ITEMS[s].slice(1)) assert.ok(i.price > 0 && Number.isInteger(i.price), i.name); }
+  for (const s of L.SLOTS) { assert.equal(L.ITEMS[s][0].price, 0); for (const i of L.ITEMS[s].slice(1)) assert.ok((i.price > 0 || s === 'wreck' && i.id === 'burst') && Number.isInteger(i.price), i.name); }
   for (const s in L.SET) assert.ok(L.find(s, L.SET[s]));
 });
 
@@ -35,9 +35,33 @@ test('you can not get what you did not pay for', () => {
 test('a strange look from another player becomes a normal one', () => {
   for (const bad of [null, 5, 'x', [], {skin: {}}, {skin: 'constructor', horn: '<b>'}]) assert.deepEqual(L.clean(bad), L.clean({}));
   assert.deepEqual(Object.keys(L.clean({evil: 1, skin: 'pixel'})), L.SLOTS);
+  assert.equal(L.clean({wreck: 'over'}).wreck, 'over');
+  assert.equal(L.clean({death: 'parts', kill: 'pixel'}).wreck, 'parts');
 });
 
 test('the 8-bit bonus needs all five parts', () => { assert.ok(L.fullSet(L.clean(L.SET))); for (const s in L.SET) assert.equal(L.fullSet({...L.clean(L.SET), [s]: 'x'}), false); });
+
+test('the wreck shelf has the six old effects, and old buys still count', () => {
+  assert.deepEqual(L.ITEMS.wreck.map(i => [i.id, i.price]), [['pop', 0], ['burst', 0], ['confetti', 25000], ['pixel', 150000], ['parts', 25000], ['over', 75000]]);
+  const st = {style: 0, own: {kill: ['confetti', 'pixel'], death: ['parts', 'over']}};
+  for (const id of ['pop', 'burst', 'confetti', 'pixel', 'parts', 'over']) assert.ok(L.owns(st, 'wreck', id), id);
+  assert.equal(L.owns({own: {kill: ['confetti']}}, 'wreck', 'pixel'), false);
+});
+
+test('buying a wreck writes the old kill or death slot, so the rules still see the price', () => {
+  const st = {style: 25000}; assert.ok(L.buy(st, 'wreck', 'confetti')); assert.equal(st.style, 0); assert.deepEqual(st.own, {kill: ['confetti']}); assert.equal(L.worn(st).wreck, 'confetti'); assert.equal(L.worn(st).kill, 'confetti');
+  const d = {style: 25000}; assert.ok(L.buy(d, 'wreck', 'parts')); assert.deepEqual(d.own, {death: ['parts']}); assert.equal(L.worn(d).wreck, 'parts');
+});
+
+test('an old save keeps one wreck: fancy death, else fancy kill, else pop', () => {
+  assert.equal(L.worn({look: {death: 'over', kill: 'pixel'}, own: {death: ['over'], kill: ['pixel']}}).wreck, 'over');
+  assert.equal(L.worn({look: {death: 'pop', kill: 'confetti'}, own: {kill: ['confetti']}}).wreck, 'confetti');
+  assert.equal(L.worn({look: {death: 'pop', kill: 'burst'}}).wreck, 'pop');
+  const st = {look: {death: 'parts', kill: 'pixel'}, own: {death: ['parts'], kill: ['pixel']}};
+  assert.ok(L.fitWreck(st)); assert.equal(st.look.wreck, 'parts'); assert.equal(st.look.kill, 'burst'); assert.equal(L.fitWreck(st), false);
+  const set = {own: {skin: ['pixel'], trail: ['pixel'], spawn: ['pixel'], kill: ['pixel'], horn: ['bit']}, look: {skin: 'pixel', trail: 'pixel', spawn: 'pixel', horn: 'bit'}};
+  assert.ok(L.wear(set, 'wreck', 'pixel')); assert.ok(L.fullSet(L.worn(set))); assert.equal(L.worn(set).kill, 'pixel');
+});
 
 test('every horn in the garage makes a sound', () => {
   const s = globalThis.CartSfx({band: () => null, out: () => null, tone() {}, noise() {}, deaf: () => true}); assert.deepEqual(Object.keys(s.horns).sort(), L.ITEMS.horn.map(i => i.id).sort());

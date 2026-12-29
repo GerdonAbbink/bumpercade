@@ -1,8 +1,8 @@
 // The Garage page: your cart in a window on the left, things to buy and put on at the right.
 (function (root) {
   'use strict';
-  const TABS = {cart: ['Cart', ['color', 'skin']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['kill', 'death']], extras: ['Extras', ['horn', 'top']]};
-  const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', kill: 'What the others get when you wreck them', death: 'How you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
+  const TABS = {cart: ['Cart', ['color', 'skin']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['wreck']], extras: ['Extras', ['horn', 'top']]};
+  const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', wreck: 'Your wreck: everyone sees it when you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
   root.CartGarage = ({menu, store, save, go, dress, FX, V, eye, look, calm, audio, cheer, tone, wall, hit, wreck}) => {
@@ -37,7 +37,7 @@
         const own = LK.owns(store, s, i.id), use = w[s] === i.id, pic = i.hex != null ? hex(i.hex) : PIC[s] && PIC[s][i.id];
         return `<button class="b ${use ? 'on' : own ? 'have' : ''} ${pic ? '' : 'slim'}" data-slot="${s}" data-id="${i.id}" aria-pressed="${!!on && on.slot === s && on.id === i.id}">${pic ? `<i style="--k:${pic}${s === 'skin' && i.id === 'pixel' ? ';border-radius:0' : ''}"></i>` : ''}<span>${i.name}</span><small>${use ? 'In use' : own ? 'Yours' : ST.show(i.price)}</small></button>`;
       }).join('')}</div>`).join('');
-      const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, set = LK.SET[on.slot] === on.id, name = $('#garBar b');
+      const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, set = LK.SET[on.slot] === on.id || on.slot === 'wreck' && on.id === LK.SET.kill, name = $('#garBar b');
       name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
       act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
     }
@@ -56,18 +56,14 @@
     // plays the thing you tapped, again and again. v is your cart, standing at x, z; the camera looks along a
     function demo(dt, v, x, z, a) {
       if (!open || !on) return; const was = t; t += dt; const at = s => was <= s && t > s, slot = on.slot, dummy = V[1]; wall.visible = slot === 'horn';
-      if (t > (slot === 'horn' ? LONG : EVERY)) { t = 0; if (['death', 'kill', 'horn'].includes(slot)) { FX.reset(v); FX.reset(dummy); } }
+      if (t > (slot === 'horn' ? LONG : EVERY)) { t = 0; if (['wreck', 'horn'].includes(slot)) { FX.reset(v); FX.reset(dummy); } }
       let ram = false; if (['skin', 'color', 'driver', 'shade', 'top'].includes(slot)) { eye.set(x - Math.sin(a) * 6.8, 3.2, z - Math.cos(a) * 6.8); look.y = slot === 'top' ? 2.5 : 1.85; } // the antenna is high up
       if (slot === 'trail') { // rams from left to right and back
         const T = t % 1.3, side = t < 1.3 ? 1 : -1, f = Math.min(1, T / .55), e = 1 - (1 - f) * (1 - f), d = side * (-3.4 + 6.8 * e); ram = f < 1;
         v.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); v.body.rotation.y = v.gun.rotation.y = Math.atan2(-Math.cos(a) * side, Math.sin(a) * side); eye.set(x - Math.sin(a) * 9, 4, z - Math.cos(a) * 9);
       }
       if (slot === 'spawn') { if (at(.05)) FX.spawn(v); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
-      if (slot === 'death') { if (at(.5)) FX.death(v, {kill: ''}); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); if (v.act && v.act.over) v.g.visible = false; }
-      if (slot === 'kill') { // another cart shows what you do to it
-        v.g.visible = false; dummy.g.visible = !(dummy.act && dummy.act.over); dummy.g.position.set(x, 0, z); dummy.body.rotation.y = dummy.gun.rotation.y = v.body.rotation.y; dummy.stars.visible = dummy.guard.visible = false; dummy.sh.visible = true;
-        if (at(.5)) { FX.death(dummy, {kill: on.id}); if (on.id === 'confetti' && !calm()) cheer(.6); } FX.pose(dummy, dt); eye.set(x - Math.sin(a) * 8.5, 4, z - Math.cos(a) * 8.5);
-      }
+      if (slot === 'wreck') { dummy.g.visible = false; v.g.visible = !(v.act && v.act.over); if (at(.5)) { FX.death(v, {kill: '', id: 0}); if (on.id === 'confetti' && !calm()) cheer(.6); } eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
       if (slot === 'horn') { // you ram another cart into the red wall, and that is when your horn plays
         const right = Math.atan2(-Math.cos(a), Math.sin(a)), stand = (o, d, h) => { o.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); o.body.rotation.y = o.gun.rotation.y = h; };
         const f = Math.max(0, Math.min(1, (t - RAM) / (HIT - RAM))), on = Math.max(0, Math.min(1, (t - HIT) / .5)), fly = Math.max(0, Math.min(1, (t - HIT) / (BOOM - HIT))); ram = f > 0 && f < 1;
@@ -76,7 +72,7 @@
         if (!dummy.act) stand(dummy, .85 + 1.75 * fly, right + 1.1 + fly * 8);
         wall.position.set(x - Math.cos(a) * 4.2, .65, z + Math.sin(a) * 4.2); wall.rotation.y = a;
         if (at(HIT)) { const p = dummy.g.position; FX.burst(p.x + Math.cos(a) * 1.2, 1, p.z - Math.sin(a) * 1.2, 0xfff14a, 22, 8); hit(); }
-        if (at(BOOM)) { FX.death(dummy, {kill: v.look.kill}); wreck(v.look); }
+        if (at(BOOM)) { FX.death(dummy, {kill: 'burst', id: 1}); wreck(v.look); }
         FX.pose(dummy, dt); eye.set(x - Math.sin(a) * 9.6, 4.2, z - Math.cos(a) * 9.6);
       }
       FX.trail(v, dt, ram);
