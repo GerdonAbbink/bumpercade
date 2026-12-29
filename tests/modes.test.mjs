@@ -1,6 +1,7 @@
 // Free-for-all and Teams: endless lives, a clock, most wrecks wins.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import '../cart-maps.js';
 import '../cart-style.js';
 import '../cart-power.js';
@@ -39,6 +40,14 @@ test('ramming a teammate pushes, but does not spin', () => {
 });
 
 test('a mode that does not exist becomes Last standing', () => { for (const mode of ['nope', 'toString', '__proto__', null]) assert.equal(C.create({mode}).mode, 'last'); });
+
+test('the flag mode keeps id flag and shows CTF in the UI', () => {
+  assert.equal(C.MODES.flag.name, 'CTF');
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /CTF and Race/);
+  assert.doesNotMatch(page, /Capture the Flag/);
+  assert.match(page, /data-k="\$\{k\}">\$\{m\.name\}/);
+});
 
 test('with fake lag a guest is on its own team, and sees the same winner', () => {
   const p = new N.Practice({n: 6, seed: 4, skill: 1, mode: 'team'}, 100, {rnd: () => .5});

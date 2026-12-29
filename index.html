@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>BumperCade</title>
-<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse. Nine modes: Last standing, Free-for-all, Teams, Crown, Tag Bomb, Infected, Gold Rush, Capture the Flag and Race. Four maps: a fairground, an ice rink where everything drifts, a car wash with wet floor, and a pixel arcade with blocks that break.">
+<meta name="claude:search" content="BumperCade is a playable 3D arena game prototype for BeamCade. You drive a neon bumper cart against bots, ram them into a spin and knock them into the red walls or out of the closing ring. Last cart standing wins. Works with touch or keyboard and mouse. Nine modes: Last standing, Free-for-all, Teams, Crown, Tag Bomb, Infected, Gold Rush, CTF and Race. Four maps: a fairground, an ice rink where everything drifts, a car wash with wet floor, and a pixel arcade with blocks that break.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#070712">
@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}#carts.many{gap:0;font-size:13px;line-height:19px}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #power{position:absolute;left:50%;top:calc(48px + var(--st));transform:translateX(-50%);display:flex;gap:6px}#power div{position:relative;display:flex;align-items:center;gap:6px;padding:3px 10px 6px 7px;border-radius:4px 12px;background:#070712b8;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}#power svg{width:17px;height:17px;fill:none;stroke:var(--k);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#power i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--k);transform-origin:0 50%}
-@media (max-width:1000px){#power div{font-size:0;gap:0;padding:4px 7px 7px}#power svg{width:20px;height:20px}}
+@media (max-width:1000px){#power{gap:8px}#power div{font-size:13px;gap:6px;padding:6px 10px 8px 8px}#power svg{width:28px;height:28px}}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #menu:not([hidden])~#top #pause,#menu[hidden]~#top #fs,#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
@@ -42,6 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #menu:not([hidden])~#top #style{display:none}
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
+@media (max-height:480px){#say{top:42%;font-size:clamp(22px,5vw,36px)}#say small{font-size:14px;margin-top:4px}}
 #say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
 #feed{position:absolute;right:calc(12px + var(--sr));top:calc(92px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
 #bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;background:linear-gradient(90deg,#0000 calc(100%/3 - 2px),#101026 0 calc(100%/3 + 2px),#0000 0 calc(200%/3 - 2px),#101026 0 calc(200%/3 + 2px),#0000 0),linear-gradient(90deg,var(--k) calc(var(--n,1)*100%),color-mix(in srgb,var(--k) 45%,#101026) 0 calc(var(--v,1)*100%),#0000 0)}
@@ -79,7 +80,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 .bar{display:flex;align-items:center;gap:16px}.bar h1{font-size:28px;flex:1}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 .box{border:2px solid #0e6b7c;border-radius:14px;background:#0d0e20e6;padding:12px 16px}
-.row{display:flex;gap:8px}.row button{flex:1;min-width:0;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:15px;white-space:nowrap}.row button[aria-pressed=true]{border-color:var(--p);background:var(--p);color:#fff}
+.row{display:flex;gap:8px}.row button{flex:1;min-width:0;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:15px;white-space:nowrap}.row button[aria-pressed=true]{border-color:var(--p);background:var(--p);color:#070712}
 /* home: your cart on the left, everything to press on the right */
 #menu[data-page=home]{touch-action:pan-y;background:linear-gradient(90deg,#07071200 34%,#070712d9 56%,#070712 72%)}
 #home{max-width:none;margin:0;align-self:center;justify-content:end;grid-template-columns:min(430px,46vw)}
@@ -98,7 +99,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 /* settings */
 #opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
-#acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct b{font-size:20px;white-space:nowrap}#acct .b{flex:none;font-size:16px}
+#acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct b{font-size:20px;white-space:nowrap}#acct .b{flex:none;font-size:16px;min-height:44px;min-width:44px}
 /* the nickname dialog, high up so that the keyboard of a phone fits under it */
 #nick{margin:max(10px,var(--st)) auto auto;width:min(520px,calc(100vw - 40px));padding:14px 18px;border:2px solid var(--c);border-radius:14px;background:var(--panel);color:var(--ink)}#nick::backdrop{background:#070712c4}#nick h2{margin:0;font-size:22px;line-height:1.2}#nick p{margin:2px 0 10px;color:var(--mut);font-size:15px}#nick p:last-child{margin:6px 0 0;color:#ff8ba0}#nick p:empty{display:none}#nick form>div{display:flex;gap:10px}
 #nick input{flex:1;min-width:0;height:48px;border-radius:4px 14px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
@@ -113,6 +114,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 @media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:38px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:36px}:is(#inSide,#inSkill){margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
 @media (max-height:320px){#pick .row button{height:32px}}
 @media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
+#menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules){order:-1}#room #maps button,#room #modes button{font-size:13px}#room #code{font-size:28px}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
