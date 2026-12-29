@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 @media (max-width:1000px){#power div{font-size:0;gap:0;padding:4px 7px 7px}#power svg{width:20px;height:20px}}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#menu:not([hidden])~#top #pause,#menu[hidden]~#top :is(#snd,#fs),#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
+#menu:not([hidden])~#top #pause,#menu[hidden]~#top #fs,#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
 #menu[data-page=home]:not([hidden])~#top{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(18px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb))}
 #style{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
 #style.in b{animation:pop .3s ease-out}
@@ -96,7 +96,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}
 #pickGo{width:100%;min-height:64px;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
 /* settings */
-#opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:32px;margin:0;accent-color:var(--c)}
+#opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
 #acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct b{font-size:20px;white-space:nowrap}#acct .b{flex:none;font-size:16px}
 /* the nickname dialog, high up so that the keyboard of a phone fits under it */
@@ -209,7 +209,7 @@ const mapsNow = () => CartMaps.ids(kind), fit = () => { const l = mapsNow(); if 
 /* ---------- picture ---------- */
 const fail = t => { $('lead').textContent = t; $('lead').hidden = false; $('play').disabled = true; };
 let R; if (!window.THREE) fail('The 3D library did not load. Reload the page to try again.');
-try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, powerPreference: 'high-performance'}); } catch (e) { fail('This game needs 3D graphics (WebGL), and this browser has it turned off.'); throw e; }
+try { R = new THREE.WebGLRenderer({canvas: $('view'), antialias: !low, powerPreference: 'high-performance'}); } catch (e) { fail('This game needs 3D graphics (WebGL), and this browser has it turned off.'); throw e; }
 const sharp = () => R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); sharp();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 400); scene.fog = new THREE.Fog(0x1a0b33, 60, 170);
 const D = MapLook(THREE, scene), {flat, glow, add, mesh, box, cyl, paint, disc} = D;

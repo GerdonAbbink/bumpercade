@@ -37,6 +37,21 @@ test('nothing on the page may zoom', () => {
   for (const [, v] of src.matchAll(/touch-action:([^;}]+)/g)) assert.ok(/^(none|pan-x|pan-y|pan-x pan-y)$/.test(v), v); // manipulation, auto and pinch-zoom all let a pinch through
 });
 
+test('Music and Effects sliders are 44px tall, Low graphics turns antialias off, and Sound stays on the match HUD', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /\.opt input\{width:100%;height:44px/);
+  assert.match(page, /antialias: !low/);
+  assert.match(page, /#menu\[hidden\]~#top #fs,/);
+  assert.doesNotMatch(page, /#menu\[hidden\]~#top :is\(#snd,#fs\)/);
+  assert.doesNotMatch(page, /#menu\[hidden\]~#top #snd/);
+});
+
+test('GitHub Actions runs the tests on pull requests as well as pushes', () => {
+  const yml = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
+  assert.match(yml, /on:\n  push:\n  pull_request:/);
+  assert.match(yml, /npm test/);
+});
+
 test('landscape touch HUD keeps the face button above Ram on a short phone', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(page, /#ram\{[^}]*height:112px[^}]*bottom:calc\(44px/);

@@ -22,3 +22,20 @@ test('invite Join calls join at once, and does not wait for a second click', () 
   assert.match(online, /window\.online = \{start, join,/);
   assert.match(online, /if \(state === 'room'\) leave\(\); else if \(G\.net\) G\.stopNet\(\);/);
 });
+
+test('a guest always uses CartSim.TUNE and never the tune the host sent', () => {
+  assert.doesNotMatch(online, /m\.opts\.tune/);
+  assert.match(online, /new N\.Guest\(\{n: PEOPLE, skill: 1, map:/);
+});
+
+test('short landscape toasts sit below Pause and the style meter', () => {
+  assert.match(online, /@media \(max-height:480px\)\{[^@]*#toasts\{left:auto;right:calc\(12px \+ var\(--sr\)\);transform:none;top:calc\(64px \+ var\(--st\)\)/);
+  assert.doesNotMatch(online, /#toasts\{[^}]*top:calc\(8px \+ var\(--st\)\)/);
+});
+
+test('short screens keep Back, Join, Host, Public, Friends, Refresh and Sign in at least 44px', () => {
+  assert.match(online, /#pub button\{min-height:44px/);
+  assert.match(online, /#pub \.row button\{height:44px\}/);
+  assert.match(online, /@media \(max-height:480px\)\{[^@]*#mpL \.b:not\(#quick\),#mp input,#mpL \.row button\{min-height:44px;height:44px\}/);
+  assert.match(online, /@media \(max-height:480px\)\{[^@]*\.bar \.b\{min-height:44px\}/);
+});
