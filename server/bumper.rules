@@ -9,41 +9,61 @@
       let nick = d.look.get('nick', '');
       return nick == '' || bumperNickOk(nick) && (nick == old || ((old == '' || !bumperNickOk(old)) && getAfter(/databases/$(database)/documents/$(names)/$(bumperKey(nick))).data.uid == uid));
     }
-    function bumperHas(own, slot, id) { return id in own.get(slot, []); }
-    function bumperNew(old, neu, slot, id) { return !bumperHas(old, slot, id) && bumperHas(neu, slot, id); }
-    function bumperGone(old, neu, slot, id) { return bumperHas(old, slot, id) && !bumperHas(neu, slot, id); }
-    function bumperItem(old, neu, slot, id, price) { return bumperNew(old, neu, slot, id) ? price : 0; }
+    function bumperSkin(old, neu) {
+      let add = neu.get('skin', []).removeAll(old.get('skin', []));
+      return ('chrome' in add ? 75000 : 0) + ('duck' in add ? 100000 : 0) + ('gold' in add ? 150000 : 0)
+        + ('teacup' in add ? 200000 : 0) + ('pixel' in add ? 350000 : 0) + ('galaxy' in add ? 450000 : 0) + ('rainbow' in add ? 500000 : 0);
+    }
+    function bumperColor(old, neu) {
+      let add = neu.get('color', []).removeAll(old.get('color', []));
+      return ('lime' in add ? 5000 : 0) + ('orange' in add ? 5000 : 0) + ('red' in add ? 5000 : 0) + ('pink' in add ? 5000 : 0) + ('violet' in add ? 5000 : 0);
+    }
+    function bumperWear(old, neu) {
+      let dAdd = neu.get('driver', []).removeAll(old.get('driver', []));
+      let hAdd = neu.get('shade', []).removeAll(old.get('shade', []));
+      return ('robot' in dAdd ? 30000 : 0) + ('cat' in dAdd ? 50000 : 0) + ('pixel' in dAdd ? 60000 : 0)
+        + ('snow' in hAdd ? 5000 : 0) + ('coal' in hAdd ? 5000 : 0) + ('ginger' in hAdd ? 5000 : 0) + ('cocoa' in hAdd ? 5000 : 0)
+        + ('sun' in hAdd ? 5000 : 0) + ('mint' in hAdd ? 5000 : 0) + ('sky' in hAdd ? 5000 : 0) + ('rose' in hAdd ? 5000 : 0);
+    }
+    function bumperFx(old, neu) {
+      let tAdd = neu.get('trail', []).removeAll(old.get('trail', []));
+      let pAdd = neu.get('spawn', []).removeAll(old.get('spawn', []));
+      let kAdd = neu.get('kill', []).removeAll(old.get('kill', []));
+      let eAdd = neu.get('death', []).removeAll(old.get('death', []));
+      return ('pixel' in tAdd ? 40000 : 0) + ('wall' in tAdd ? 60000 : 0)
+        + ('portal' in pAdd ? 120000 : 0) + ('pixel' in pAdd ? 250000 : 0)
+        + ('confetti' in kAdd ? 25000 : 0) + ('pixel' in kAdd ? 150000 : 0)
+        + ('parts' in eAdd ? 25000 : 0) + ('over' in eAdd ? 75000 : 0);
+    }
+    function bumperGear(old, neu) {
+      let hAdd = neu.get('horn', []).removeAll(old.get('horn', []));
+      let tAdd = neu.get('top', []).removeAll(old.get('top', []));
+      return ('bit' in hAdd ? 15000 : 0) + ('clown' in hAdd ? 15000 : 0) + ('ship' in hAdd ? 30000 : 0) + ('goat' in hAdd ? 50000 : 0)
+        + ('dice' in tAdd ? 10000 : 0) + ('star' in tAdd ? 10000 : 0) + ('flag' in tAdd ? 15000 : 0) + ('heart' in tAdd ? 20000 : 0)
+        + ('duck' in tAdd ? 25000 : 0) + ('skull' in tAdd ? 30000 : 0) + ('wheel' in tAdd ? 60000 : 0);
+    }
     // prices match cart-looks.js. A drop in style must be the sum of what you just bought
     function bumperSpent(old, neu) {
-      return bumperItem(old, neu, 'skin', 'chrome', 75000) + bumperItem(old, neu, 'skin', 'duck', 100000) + bumperItem(old, neu, 'skin', 'gold', 150000)
-        + bumperItem(old, neu, 'skin', 'teacup', 200000) + bumperItem(old, neu, 'skin', 'pixel', 350000) + bumperItem(old, neu, 'skin', 'galaxy', 450000) + bumperItem(old, neu, 'skin', 'rainbow', 500000)
-        + bumperItem(old, neu, 'color', 'lime', 5000) + bumperItem(old, neu, 'color', 'orange', 5000) + bumperItem(old, neu, 'color', 'red', 5000) + bumperItem(old, neu, 'color', 'pink', 5000) + bumperItem(old, neu, 'color', 'violet', 5000)
-        + bumperItem(old, neu, 'driver', 'robot', 30000) + bumperItem(old, neu, 'driver', 'cat', 50000) + bumperItem(old, neu, 'driver', 'pixel', 60000)
-        + bumperItem(old, neu, 'shade', 'snow', 5000) + bumperItem(old, neu, 'shade', 'coal', 5000) + bumperItem(old, neu, 'shade', 'ginger', 5000) + bumperItem(old, neu, 'shade', 'cocoa', 5000)
-        + bumperItem(old, neu, 'shade', 'sun', 5000) + bumperItem(old, neu, 'shade', 'mint', 5000) + bumperItem(old, neu, 'shade', 'sky', 5000) + bumperItem(old, neu, 'shade', 'rose', 5000)
-        + bumperItem(old, neu, 'trail', 'pixel', 40000) + bumperItem(old, neu, 'trail', 'wall', 60000)
-        + bumperItem(old, neu, 'spawn', 'portal', 120000) + bumperItem(old, neu, 'spawn', 'pixel', 250000)
-        + bumperItem(old, neu, 'kill', 'confetti', 25000) + bumperItem(old, neu, 'kill', 'pixel', 150000)
-        + bumperItem(old, neu, 'death', 'parts', 25000) + bumperItem(old, neu, 'death', 'over', 75000)
-        + bumperItem(old, neu, 'horn', 'bit', 15000) + bumperItem(old, neu, 'horn', 'clown', 15000) + bumperItem(old, neu, 'horn', 'ship', 30000) + bumperItem(old, neu, 'horn', 'goat', 50000)
-        + bumperItem(old, neu, 'top', 'dice', 10000) + bumperItem(old, neu, 'top', 'star', 10000) + bumperItem(old, neu, 'top', 'flag', 15000) + bumperItem(old, neu, 'top', 'heart', 20000)
-        + bumperItem(old, neu, 'top', 'duck', 25000) + bumperItem(old, neu, 'top', 'skull', 30000) + bumperItem(old, neu, 'top', 'wheel', 60000);
+      return bumperSkin(old, neu) + bumperColor(old, neu) + bumperWear(old, neu) + bumperFx(old, neu) + bumperGear(old, neu);
     }
     function bumperRefund(old, neu) {
-      return (bumperGone(old, neu, 'skin', 'carbon') ? 25000 : 0) + (bumperGone(old, neu, 'skin', 'lava') ? 250000 : 0);
+      let gone = old.get('skin', []).removeAll(neu.get('skin', []));
+      return ('carbon' in gone ? 25000 : 0) + ('lava' in gone ? 250000 : 0);
+    }
+    function bumperStyleNext(d) {
+      let oldS = resource.data.style;
+      let oldO = resource.data.own;
+      let spent = bumperSpent(oldO, d.own);
+      let back = bumperRefund(oldO, d.own);
+      return d.style == oldS && spent == 0 && back == 0
+        || d.style == oldS - spent && spent > 0 && back == 0
+        || d.style == oldS + back && back > 0 && spent == 0
+        || oldS == 0 && d.style <= 100000000 && spent == 0 && back == 0
+        || d.style > oldS && d.style - oldS <= 50000 && spent == 0 && back == 0
+          && request.time > resource.data.t + duration.value(8, 's');
     }
     function bumperStyle(d) {
-      let oldS = resource == null ? 0 : resource.data.style;
-      let oldO = resource == null ? {} : resource.data.own;
-      let spent = bumperSpent(oldO, d.own), back = bumperRefund(oldO, d.own);
-      return resource == null
-        ? d.style <= 100000000
-        : d.style == oldS && spent == 0 && back == 0
-          || d.style == oldS - spent && spent > 0 && back == 0
-          || d.style == oldS + back && back > 0 && spent == 0
-          || oldS == 0 && d.style <= 100000000 && spent == 0 && back == 0
-          || d.style > oldS && d.style - oldS <= 50000 && spent == 0 && back == 0
-            && request.time > resource.data.t + duration.value(8, 's');
+      return resource == null ? d.style <= 100000000 : bumperStyleNext(d);
     }
     function bumperSave(names, uid) {
       let d = request.resource.data;
