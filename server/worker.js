@@ -24,11 +24,10 @@ async function ice(env) {
 }
 
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('all'));
-const gate = env => env.GATE.get(env.GATE.idFromName('all'));
 const saOf = env => parseSa(env.FIREBASE_SERVICE_ACCOUNT);
 
 async function limited(env, request, kind) {
-  try { return !await gate(env).allow(clientIp(request), kind); } catch (e) { return false; }
+  try { return !await lobby(env).allow(clientIp(request), kind); } catch (e) { return false; }
 }
 
 async function adminToken(env) {
@@ -99,11 +98,11 @@ async function award(request, env) {
     if (!inRoom) return json(request, {ok: false, error: 'not in room'}, 403);
   }
   try {
-    const n = await gate(env).claim(uid, body.match, body.bots, body.n); if (!n) return json(request, {ok: false, error: 'already paid'}, 409);
+    const n = await lobby(env).claim(uid, body.match, body.bots, body.n); if (!n) return json(request, {ok: false, error: 'already paid'}, 409);
     const token = await adminToken(env), col = tryBank(request) ? 'bumperTry' : 'bumper';
     const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
     return json(request, {ok: true, style, n});
-  } catch (e) { try { await gate(env).unclaim(uid, body.match); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
+  } catch (e) { try { await lobby(env).unclaim(uid, body.match); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
 }
 
 // One room. Who is in it lives on the sockets themselves, so the room can sleep between messages.
@@ -174,9 +173,9 @@ export class RoomDO extends DurableObject {
       const peer = this.peers().find(p => p.id === (row && row.id | 0)), n = cleanPay(row && row.n), uid = peer && cleanUid(peer.uid);
       if (!uid || !n) continue;
       try {
-        const give = await gate(this.env).claim(uid, match, false, n); if (!give) continue;
+        const give = await lobby(this.env).claim(uid, match, false, n); if (!give) continue;
         await addStyle(token, sa.project_id || PROJECT, col, uid, give);
-      } catch (e) { try { await gate(this.env).unclaim(uid, match); } catch (x) {} }
+      } catch (e) { try { await lobby(this.env).unclaim(uid, match); } catch (x) {} }
     }
   }
 
@@ -201,24 +200,17 @@ export class RoomDO extends DurableObject {
   }
 }
 
-// One for everybody: which public rooms are there
+// One for everybody: which public rooms are there, rate limits per IP, and one award per player per match
 export class LobbyDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.buckets = new Map();
     ctx.blockConcurrencyWhile(async () => { this.lobby = new Lobby(await ctx.storage.get('rooms') || []); });
   }
   async save() { await this.ctx.storage.put('rooms', [...this.lobby.rooms.values()]); }
   async set(room) { this.lobby.set(room); await this.save(); }
   async drop(code) { this.lobby.drop(code); await this.save(); }
   list() { return this.lobby.list().map(({at, ...r}) => r); }
-}
-
-// Rate limits per IP, and one award per player per match
-export class GateDO extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.buckets = new Map();
-  }
   allow(ip, kind) { return take(this.buckets, String(ip || 'unknown'), kind); }
   async claim(uid, match, bots, n) {
     uid = cleanUid(uid); match = cleanMatch(match); n = Math.floor(+n) || 0; if (!uid || !match || n < 1) return 0;

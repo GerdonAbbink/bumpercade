@@ -15,10 +15,6 @@ class_name = "RoomDO"
 name = "LOBBY"
 class_name = "LobbyDO"
 
-[[durable_objects.bindings]]
-name = "GATE"
-class_name = "GateDO"
-
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
@@ -26,10 +22,6 @@ new_sqlite_classes = ["RoomDO"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["LobbyDO"]
-
-[[migrations]]
-tag = "v3"
-new_sqlite_classes = ["GateDO"]
 
 # A test address for each pull request, with rooms of its own
 [[previews.durable_objects.bindings]]
@@ -39,7 +31,3 @@ class_name = "RoomDO"
 [[previews.durable_objects.bindings]]
 name = "LOBBY"
 class_name = "LobbyDO"
-
-[[previews.durable_objects.bindings]]
-name = "GATE"
-class_name = "GateDO"
