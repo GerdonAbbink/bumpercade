@@ -81,9 +81,10 @@
       }
       pose(v, 0);
     }
-    // e = {kill: name of the kill effect, or '' when nobody rammed this cart, sunk: it fell into the sea, so there is nothing left to see of the cart}
+    // e = {kill: name of the kill effect, or '' when nobody rammed this cart, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down. Garage preview has no id, so it still shows the look on that cart}
+    // Only the local cart (id 0, or a preview with no id) uses its equipped death and kill. Every other cart gets the free ones: pop, and burst when somebody rammed it
     function death(v, e) {
-      reset(v); const name = e.sunk ? 'sunk' : o.calm() ? 'calm' : v.look.death, act = v.act = {k: 'death', name, t: 0, kill: e.kill, at: e.kill ? HIT : ALONE, len: ALONE, done: false};
+      reset(v); const own = e.id == null || e.id === 0, name = e.sunk ? 'sunk' : o.calm() ? 'calm' : own ? v.look.death : 'pop', kill = own ? e.kill : (e.kill ? 'burst' : ''), act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
       if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
       else if (name === 'parts') { pieces(v); v.all.visible = false; }
