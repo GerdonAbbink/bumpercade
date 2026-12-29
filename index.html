@@ -211,7 +211,7 @@ if (window.CartAccount) { if (store.nick && !CartAccount.ok(store.nick)) { store
 const LIVE = 'bumpercade.gerdon262.workers.dev', PAGES = location.hostname === 'gerdonabbink.github.io', TEST = /(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE; if (TEST && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
 let account = null; // signing in, see cart-account.js. Only on our own addresses
 const keep = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} }, save = () => { keep(); if (account) account.changed(); };
-if (LK.payBack(store)) save(); // carbon and lava left the shop
+if (LK.payBack(store) || LK.fitWreck(store)) save(); // carbon and lava left the shop; old kill and death become one wreck
 // pick: the map you chose, or 'any'. map: the one that is shown now. kind: the mode. side: your team, in modes with teams
 const tune = {...C.TUNE, tilt: 6}; // tilt only changes the look
 const lag = [50, 100, 150, 200].find(n => n === +new URLSearchParams(location.search).get('lag')) || 0; // only for testing: ?lag=100 behind the address plays alone with 100 ms of fake lag
@@ -483,7 +483,7 @@ function events() {
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
       const by = e.by >= 0 ? V[e.by].look : null, dead = V[e.id]; dead.g.visible = true; const sunk = e.how === 'fall'; dead.g.position.set(e.x, sunk ? Math.max(e.y, -1.5) : e.y || 0, e.z); if (sunk) { FX.splash(e.x, e.z, e.y); if (live) noise(.7, 1300, .5 * near(e.x, e.z)); } FX.death(dead, {kill: by ? by.kill : '', sunk, id: e.id});
-      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); if (e.id === 0 && by.kill === 'confetti') cheer(v); } board(); const how = e.how === 'late' ? 'did not finish' : sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
+      if (live) { const v = near(e.x, e.z); if (by && LK.fullSet(by)) BIT.wreck(v); else sfx.wreck(v); if (me && band) band.duck(.4); if (by) { HORN[by.horn](e.by ? v * .7 : 1); } if (dead.look.wreck === 'confetti') cheer(v); board(); const how = e.how === 'late' ? 'did not finish' : sunk ? 'fell in' : e.how === 'crash' ? 'crashed' : e.how === 'zone' ? 'was caught by the ring' : '';
         feed(e.by < 0 ? `${NAMES[e.id]} ${how || 'blew up'}` : `${NAMES[e.by]} ${sunk ? 'sank' : e.how === 'bomb' ? 'blew up' : e.how === 'crash' ? 'crashed' : 'knocked out'} ${NAMES[e.id]}`);
         if (e.by === 0) { const [t, ...more] = ST.names(e.tricks); say(t || (sunk ? 'Splash' : e.how === 'bomb' ? 'Boom' : e.how === 'crash' ? 'Wall crash' : 'Knocked out'), [`+${ST.show(e.pts || 0)} style`, ...more].join(', '), '#d9ff00', 1.4); }
         if (e.id === 0) { kick(1.1); const n = S.carts[0].lives; say(e.how === 'late' ? 'Too late' : !n ? 'You’re out' : S.mode === 'bomb' && e.cost ? 'Boom' : 'Wrecked', e.how === 'late' ? 'You did not finish' : !e.cost ? 'Back in a moment' : n ? `${n} ${n > 1 ? 'lives' : 'life'} left` : '', '#ff6b84', 1.4); if (!n) pay(); } }
@@ -632,7 +632,7 @@ const wall = mesh(box(.5, 1.3, 4.4), flat(0x2a1238), 0, 0, 0, scene); for (const
 const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, calm: () => calm, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
-if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'mp'].includes(page), shown() { showBank(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
+if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'mp'].includes(page), shown() { showBank(); if (LK.fitWreck(store)) save(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;

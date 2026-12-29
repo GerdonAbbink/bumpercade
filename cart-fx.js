@@ -81,10 +81,10 @@
       }
       pose(v, 0);
     }
-    // e = {kill: name of the kill effect, or '' when nobody rammed this cart, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down. Garage preview has no id, so it still shows the look on that cart}
-    // Only the local cart (id 0, or a preview with no id) uses its equipped death and kill. Every other cart gets the free ones: pop, and burst when somebody rammed it
+    // e = {kill: kept so old calls still work, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down}
+    // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets pop
     function death(v, e) {
-      reset(v); const own = e.id == null || e.id === 0, name = e.sunk ? 'sunk' : o.calm() ? 'calm' : own ? v.look.death : 'pop', kill = own ? e.kill : (e.kill ? 'burst' : ''), act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
+      reset(v); const pick = v.look.wreck || 'pop', down = pick === 'pop' || pick === 'parts' || pick === 'over', name = e.sunk ? 'sunk' : o.calm() ? 'calm' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
       if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
       else if (name === 'parts') { pieces(v); v.all.visible = false; }
@@ -132,7 +132,7 @@
       else if (k === 'sparks' && Math.random() < .7) burst(bx, y + .4, bz, v.color(), 1, 3);
     }
     // works out the cubes that this match may need, so that nothing stutters later
-    const warm = l => { const all = l.some(v => v.look.kill === 'pixel'); for (const v of l) if (all || v.look.spawn === 'pixel' || v.look.death === 'over') v.cubes(); };
+    const warm = l => { const all = l.some(v => v.look.wreck === 'pixel' || v.look.kill === 'pixel'); for (const v of l) if (all || v.look.spawn === 'pixel' || v.look.wreck === 'over' || v.look.death === 'over') v.cubes(); };
     return {warm, burst, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
   };
   root.CartFx.LIFE = LIFE;
