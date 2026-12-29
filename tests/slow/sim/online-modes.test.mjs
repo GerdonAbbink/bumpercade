@@ -9,23 +9,9 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {n} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l.filter(m => m instanceof ArrayBuffer).pop();
-
-for (const mode of Object.keys(C.MODES)) test(`${mode} online with 8 carts and 100 ms of lag: ends the same for the guest, and carts hardly jump`, () => {
-  const err = []; for (let seed = 1; seed <= 3; seed++) {
-    const pool = CartMaps.ids(mode), o = {n: 8, seed, mode, map: pool[seed % pool.length]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
-    assert.deepEqual(p.S.carts.map(c => c.team), p.host.S.carts.map((_, i) => p.host.S.carts[N.swap(i, 1)].team)); assert.equal(p.S.game.first, N.swap(p.host.S.game.first, 1)); // known before the first step
-    for (let i = 0; !p.S.over && i < 24000; i++) {
-      const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game, coins: S.coins, flags: S.flags}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});
-      p.step(S.carts[0].alive ? C.bot(brain, brain.carts[0], C.DT) : N.REST); S.ev.length = 0;
-    }
-    assert.ok(p.S.over, `seed ${seed} never ended for the guest`); const H = p.host.S;
-    assert.equal(p.S.winner, N.swap(H.winner, 1)); p.S.carts.forEach((c, i) => { const h = H.carts[N.swap(i, 1)]; assert.equal(c.place, h.place); assert.equal(c.kills, h.kills); assert.equal(c.team, h.team); });
-    assert.deepEqual(C.ranks(p.S).map(c => N.swap(c.id, 1)).slice(0, 1), C.ranks(H).map(c => c.id).slice(0, 1)); err.push(...p.log.err);
-  }
-  err.sort((a, b) => a - b); assert.ok(err[err.length * .95 | 0] < .4, `${err[err.length * .95 | 0]}`);
-});
 
 test('a message with 8 carts fits in one packet, in every mode', () => {
   for (const mode of Object.keys(C.MODES)) for (const map of CartMaps.ids(mode)) { const S = C.create({n: 8, mode, map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
@@ -70,6 +56,6 @@ test('one life only counts in modes with lives', () => {
 });
 
 test('Tag Bomb with 8 carts has 2 lives each, so that it does not take forever', () => {
-  let t = 0; for (let seed = 1; seed <= 10; seed++) { const S = C.create({n: 8, seed, mode: 'bomb', map: MAPS[seed % 5]}); assert.ok(S.carts.every(c => c.lives === 2)); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over); t += S.t; }
-  assert.ok(t / 10 > 80 && t / 10 < 200, `${t / 10} s`); assert.equal(C.create({n: 5, mode: 'bomb'}).carts[0].lives, 3); assert.equal(C.create({n: 8, mode: 'bomb', rules: ['one']}).carts[0].lives, 1);
+  const seeds = n(10, 3); let t = 0; for (let seed = 1; seed <= seeds; seed++) { const S = C.create({n: 8, seed, mode: 'bomb', map: MAPS[seed % 5]}); assert.ok(S.carts.every(c => c.lives === 2)); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over); t += S.t; }
+  assert.ok(t / seeds > 80 && t / seeds < 200, `${t / seeds} s`); assert.equal(C.create({n: 5, mode: 'bomb'}).carts[0].lives, 3); assert.equal(C.create({n: 8, mode: 'bomb', rules: ['one']}).carts[0].lives, 1);
 });

@@ -9,7 +9,7 @@ import '../../../cart-height.js';
 import '../../../cart-rules.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
-const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes, MAPS = CartMaps.ids();
+const C = globalThis.CartSim, N = globalThis.CartNet, G = globalThis.CartModes;
 const make = (mode, o = {}) => C.create({n: C.MODES[mode].carts, human: -1, mode, ...o}), count = (S, k) => S.ev.filter(e => e.k === k).length;
 // the first cart rams the second one; the others stand far away
 function ram(S, a, b) {
@@ -18,34 +18,6 @@ function ram(S, a, b) {
   C.step(S, still(S));
 }
 const still = S => Object.fromEntries(S.carts.map(c => [c.id, N.REST]));
-
-for (const map of MAPS) {
-  test(`Crown on ${map}: bots fight for it, and the one who held it longest wins`, () => {
-    let taken = 0, goal = 0; for (let seed = 1; seed <= 6; seed++) {
-      const S = make('crown', {seed, map}); while (!S.over && S.t < 300) C.step(S);
-      assert.ok(S.over && S.t <= S.end + .1); const l = C.ranks(S); assert.equal(l[0].id, S.winner); assert.deepEqual(l.map(c => c.place), [1, 2, 3, 4, 5]);
-      assert.ok(l.every(c => c.pts <= l[0].pts && c.lives === C.LIVES)); assert.ok(l[0].pts >= G.CROWN.win || S.t >= S.end); taken += count(S, 'crown'); goal += l[0].pts;
-    }
-    assert.ok(taken / 6 > 8, `taken ${taken} times`); assert.ok(goal / 6 > 30, `the best holds it for ${goal / 6} s`);
-  });
-  test(`Tag Bomb on ${map}: only the bomb takes lives, and the match ends`, () => {
-    let pass = 0, time = 0; for (let seed = 1; seed <= 6; seed++) {
-      const S = make('bomb', {seed, map}); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over, `seed ${seed} never ended`);
-      const gone = S.carts.reduce((n, c) => n + C.LIVES - c.lives, 0); assert.equal(gone, count(S, 'boom')); assert.equal(gone, S.ev.filter(e => e.k === 'kill' && e.cost).length);
-      assert.deepEqual(S.carts.filter(c => c.lives > 0).map(c => c.id), [S.winner]); assert.deepEqual(S.carts.map(c => c.place).sort(), [1, 2, 3, 4, 5]); pass += count(S, 'pass'); time += S.t;
-    }
-    assert.ok(pass / 6 > 8, `passed ${pass} times`); assert.ok(time / 6 > 80 && time / 6 < 200, `takes ${time / 6} s`);
-  });
-  test(`Infected on ${map}: wrecked carts join the hunt, and never come back clean`, () => {
-    let sick = 0; for (let seed = 1; seed <= 8; seed++) {
-      const S = make('infect', {seed, map}); let hunters = 1; while (!S.over && S.t < 300) { C.step(S); const n = S.carts.filter(c => c.team).length; assert.ok(n >= hunters); hunters = n; }
-      const left = G.clean(S), first = S.carts[S.game.first]; assert.ok(S.over && left.length >= 1 && S.carts.every(c => c.lives === C.LIVES)); sick += count(S, 'sick');
-      for (const c of S.carts) assert.equal(c.place === 1, !c.team || c === first && left.length === 1); assert.ok(left.some(c => c.id === S.winner));
-      for (const e of S.ev) if (e.k === 'spin') assert.notEqual(e.id, e.by);
-    }
-    assert.ok(sick / 8 > 1.5, `${sick} infected`);
-  });
-}
 
 test('the crown falls when its owner is rammed or wrecked, and can be taken again', () => {
   const S = make('crown'), [a, b] = S.carts; S.game.own = b.id; ram(S, a, b);

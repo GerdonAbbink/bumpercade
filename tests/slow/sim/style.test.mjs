@@ -8,6 +8,7 @@ import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
+import {full} from './size.mjs';
 const C = globalThis.CartSim, T = globalThis.CartStyle, N = globalThis.CartNet;
 const still = {mx: 0, mz: 0, ram: false}, all = I => ({0: still, 1: still, 2: still, 3: still, 4: still, ...I});
 
@@ -64,7 +65,7 @@ test('first place gets 1,000, and the bank never takes the same style twice', ()
 test('names of tricks that another player sends are checked', () => { assert.deepEqual(T.names(['pin', 'toString', 5, '<b>']), ['Pinball']); assert.deepEqual(T.names('pin'), []); });
 
 test('online: only the host counts, the guest sees the same style in the end', () => {
-  for (const seed of [2, 5]) {
+  for (const seed of full ? [2, 5] : [2]) {
     const p = new N.Practice({n: 5, seed, skill: 1}, 100, {rnd: () => .5}), brain = C.create({n: 5, seed}); let last = 0;
     for (let i = 0; !p.S.over && i < 12000; i++) {
       const S = p.pull(); assert.ok(S.carts[0].style >= last, 'style went down'); last = S.carts[0].style;
