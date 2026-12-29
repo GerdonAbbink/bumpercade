@@ -1,7 +1,7 @@
 // How power-ups look: the pads they lie on, the oil, and what hangs on a cart. Only drawing; the rules are in cart-power.js.
 (function (root) {
   'use strict';
-  const P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, ball: 0xffc93a};
+  const P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, ball: 0xffc93a, '?': 0xfff4c2};
   // small pictures, for the pads and for the screen; drawn on a 24 x 24 field
   const ICON = {
     boost: 'M4 5l7 7-7 7M12 5l7 7-7 7', charge: 'M13 2L5 14h6l-1 8 9-13h-6z', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
@@ -13,14 +13,15 @@
     const {mesh, glow, flat, add, paint, disc} = D, UP = -Math.PI / 2, pads = new THREE.Group(), PAD = new THREE.CircleGeometry(1.5, 28).rotateX(UP), SIGN = new THREE.PlaneGeometry(1.7, 1.7);
     scene.add(pads); let list = null, shown = [];
     const pic = {}; for (const k in ICON) pic[k] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css(k); g.stroke(); g.translate(5, 5); g.scale(14 / 24, 14 / 24); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ICON[k])); });
+    pic['?'] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css('?'); g.stroke(); g.fillStyle = css('?'); g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 12, 13); });
     const pillar = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); });
     const place = S => S.map + (S.mode === 'race') + S.items.map(it => it.k).join(); // in a race the rare one lies somewhere else; a hub drop can change kind
     function lay(S) { // one pad for each power-up of this map
       for (const o of shown) { pads.remove(o.g); for (const m of o.own) m.dispose(); }
       shown = S.items.map(it => {
-        const g = new THREE.Group(), rare = P.KINDS[it.k].rare, own = []; g.position.set(it.x, root.CartHeight.rest(S.map, it.x, it.z), it.z); pads.add(g);
-        const mat = m => { own.push(m); return m; }, spot = mesh(PAD, mat(glow(COL[it.k], {...add, opacity: .3, map: disc})), 0, .07, 0, g), up = new THREE.Group(); g.add(up);
-        const sign = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: pic[it.k], transparent: true, depthWrite: false, fog: false}))); sign.scale.setScalar(rare ? 2.3 : 1.7); up.add(sign);
+        const mystery = !!(it.box || S.mode === 'race'), key = mystery ? '?' : it.k, g = new THREE.Group(), rare = !mystery && P.KINDS[it.k].rare, own = []; g.position.set(it.x, root.CartHeight.rest(S.map, it.x, it.z), it.z); pads.add(g);
+        const mat = m => { own.push(m); return m; }, spot = mesh(PAD, mat(glow(COL[key], {...add, opacity: .3, map: disc})), 0, .07, 0, g), up = new THREE.Group(); g.add(up);
+        const sign = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: pic[key], transparent: true, depthWrite: false, fog: false}))); sign.scale.setScalar(rare ? 2.3 : 1.7); up.add(sign);
         if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(COL[it.k], {...add, opacity: .45, map: pillar, side: THREE.DoubleSide})), 0, 7, 0, up).position.y = 5.6; }
         return {g, up, spot, own, grow: 0};
       });
@@ -65,7 +66,7 @@
       if (list !== place(S) || shown.length !== S.items.length) lay(S);
       pads.visible = true;
       S.items.forEach((it, i) => {
-        const o = shown[i], on = P.up(S, it), rare = P.KINDS[it.k].rare; o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
+        const o = shown[i], on = P.up(S, it), rare = P.rare(it); o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
         o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;
       });
       oil.count = sheen.count = Math.min(P.OIL.most, S.oil.length);
