@@ -619,7 +619,7 @@ function frame(dt, now) {
   if (live) mood.tick(S, V, dt, cam.position, calm, tags.top); else mood.clear();
   if (stage) { PW.hide(); GAME.hide(); FUNL.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect' || C.MODES[S.mode].teams) S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); FUNL.tick(S, V, now, calm); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
-  if (mode !== 'paused' || net) D.tick(S, dt, now);
+  if (mode !== 'paused' || net) D.tick(S, dt, now, live); // hub count only while a match is live, also TV/spectate
   ringG.visible = !stage && S.zone < S.wide - 3; ringG.position.set(S.mid[0], 0, S.mid[1]); ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
   // camera
   const tall = innerHeight > innerWidth; 

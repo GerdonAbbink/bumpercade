@@ -80,6 +80,15 @@ test('landscape touch HUD keeps the face button above Ram on a short phone', () 
   assert.ok(44 + 112 + 10 + 56 <= 390 - 56);
 });
 
+test('hub count only draws during a live match, not on the menu, lobby, garage or end', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), look = readFileSync(new URL('../map-look.js', import.meta.url), 'utf8');
+  assert.match(page, /const live = mode === 'play' \|\| !!net && mode === 'paused'/);
+  assert.match(page, /D\.tick\(S, dt, now, live\)/);
+  assert.match(look, /function hubTick\(S, dt, t, on\)/);
+  assert.match(look, /const H = on && S && S\.hub/);
+  assert.match(look, /hubTick\(S, dt, t, on\)/);
+});
+
 test('every map has its own scene, and the files for it go on the web', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), web = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8').split('\n');
   assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"./map-scenes.js"') > 0 && page.indexOf('"./map-scenes.js"') < page.indexOf('"./map-look.js"'));
