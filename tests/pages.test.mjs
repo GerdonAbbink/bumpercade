@@ -43,3 +43,19 @@ test('the Worker lets GitHub Pages call lobby and room endpoints', () => {
   assert.match(src, /request\.method === 'OPTIONS'/);
   assert.match(origin, /https:\/\/gerdonabbink\.github\.io/);
 });
+
+test('play URL is GitHub Pages; Worker is the API', () => {
+  const readme = read('README.md'), page = read('index.html');
+  assert.match(readme, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
+  assert.match(readme, /https:\/\/bumpercade\.gerdon262\.workers\.dev/);
+  assert.match(page, /og:url" content="https:\/\/gerdonabbink\.github\.io\/bumpercade\/"/);
+  for (const src of [page, readme]) {
+    assert.match(src, /many maps and modes|Many maps/);
+    assert.doesNotMatch(src, /\b(?:Eight|Nine|Four|Five|Three) maps\b/i);
+    assert.doesNotMatch(src, /\b(?:eight|nine|four|five|three) maps\b/);
+    assert.doesNotMatch(src, /\b(?:Nine|nine) modes\b/);
+    assert.doesNotMatch(src, /Race is three laps|Three laps|three laps/);
+  }
+  assert.match(page, /name="description"/); assert.match(page, /property="og:description"/);
+  assert.match(page, /name="twitter:description"/);
+});

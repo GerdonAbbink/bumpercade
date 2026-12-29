@@ -1,7 +1,7 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
 // /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /nick looks up a nickname.
-// All else is the game page.
+// The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {MAX_PEERS, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
 import {Lobby} from './lobby.js';
@@ -10,6 +10,7 @@ import {take, clientIp} from './limit.js';
 import {PROJECT, GAP, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey, cleanMatch, cleanPay} from './pay.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
+const PLAY = 'https://gerdonabbink.github.io/bumpercade/';
 
 const json = (request, body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', ...corsHeaders(request)}});
 
@@ -54,7 +55,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
     if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade', pay: !!saOf(env), nick: !!saOf(env)});
     const known = room || ['/ice', '/lobbies', '/pay', '/nick'].includes(url.pathname);
-    if (!known) return json(request, {ok: false, error: 'not found'}, 404);
+    if (!known) {
+      if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return Response.redirect(PLAY, 302);
+      return json(request, {ok: false, error: 'not found'}, 404);
+    }
     if (!originOk(request)) return json(request, {ok: false, error: 'forbidden'}, 403);
     if (url.pathname === '/lobbies') {
       if (!lobbyOn(env)) return noRooms(request);

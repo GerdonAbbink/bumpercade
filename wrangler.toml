@@ -1,11 +1,8 @@
-# The Worker connects players. GitHub Pages is the game: https://gerdonabbink.github.io/bumpercade/
-# The Worker can still serve the page itself. BeamCade has another Worker; this file must never use that name.
+# The Worker is API only: rooms, lobbies, pay, nick, health. GitHub Pages hosts the game: https://gerdonabbink.github.io/bumpercade/
+# BeamCade has another Worker; this file must never use that name.
 name = "bumpercade"
 main = "server/worker.js"
 compatibility_date = "2025-12-01"
-
-[assets]
-directory = "."
 
 [[durable_objects.bindings]]
 name = "ROOMS"

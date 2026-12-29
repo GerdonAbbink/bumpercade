@@ -8,7 +8,7 @@ You against four bots. Ram carts into the red walls, or out of the closing ring.
 
 **Play:** https://gerdonabbink.github.io/bumpercade/
 
-That is the game. Multiplayer talks to the room server at https://bumpercade.gerdon262.workers.dev.
+That is the game. GitHub Pages is the only host for the game files. Multiplayer talks to the API Worker at https://bumpercade.gerdon262.workers.dev. That Worker does not serve the page.
 
 Open `index.html` in a browser, or run `npm start` and open the address it prints. No build step. GitHub Pages serves the files from `main` (Settings, Pages, branch `main`, folder `/`). `.nojekyll` keeps Pages from running Jekyll.
 
@@ -29,7 +29,7 @@ You always have 3 ram charges. Fire them right after each other, or save them. A
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
 - **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
 - **Capture the Flag:** 3 against 3. Drive into the flag of the other team to take it, and bring it to the ring around your own base. First team with 3 flags wins, or the team with the most after 3 minutes; with the same number, wrecks decide. With a flag you drive a bit slower. Get rammed and it falls. Touch your own fallen flag and it is back home; after 12 seconds it goes home by itself. You score also when your own flag is gone. You come back on your own half, and there is no ring. A flag pays 300 style, saving your own 50.
-- **Race:** drive laps around the map, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. First to finish wins. Then the others have 30 seconds: who is not over the line by then is wrecked and counts as not finished. No wreck cam here. Five laps, four on Broken Pier, three on the race tracks below.
+- **Race:** drive laps around a race track, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. First to finish wins. Then the others have 30 seconds: who is not over the line by then is wrecked and counts as not finished. No wreck cam here.
 
 All modes work against bots and online. Online there are always 8 carts: Teams and Capture the Flag are 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
@@ -37,7 +37,7 @@ Play starts your last mode at once. Tap the line under it to change mode, map an
 
 ## Maps
 
-Every map has its own shape.
+Many maps: arenas, and race tracks that only Race uses. Every map has its own shape.
 
 - **Fairground:** a round ring of sawdust under the edge of a circus tent, with a merry-go-round in the middle and the fair around it. Dry floor, and two loose ramps to jump over other carts. The one to learn on.
 - **Ice Rink:** a long hockey rink with two goals, in a full arena. Everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.
@@ -45,7 +45,7 @@ Every map has its own shape.
 - **Broken Pier:** two halves of a pier that slid apart, with a dock at each end. Ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
 - **Pixel Arcade:** a circle drawn in big pixels, with steps for walls, inside an old game. Ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
-Three more are race tracks: a road that goes around, only for Race. The arrows on the road speed you up.
+Race tracks: a road that goes around, only for Race. The arrows on the road speed you up.
 
 - **Toy Town:** toy bricks on the carpet of a play room, with a hop, a puddle and a toy train around it.
 - **Canyon Jump:** a road high on the rocks with three gaps. Take the arrows and the ramp and you fly over; too slow and you fall in, and start again from your last gate.
@@ -137,7 +137,7 @@ The host can pick extra rules for the room, one or more: double knockback, tiny 
 
 To test with lag, alone: put `?lag=100` behind the address (50, 100, 150 or 200) and press Play. Such a match pays no style.
 
-Online needs the room server. On GitHub Pages the game calls `https://bumpercade.gerdon262.workers.dev`. On your own computer: `npm run online`, then open the address it prints. A push to `main` puts the Worker on Cloudflare.
+Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.gerdon262.workers.dev`. On your own computer: `npm start` for the game, and `npm run online` for the API. A push to `main` puts the Worker on Cloudflare. The Worker is API only.
 
 ## Files
 
@@ -164,7 +164,7 @@ Online needs the room server. On GitHub Pages the game calls `https://bumpercade
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
-- `server/`: connects players by room code, on Cloudflare. It runs no match. `wrangler.toml` says how it is set up. `FIREBASE_SERVICE_ACCOUNT` is the Worker secret for bank writes and nickname lookup.
-- `.assetsignore`: which files go on the web. Only the game, nothing else from this repo.
+- `server/`: API only. Connects players by room code, on Cloudflare. It runs no match and does not serve the game files. `wrangler.toml` says how it is set up. `FIREBASE_SERVICE_ACCOUNT` is the Worker secret for bank writes and nickname lookup.
+- `.assetsignore`: leftover list of game files. GitHub Pages serves the repo; the Worker does not.
 - `lib/`: Three.js r128 (MIT) and the Chakra Petch font (OFL).
 - `tests/`: run with `npm test`. Bots play whole matches in there, to catch a change that breaks the balance.

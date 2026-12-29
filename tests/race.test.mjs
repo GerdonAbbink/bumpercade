@@ -60,6 +60,8 @@ test('every race pad is a mystery box on the road, also for a guest', () => {
     const S = make({map}), g = new N.Guest({n: 5, mode: 'race', map}, 1, () => {});
     assert.ok(S.items.length); assert.ok(S.items.every(it => it.box && CartMaps.near(map, it.x, it.z).d > C.RAD + .5), map);
     assert.deepEqual(g.S.items.map(i => [i.x, i.z, i.box]), S.items.map(i => [i.x, i.z, i.box]));
+    const ball = CartMaps.MAPS[map].items.find(i => i[0] === 'ball');
+    assert.deepEqual(S.items.filter(it => it.k === 'ball').map(it => [it.x, it.z]), [[ball[1], ball[2]]]);
   }
 });
 

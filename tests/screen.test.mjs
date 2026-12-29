@@ -52,6 +52,25 @@ test('GitHub Actions runs the tests on pull requests as well as pushes', () => {
   assert.match(yml, /npm test/);
 });
 
+test('phone power-up HUD shows bigger icons and names, countdown sits below the score list, picked chips use dark text', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /@media \(max-width:1000px\)\{#power\{gap:8px\}#power div\{font-size:13px/);
+  assert.match(page, /#power svg\{width:28px;height:28px\}/);
+  assert.doesNotMatch(page, /#power div\{font-size:0/);
+  assert.match(page, /@media \(max-height:480px\)\{#say\{top:42%/);
+  assert.match(page, /\.row button\[aria-pressed=true\]\{border-color:var\(--p\);background:var\(--p\);color:#070712\}/);
+});
+
+test('short landscape keeps room bot level and extra rules, garage colours, and home links on the first screen', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const garage = readFileSync(new URL('../cart-garage.js', import.meta.url), 'utf8');
+  assert.match(page, /#room #skill\{order:-2\}#room \.rm>\.vis:has\(#rules\)\{order:-1\}/);
+  assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
+  assert.match(page, /#links \.b\{min-height:44px\}#inst\{bottom:calc\(58px \+ var\(--sb\)\)/);
+  assert.match(garage, /cart: \['Cart', \['color', 'skin'\]\]/);
+  assert.match(garage, /@media \(max-height:400px\)\{#menu\[data-page=garage\]/);
+});
+
 test('landscape touch HUD keeps the face button above Ram on a short phone', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(page, /#ram\{[^}]*height:112px[^}]*bottom:calc\(44px/);

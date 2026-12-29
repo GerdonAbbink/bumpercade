@@ -23,7 +23,8 @@ const ARENA_NAMES = ['Fairground', 'Ice Rink', 'Car Wash', 'Pixel Arcade', 'Brok
 test('Race uses only Toy Town, Canyon Jump, Frost Pass; other modes use only arenas', () => {
   assert.deepEqual(TRACKS, ['toys', 'canyon', 'frost']);
   for (const id of TRACKS) { assert.equal(M.MAPS[id].raceOnly, true); assert.equal(M.MAPS[id].road, true); }
-  for (const id of ARENAS) assert.ok(!M.MAPS[id].raceOnly && !M.MAPS[id].road);
+  for (const id of ARENAS) { assert.ok(!M.MAPS[id].raceOnly && !M.MAPS[id].road); assert.equal(M.MAPS[id].track, undefined); }
+  for (const id of TRACKS) { assert.ok(M.MAPS[id].track); assert.ok(M.MAPS[id].track.gates.length); assert.equal(M.MAPS[id].track.laps, 3); }
   assert.deepEqual(M.ids('race'), TRACKS);
   for (const map of ARENAS) { assert.equal(M.ids('race').includes(map), false); assert.equal(M.fit(map, 'race'), TRACKS[0]); }
   for (const mode of MODES.filter(m => m !== 'race')) {
