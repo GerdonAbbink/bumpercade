@@ -13,6 +13,8 @@ test('open rooms are the same for everybody, and new the next day', () => {
   const t = 1.8e12, a = Y.openRooms(['fair', 'ice', 'wash'], ['last', 'crown', 'team'], t); assert.deepEqual(a, Y.openRooms(['fair', 'ice', 'wash'], ['last', 'crown', 'team'], t));
   assert.equal(new Set(a.map(r => r.map)).size, 3); assert.equal(new Set(a.map(r => r.mode)).size, 3); assert.equal(new Set(a.map(r => r.code)).size, 3); assert.ok(a.every(r => r.code.length === 6)); assert.equal(Y.openRooms(['fair'], ['last'], t).length, 3);
   assert.notDeepEqual(a.map(r => r.code), Y.openRooms(['fair'], ['last'], t + 864e5).map(r => r.code));
+  const day = new Date(t).toISOString().slice(0, 10); let h = 2166136261; for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619);
+  assert.equal(a[0].mode, ['last', 'crown', 'team'][(h >>> 0) % 3]);
 });
 test('open rooms keep race tracks for Race, never for another mode', () => {
   const tracks = ['toys', 'canyon', 'frost'], maps = [...tracks, 'fair', 'ice', 'wash', 'arcade', 'pier'];

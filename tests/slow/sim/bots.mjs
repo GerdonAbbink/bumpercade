@@ -8,6 +8,7 @@ import '../../../cart-power.js';
 import '../../../cart-rules.js';
 import '../../../cart-modes.js';
 import '../../../cart-height.js';
+import '../../../cart-fun.js';
 import '../../../cart-sim.js';
 import {n, full} from './size.mjs';
 const C = globalThis.CartSim;

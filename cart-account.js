@@ -192,11 +192,12 @@
     draw(); if (store.sync && !store.sync.off) load();
     // what the friends list needs. why: out (not signed in), nick (no nickname yet) or wait
     const link = () => ready() && ok(store.nick) ? {db: F.D, fs: F.fs, root: ROOT, uid: user.uid, nick: store.nick, token: () => user.getIdToken(), worker: worker()} : {why: ready() ? 'nick' : user || store.sync && !store.sync.off && !note ? 'wait' : 'out'};
-    async function award(n, code, match) {
-      n = Math.min(50000, Math.floor(n) || 0); if (!n || !user || !payOn) return false;
+    async function award(n, code, match, mode, bet) {
+      n = Math.min(50000, Math.floor(n) || 0); bet = Math.min(50000, Math.floor(bet) || 0); if (!n && !bet || !user || !payOn) return false;
+      if (!n) { n = bet; bet = 0; mode = ''; } // Worker needs n > 0; a bet-only pay is not boosted
       try {
         const token = await user.getIdToken();
-        const r = await fetch(worker() + '/pay', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify({n, code: code || '', match: String(match || Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), bots: !code})});
+        const r = await fetch(worker() + '/pay', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify({n, bet, mode: mode || '', code: code || '', match: String(match || Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), bots: !code})});
         const d = await r.json(); if (d && d.ok) { if (store.sync) store.sync.serverPay = true; pull(); return true; }
       } catch (e) {}
       return false;

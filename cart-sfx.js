@@ -44,6 +44,8 @@
       run: (l, lo, gap, d, type, v, late = 0) => { const M = band(); if (!M || deaf()) return; l.forEach((n, i) => { const f = M.note(n, lo); tone(f, f, d, type, v, late + i * gap); }); },
       // a rubber duck that gets hit: it squeaks in, and out again
       squeak: v => { tone(700, 1500, .09, 'triangle', .3 * v); tone(1300, 620, .14, 'triangle', .22 * v, .1); },
+      // a soft cart touch: short quiet tick
+      poke: v => { tone(1800, 900, .04, 'square', .07 * v); },
       // to the next beat, in seconds
       beat: () => { const M = band(); return M ? M.beat() : 0; }
     };

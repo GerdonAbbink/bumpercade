@@ -123,10 +123,11 @@
   function drawList() {
     if (friends && tab === 'friends') return friends.draw(); const box = $('list'); if (!box) return; if ($('live')) $('live').textContent = busy ? 'Refreshing' : rooms.length ? `${rooms.length} live` : '';
     const back = left && Date.now() - left.at < KEEP && !rooms.some(r => r.code === left.code) ? left : null; box.textContent = '';
-    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `${modeName(r.mode)}, ${r.code}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
+    const dayCode = openRooms()[0] && openRooms()[0].code;
+    const row = (r, n, t, f, on) => box.append(el('div', '', {className: on ? 'on' : ''}, el('b', r.live ? r.map : mapName(r.map), {}, el('small', `${modeName(r.mode)}, ${r.code}${r.code === dayCode ? ', Today' : ''}`)), el('i', n), el('button', t, {onclick: f, disabled: n === 'Full'})));
     if (back) row(back, 'Open', 'Keep playing', () => playOpen(back), true);
     for (const r of rooms) row({...r, live: true}, Y.seat(r) ? `${r.players} of ${r.max}` : 'Full', 'Join', () => join(r.code));
-    for (const r of Y.fill(rooms, openRooms()).filter(r => !back || r.code !== back.code)) row(r, 'Open', 'Play', () => playOpen(r));
+    for (const r of Y.fill(rooms, openRooms()).filter(r => !back || r.code !== back.code)) row(r, r.code === dayCode ? 'Today' : 'Open', 'Play', () => playOpen(r));
   }
   async function refresh() {
     busy = true; drawList();

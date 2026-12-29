@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #top button{width:44px;height:44px;border-radius:12px;border:0;background:#101026cc;padding:10px}#top svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #menu:not([hidden])~#top #pause,#menu[hidden]~#top #fs,#menu:not([hidden]):not([data-page=home]):not([data-page=stop])~#top{display:none}
 #menu[data-page=home]:not([hidden])~#top{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(18px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{right:auto;top:auto;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb))}
-#style{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}
+#style{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:4px 14px 4px 14px;background:#070712b8;pointer-events:none;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}#style b{font-size:24px;color:var(--ink);transition:color .2s}#style.x2 b{color:var(--l)}#style.x3 b{color:#ff9a2e}#tix{font-size:15px;color:#ffe08a;min-width:1.4em}#tix:empty{display:none}
 #style.in b{animation:pop .3s ease-out}
 #menu:not([hidden])~#top #style{display:none}
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
@@ -95,7 +95,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #bank{position:fixed;left:calc(28px + var(--sl));top:calc(18px + var(--st));color:var(--l);font-weight:700;font-size:22px;padding:2px 12px;border-radius:4px 12px;background:#070712a8}
 #play{min-height:clamp(96px,26vh,170px);font-size:clamp(36px,5vw,54px);letter-spacing:.06em;text-transform:uppercase}
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
-#daily{min-height:44px;width:100%;padding:0 10px;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#daily,#day{min-height:44px;width:100%;padding:0 10px;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}#goOn i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--p);color:#fff;font-size:15px;line-height:24px;font-style:normal}
 /* the game as an app, see cart-install.js */
 #inst{position:fixed;left:calc(28px + var(--sl));bottom:calc(74px + var(--sb));width:min(300px,calc(100vw - 80px - min(430px,46vw) - var(--sl) - var(--sr)));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 6px 12px 14px;border:2px solid var(--c);border-radius:4px 14px;background:var(--panel);font-size:15px;line-height:1.3}
@@ -122,13 +122,14 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 @media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}:is(#inSide,#inSkill){margin-top:8px}.opt{min-height:46px}}
 @media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:44px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:44px}:is(#inSide,#inSkill){margin-top:6px}#pickGo{min-height:46px;font-size:22px}}
 @media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
-@media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#daily{font-size:13px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
+@media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#daily,#day{font-size:13px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
 #menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules),#room .rm>.vis:has(#roomLaps){order:-1}#room #maps button,#room #modes button{font-size:13px}#room #roomLaps button{min-height:44px;height:44px}#room #code{font-size:28px}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
 <button class="b go" id="play">Play</button><button class="b" id="pickB">Customize<small id="pickS"></small></button>
 <button class="b" id="daily" type="button"></button>
+<button class="b" id="day" type="button"></button>
 <div id="links"><button class="b" id="garB">Garage</button><button class="b" id="goOn">Multiplayer</button><button class="b" id="setB">Settings</button></div>
 <div id="inst" hidden><strong>Get the app</strong><button class="x" aria-label="Close, do not show again"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><p></p><button class="b go">Install</button></div></section>
 
@@ -149,7 +150,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 </div>
 
 <div id="film" hidden><b>Wreck cam</b><p id="filmT"></p><span id="filmS"></span></div>
-<div id="top"><div id="style"><b></b><span></span><div id="small" class="off"></div></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="top"><div id="style"><b></b><span></span><i id="tix"></i><div id="small" class="off"></div></div><button id="snd" aria-label="Sound"></button><button id="fs" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="tip" role="status" hidden></div>
 
 <style>
@@ -170,10 +171,12 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-maps.js"></script>
 <script src="./cart-style.js"></script>
 <script src="./cart-daily.js"></script>
+<script src="./cart-day.js"></script>
 <script src="./cart-power.js"></script>
 <script src="./cart-rules.js"></script>
 <script src="./cart-modes.js"></script>
 <script src="./cart-height.js"></script>
+<script src="./cart-fun.js"></script>
 <script src="./cart-sim.js"></script>
 <script src="./cart-look.js"></script>
 <script src="./cart-looks.js"></script>
@@ -190,6 +193,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-bounty-look.js"></script>
 <script src="./cart-race-look.js"></script>
 <script src="./cart-mode-look.js"></script>
+<script src="./cart-fun-look.js"></script>
 <script src="./cart-emotes.js"></script>
 <script src="./cart-names.js"></script>
 <script src="./cart-net.js"></script>
@@ -201,7 +205,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-sfx.js"></script>
 <script>
 {
-const C = CartSim, L = CartLook, ST = CartStyle, DY = CartDaily, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
+const C = CartSim, L = CartLook, ST = CartStyle, DY = CartDaily, DAY = CartDay, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
 const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
 const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
@@ -238,7 +242,7 @@ const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x,
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
 function dress(l = looks) { looks = l; const all = V.map((_, i) => i ? looks[i] || null : LK.worn(store)); cols = LK.colors(all, COL); V.forEach((v, i) => { v.wear(all[i]); if (S && S.carts[i]) v.tint(hue(i)); }); }
-const PW = CartPowerLook.look(THREE, scene, D, V), GAME = ML.look(THREE, scene, D), BL = CartBountyLook, crown = BL.look(THREE, scene, D), EM = CartEmotes, mood = EM.look(THREE, scene), tags = CartNames.look(THREE, scene);
+const PW = CartPowerLook.look(THREE, scene, D, V), GAME = ML.look(THREE, scene, D), FUNL = CartFunLook.look(THREE, scene, D), BL = CartBountyLook, crown = BL.look(THREE, scene, D), EM = CartEmotes, mood = EM.look(THREE, scene), tags = CartNames.look(THREE, scene);
 
 /* ---------- sound ---------- */
 let ac, out, hum, still, band = null; // band: the music, see cart-music.js
@@ -327,8 +331,9 @@ function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('ni
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
 function pay(E = S) {
-  if (net instanceof CartNet.Practice) return; const n = ST.due(E.carts[0], stat.paid), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!n && !b) return;
-  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(n + b, net && window.online && window.online.room && window.online.room.code, stat.id);
+  if (net instanceof CartNet.Practice) return; const raw = ST.due(E.carts[0], stat.raw || 0), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!raw && !b) return;
+  stat.raw = (stat.raw || 0) + raw; const n = Math.max(0, Math.min(ST.MOST, DAY.boost(Math.floor(E.carts[0].style) || 0, E.mode)) - stat.paid);
+  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(raw, net && window.online && window.online.room && window.online.room.code, stat.id, E.mode, b);
 }
 // when you are out you may bet on the winner, and you watch that cart, or another one with the arrows. Alone you can go to the result at any time, see cart-bet.js
 const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), moved: () => sfx.run([0], 76, .05, .06, 'triangle', .1), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
@@ -338,11 +343,11 @@ const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].liv
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = false; lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, bet: 0, id: Date.now().toString(36)}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); stat = {spun: 0, paid: 0, raw: 0, bet: 0, id: Date.now().toString(36)}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
-const showDaily = () => { DY.state(store); $('daily').textContent = DY.line(store); };
+const showDaily = () => { DY.state(store); $('daily').textContent = DY.line(store); $('day').textContent = DAY.line(); };
 let dailyBusy = false;
 async function claimDaily() {
   if (dailyBusy || !DY.done(store) || DY.state(store).paid) return;
@@ -430,6 +435,7 @@ $('side').onclick = e => { const t = e.target.dataset.t; if (!t || +t === side) 
 $('modes').onclick = e => { const k = e.target.dataset.k; if (!k || k === kind) return; store.mode = kind = k; fit(); store.pick = pick; save(); showMap(); fresh(false); };
 $('pickB').onclick = () => go('pick');
 $('daily').onclick = () => { if (DY.done(store) && !DY.state(store).paid) claimDaily(); };
+$('day').onclick = () => { const k = DAY.mode(); if (!C.MODES[k]) return; store.mode = kind = k; fit(); store.pick = pick; save(); showMap(); play(); };
 $('pickBack').onclick = () => go('home');
 
 /* ---------- settings ---------- */
@@ -460,6 +466,16 @@ function feed(t) { const d = document.createElement('div'); d.textContent = t; $
 
 // which bumper post is here: each one has its own note
 const postAt = (x, z) => { const l = MAPS[S.map].posts, d = l.map(p => Math.hypot(p[0] - x, p[1] - z) - p[2]), i = d.indexOf(Math.min(...d)); return i < 0 ? 0 : i; };
+let pokeAt = {};
+function pokeCarts(e, live, near) {
+  let ticked = false;
+  for (const id of [e.a, e.b]) {
+    const c = S.carts[id]; if (!c || !c.alive) continue;
+    if (S.t - (pokeAt[id] ?? -99) < .15) continue;
+    pokeAt[id] = S.t; FX.poke(c.x, (c.y || 0) + 3.4, c.z); ticked = true;
+  }
+  if (ticked && live) sfx.poke(near(e.x, e.z) * .7);
+}
 function events() {
   const live = mode === 'play' || !!net && mode === 'paused', near = (x, z) => live ? Math.max(.12, 1 - Math.hypot(x - S.carts[seat].x, z - S.carts[seat].z) / 34) : 0, kick = v => { if (live && !calm) shake = Math.max(shake, v); };
   for (const e of S.ev) {
@@ -468,10 +484,11 @@ function events() {
     const me = e.id === 0 || e.by === 0;
     if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (e.perfect) { burst(S.carts[e.id].x, 1.1, S.carts[e.id].z, 0xd9ff00, 18, 9); if (live) { sfx.perfect(near(S.carts[e.id].x, S.carts[e.id].z)); if (!e.id) small('Perfect ram'); } } if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else sfx.ram(e.id, v); } }
-    else if (e.k === 'spin') { burst(e.x, 1 + (e.y || 0), e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (V[e.id].look.skin === 'duck') sfx.squeak(v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small((e.chain ? 'Chain bump' : e.air ? 'Air mail' : 'Rammed') + (e.pts > 0 ? ` +${e.pts | 0}` : '')); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
+    else if (e.k === 'spin') { burst(e.x, 1 + (e.y || 0), e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (V[e.id].look.skin === 'duck') sfx.squeak(v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small(e.flank === 'side' ? 'Flank' : e.flank === 'back' ? 'Back hit' : (e.chain ? 'Chain bump' : e.air ? 'Air mail' : 'Rammed') + (e.pts > 0 ? ` +${e.pts | 0}` : '')); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); FX.ring(e.x, e.z, 0xfff14a, calm ? 12 : 28, 16); if (live) { sfx.clash(near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
-    else if (e.k === 'hub') { burst(e.x, 1.2, e.z, 0xffc94d, 8 + (e.n | 0), 6); if (live && e.id === 0) small(`Center ${e.n | 0}/20`); }
+    else if (e.k === 'hub') { burst(e.x, 1.2, e.z, 0xffc94d, 8 + (e.n | 0), 6); }
     else if (e.k === 'pop' && Object.hasOwn(CartPower.KINDS, e.item)) { burst(e.x, 1.4, e.z, CartPowerLook.COL[e.item], 28, 11); FX.ring(e.x, e.z, 0xffc94d, calm ? 10 : 22, 12); if (live) { say('Power-up', 'Grab it', CartPowerLook.css(e.item), 1.2); sfx.run([0, 2, 4], 72, .08, .12, 'triangle', .2); } }
+    else if (e.k === 'bump' && e.a != null && e.b != null) { pokeCarts(e, live, near); }
     else if (e.k === 'bump' || e.k === 'wall') { burst(e.x, .8 + (e.y || 0), e.z, 0xffd166, 5, 5); if (live) noise(.09, 700, Math.min(.5, e.v * .04) * near(e.x, e.z)); }
     else if (e.k === 'jump') { if (live && e.v > 1.5) noise(.35, 900, .22 * near(S.carts[e.id].x, S.carts[e.id].z)); }
     else if (e.k === 'float') { if (live && e.id === 0) small(`Air time +${e.pts | 0}`); }
@@ -503,6 +520,20 @@ function events() {
     else if (e.k === 'boom') { for (const [col, n, v] of [[0xffe07a, 30, 16], [ML.COL.bomb, 30, 12], [0xffffff, 12, 20]]) burst(e.x, 1.4, e.z, col, n, v); if (live) { board(); const v = near(e.x, e.z); noise(.9, 700, v); tone(110, 28, .7, 'sawtooth', .5 * v); kick(v); } }
     else if (e.k === 'coin') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, ML.COL.gold, 4 + Math.min(12, e.n * 3), 6); if (live) sfx.run([4, 6], 79, .05, .08, 'square', e.id ? .03 * near(c.x, c.z) : .12); }
     else if (e.k === 'spill') { burst(e.x, 1.4, e.z, ML.COL.gold, 24, 9); if (live) { sfx.run([6, 4, 5, 2], 79, .04, .06, 'triangle', .18 * near(e.x, e.z)); if (!e.id) small(`You dropped ${e.n | 0} ${e.n === 1 ? 'coin' : 'coins'}`); } }
+    else if (e.k === 'tix') { const c = S.carts[e.id]; burst(c.x, 1.4, c.z, 0xffe08a, 4 + Math.min(10, e.n * 2), 6); if (live && !e.id) small(`Ticket${e.n === 1 ? '' : 's'} ${c.tix | 0}`); }
+    else if (e.k === 'tixDrop') { burst(e.x, 1.4, e.z, 0xffe08a, 16, 8); if (live && !e.id && !e.wreck) small(`You dropped ${e.n | 0} ticket${e.n === 1 ? '' : 's'}`); }
+    else if (e.k === 'trade') { const c = S.carts[e.id]; burst(c.x, 1.6, c.z, 0xffe08a, 22, 9); if (live && !e.id) small(`Booth +${e.pts | 0}`); }
+    else if (e.k === 'wash') { burst(e.x, 1.2, e.z, 0xd8f4ff, 28, 10); if (live && !e.id) small(`Full wash +${e.pts | 0}`); }
+    else if (e.k === 'combo') { if (live && !e.id) small(`Pixel combo x${e.n | 0} +${e.pts | 0}`); }
+    else if (e.k === 'fish') { burst(e.x, 1.2, e.z, 0x7fe0ff, 16, 7); if (live && !e.id) small(`Fish +${e.pts | 0}`); }
+    else if (e.k === 'gull') { burst(e.x, 2.2, e.z, 0xffffff, 10, 5); }
+    else if (e.k === 'ride') { if (live && !e.id) small('Riding the train'); }
+    else if (e.k === 'hop') { if (live && !e.id) small('Off the train'); }
+    else if (e.k === 'clean') { if (live && !e.id) small(`Clean jump +${e.pts | 0}`); }
+    else if (e.k === 'lapclean') { if (live && !e.id) say('Clean lap', `+${e.pts | 0}`, '#d9ff00', 1.2); }
+    else if (e.k === 'puck') { burst(e.x, .4, e.z, 0xffffff, 8, 5); }
+    else if (e.k === 'snow') { burst(e.x, 1.2, e.z, 0xf4f7ff, 14, 6); if (live) say('Snowball', 'Ram it into someone', '#d8f4ff', 1.2); }
+    else if (e.k === 'ballhit') { if (live && e.id === 0) small(`Snowball +${e.pts | 0}`); }
     else if (e.k === 'gate') { // lap: a new lap starts here
       const n = e.lap | 0, last = n === CartModes.nLaps(S); if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
       if (n > 1) { say(last ? 'Last lap' : `Lap ${n}`, '', '#d9ff00', 1.1); sfx.run(last ? [0, 2, 4, 6] : [0, 2, 4], 74, .07, .12, 'triangle', .2); } else sfx.run([4], 79, .05, .09, 'triangle', .12);
@@ -586,7 +617,7 @@ function frame(dt, now) {
   });
   if (live || film) tags.tick(S, V, cam.position, NAMES, css, live ? seat : -1); else tags.clear(); // not over the cart you look from
   if (live) mood.tick(S, V, dt, cam.position, calm, tags.top); else mood.clear();
-  if (stage) { PW.hide(); GAME.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect' || C.MODES[S.mode].teams) S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
+  if (stage) { PW.hide(); GAME.hide(); FUNL.hide(); crown.hide(); } else if (mode !== 'paused' || net) { if (S.mode === 'infect' || C.MODES[S.mode].teams) S.carts.forEach((c, i) => V[i].tint(hue(i))); GAME.tick(S, V, now, calm, burst, live); FUNL.tick(S, V, now, calm); crown.tick(S, V, now, calm); PW.floor(S, dt, now, calm); PW.carts(S, k, off, now, dt, burst); }
   FX.tick(dt); newCart.move(now, calm);
   if (mode !== 'paused' || net) D.tick(S, dt, now);
   ringG.visible = !stage && S.zone < S.wide - 3; ringG.position.set(S.mid[0], 0, S.mid[1]); ringG.scale.set(Math.max(.01, S.zone), 1, Math.max(.01, S.zone));
@@ -640,8 +671,8 @@ function bandTick(live, me) {
 }
 let bounty = -1, beep = 0, points = '', zoneTxt = '', styleTxt = '', styleX = 1, had = C.RAMS; // had: how many ram charges you had
 function styleTick(me) { // the multiplier is what your next wreck pays
-  const x = ST.next(me), t = x + '|' + me.style; if (t === styleTxt) return; styleTxt = t;
-  const e = $('style'); e.firstChild.textContent = 'x' + x; e.children[1].textContent = ST.show(me.style); e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
+  const x = ST.next(me), tix = S.fun && S.fun.kind === 'tickets' ? (me.tix | 0) : '', t = x + '|' + me.style + '|' + tix; if (t === styleTxt) return; styleTxt = t;
+  const e = $('style'); e.firstChild.textContent = 'x' + x; e.children[1].textContent = ST.show(me.style); $('tix').textContent = tix === '' ? '' : '🎟' + tix; e.classList.toggle('x2', x >= 2 && x < 3); e.classList.toggle('x3', x >= 3);
   if (x > styleX) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } styleX = x;
 }
 function hudTick(dt, me) {

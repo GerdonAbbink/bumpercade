@@ -7,6 +7,7 @@ import '../../../cart-power.js';
 import '../../../cart-rules.js';
 import '../../../cart-modes.js';
 import '../../../cart-height.js';
+import '../../../cart-fun.js';
 import '../../../cart-sim.js';
 import '../../../cart-net.js';
 import {n} from './size.mjs';
