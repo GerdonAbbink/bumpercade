@@ -128,9 +128,12 @@
 
   /* ---------- the race ---------- */
   // c.pts: how many gates a cart went through, the start line too. So the next one is number pts, round and round
+  const LAPS = [1, 2, 3, 5], LAPS0 = 3; // how many laps a race can be, and the default
+  const laps = n => LAPS.includes(+n) ? +n : LAPS0;
+  const nLaps = S => laps(S && S.laps);
   const track = S => root.CartMaps.MAPS[S.map].track, gate = (S, n) => { const l = track(S).gates; return l[(n % l.length + l.length) % l.length]; };
-  const goalPts = S => track(S).laps * track(S).gates.length + 1; // so many gates and you are there
-  const lap = (S, c) => Math.min(track(S).laps, Math.max(1, Math.ceil(c.pts / track(S).gates.length)));
+  const goalPts = S => nLaps(S) * track(S).gates.length + 1; // so many gates and you are there
+  const lap = (S, c) => Math.min(nLaps(S), Math.max(1, Math.ceil(c.pts / track(S).gates.length)));
   const lineDist = (g, c) => { const ux = (g.bx - g.ax) / g.len, uz = (g.bz - g.az) / g.len, a = Math.max(0, Math.min(g.len, (c.x - g.ax) * ux + (c.z - g.az) * uz)); return Math.hypot(c.x - g.ax - ux * a, c.z - g.az - uz * a); };
   // c.sickAt: when it finished, or -1. A cart that is done drives on by itself, and nobody can touch it
   const done = (S, c) => S.mode === 'race' && c.sickAt >= 0;
@@ -276,5 +279,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
 })(typeof window !== 'undefined' ? window : globalThis);

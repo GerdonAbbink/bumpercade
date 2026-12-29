@@ -96,7 +96,7 @@
       return {t: theirs.own >= 0 ? `${names[theirs.own]} has their flag` : `get the ${SIDE[1 - me.team]} flag`, hot: false};
     }
     if (S.mode === 'race') {
-      const {lap, ahead, done} = root.CartModes, n = root.CartMaps.MAPS[S.map].track.laps, left = Math.max(0, Math.ceil(G.at - S.t));
+      const {lap, ahead, done, nLaps} = root.CartModes, n = nLaps(S), left = Math.max(0, Math.ceil(G.at - S.t));
       if (done(S, me)) return {t: `You came ${root.CartRaceLook.nth(me.place)}. The others have ${left}`, hot: false};
       if (G.at) return {t: `Finish in ${left}, lap ${lap(S, me)} of ${n}`, hot: true};
       return {t: `Lap ${lap(S, me)} of ${n}, you are ${root.CartRaceLook.nth(1 + S.carts.filter(c => c !== me && ahead(S, c, me) < 0).length)}`, hot: false};
@@ -108,7 +108,7 @@
   function why(S, names) {
     const me = S.carts[0], win = me.place === 1, top = names[S.winner];
     if (S.mode === 'crown') { const s = Math.floor(S.carts[S.winner].pts); return win ? `You held the crown for ${s} seconds.` : `${top} held the crown for ${s} seconds, you for ${Math.floor(me.pts)}.`; }
-    if (S.mode === 'race') { const {lap, done} = root.CartModes, n = root.CartMaps.MAPS[S.map].track.laps; if (!S.carts.some(c => done(S, c))) return 'Time is up, and nobody finished.'; return win ? 'First over the line.' : done(S, me) ? `${top} was first.` : `${top} was first. You were in lap ${lap(S, me)} of ${n}.`; }
+    if (S.mode === 'race') { const {lap, done, nLaps} = root.CartModes, n = nLaps(S); if (!S.carts.some(c => done(S, c))) return 'Time is up, and nobody finished.'; return win ? 'First over the line.' : done(S, me) ? `${top} was first.` : `${top} was first. You were in lap ${lap(S, me)} of ${n}.`; }
     if (S.mode === 'gold') { const n = c => `${c.pts} ${c.pts === 1 ? 'coin' : 'coins'}`; return win ? `You got ${n(me)}.` : `${top} got ${n(S.carts[S.winner])}, you got ${me.pts}.`; }
     if (S.mode === 'flag') { const a = root.CartModes.score(S, me.team), b = root.CartModes.score(S, 1 - me.team); return `${a} against ${b} flags.${a === b ? ' Wrecks decided it.' : ''}`; }
     if (S.mode === 'bomb') return win ? 'Everyone else blew up.' : S.over ? `${top} won.` : '';

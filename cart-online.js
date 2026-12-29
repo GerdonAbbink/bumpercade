@@ -1,7 +1,7 @@
 // The Multiplayer page: host a room, join one with a code, public lobbies, rounds.
 (function () {
   'use strict';
-  const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, $ = id => document.getElementById(id); if (!G) return;
+  const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, MD = window.CartModes, $ = id => document.getElementById(id); if (!G) return;
   const PEOPLE = 8, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.fit(map, mode), mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
   const TEAMS = window.CartModes.TEAMS, HALF = PEOPLE / 2; // a team is full with this many people
@@ -12,7 +12,7 @@
   document.head.insertAdjacentHTML('beforeend', `<style>
 #mp input,#room input{height:48px;min-width:0;width:100%;border-radius:4px 14px;border:2px solid #ffffff2e;background:var(--bg);color:var(--ink);font:700 18px "Chakra Petch",system-ui,sans-serif;padding:0 14px;user-select:text;-webkit-user-select:text}
 #mpL{display:grid;gap:10px}#mpL .b,#mpL .row{width:100%}#quick{min-height:clamp(60px,15vh,110px);font-size:26px}#joinR{display:grid;grid-template-columns:1fr 1fr;gap:10px}#incode{text-transform:uppercase;letter-spacing:.2em;text-align:center}
-.cap{font-size:14px;color:var(--mut)}.vis{display:grid;gap:6px}#rules{flex-wrap:wrap}#rules button{flex:1 0 40%}#oops{color:#ff8ba0;margin:0}#mp #wait{margin:20px 0;font-size:20px}
+.cap{font-size:14px;color:var(--mut)}.vis{display:grid;gap:6px}#rules{flex-wrap:wrap}#rules button{flex:1 0 40%}#roomLaps{flex-wrap:wrap}#roomLaps button{flex:1;min-height:44px;height:44px}#oops{color:#ff8ba0;margin:0}#mp #wait{margin:20px 0;font-size:20px}
 #pub{display:flex;align-items:center;gap:10px}#pub b{flex:1;font-size:18px}#pub b small{color:var(--mut);font-weight:500;font-size:14px;margin-left:8px}#pub button{min-height:44px;font-size:15px;padding:0 14px}
 #pub .row{flex:1;min-width:0}#pub .row button{height:44px}:is(#list,#friends){max-height:44vh;overflow:auto;margin-top:6px}#friends{display:grid;gap:8px;align-content:start}#friends p{margin:0;font-size:15px;color:var(--mut)}#friends #frS{color:var(--l)}#friends p+.b{margin-top:8px;width:100%}#addF{display:flex;gap:8px}#mp #addF :is(input,.b){height:44px;min-height:44px}#addF input{flex:1}#addF .b{flex:none;min-width:44px;padding:0 14px;font-size:15px}
 :is(#list,#friends>div)>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:56px;border-top:1px solid #ffffff17}:is(#list,#friends) b{font-size:17px;line-height:1.2}:is(#list,#friends) small{display:block;font-size:14px;font-weight:500;color:var(--mut)}:is(#list,#friends) i{font-style:normal;color:var(--mut);font-size:15px}#friends>div>div{grid-template-columns:minmax(0,1fr) auto}#friends .off b{color:var(--mut)}#friends .pub small{color:var(--l)}:is(#list,#friends>div>div) button{height:44px;min-width:76px;padding:0 10px;border:0;background:none;color:var(--c);font-size:17px}:is(#list,#friends>div>div) button:disabled{color:var(--mut)}#list .on button{color:var(--l)}
@@ -33,10 +33,10 @@
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
   let sides = new Map(), mine = 0; // peer: the team that player is on, in modes with teams. The host keeps it, also between rounds. mine: which peer you are
-  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: []}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
+  let R = null, H = null, M = null, host = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: [], laps: MD.LAPS0}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
   const dropRoomQuery = () => { if (!q.has('room') && !new URLSearchParams(location.search).has('room')) return; q.delete('room'); queryUsed = true; const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); };
-  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), cls = (n, on) => document.body.classList.toggle(n, on), nickOk = n => window.CartAccount && CartAccount.ok(n), myName = () => nickOk(G.store.nick) ? G.store.nick : 'Player';
+  const device = () => { if (!/^[a-z0-9]{12}$/.test(G.store.device)) { G.store.device = Y.device(); G.save(); } return G.store.device; }, rulesOn = () => RU.fits(info.rules, info.mode), lapsOn = () => MD.laps(info.laps), cls = (n, on) => document.body.classList.toggle(n, on), nickOk = n => window.CartAccount && CartAccount.ok(n), myName = () => nickOk(G.store.nick) ? G.store.nick : 'Player';
   const named = () => G.account && G.account.user ? G.account.readyNick() : nickOk(G.store.nick);
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
@@ -57,6 +57,11 @@
   function ruleRow() {
     const has = k => info.rules.includes(k), b = ([k, n]) => { const e = el('button', n, {onclick() { info.rules = RU.clean(has(k) ? info.rules.filter(r => r !== k) : [...info.rules, k]); tell(); }}); e.dataset.r = k; e.disabled = !RU.fits([k], info.mode).length; e.setAttribute('aria-pressed', has(k)); return e; }, row = el('div', '', {id: 'rules', className: 'row'}, ...Object.entries(RU.RULES).map(b));
     row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Extra rules'); return el('div', '', {className: 'vis'}, el('span', 'Extra rules', {className: 'cap'}), row);
+  }
+  // race laps, only the host of a room can pick them, and only in Race
+  function lapRow() {
+    const n = lapsOn(), b = k => { const e = el('button', String(k), {onclick() { info.laps = MD.laps(k); tell(); }}); e.dataset.n = k; e.setAttribute('aria-pressed', k === n); return e; }, row = el('div', '', {id: 'roomLaps', className: 'row'}, ...MD.LAPS.map(b));
+    row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Laps'); return el('div', '', {className: 'vis'}, el('span', 'Advanced', {className: 'cap'}), el('span', 'Laps', {className: 'cap'}), row);
   }
   function draw() {
     const inside = state === 'room'; cls('inroom', inside); cls('guest', inside && !host); cls('autoroom', inside && info.auto);
@@ -86,11 +91,12 @@
     const why = nextAt ? el('p', '', {className: 'next'}) : host ? null : el('p', info.on ? 'A match is on. You play from the next round.' : 'The host starts the match.');
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: start}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
-    if (host && !info.auto) sets.append(...playing ? [] : [ruleRow()], visRow());
+    if (host && !info.auto) sets.append(...playing ? [] : [ruleRow(), ...info.mode === 'race' ? [lapRow()] : []], visRow());
     if (friends) sets.append(friends.room());
     if (!playing) sets.prepend(...keep);
     if (!playing && (info.auto || !host)) sets.append(el('p', nextAt ? `${modeName(info.mode)}. The next map is a surprise.` : `${modeName(info.mode)}, ${mapName(info.map)}`));
     if ((playing || !host) && rulesOn().length) sets.append(el('p', `Extra rules: ${RU.names(rulesOn()).join(', ')}`));
+    if ((playing || !host || info.auto) && info.mode === 'race') sets.append(el('p', `Laps: ${lapsOn()}`));
     if (host) sets.append(el('p', 'Keep this page open and in front.' + (info.pub ? '' : ' When you leave, the room closes.'), {className: 'cap'}));
     $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
     if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
@@ -132,7 +138,7 @@
   const page = (why = '') => { if (!named()) { state = 'page'; oops = why || (G.account && G.account.user ? 'Pick a nickname to play online.' : 'Pick a guest nickname, or sign in with Google and pick a nickname.'); if (G.account) G.account.pick(); draw(); return; } state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), on: false};
+    G.audio(); host = asHost; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); sides = new Map(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), laps: MD.laps(o.laps), on: false};
     return new Promise(done => {
       let up = false;
       const on = {
@@ -142,7 +148,7 @@
         data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
-          if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, at: Date.now()};
+          if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, laps: info.laps, at: Date.now()};
           R = H = null; stopClock(); state = 'page'; G.stopNet(true); page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
@@ -157,11 +163,11 @@
     if (state === 'room') leave(); else if (G.net) G.stopNet();
     const why = await connect(false, code); if (why) page(WHY[why]);
   }
-  async function hostRoom() { if (!named()) return page(); let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind}); if (why) page(WHY[why]); }
+  async function hostRoom() { if (!named()) return page(); let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {pub, map: fits(G.map, G.kind), mode: G.kind, laps: G.laps}); if (why) page(WHY[why]); }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
     if (!named()) return page();
-    const o = {pub: true, auto: r.auto !== false, map: r.map, mode: r.mode, rules: r.rules}; let why = await connect(true, r.code, o);
+    const o = {pub: true, auto: r.auto !== false, map: r.map, mode: r.mode, rules: r.rules, laps: r.laps}; let why = await connect(true, r.code, o);
     if (why === 'taken') { why = await connect(false, r.code); if (['full', 'no-room', 'kicked'].includes(why)) why = await connect(true, Y.code(), o); }
     if (why) return page(WHY[why]);
     if (host && info.auto) start();
@@ -200,7 +206,7 @@
     if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
   }
   function start() {
-    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0)}, (id, m) => R && R.send(id, m));
+    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: sides.get(0), laps: lapsOn()}, (id, m) => R && R.send(id, m));
     for (const id of people.keys()) if (id) H.seat(id, sides.get(id));
     for (const id of H.seats.keys()) enter(id, 3);
     H.names = names(0); info.on = true; run = 0; G.startNet(H, H.names, 3, looks(0)); meta(); tell();
@@ -210,12 +216,12 @@
   const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
-    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); sides = new Map((Array.isArray(m.sides) ? m.sides : []).slice(0, PEOPLE).filter(Array.isArray).map(([i, t]) => [+i, t === 1 ? 1 : 0])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules)}; draw(); }
+    if (m.t === 'who' && Array.isArray(m.who)) { people = new Map(m.who.slice(0, PEOPLE).map(([i, n]) => [+i, clean(n) || 'Player'])); sides = new Map((Array.isArray(m.sides) ? m.sides : []).slice(0, PEOPLE).filter(Array.isArray).map(([i, t]) => [+i, t === 1 ? 1 : 0])); const i = m.info || {}; if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps)}; draw(); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
     else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me > 0 && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
-      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
+      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; G.startNet(M, M.names, m.wait ? 3 : 0, seen(m.looks)); draw();
     }
   }

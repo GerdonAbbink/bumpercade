@@ -1,6 +1,7 @@
 // The race: gates in order, laps, coming back after a wreck, and bots that get around on every race track.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import '../../../cart-maps.js';
 import '../../../cart-style.js';
 import '../../../cart-power.js';
@@ -37,7 +38,7 @@ test('gates only count in order, the last one starts 30 seconds, and who is not 
     const S = make({map}), c = S.carts[0], total = G.goalPts(S); S.carts.slice(1).forEach(o => { o.alive = false; o.respT = 1e9; });
     jump(S, c, G.gate(S, 3)); assert.equal(c.pts, 0); for (let i = 0; i < total; i++) { assert.ok(!S.over); jump(S, c, G.gate(S, i)); assert.equal(c.pts, i + 1); if (i === 2) { jump(S, c, G.gate(S, 1)); assert.equal(c.pts, 3); } }
     assert.ok(!S.over); assert.ok(G.done(S, c)); const b = S.carts[1]; b.alive = true; for (let i = 0; i < 29 * 60; i++) C.step(S, still(S)); assert.ok(!S.over); for (let i = 0; i < 70; i++) C.step(S, still(S));
-    assert.ok(S.over); assert.ok(!b.alive); assert.ok(!G.done(S, b)); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 1 && e.how === 'late')); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), CartMaps.MAPS[map].track.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && !e.id && e.lap).length, CartMaps.MAPS[map].track.laps);
+    assert.ok(S.over); assert.ok(!b.alive); assert.ok(!G.done(S, b)); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 1 && e.how === 'late')); assert.equal(S.winner, 0); assert.equal(c.place, 1); assert.equal(G.lap(S, c), S.laps); assert.equal(S.ev.filter(e => e.k === 'gate' && !e.id && e.lap).length, S.laps);
   }
 });
 
@@ -134,7 +135,7 @@ test('the race tracks are only for Race, and every other mode stays on the arena
   for (const map of TRACKS) {
     assert.equal(CartMaps.MAPS[map].raceOnly, true);
     for (const mode of Object.keys(C.MODES)) assert.equal(C.create({map, mode}).map, mode === 'race' ? map : 'fair');
-    const S = make({map}), M = CartMaps.MAPS[map]; assert.ok(M.road); assert.equal(M.track.laps, 3);
+    const S = make({map}), M = CartMaps.MAPS[map]; assert.ok(M.road); assert.equal(M.track.laps, 3); assert.equal(S.laps, 3);
     for (const c of S.carts) assert.ok(C.free(S, c.x, c.z), `${map} start`);
   }
   for (const map of CartMaps.ids()) assert.equal(C.create({map, mode: 'race'}).map, TRACKS[0]);
@@ -146,4 +147,47 @@ test('a fast strip on a race track speeds you up, Frost Pass bends are ice, Cany
   assert.equal(CartMaps.floorAt('frost', 47, 13, 0), 'ice'); assert.equal(CartMaps.floorAt('frost', 8, 37, 0), 'dry');
   const S = make({map: 'canyon', n: 2}), c = S.carts[0]; S.carts[1].alive = false; S.carts[1].respT = 1e9; Object.assign(c, {x: 17, z: 36, y: 0, vx: 0, vz: 0, air: false, prot: 0});
   for (let i = 0; i < 180 && c.alive; i++) C.step(S, still(S)); assert.ok(!c.alive); assert.ok(S.ev.some(e => e.k === 'kill' && e.id === 0 && e.how === 'fall'));
+});
+
+test('race laps default to 3, and only 1, 2, 3 or 5 count', () => {
+  assert.deepEqual(G.LAPS, [1, 2, 3, 5]); assert.equal(G.LAPS0, 3);
+  for (const n of [1, 2, 3, 5]) assert.equal(G.laps(n), n);
+  for (const n of [0, 4, 6, 9, -1, 3.5, 'nope', null, undefined, NaN]) assert.equal(G.laps(n), 3);
+  assert.equal(make().laps, 3); assert.equal(make({laps: 1}).laps, 1); assert.equal(make({laps: 5}).laps, 5); assert.equal(make({laps: 4}).laps, 3);
+  const S = make({map: 'toys', laps: 2}); assert.equal(G.nLaps(S), 2); assert.equal(G.goalPts(S), 2 * CartMaps.MAPS.toys.track.gates.length + 1);
+});
+
+test('a shorter or longer race finishes after that many laps', () => {
+  for (const laps of [1, 2, 5]) {
+    const S = make({map: 'toys', laps}), c = S.carts[0], total = G.goalPts(S); S.carts.slice(1).forEach(o => { o.alive = false; o.respT = 1e9; });
+    for (let i = 0; i < total; i++) { jump(S, c, G.gate(S, i)); assert.equal(c.pts, i + 1); }
+    assert.ok(G.done(S, c)); assert.equal(G.lap(S, c), laps); assert.equal(S.ev.filter(e => e.k === 'gate' && !e.id && e.lap).length, laps);
+  }
+});
+
+test('bots still finish a 1-lap race and a 5-lap race', () => {
+  for (const laps of [1, 5]) {
+    const S = make({map: 'toys', seed: 2, laps, n: 5}); let first = 0;
+    while (!S.over) { C.step(S); if (!first && S.game.at) first = S.t; }
+    assert.ok(first && first < S.end, `${laps} laps took too long`); assert.ok(G.done(S, C.ranks(S)[0])); assert.equal(S.laps, laps);
+  }
+});
+
+test('a guest plays the lap count of the host', () => {
+  const h = new N.Host({n: 5, seed: 3, mode: 'race', map: 'frost', laps: 5}, () => {}), g = new N.Guest(h.opts, 1, () => {});
+  assert.equal(h.S.laps, 5); assert.equal(g.S.laps, 5); assert.equal(G.goalPts(g.S), G.goalPts(h.S));
+  const d = new N.Guest({n: 5, mode: 'race', map: 'toys'}, 1, () => {}); assert.equal(d.S.laps, 3);
+});
+
+test('customize and rooms pick laps, guests see them, auto rooms stay on 3, and taps stay 44px', () => {
+  const page = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'), online = readFileSync(new URL('../../../cart-online.js', import.meta.url), 'utf8');
+  assert.match(page, /id="inLaps"/); assert.match(page, /id="laps"/); assert.match(page, /CartModes\.LAPS/); assert.match(page, /laps: CartModes\.laps\(store\.laps\)|laps = CartModes\.laps\(store\.laps\)/);
+  assert.match(page, /#laps button\{flex:1;min-height:44px;height:44px\}/);
+  assert.match(page, /get laps\(\) \{ return laps; \}/);
+  assert.match(page, /CartModes\.nLaps\(S\)/);
+  assert.match(online, /id: 'roomLaps'/); assert.match(online, /MD\.LAPS/); assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /laps: m\.opts\.laps/);
+  assert.match(online, /laps: MD\.laps\(i\.laps\)/); assert.match(online, /Laps: \$\{lapsOn\(\)\}/);
+  assert.match(online, /#roomLaps button\{flex:1;min-height:44px;height:44px\}/);
+  assert.match(online, /info\.auto \? 0 : G\.skill/); // auto rooms keep easy bots and default laps
+  assert.doesNotMatch(page, /Race is three laps|Three laps|three laps/);
 });

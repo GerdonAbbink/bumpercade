@@ -64,7 +64,7 @@ test('phone power-up HUD shows bigger icons and names, countdown sits below the 
 test('short landscape keeps room bot level and extra rules, garage colours, and home links on the first screen', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const garage = readFileSync(new URL('../cart-garage.js', import.meta.url), 'utf8');
-  assert.match(page, /#room #skill\{order:-2\}#room \.rm>\.vis:has\(#rules\)\{order:-1\}/);
+  assert.match(page, /#room #skill\{order:-2\}#room \.rm>\.vis:has\(#rules\),#room \.rm>\.vis:has\(#roomLaps\)\{order:-1\}/);
   assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
   assert.match(page, /#links \.b\{min-height:44px\}#inst\{bottom:calc\(58px \+ var\(--sb\)\)/);
   assert.match(garage, /cart: \['Cart', \['color', 'skin'\]\]/);
