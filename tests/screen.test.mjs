@@ -68,6 +68,7 @@ test('short landscape keeps room bot level and extra rules, garage colours, and 
   assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
   assert.match(page, /#links \.b\{min-height:44px\}#inst\{bottom:calc\(58px \+ var\(--sb\)\)/);
   assert.match(garage, /cart: \['Cart', \['color', 'skin'\]\]/);
+  assert.match(garage, /wreck: \['Wreck', \['wreck'\]\]/);
   assert.match(garage, /@media \(max-height:400px\)\{#menu\[data-page=garage\]/);
 });
 
