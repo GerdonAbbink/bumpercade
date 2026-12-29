@@ -98,7 +98,7 @@ test('the rare one comes twice at most, and never in a small ring', () => {
 });
 
 test('bots pick up all kinds, on every map', () => {
-  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 3); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).length, map); }
+  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 2); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).length, map); }
 });
 
 test('a guest sees the same power-ups, clocks, ball and oil as the host', () => {

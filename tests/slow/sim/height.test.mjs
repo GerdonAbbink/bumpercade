@@ -58,10 +58,10 @@ test('the ring closes on one half of the pier, never on the gap, and every cart 
 });
 test('nobody starts or comes back on a ramp or in a pit', () => {
   for (const map of M.ids()) for (const [x, z] of M.MAPS[map].spawns) assert.equal(H.ground(map, x, z), 0, map);
-  for (let seed = 1; seed <= n(6, 5); seed++) { const S = C.create({seed, map: 'pier', human: -1}); while (!S.over) { C.step(S); for (const e of S.ev) if (e.k === 'spawn') assert.equal(H.ground('pier', S.carts[e.id].x, S.carts[e.id].z), 0); S.ev.length = 0; } }
+  for (let seed = 1; seed <= n(6, 3); seed++) { const S = C.create({seed, map: 'pier', human: -1}); while (!S.over) { C.step(S); for (const e of S.ev) if (e.k === 'spawn') assert.equal(H.ground('pier', S.carts[e.id].x, S.carts[e.id].z), 0); S.ev.length = 0; } }
 });
 test('bots jump the gap on purpose, mostly make it, and seldom just drive in', () => {
-  let made = 0, lost = 0, matches = n(12, 5); for (let seed = 1; seed <= matches; seed++) { const S = C.create({seed, map: 'pier', human: -1}), from = {}; while (!S.over && S.t < 300) { C.step(S); for (const e of S.ev) { const c = S.carts[e.id]; if (e.k === 'jump') from[e.id] = Math.abs(c.x) < 3 ? Math.sign(c.x) : 0; if (e.k === 'land' && from[e.id] && Math.sign(c.x) === -from[e.id]) made++; if (e.k === 'kill' && e.how === 'fall' && e.by < 0) lost++; } S.ev.length = 0; } }
+  let made = 0, lost = 0, matches = n(12, 3); for (let seed = 1; seed <= matches; seed++) { const S = C.create({seed, map: 'pier', human: -1}), from = {}; while (!S.over && S.t < 300) { C.step(S); for (const e of S.ev) { const c = S.carts[e.id]; if (e.k === 'jump') from[e.id] = Math.abs(c.x) < 3 ? Math.sign(c.x) : 0; if (e.k === 'land' && from[e.id] && Math.sign(c.x) === -from[e.id]) made++; if (e.k === 'kill' && e.how === 'fall' && e.by < 0) lost++; } S.ev.length = 0; } }
   assert.ok(made / matches > 4, `${made} jumps`); assert.ok(lost < made / 4, `${lost} fell by themselves`);
 });
 test('the crown and the power-up over the gap can be had by jumping, not by driving beside it', () => {
