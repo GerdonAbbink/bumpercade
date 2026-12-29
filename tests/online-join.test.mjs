@@ -39,3 +39,15 @@ test('short screens keep Back, Join, Host, Public, Friends, Refresh and Sign in 
   assert.match(online, /@media \(max-height:480px\)\{[^@]*#mpL \.b:not\(#quick\),#mp input,#mpL \.row button\{min-height:44px;height:44px\}/);
   assert.match(online, /@media \(max-height:480px\)\{[^@]*\.bar \.b\{min-height:44px\}/);
 });
+
+test('toast, kick, invite and friend Add/Edit stay at least 44px', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(online, /#toasts \.b\{min-height:44px;min-width:44px/);
+  assert.match(online, /#toasts \.x\{width:44px;height:44px/);
+  assert.match(online, /:is\(#who,#sides li\) button\{min-height:44px;min-width:44px/);
+  assert.match(online, /#invF \.b\{min-height:44px;min-width:44px/);
+  assert.match(online, /#mp #addF :is\(input,\.b\)\{height:44px;min-height:44px\}/);
+  assert.match(page, /#acct \.b\{[^}]*min-height:44px;min-width:44px/);
+  assert.doesNotMatch(online, /min-height:40px/);
+  assert.doesNotMatch(online, /height:42px/);
+});

@@ -1,7 +1,7 @@
 // The Garage page: your cart in a window on the left, things to buy and put on at the right.
 (function (root) {
   'use strict';
-  const TABS = {cart: ['Cart', ['skin', 'color']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['kill', 'death']], extras: ['Extras', ['horn', 'top']]};
+  const TABS = {cart: ['Cart', ['color', 'skin']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['kill', 'death']], extras: ['Extras', ['horn', 'top']]};
   const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', kill: 'What the others get when you wreck them', death: 'How you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
@@ -10,7 +10,7 @@
     document.head.insertAdjacentHTML('beforeend', `<style>
 #menu[data-page=garage]{background:linear-gradient(90deg,#07071200 46%,#070712f2 56%);padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb));overflow:hidden}
 #menu[data-page=garage],#garage,#garL{touch-action:pan-y}#menu[data-page=garage] #garage{display:grid}#garage{max-width:none;margin:0;height:100%;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:12px 20px}
-#garH{grid-column:1/-1;display:flex;gap:8px;align-items:center}#garH .b{min-height:44px;padding:0 14px;font-size:16px}#garH .b[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}#garH .back{margin-right:8px}
+#garH{grid-column:1/-1;display:flex;gap:8px;align-items:center}#garH .b{min-height:44px;padding:0 14px;font-size:16px}#garH .b[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#070712}#garH .back{margin-right:8px}
 #garBank{margin-left:auto;color:var(--l);font-weight:700;font-size:20px;white-space:nowrap;text-shadow:0 1px 4px #000}
 #garL{display:flex;align-items:end;min-width:0}#garBar{display:flex;gap:12px;align-items:center;width:100%;padding:8px 8px 8px 16px;border-radius:14px;background:#0d0e20e6;border:2px solid #0e6b7c}#garBar b{flex:1;font-size:19px;line-height:1.15}#garBar small{display:block;color:var(--mut);font-size:14px;font-weight:500}
 #garDo{min-width:130px}#garDo.buy{background:var(--l);box-shadow:none}#garDo:disabled{opacity:1;background:#1c1d36;color:var(--mut);box-shadow:none}
@@ -18,6 +18,7 @@
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.shelf .b{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;min-height:92px;font-size:15px;line-height:1.15;letter-spacing:0}.shelf .b.slim{min-height:64px}.shelf .b[aria-pressed=true]{border-color:var(--c);background:#123244}
 .shelf i{width:32px;height:32px;border-radius:50%;background:var(--k)}.shelf small{font-size:14px;font-weight:500;color:var(--mut)}.shelf .on small{color:var(--c)}.shelf .have small{color:var(--ink)}
 @media (min-width:641px) and (max-width:843px){#garH{gap:4px}#garH .b{padding:0 8px;font-size:14px;letter-spacing:0}#garH .back{margin-right:2px}#garBank{font-size:15px}}
+@media (max-height:400px){#menu[data-page=garage]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#garage{gap:6px 10px}#garH .b{min-height:44px;padding:0 8px;font-size:14px}#garR{gap:4px}#garR h2{font-size:13px}#garR h2:not(:first-child){margin-top:2px}.shelf{gap:4px;grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}.shelf .b{min-height:52px;padding:4px 2px;font-size:13px;gap:2px}.shelf .b.slim{min-height:44px}.shelf i{width:22px;height:22px}.shelf small{font-size:12px}#garBar{padding:6px 6px 6px 10px}#garDo{min-width:100px;min-height:44px}}
 @media (max-width:640px){#menu[data-page=garage]{background:linear-gradient(0deg,#070712f2 48%,#07071200 58%)}#garage{grid-template:auto minmax(0,1fr) minmax(0,1.1fr)/minmax(0,1fr)}#garH{flex-wrap:wrap}}
 </style>`);
     menu.insertAdjacentHTML('beforeend', `<section class="page" id="garage"><div id="garH"><button class="b back">Back</button>${Object.entries(TABS).map(([k, t]) => `<button class="b" data-tab="${k}">${t[0]}</button>`).join('')}<span id="garBank"></span></div><div id="garL"><div id="garBar"><b></b><button class="b go" id="garDo"></button></div></div><div id="garR"></div></section>`);
