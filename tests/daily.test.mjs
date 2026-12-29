@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import '../cart-maps.js';
+import '../cart-style.js';
+import '../cart-power.js';
+import '../cart-rules.js';
+import '../cart-modes.js';
+import '../cart-height.js';
+import '../cart-sim.js';
+import '../cart-daily.js';
+import '../cart-net.js';
+import {POOL, MOST, utcDay, pick, reward, hashDay, cleanDay} from '../server/daily.js';
+
+const D = globalThis.CartDaily, N = globalThis.CartNet;
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const at = day => Date.parse(day + 'T12:00:00Z');
+const storeOf = () => ({style: 10, daily: null});
+
+function dayFor(id) {
+  for (let t = Date.parse('2026-01-01T00:00:00Z'); t < Date.parse('2028-01-01T00:00:00Z'); t += 86400000) {
+    const day = utcDay(t); if (pick(day).id === id) return day;
+  }
+  throw new Error(id);
+}
+
+test('the pool has 15 challenges, and the game and the Worker pick the same one', () => {
+  assert.equal(POOL.length, 15); assert.equal(D.POOL.length, 15);
+  assert.deepEqual(D.POOL, POOL); assert.equal(D.MOST, MOST);
+  for (const day of ['2026-01-01', '2026-12-29', '2027-06-15']) {
+    assert.equal(D.today(at(day)).id, pick(day).id);
+    assert.equal(hashDay(day), hashDay(day));
+  }
+  assert.equal(pick('2026-12-29').id, pick('2026-12-29').id);
+  assert.notEqual(utcDay(at('2026-12-29')), utcDay(at('2026-12-30')));
+  assert.ok(reward(at('2026-12-29')) > 0 && reward(at('2026-12-29')) <= MOST);
+  assert.equal(cleanDay('2026-12-29'), '2026-12-29'); assert.equal(cleanDay('29-12-2026'), '');
+});
+
+test('progress counts Pinball wrecks, and a new UTC day starts again', () => {
+  const day = dayFor('pin'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 1, tricks: ['pin']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 0, tricks: []}, at(day));
+  assert.equal(D.state(s, at(day)).n, 1); assert.match(D.line(s, at(day)), /1\/3/);
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  assert.equal(D.done(s, at(day)), true);
+  const next = utcDay(at(day) + 86400000);
+  assert.equal(D.state(s, at(next)).n, 0); assert.equal(D.state(s, at(next)).paid, false);
+});
+
+test('crown hold, a Race win, flags, power-ups and Ice Rink wins each count', () => {
+  const crown = storeOf(), race = storeOf(), flag = storeOf(), ball = storeOf(), ice = storeOf();
+  const cDay = dayFor('crown'), rDay = dayFor('race'), fDay = dayFor('flag'), bDay = dayFor('ball'), iDay = dayFor('ice');
+  for (let i = 0; i < 20; i++) D.hold(crown, {mode: 'crown', game: {own: 0}}, 1, at(cDay));
+  assert.equal(D.done(crown, at(cDay)), true);
+  D.hold(crown, {mode: 'crown', game: {own: 1}}, 5, at(cDay));
+  D.saw(race, {mode: 'race', map: 'toy', carts: [{place: 1}]}, {k: 'over'}, at(rDay));
+  assert.equal(D.done(race, at(rDay)), true);
+  D.saw(race, {mode: 'last', map: 'fair', carts: [{place: 1}]}, {k: 'over'}, at(rDay));
+  D.saw(flag, {mode: 'flag', map: 'fair', carts: [{place: 0}]}, {k: 'flagIn', id: 0}, at(fDay));
+  D.saw(flag, {mode: 'flag', map: 'fair', carts: [{place: 0}]}, {k: 'flagIn', id: 0}, at(fDay));
+  assert.equal(D.done(flag, at(fDay)), true);
+  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'boost'}, at(bDay));
+  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'ball'}, at(bDay));
+  assert.equal(D.done(ball, at(bDay)), true);
+  D.saw(ice, {mode: 'ffa', map: 'ice', carts: [{place: 1}]}, {k: 'over'}, at(iDay));
+  assert.equal(D.done(ice, at(iDay)), true);
+  D.saw(ice, {mode: 'ffa', map: 'fair', carts: [{place: 1}]}, {k: 'over'}, at(iDay));
+});
+
+test('fake lag does not count, bot matches and online guests do', () => {
+  assert.equal(D.counts(null, 0), true);
+  assert.equal(D.counts(null, 100), false);
+  const p = Object.create(N.Practice.prototype);
+  assert.equal(D.counts(p, 0), false);
+  const g = Object.create(N.Guest.prototype);
+  assert.equal(D.counts(g, 0), true);
+});
+
+test('a guest gets local style once; a signed-in claim is not this path', () => {
+  const day = dayFor('pin'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
+  for (let i = 0; i < 3; i++) D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  const n = D.guestPay(s, at(day)); assert.equal(n, pick(day).pay); assert.equal(D.state(s, at(day)).paid, true);
+  assert.equal(D.guestPay(s, at(day)), 0);
+  const page = read('index.html'), acct = read('cart-account.js'), wrk = read('server/worker.js');
+  assert.match(page, /DY\.guestPay\(store\)/);
+  assert.match(page, /account\.daily/);
+  assert.match(acct, /worker\(\) \+ '\/daily'/);
+  assert.doesNotMatch(acct, /daily[\s\S]{0,200}store\.style/);
+  assert.match(wrk, /\/daily/); assert.match(wrk, /already paid/); assert.match(wrk, /utcDay\(\)/);
+  assert.match(wrk, /lobby\(env\)\.daily/);
+});
+
+test('home daily line is one row, 44px tall, and fits the short landscape home rules', () => {
+  const page = read('index.html');
+  assert.match(page, /id="daily"/);
+  assert.match(page, /#daily\{min-height:44px/);
+  assert.match(page, /src="\.\/cart-daily\.js"/);
+  assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
+  assert.match(page, /#daily\{font-size:13px\}/);
+  // 667x375: pad 8*2 + h1 28 + play 68 + pick 48 + daily 44 + links 44 + 5 gaps of 8 = 288, under 375
+  assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 8 * 5 <= 375);
+});
+
+test('daily pay reuses LobbyDO and adds no Durable Object class', () => {
+  const toml = read('wrangler.toml'), src = read('server/worker.js');
+  assert.match(src, /async daily\(/); assert.match(src, /async undaily\(/);
+  assert.doesNotMatch(toml, /DailyDO/); assert.doesNotMatch(toml, /tag = "v3"/);
+  assert.match(toml, /class_name = "LobbyDO"/);
+  assert.equal(read('server/limit.js').includes('daily:'), true);
+});

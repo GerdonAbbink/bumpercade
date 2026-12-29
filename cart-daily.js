@@ -1,0 +1,70 @@
+// Daily challenge: one task a day, the same for everybody. Progress stays on this device. Only numbers, no drawing.
+// Needs nothing. Loaded after cart-style.js. The Worker uses the same pool in server/daily.js.
+(function (root) {
+  'use strict';
+  const MOST = 2000;
+  const POOL = [
+    {id: 'pin', say: 'Get 3 Pinball wrecks', need: 3, pay: 800, kind: 'trick', trick: 'pin'},
+    {id: 'king', say: 'Get 2 Kingslayer wrecks', need: 2, pay: 1000, kind: 'trick', trick: 'king'},
+    {id: 'air', say: 'Get 3 Air mail wrecks', need: 3, pay: 800, kind: 'trick', trick: 'air'},
+    {id: 'slip', say: 'Get 3 Slip and slide wrecks', need: 3, pay: 800, kind: 'trick', trick: 'slip'},
+    {id: 'rush', say: 'Get 2 Double wrecks', need: 2, pay: 800, kind: 'trick', trick: 'rush'},
+    {id: 'wreck', say: 'Wreck 8 carts', need: 8, pay: 800, kind: 'wreck'},
+    {id: 'race', say: 'Win a Race', need: 1, pay: 1000, kind: 'win', mode: 'race'},
+    {id: 'crown', say: 'Hold the crown 20 s', need: 20, pay: 1000, kind: 'crown'},
+    {id: 'last', say: 'Win Last standing', need: 1, pay: 1000, kind: 'win', mode: 'last'},
+    {id: 'gold', say: 'Win Gold Rush', need: 1, pay: 1000, kind: 'win', mode: 'gold'},
+    {id: 'infect', say: 'Win Infected', need: 1, pay: 1000, kind: 'win', mode: 'infect'},
+    {id: 'flag', say: 'Score 2 flags', need: 2, pay: 1000, kind: 'flag'},
+    {id: 'power', say: 'Take 4 power-ups', need: 4, pay: 600, kind: 'take'},
+    {id: 'ball', say: 'Get the Wrecking ball', need: 1, pay: 800, kind: 'take', item: 'ball'},
+    {id: 'ice', say: 'Win on Ice Rink', need: 1, pay: 1000, kind: 'win', map: 'ice'}
+  ];
+  const utc = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+  function hash(day) { let h = 2166136261; for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619); return h >>> 0; }
+  const today = (now = Date.now()) => POOL[hash(utc(now)) % POOL.length];
+  const payOf = t => { const n = Math.floor(+t.pay) || 0; return n > 0 && n <= MOST ? n : 0; };
+
+  // store.daily = {d, n, paid, hold}. A new UTC day starts at zero
+  function state(store, now = Date.now()) {
+    const d = utc(now), t = today(now); store = store || {};
+    if (!store.daily || store.daily.d !== d) store.daily = {d, n: 0, paid: false, hold: 0};
+    const s = store.daily; s.n = Math.max(0, Math.min(t.need, Math.floor(+s.n) || 0)); s.paid = !!s.paid; s.hold = Math.max(0, +s.hold || 0); return s;
+  }
+  const done = (store, now) => { const t = today(now), s = state(store, now); return s.n >= t.need; };
+  function bump(store, n, now = Date.now()) {
+    const t = today(now), s = state(store, now); if (s.paid || s.n >= t.need || !(n > 0)) return s;
+    s.n = Math.min(t.need, s.n + n); return s;
+  }
+  // Fake lag is only a test, same as style pay: it does not count. Bot matches and online matches do
+  function counts(net, lag) {
+    if (lag) return false;
+    const P = root.CartNet && root.CartNet.Practice; return !(P && net instanceof P);
+  }
+  function saw(store, S, e, now = Date.now()) {
+    if (!S || !e) return state(store, now); const t = today(now);
+    if (t.kind === 'trick' && e.k === 'kill' && e.by === 0 && Array.isArray(e.tricks) && e.tricks.includes(t.trick)) bump(store, 1, now);
+    if (t.kind === 'wreck' && e.k === 'kill' && e.by === 0) bump(store, 1, now);
+    if (t.kind === 'flag' && e.k === 'flagIn' && e.id === 0) bump(store, 1, now);
+    if (t.kind === 'take' && e.k === 'take' && e.id === 0 && (!t.item || e.item === t.item)) bump(store, 1, now);
+    if (t.kind === 'win' && e.k === 'over' && S.carts[0] && S.carts[0].place === 1 && (!t.mode || S.mode === t.mode) && (!t.map || S.map === t.map)) bump(store, 1, now);
+    return state(store, now);
+  }
+  // crown hold is seconds, not an event. Count whole seconds so the home line can show 7/20
+  function hold(store, S, dt, now = Date.now()) {
+    const t = today(now); if (t.kind !== 'crown' || !S || S.mode !== 'crown' || !S.game || S.game.own !== 0 || !(dt > 0)) return state(store, now);
+    const s = state(store, now); if (s.paid || s.n >= t.need) return s;
+    s.hold += dt; const n = Math.min(t.need, Math.floor(s.hold)); if (n > s.n) s.n = n; return s;
+  }
+  function line(store, now = Date.now()) {
+    const t = today(now), s = state(store, now), p = `${Math.min(s.n, t.need)}/${t.need}`;
+    return `${t.say}  ${p}  ${s.paid ? 'done' : '+' + payOf(t)}`;
+  }
+  // guest: pay local style once. Signed-in players never use this: the Worker writes the bank
+  function guestPay(store, now = Date.now()) {
+    const t = today(now), s = state(store, now); if (s.paid || s.n < t.need) return 0;
+    s.paid = true; return payOf(t);
+  }
+  function mark(store, now = Date.now()) { state(store, now).paid = true; }
+  root.CartDaily = {MOST, POOL, utc, today, state, done, bump, counts, saw, hold, line, guestPay, mark, payOf};
+})(typeof window !== 'undefined' ? window : globalThis);
