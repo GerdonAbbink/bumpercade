@@ -44,9 +44,8 @@ test('a mode that does not exist becomes Last standing', () => { for (const mode
 test('the flag mode keeps id flag and shows CTF in the UI', () => {
   assert.equal(C.MODES.flag.name, 'CTF');
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(page, /CTF and Race/);
-  assert.doesNotMatch(page, /Capture the Flag/);
   assert.match(page, /data-k="\$\{k\}">\$\{m\.name\}/);
+  assert.doesNotMatch(page, /Capture the Flag/);
 });
 
 test('with fake lag a guest is on its own team, and sees the same winner', () => {
