@@ -648,7 +648,7 @@ function frame(dt, now) {
       const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
-    else if (tvFill && window.CartTv) { const q = CartTv.arenaEye(now, S.wide || 40); eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
+    else if (tvFill && window.CartTv) { const q = CartTv.lobbyEye(now, S.wide || 40); eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
@@ -670,7 +670,7 @@ for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e 
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
 function aside(p) {
   if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640;
-  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' ? .23 : .27), p === 'home' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' ? .40 : .27), p === 'home' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
 }
 function show(dt, now) {
   S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it

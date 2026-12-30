@@ -20,10 +20,20 @@
 #code{font-weight:700;font-size:44px;line-height:1;letter-spacing:.12em;color:var(--l);user-select:text;-webkit-user-select:text}
 #tvBox{position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;background:linear-gradient(90deg,#07071200 34%,#070712d9 56%,#070712 72%)}
 #tvBox[hidden],#tvId[hidden]{display:none!important}
-#tvBox .in{width:min(430px,46vw);display:grid;gap:14px;justify-items:stretch;text-align:center}
+#tvBox .in{width:min(460px,48vw);display:grid;gap:12px;justify-items:stretch;text-align:center}
 #tvBig{font-weight:700;font-size:clamp(42px,7vw,84px);letter-spacing:.16em;color:var(--l);line-height:1}
-#tvWho{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:20px;text-align:left}
-#tvWho li{display:flex;align-items:center;gap:10px}#tvWho i{width:14px;height:14px;border-radius:4px;background:currentColor}
+#tvSlots{font-weight:700;font-size:18px;letter-spacing:.08em;color:var(--l)}
+#tvWho{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:18px;text-align:left}
+#tvWho li{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 10px;border-radius:4px 12px;background:#101026cc}
+#tvWho i{width:16px;height:16px;border-radius:4px;background:currentColor;flex:none}
+#tvWho b{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tvWho small{color:var(--mut);font-weight:500;font-size:13px}
+#tvWho .mgr{color:#070712;background:var(--l);border-radius:4px 10px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.04em}
+#tvWho .bot{opacity:.78}
+#tvSet{display:grid;gap:4px;text-align:left;font-size:15px;color:var(--ink)}
+#tvSet div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff17;padding-top:4px}
+#tvSet span{color:var(--mut)}
+#tvDay{color:var(--l);font-weight:700;font-size:14px;letter-spacing:.04em}
 #tvId{position:fixed;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));z-index:7;font-weight:700;font-size:18px;letter-spacing:.14em;color:var(--l);text-shadow:0 1px 4px #000;pointer-events:none}
 body.tv #hud,body.tv #top,body.tv #bank,body.tv #inst{display:none!important}
 body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}:is(#who,#sides li) small{color:var(--mut)}#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}#sides>div>button{width:100%;height:44px;padding:0 4px;border-radius:4px 14px;border:2px solid #ffffff2e;background:#101026d0;font-size:16px}#sides>div>button:disabled{opacity:.5}#sides button small{margin-left:8px;font-weight:500;font-size:14px;color:var(--mut)}#sides li{gap:4px;overflow-wrap:anywhere}#sides li button{padding:0 8px!important;min-width:44px;min-height:44px;flex:none;white-space:nowrap}#sides ul{list-style:none;margin:4px 0;padding:0 0 0 4px;font-size:17px}:is(#who,#sides) li{display:flex;align-items:center;gap:8px;min-height:44px}:is(#who,#sides) li button{margin-left:auto}:is(#who,#sides li) button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
@@ -37,7 +47,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
 @media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:44px;height:44px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:44px}#toasts{left:auto;right:calc(12px + var(--sr));transform:none;top:calc(64px + var(--st));width:min(280px,42vw)}}
 @media (max-width:640px){#rec{flex-wrap:wrap}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
-  document.body.insertAdjacentHTML('beforeend', '<div id="tvBox" hidden><div class="in"><div id="tvBig"></div><ul id="tvWho"></ul></div></div><div id="tvId" hidden></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="tvBox" hidden><div class="in"><div id="tvBig"></div><div id="tvSlots"></div><ul id="tvWho"></ul><div id="tvDay" hidden></div><div id="tvSet"></div></div></div><div id="tvId" hidden></div>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
@@ -94,23 +104,50 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   }
   function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
   function phonesIn() { return [...people].filter(([id]) => id); }
+  const PAL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], hex = n => '#' + n.toString(16).padStart(6, '0'), SKILL = ['Easy', 'Normal', 'Hard'];
+  function tvCols() {
+    const looks = phonesIn().map(([id]) => wears.get(id) || null), bots = Math.max(0, PEOPLE - looks.length);
+    return LK.colors([...looks, ...Array(bots).fill(null)], PAL);
+  }
+  function tvRow(name, color, {mgr, bot} = {}) {
+    const li = el('li', '', {className: bot ? 'bot' : ''}); li.style.color = color;
+    li.append(el('i', ''), el('b', name));
+    if (mgr) li.append(el('span', 'Manager', {className: 'mgr'}));
+    if (bot) li.append(el('small', 'Bot'));
+    return li;
+  }
+  function fillTvLobby() {
+    const list = phonesIn(), cols = tvCols(), names = ['Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo', 'Zap'];
+    $('tvSlots').textContent = `${list.length}/8`;
+    $('tvWho').textContent = '';
+    list.forEach(([id, n], i) => $('tvWho').append(tvRow(n, hex(cols[i]), {mgr: id === info.mgr})));
+    const used = new Set(list.map(([, n]) => n)), bots = names.filter(n => !used.has(n));
+    for (let i = 0; i < PEOPLE - list.length; i++) $('tvWho').append(tvRow(bots[i] || `Bot ${i + 1}`, hex(cols[list.length + i]), {bot: true}));
+    const rules = RU.names(rulesOn()), skill = SKILL[info.skill] || 'Normal';
+    const rows = [['Mode', modeName(info.mode)], ['Map', mapName(info.map)]];
+    if (info.mode === 'race') rows.push(['Laps', String(lapsOn())]);
+    rows.push(['Bots', `${PEOPLE - list.length} · ${skill}`], ['Advanced', rules.length ? rules.join(', ') : 'None']);
+    $('tvSet').textContent = '';
+    for (const [k, v] of rows) $('tvSet').append(el('div', '', {}, el('span', k), el('b', v)));
+    const day = window.CartDay && CartDay.on(info.mode);
+    $('tvDay').hidden = !day; $('tvDay').textContent = day ? 'Mode of the day' : '';
+  }
   function drawTv() {
     const playing = !!G.net, list = phonesIn(), code = R && R.code || '';
     const showMenu = on => { if ($('menu').hidden === !on) return; $('menu').hidden = !on; };
     document.body.classList.add('tv'); document.body.classList.toggle('tvplay', playing || list.length > 0);
     if ($('tvId')) { $('tvId').textContent = code; $('tvId').hidden = !list.length && !playing; }
-    if (state === 'wait') { showMenu(true); if (G.page !== 'home') G.go('home'); $('tvBox').hidden = false; $('tvBig').textContent = '…'; $('tvWho').textContent = ''; return; }
+    if (state === 'wait') { showMenu(true); if (G.page !== 'home') G.go('home'); $('tvBox').hidden = false; $('tvBig').textContent = '…'; $('tvWho').textContent = ''; $('tvSlots').textContent = ''; $('tvSet').textContent = ''; $('tvDay').hidden = true; return; }
     if (playing) { $('tvBox').hidden = true; showMenu(false); $('hud').hidden = true; return; }
     if (!list.length) {
       showMenu(true); if (G.page !== 'home') G.go('home');
-      $('tvBox').hidden = false; $('tvBig').textContent = code; $('tvWho').textContent = '';
+      $('tvBox').hidden = false; $('tvBig').textContent = code; fillTvLobby();
       for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = true;
       return;
     }
     for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false;
     showMenu(false); $('tvBox').hidden = false; $('tvBig').textContent = '';
-    $('tvWho').textContent = '';
-    for (const [id, n] of list) { const li = document.createElement('li'); li.style.color = G.sideCss ? '#22f0ff' : '#fff'; const pip = document.createElement('i'); li.append(pip, document.createTextNode(n + (id === info.mgr ? ' · picks' : ''))); $('tvWho').append(li); }
+    fillTvLobby();
     G.preview(info.map);
   }
   function pickMgr() { info.mgr = phones()[0] || 0; }
@@ -190,7 +227,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
         open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, tv ? 'TV' : myName()); sides.set(0, G.side); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); if (friends) friends.load(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (!sides.has(id)) sides.set(id, onSide(0) > onSide(1) ? 1 : 0); if (tv && host && !info.mgr) info.mgr = id; if (H && G.net === H) enter(id, 0); tell(); },
         left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); sides.delete(id); if (H) H.unseat(id); if (tv && host && id === info.mgr) pickMgr(); tell(); },
-        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); else if (tv && id === info.mgr && m.t === 'cfg') applyCfg(m); else if (tv && id === info.mgr && m.t === 'go' && !G.net) start(); } else if (id === 0) fromHost(m); },
+        data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); if (tv) draw(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'side') toSide(id, m.side); else if (tv && id === info.mgr && m.t === 'cfg') applyCfg(m); else if (tv && id === info.mgr && m.t === 'go' && !G.net) start(); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, laps: info.laps, at: Date.now()};

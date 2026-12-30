@@ -41,6 +41,12 @@ test('the arena cam sits high and turns, the race cam keeps the pack', () => {
   assert.equal(Tv.peek(Tv.PEEK_FOR + .1, [0, 1]), -1);
 });
 
+test('the TV lobby cam sits lower and to the side, still on the arena', () => {
+  const a = Tv.lobbyEye(0, 40), b = Tv.lobbyEye(10, 40), top = Tv.arenaEye(0, 40);
+  assert.ok(a.y < top.y); assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20);
+  assert.notEqual(a.x, b.x); assert.equal(a.lx, 0); assert.equal(a.lz, 0);
+});
+
 test('a TV host does not keep cart 0, a phone can take it', () => {
   const h = new N.Host({n: 8, seed: 2, tv: true}, () => {});
   assert.equal(h.tv, true); assert.equal(h.S.human, -1);
@@ -54,10 +60,14 @@ test('the page has TV mode on desktop, hub count only in a match, VERSION 14', (
   const page = read('index.html'), look = read('map-look.js'), online = read('cart-online.js'), net = read('cart-net.js');
   assert.match(page, /id="tvB"/); assert.match(page, /TV mode/); assert.match(page, /body\.desk #tvB\{display:block\}/);
   assert.match(page, /cart-tv\.js/); assert.match(page, /D\.tick\(S, dt, now, live\)/);
+  assert.match(page, /CartTv\.lobbyEye\(now, S\.wide \|\| 40\)/);
+  assert.match(page, /p === 'home' \? \.40 : \.27/);
   assert.match(look, /const H = on && S && S\.hub/);
   assert.match(online, /tvHost/); assert.match(online, /info\.mgr/); assert.match(online, /t: 'go'/);
   assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /if \(tv && host && !G\.net && H\) ended\(\)/);
   assert.match(online, /if \(tv && host\) \{ if \(!G\.net && H\) \{ ended\(\); draw\(\); \} return; \}/);
+  assert.match(online, /id="tvSlots"/); assert.match(online, /Manager/); assert.match(online, /Mode of the day/);
+  assert.match(online, /fillTvLobby/); assert.match(online, /LK\.colors/);
   assert.doesNotMatch(online, /body\.tv #hud,body\.tv #top,body\.tv #film/);
   assert.match(net, /VERSION = 14/);
   assert.match(read('server/worker.js'), /searchParams\.get\('tv'\) === '1'/);
