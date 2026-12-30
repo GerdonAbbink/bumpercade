@@ -13,15 +13,15 @@
     const t = (times || []).filter(x => now - x <= gap && now - x >= 0);
     return t.length >= 2;
   }
-  // top-down drone, slowly turning, whole arena in view
+  // TV match: same side angle as the lobby, whole arena in view
   function arenaEye(now, wide = 40) {
-    const a = now * .07, r = Math.max(36, wide * 1.05);
-    return {x: Math.sin(a) * 6, y: r * 1.25, z: Math.cos(a) * 6, lx: 0, ly: 0, lz: 0};
+    const a = now * .07, r = Math.max(36, wide * 1.15);
+    return {x: Math.sin(a) * r * .92, y: r * .40, z: Math.cos(a) * r * .92, lx: 0, ly: 5.5, lz: 0};
   }
-  // TV lobby: lower, more to the side, still the whole arena
+  // TV lobby: lower, more to the side, still the whole arena. ly 5.5 tilts up a bit from 1.4
   function lobbyEye(now, wide = 40) {
     const a = now * .055, r = Math.max(30, wide * .95);
-    return {x: Math.sin(a) * r * .92, y: r * .40, z: Math.cos(a) * r * .92, lx: 0, ly: 1.4, lz: 0};
+    return {x: Math.sin(a) * r * .92, y: r * .40, z: Math.cos(a) * r * .92, lx: 0, ly: 5.5, lz: 0};
   }
   // race: keep the pack in view, lean toward the leader. peek: cart id for a short chase cam, or -1
   function packEye(carts, now, peek = -1) {
@@ -39,8 +39,8 @@
     const cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
     const lead = [...live].sort((a, b) => (a.place || 99) - (b.place || 99) || (b.pts || 0) - (a.pts || 0) || a.id - b.id)[0];
     const lx = cx + (lead.x - cx) * .38, lz = cz + (lead.z - cz) * .38;
-    const span = Math.max(22, maxx - minx, maxz - minz) + 18, a = now * .05;
-    return {x: lx + Math.sin(a) * span * .12, y: span * 1.05, z: lz + Math.cos(a) * span * .12, lx, ly: 0, lz};
+    const span = Math.max(22, maxx - minx, maxz - minz) + 18, a = now * .05, dist = span * 1.15;
+    return {x: lx + Math.sin(a) * dist * .92, y: dist * .40, z: lz + Math.cos(a) * dist * .92, lx, ly: 5.5, lz};
   }
   // which cart the race cam peeks at, or -1
   function peek(now, ids) {

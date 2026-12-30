@@ -620,7 +620,7 @@ function frame(dt, now) {
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = !film && net && net.off; if (net && !film) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
   const tvFill = tvOn() && window.online && online.state === 'room' && !net && online.people && [...online.people.keys()].some(id => id);
-  const stage = mode === 'menu' && page !== 'end' && !tvFill; aside(stage && (page === 'home' || page === 'garage') ? page : '');
+  const stage = mode === 'menu' && page !== 'end' && !tvFill; aside(tvOn() && !stage ? 'tv' : stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
     v.g.position.set(v.px + (c.x - v.px) * k, v.py + (c.y - v.py) * k, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.y += off[i].y; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
@@ -670,7 +670,7 @@ for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e 
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
 function aside(p) {
   if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640;
-  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' ? .40 : .27), p === 'home' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' || p === 'tv' ? .40 : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
 }
 function show(dt, now) {
   S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it

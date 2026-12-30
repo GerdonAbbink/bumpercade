@@ -32,19 +32,20 @@ test('two wrecks within 3 seconds count as a double wreck', () => {
 });
 
 test('the arena cam sits high and turns, the race cam keeps the pack', () => {
-  const a = Tv.arenaEye(0, 40), b = Tv.arenaEye(10, 40);
-  assert.ok(a.y > 40); assert.notEqual(a.x, b.x);
+  const a = Tv.arenaEye(0, 40), b = Tv.arenaEye(10, 40), lobby = Tv.lobbyEye(0, 40);
+  assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20); assert.notEqual(a.x, b.x);
+  assert.ok(Math.abs(a.y / Math.hypot(a.x, a.z) - lobby.y / Math.hypot(lobby.x, lobby.z)) < .05);
   const carts = [{id: 0, alive: true, x: -10, z: 0, head: 0, pts: 1, place: 2}, {id: 1, alive: true, x: 12, z: 4, head: 1, pts: 3, place: 1}];
-  const p = Tv.packEye(carts, 0, -1); assert.ok(p.y > 20);
+  const p = Tv.packEye(carts, 0, -1); assert.ok(p.y > 10); assert.ok(Math.hypot(p.x - p.lx, p.z - p.lz) > 20);
   const peek = Tv.packEye(carts, 0, 1); assert.ok(peek.y < 12);
   assert.equal(Tv.peek(0, [0, 1]) >= 0, true);
   assert.equal(Tv.peek(Tv.PEEK_FOR + .1, [0, 1]), -1);
 });
 
 test('the TV lobby cam sits lower and to the side, still on the arena', () => {
-  const a = Tv.lobbyEye(0, 40), b = Tv.lobbyEye(10, 40), top = Tv.arenaEye(0, 40);
-  assert.ok(a.y < top.y); assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20);
-  assert.notEqual(a.x, b.x); assert.equal(a.lx, 0); assert.equal(a.lz, 0);
+  const a = Tv.lobbyEye(0, 40), b = Tv.lobbyEye(10, 40);
+  assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20);
+  assert.notEqual(a.x, b.x); assert.equal(a.lx, 0); assert.equal(a.lz, 0); assert.equal(a.ly, 5.5);
 });
 
 test('a TV host does not keep cart 0, a phone can take it', () => {
@@ -61,7 +62,8 @@ test('the page has TV mode on desktop, hub count only in a match, VERSION 14', (
   assert.match(page, /id="tvB"/); assert.match(page, /TV mode/); assert.match(page, /body\.desk #tvB\{display:block\}/);
   assert.match(page, /cart-tv\.js/); assert.match(page, /D\.tick\(S, dt, now, live\)/);
   assert.match(page, /CartTv\.lobbyEye\(now, S\.wide \|\| 40\)/);
-  assert.match(page, /p === 'home' \? \.40 : \.27/);
+  assert.match(page, /p === 'home' \|\| p === 'tv' \? \.40 : \.27/);
+  assert.match(page, /tvOn\(\) && !stage \? 'tv'/);
   assert.match(look, /const H = on && S && S\.hub/);
   assert.match(online, /tvHost/); assert.match(online, /info\.mgr/); assert.match(online, /t: 'go'/);
   assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /if \(tv && host && !G\.net && H\) ended\(\)/);
