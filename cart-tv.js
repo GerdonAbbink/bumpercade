@@ -18,6 +18,11 @@
     const a = now * .07, r = Math.max(36, wide * 1.05);
     return {x: Math.sin(a) * 6, y: r * 1.25, z: Math.cos(a) * 6, lx: 0, ly: 0, lz: 0};
   }
+  // TV lobby: lower, more to the side, still the whole arena
+  function lobbyEye(now, wide = 40) {
+    const a = now * .055, r = Math.max(30, wide * .95);
+    return {x: Math.sin(a) * r * .92, y: r * .40, z: Math.cos(a) * r * .92, lx: 0, ly: 1.4, lz: 0};
+  }
   // race: keep the pack in view, lean toward the leader. peek: cart id for a short chase cam, or -1
   function packEye(carts, now, peek = -1) {
     const live = (carts || []).filter(c => c && c.alive);
@@ -44,6 +49,6 @@
     if (into > PEEK_FOR) return -1;
     return list[slot % list.length];
   }
-  const api = {DESK, GAP, PEEK, PEEK_FOR, uaTv, desk, rush, arenaEye, packEye, peek};
+  const api = {DESK, GAP, PEEK, PEEK_FOR, uaTv, desk, rush, arenaEye, lobbyEye, packEye, peek};
   if (typeof module !== 'undefined') module.exports = api; else root.CartTv = api;
 })(typeof window !== 'undefined' ? window : globalThis);
