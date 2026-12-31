@@ -51,7 +51,7 @@ test('double knockback, tiny carts, all ice and one life do what they say', () =
   for (const map of MAPS) { const S = C.create({map, rules: ['ice'], seed: 2}); for (let i = 0; i < 3000 && !S.over; i++) { C.step(S); for (const c of S.carts) if (c.alive && c.on) assert.ok(['ice', 'fresh'].includes(c.on), `${map}: ${c.on}`); } assert.ok(!S.ev.some(e => e.k === 'rain' || e.k === 'bell')); }
   // tiny carts fit past each other, and touch the wall later
   const S = C.create({rules: ['tiny']}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 2, z: -20, vx: 0, vz: 0})); C.step(S, still); assert.ok(!S.ev.some(e => e.k === 'bump')); assert.equal(S.carts[1].x, -18);
-  Object.assign(S.carts[0], {x: 0, z: 27, vx: 0, vz: 9}); C.step(S, still); assert.ok(Math.abs(CartMaps.near(S.map, S.carts[0].x, S.carts[0].z).d - S.rad) < .2);
+  Object.assign(S.carts[0], {x: 0, z: 30.5, vx: 0, vz: 9}); C.step(S, still); assert.ok(Math.abs(CartMaps.near(S.map, S.carts[0].x, S.carts[0].z).d - S.rad) < .2);
 });
 
 test('a guest plays with the rules of the host, and sees the same bounty', () => {
