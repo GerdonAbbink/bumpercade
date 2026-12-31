@@ -192,3 +192,46 @@ test('customize and rooms pick laps, guests see them, auto rooms stay on 3, and 
   assert.match(online, /info\.auto \? 0 : G\.skill/); // auto rooms keep easy bots and default laps
   assert.doesNotMatch(page, /Race is three laps|Three laps|three laps/);
 });
+
+// two carts one behind the other on the long straight of Toy Town, both at full gas
+const chase = (gap, side = 0) => {
+  const S = make({map: 'toys', n: 2}), [a, b] = S.carts; for (const c of [a, b]) Object.assign(c, {z: 34, head: Math.PI / 2, vx: 10, vz: 0, prot: 9, pts: 1});
+  a.x = -30; b.x = -30 + gap; a.z += side; return {S, a, b, go: n => { for (let i = 0; i < n; i++) C.step(S, {0: {mx: 1, mz: 0, ram: false}, 1: {mx: 1, mz: 0, ram: false}}); }};
+};
+test('the slipstream: a second close behind somebody shoots you forward and past', () => {
+  const {S, a, b, go} = chase(6); assert.equal(G.lead(S, a), b); assert.equal(G.lead(S, b), null);
+  go(62); assert.ok(S.ev.some(e => e.k === 'sling' && e.id === 0)); assert.ok(a.slingT > 0 && G.speed(S, a) > 1.3); a.z += 3; go(108); assert.ok(a.x > b.x, `${a.x} ${b.x}`); assert.equal(b.slingT, 0);
+});
+test('no slipstream from too far, from beside, from who comes the other way, or through a wall; a spin ends it', () => {
+  for (const [gap, side] of [[12, 0], [6, 3.5]]) { const {S, a} = chase(gap, side); assert.equal(G.lead(S, a), null); }
+  const t = chase(6); t.b.vx = -10; assert.equal(G.lead(t.S, t.a), null);
+  const s = chase(6); s.go(30); assert.ok(s.a.draftT > .3); s.a.spinT = .5; s.go(1); assert.equal(s.a.draftT, 0);
+  const w = make({map: 'toys', n: 2}), [a, b] = w.carts; Object.assign(a, {x: 0, z: 28, head: Math.PI, vx: 0, vz: -9}); Object.assign(b, {x: 0, z: 19, vx: 0, vz: -9}); assert.equal(G.lead(w, a), null);
+});
+test('a box gives the last cart speed more often, and the first one a shield or oil', () => {
+  const S = make({map: 'toys', n: 5}); S.carts.forEach((c, i) => c.pts = 10 - i); const count = c => { const o = {}; for (let i = 0; i < 400; i++) { const k = P.roll(S, c); o[k] = (o[k] || 0) + 1; } return o; }, first = count(S.carts[0]), last = count(S.carts[4]);
+  assert.ok(last.boost > first.boost * 2); assert.ok(first.shield > last.shield * 2); assert.ok(first.oil > last.oil * 2);
+});
+test('the slipstream reaches a guest', () => {
+  const S = make({map: 'toys'}), T = make({map: 'toys'}); S.carts[2].draftT = .5; S.carts[3].slingT = 1.2; N.readState(new DataView(N.packState(S, 1)), T, 0); assert.equal(T.carts[2].draftT, .5); assert.equal(T.carts[3].slingT, 1.2);
+});
+test('every road is a cart wider than it was', () => { for (const [map, w] of [['toys', 13], ['canyon', 13], ['frost', 14]]) for (const g of CartMaps.MAPS[map].track.gates) assert.ok(Math.abs(g.len - w - 2 * C.RAD) < 1e-6); });
+test('the boxing glove punches the cart straight ahead, once; a shield stops it, and a guest never decides it', () => {
+  const {S, a, b, go} = chase(7); b.prot = 0; a.gloveT = 10; go(20); assert.equal(b.spinT, 0); go(6); assert.equal(a.gloveT, 0); assert.ok(b.spinT > 0); assert.equal(b.by, 0); assert.ok(b.vx < 9); assert.equal(S.ev.filter(e => e.k === 'glove').length, 1); go(60); assert.ok(a.x > b.x - 2.6);
+  const s = chase(7); s.b.prot = 0; s.b.shield = 1; s.a.gloveT = 5; s.go(1); assert.equal(s.b.spinT, 0); assert.equal(s.b.shield, 0); assert.equal(s.a.gloveT, 0);
+  const g = chase(7); g.b.prot = 0; g.a.gloveT = 5; g.S.guess = true; g.go(1); assert.equal(g.b.spinT, 0); assert.ok(g.a.gloveT > 0);
+  const T = make({map: 'toys'}), H = make({map: 'toys'}); H.carts[1].gloveT = 10; N.readState(new DataView(N.packState(H, 1)), T, 0); assert.equal(T.carts[1].gloveT, 10);
+});
+test('the boxing glove is only for the race', () => { for (const map of CartMaps.ids()) assert.ok(CartMaps.MAPS[map].items.every(i => i[0] !== 'glove')); const S = make({map: 'toys'}); S.carts.forEach((c, i) => c.pts = 9 - i); const l = Array.from({length: 200}, () => P.roll(S, S.carts[4])); assert.ok(l.includes('glove')); });
+test('far behind the next cart: turbo and never a glove. Close behind: a glove, and sometimes turbo. In front: never turbo', () => {
+  const S = make({map: 'toys', n: 5}), odds = c => { const o = {glove: 0, turbo: 0}; for (let i = 0; i < 500; i++) { const k = P.roll(S, c); o[k] = (o[k] || 0) + 1; } return o; }; S.carts.forEach((c, i) => Object.assign(c, {pts: 12, x: 20 - i * 4, z: 34})); const last = S.carts[4], near = odds(last);
+  assert.ok(near.glove > 100 && near.turbo > 20 && near.turbo < 130, JSON.stringify(near)); last.x = -20; const far = odds(last); assert.equal(far.glove, 0); assert.ok(far.turbo > 150); last.x = 4; last.pts = 9; assert.equal(odds(last).glove, 0); assert.equal(odds(S.carts[0]).turbo, 0);
+});
+test('turbo is much faster than gas alone, ends by itself, and reaches a guest', () => {
+  const run = t => { const {a, go} = chase(30); a.turboT = t; go(150); return a; }, x = run(0), y = run(2); assert.ok(y.x > x.x + 9, `${y.x} ${x.x}`); assert.equal(y.turboT, 0);
+  const H = make({map: 'toys'}), T = make({map: 'toys'}); H.carts[1].turboT = 3.5; N.readState(new DataView(N.packState(H, 1)), T, 0); assert.equal(T.carts[1].turboT, 3.5);
+});
+test('everybody but the first can get turbo, and it is less likely the more you are in front', () => {
+  const S = make({map: 'toys', n: 5}); S.carts.forEach((c, i) => Object.assign(c, {pts: 12 - i, x: i * 5 - 10, z: 34})); const l = S.carts.map(c => { let n = 0; for (let i = 0; i < 4000; i++) if (P.roll(S, c) === 'turbo') n++; return n; });
+  assert.equal(l[0], 0); for (let i = 1; i < 5; i++) assert.ok(l[i] > l[i - 1], l.join());
+});

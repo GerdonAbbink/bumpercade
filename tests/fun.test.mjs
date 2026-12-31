@@ -147,8 +147,8 @@ test('bots go for tickets and the booth; they hop off the train', () => {
   const I = F.bot(T, T.carts[0]); assert.ok(I && I.ram);
 });
 
-test('host snapshot carries tickets and the guest reads them, VERSION 19', () => {
-  assert.equal(N.VERSION, 19);
+test('host snapshot carries tickets and the guest reads them, VERSION 20', () => {
+  assert.equal(N.VERSION, 20);
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
   for (let i = 0; i < 4; i++) h.step(REST);
@@ -160,4 +160,8 @@ test('host snapshot carries tickets and the guest reads them, VERSION 19', () =>
 test('same seed still same match with fun on', () => {
   const play = () => { const S = C.create({n: 5, seed: 9, skill: 1, human: -1, map: 'fair'}); for (let i = 0; i < 400; i++) C.step(S); return S.carts.map(c => [c.x, c.z, c.tix, c.style]); };
   assert.deepEqual(play(), play());
+});
+
+test('no post stands on a gate where the toy train drives, or it knocks its rider past the gate and that gate never counts', () => {
+  const M = globalThis.CartMaps.MAPS.toys; for (const g of M.track.gates) for (const p of M.posts) assert.ok(Math.hypot(p[0] - g.x, p[1] - g.z) > p[2] + 1.25, `${p}`);
 });

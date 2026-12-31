@@ -61,7 +61,7 @@
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0, draftT: 0, slingT: 0});
     STYLE.life(c); POWER.life(c); HIGH.life(c); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -222,7 +222,7 @@
         if (m > .08) {
           const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = (c.ramT > 0 && !c.slide ? U.ramTurn : TURN) * (c.heavyT > 0 ? HEAVY.turn : 1), by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; if (c.ramT > 0) c.arc += by; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
-          const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
+          const a = U.speed * GAME.speed(S, c) * (c.turboT > 0 ? POWER.KINDS.turbo.speed : c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
         }
         if ((I.ram || c.ramQ) && c.ramCd <= 0 && c.ramT <= 0 && !c.air) { const up = c.beatT > 0 ? PERFECT : 1; c.vx += fx * U.ram * up; c.vz += fz * U.ram * up; c.ramT = .45; c.ramCd += U.ramCd; c.ramQ = false; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; c.ramUp = up; c.beatT = 0; S.ev.push({k: 'ram', id: c.id, perfect: up > 1}); }
       }
@@ -240,6 +240,7 @@
       const h = POWER.struck(c, o, S.rad); if (!h) continue;
       c.bvx -= h.nx * h.v * 1.2; c.bvz -= h.nz * h.v * 1.2; land(S, c, o, h.nx, h.nz, h.v, o.x - h.nx * S.rad, o.z - h.nz * S.rad, true);
     }
+    if (S.mode === 'race' && !S.guess) for (const c of L) if (c.gloveT > 0) punch(S, c);
     for (const c of L) {
       solids(S, c); if (S.over) return;
       if (!c.alive) continue;
@@ -303,6 +304,12 @@
     const v = Math.hypot(a.vx, a.vz) || 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, hard = Math.hypot(v, a.vy); a.vy = HIGH.HOP;
     if (!HIGH.stomps(a) || mates(a, b)) { S.ev.push({k: 'bump', x, z, y: b.y + 1, v: hard}); return; }
     const {vx, vz} = a; land(S, a, b, vx / v, vz / v, hard, x, z); if (b.spinT > 0) { a.vx = vx * .75; a.vz = vz * .75; }
+  }
+  // the boxing glove jumps out at the cart straight ahead: the one whose slipstream c could use. The victim spins almost on the spot, so that c gets past
+  function punch(S, c) {
+    const K = POWER.KINDS.glove; if (c.gloveT > K.time - K.wait) return; const v = GAME.lead(S, c); if (!v || v.prot > 0 || v.immT > 0) return;
+    const x = v.x - c.x, z = v.z - c.z, d = Math.hypot(x, z) || 1; c.gloveT = 0; S.ev.push({k: 'glove', a: c.id, b: v.id});
+    land(S, c, v, x / d, z / d, S.tune.knock, v.x - x / d * S.rad, v.z - z / d * S.rad, true); if (v.spinT > 0) { const s = K.side * (x * Math.cos(c.head) - z * Math.sin(c.head) < 0 ? -1 : 1); v.vx = v.vx * K.slow + z / d * s; v.vz = v.vz * K.slow - x / d * s; }
   }
   // w hits v, which flies off along n. ball: it was the ball of w, not its bumper
   function land(S, w, v, nx, nz, hard, x, z, ball = false) {
@@ -369,7 +376,7 @@
   function hubHit(S, c, x, z) {
     if (S.guess || !S.hub || c.hubT > 0) return;
     c.hubT = HUBGAP; S.hub.n++; S.ev.push({k: 'hub', n: S.hub.n, x, z, id: c.id});
-    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].rare); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
+    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].rare && !POWER.KINDS[k].race); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
   }
   root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, pick, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, BEAT, PERFECT, RING, HUB, rams, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
