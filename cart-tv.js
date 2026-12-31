@@ -21,6 +21,7 @@
     wash: {tip: 54, from: 218, sway: 10}, // from a corner, into the tunnels
     arcade: {tip: 42},
     pier: {tip: 39, from: 80, sway: 24}, // over the end of a half, across the gap
+    stadium: {tip: 42, from: 0, sway: 14}, // from a long side, over the stand, with a goal on both ends
     toys: {tip: 43, from: 10, sway: 16},
     canyon: {tip: 52, from: 190, sway: 14}, // steep, the rocks are high
     frost: {tip: 46, from: 350, sway: 16}

@@ -5,7 +5,7 @@
   const PEOPLE = 8, TVN = 9, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; TV + 8 phones; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.fit(map, mode), mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
   const TM = window.CartTeams, HALF = PEOPLE / 2; // a team is full with this many people
-  const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS), surprise = () => { const l = info.mode === 'race' ? TRACKS : MAPS; return l[Math.random() * l.length | 0]; };
+  const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS).map(r => ({...r, map: fits(r.map, r.mode)})), surprise = () => { const l = CartMaps.ids(info.mode); return l[Math.random() * l.length | 0]; };
   const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
   const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = Y.workerBase(location);
 
