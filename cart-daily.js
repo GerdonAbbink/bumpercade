@@ -56,15 +56,16 @@
     const s = state(store, now); if (s.paid || s.n >= t.need) return s;
     s.hold += dt; const n = Math.min(t.need, Math.floor(s.hold)); if (n > s.n) s.n = n; return s;
   }
-  function line(store, now = Date.now()) {
-    const t = today(now), s = state(store, now), p = `${Math.min(s.n, t.need)}/${t.need}`;
-    return `${t.say}  ${p}  ${s.paid ? 'done' : '+' + payOf(t)}`;
+  function parts(store, now = Date.now()) {
+    const t = today(now), s = state(store, now);
+    return {say: t.say, n: `${Math.min(s.n, t.need)}/${t.need}`, pay: s.paid ? 'done' : '+' + payOf(t)};
   }
+  function line(store, now = Date.now()) { const p = parts(store, now); return `${p.say}  ${p.n}  ${p.pay}`; }
   // guest: pay local style once. Signed-in players never use this: the Worker writes the bank
   function guestPay(store, now = Date.now()) {
     const t = today(now), s = state(store, now); if (s.paid || s.n < t.need) return 0;
     s.paid = true; return payOf(t);
   }
   function mark(store, now = Date.now()) { state(store, now).paid = true; }
-  root.CartDaily = {MOST, POOL, utc, today, state, done, bump, counts, saw, hold, line, guestPay, mark, payOf};
+  root.CartDaily = {MOST, POOL, utc, today, state, done, bump, counts, saw, hold, parts, line, guestPay, mark, payOf};
 })(typeof window !== 'undefined' ? window : globalThis);

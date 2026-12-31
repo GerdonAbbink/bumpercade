@@ -102,7 +102,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
       el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, friends ? tabs() : el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick() { refresh(); if (friends && tab === 'friends') friends.load(); }})), friends && tab === 'friends' ? friends.el : el('div', '', {id: 'list'})));
     drawList();
   }
-  function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
+  function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
   function phonesIn() { return [...people].filter(([id]) => id); }
   const PAL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], hex = n => '#' + n.toString(16).padStart(6, '0'), SKILL = ['Easy', 'Normal', 'Hard'];
   function tvCols() {
@@ -142,10 +142,10 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     if (!list.length) {
       showMenu(true); if (G.page !== 'home') G.go('home');
       $('tvBox').hidden = false; $('tvBig').textContent = code; fillTvLobby();
-      for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = true;
+      for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = true;
       return;
     }
-    for (const id of ['play', 'pickB', 'daily', 'day', 'links', 'bank']) if ($(id)) $(id).hidden = false;
+    for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = false;
     showMenu(false); $('tvBox').hidden = false; $('tvBig').textContent = '';
     fillTvLobby();
     G.preview(info.map);
