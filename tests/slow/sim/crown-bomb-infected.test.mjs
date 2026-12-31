@@ -26,7 +26,7 @@ test('the crown falls when its owner is rammed or wrecked, and can be taken agai
   C.kill(S, a, -1, 'zone'); assert.equal(S.game.own, -1);
 });
 test('a crown where nobody can get it goes back to the middle', () => {
-  for (const [map, x, z] of [['fair', 0, 12], ['arcade', 10, 10]]) { const S = make('crown', {map}); Object.assign(S.game, {x, z}); C.step(S, still(S)); assert.ok(Math.hypot(S.game.x, S.game.z) < 8, map); }
+  for (const [map, x, z] of [['fair', 0, 13.5], ['arcade', 11, 11]]) { const S = make('crown', {map}); Object.assign(S.game, {x, z}); C.step(S, still(S)); assert.ok(Math.hypot(S.game.x, S.game.z) < 8, map); }
   const S = make('crown'); S.t = 175; Object.assign(S.game, {x: 20, z: 0}); C.step(S, still(S)); assert.ok(Math.hypot(S.game.x, S.game.z) < 8);
 });
 test('a ram passes the bomb, with a little time left, and a shield stops that', () => {

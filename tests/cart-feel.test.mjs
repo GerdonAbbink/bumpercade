@@ -13,7 +13,7 @@ const C = globalThis.CartSim, L = globalThis.CartLook, deg = r => r / L.DEG;
 // one cart at full speed that holds the stick at `steer` degrees; returns what happened over a ram's length
 function corner({steer, ram}) {
   const S = C.create({n: 2, seed: 1}), [c, other] = S.carts, lean = {a: 0, v: 0};
-  Object.assign(c, {x: 4, z: -22, head: 0, vx: 0, vz: 11}); Object.assign(other, {x: 19, z: 19, prot: 99});
+  Object.assign(c, {x: 4, z: -25, head: 0, vx: 0, vz: 11}); Object.assign(other, {x: 19, z: 19, prot: 99});
   const out = {ahead: 0, tilt: 0}, a = steer * L.DEG;
   for (let i = 0; i < 27; i++) {
     C.step(S, {0: {mx: Math.sin(a), mz: Math.cos(a), ram: ram && i === 0}, 1: {mx: 0, mz: 0}});
