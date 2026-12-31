@@ -147,8 +147,8 @@ test('bots go for tickets and the booth; they hop off the train', () => {
   const I = F.bot(T, T.carts[0]); assert.ok(I && I.ram);
 });
 
-test('host snapshot carries tickets and the guest reads them, VERSION 17', () => {
-  assert.equal(N.VERSION, 17);
+test('host snapshot carries tickets and the guest reads them, VERSION 19', () => {
+  assert.equal(N.VERSION, 19);
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
   for (let i = 0; i < 4; i++) h.step(REST);

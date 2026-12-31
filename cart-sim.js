@@ -52,7 +52,7 @@
     const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({pts: o.pts + c.pts, kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {pts: 0, kills: 0, deaths: 0, bumps: 0});
     if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
     if (!MODES[S.mode].teams) return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
-    const best = (a, b) => b.pts - a.pts || by(a, b), first = best(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads. Points are flags; plain Teams has none
+    const best = (a, b) => b.pts - a.pts || by(a, b), first = best(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads. Points are flags or goals; plain Teams has none
     return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : best(a, b) || a.id - b.id);
   }
   // the match is over, because time is up or somebody reached the goal. In Teams the whole team that won is first
@@ -141,7 +141,7 @@
   function bot(S, c, dt) {
     const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c) && !GAME.done(S, o)), road = MAPS[S.map].road, I = {mx: 0, mz: 0, ram: false};
     if (root.CartFun) { const ride = root.CartFun.bot(S, c); if (ride) return ride; }
-    if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race') return I; const g = GAME.goal(S, c), n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
+    if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race' && S.mode !== 'ball') return I; const g = GAME.goal(S, c); if (!g) return I; const n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
     a.think -= dt;
     let T = S.carts[a.tgt];
     if (a.think <= 0 || !T || !T.alive) {
@@ -165,7 +165,7 @@
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
     // what this mode is about goes first: get the crown, or run from who is after you
     const go = GAME.goal(S, c) || (root.CartFun && root.CartFun.goal(S, c)), run = GAME.flee(S, c), rush = GAME.rush(S, c);
-    const free = c.ramT <= 0 || S.mode === 'race' && (d > 9 || Math.abs(wrap(to - Math.atan2(go.x - c.x, go.z - c.z))) > .6);
+    const free = c.ramT <= 0 || S.mode === 'ball' && go && Math.abs(wrap(Math.atan2(go.x - c.x, go.z - c.z) - c.head)) < Math.abs(wrap(to - c.head)) || S.mode === 'race' && (d > 9 || Math.abs(wrap(to - Math.atan2(go.x - c.x, go.z - c.z))) > .6);
     if (free && go) want = Math.atan2(go.x - c.x, go.z - c.z); else if (c.ramT <= 0 && run) want = Math.atan2(run.x, run.z); else if (rush && ready) want = to;
     if (c.air) { const a = road ? want : to; I.mx = Math.sin(a); I.mz = Math.cos(a); return I; } // only the nose turns now
     if (HIGH.hilly(S.map) && !road) { // over a gap, out of a pit, or up a ramp to land on somebody
@@ -187,6 +187,7 @@
     const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
     if (c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if (c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && GAME.shoots(S, c) && r() < K.ram * dt * 3) I.ram = true;
     if (S.mode === 'race') { I.mx *= K.pace; I.mz *= K.pace; }
     // in a race a ram is also a jump forward, when the road ahead is free
     if (S.mode === 'race' && c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && Math.abs(wrap(bw - c.head)) < .2 && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > 14 && danger(S, {x: c.x + Math.sin(c.head) * 9, z: c.z + Math.cos(c.head) * 9}).d > 3 && r() < K.ram * dt) I.ram = true;
@@ -196,7 +197,7 @@
   function step(S, inputs = {}, dt = DT) {
     if (S.over) return;
     const U = S.tune; S.t += dt;
-    if (S.end && S.t >= S.end && !S.guess && !(S.mode === 'race' && S.game.at)) return timeUp(S); // a guest waits until the host says so
+    if (S.end && S.t >= S.end && !S.guess && !(S.mode === 'race' && S.game.at) && !GAME.extra(S)) return timeUp(S); // a guest waits until the host says so
     const q = S.t - S.ring, shut = MODES[S.mode].shut || S.end, W = S.wide; S.zone = q < 0 ? W : shut ? Math.max(14, W - q / (shut - S.ring) * (W - 14)) : q < 50 ? W - q / 50 * (W - 9) : q < 70 ? 9 : Math.max(0, 9 - (q - 70) * .5);
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = !S.rules.ice && MAPS[S.map].rain, now = rain && S.t % rain.every;
@@ -250,7 +251,7 @@
       c.out = outside ? c.out + dt : Math.max(0, c.out - dt * 2);
       if (c.out > OUT) { kill(S, c, c.outBy, 'zone'); if (S.over) return; }
     }
-    GAME.step(S, dt); if (root.CartFun) root.CartFun.step(S, dt);
+    GAME.roll(S, dt); GAME.step(S, dt); if (root.CartFun) root.CartFun.step(S, dt);
   }
 
   function hitCarts(S, a, b) {

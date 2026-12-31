@@ -89,8 +89,8 @@ test('Kingslayer: wreck the one with the wrecking ball, 300 extra', () => {
   b.ballT = 0; b.hit = null; a.rushT = -99; a.ramNo++; T.ram(S, a, b); assert.deepEqual(T.wreck(S, a, b, 'zone').tricks, []);
 });
 
-test('the rare one comes twice at most, and never in a small ring', () => {
-  for (const mode of Object.keys(C.MODES)) { if (mode === 'race') continue; let all = 0; for (let seed = 1; seed <= n(4, 2); seed++) {
+test('the rare one comes twice at most, and never in a small ring', () => { // the Stadium of Bumper Ball has none
+  for (const mode of Object.keys(C.MODES)) { if (mode === 'race' || mode === 'ball') continue; let all = 0; for (let seed = 1; seed <= n(4, 2); seed++) {
     const pool = CartMaps.ids(mode), S = C.create({n: C.MODES[mode].carts, seed, mode, human: -1, map: pool[seed % pool.length]}); let n = 0;
     while (!S.over && S.t < 300) { C.step(S); for (const e of S.ev) if (e.k === 'take' && P.KINDS[e.item].rare) { n++; assert.ok(S.zone >= 20); } S.ev.length = 0; }
     assert.ok(n <= 2, `${mode} ${seed}: ${n}`); all += n;

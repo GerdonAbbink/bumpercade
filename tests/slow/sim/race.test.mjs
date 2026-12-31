@@ -131,11 +131,11 @@ test('host rolls the race pickup; guest does not, and both end with the same pow
   assert.ok(host[K.key] > 0); assert.ok(Math.abs(guest[K.key] - host[K.key]) < .05);
 });
 
-test('the race tracks are only for Race, and every other mode stays on the arenas', () => {
+test('the race tracks are only for Race, and no other mode uses them', () => {
   assert.deepEqual(TRACKS, ['toys', 'canyon', 'frost']); assert.deepEqual(CartMaps.ids('race'), TRACKS);
   for (const map of TRACKS) {
     assert.equal(CartMaps.MAPS[map].raceOnly, true);
-    for (const mode of Object.keys(C.MODES)) assert.equal(C.create({map, mode}).map, mode === 'race' ? map : 'fair');
+    for (const mode of Object.keys(C.MODES)) assert.equal(C.create({map, mode}).map, mode === 'race' ? map : CartMaps.ids(mode)[0]);
     const S = make({map}), M = CartMaps.MAPS[map]; assert.ok(M.road); assert.equal(M.track.laps, 3); assert.equal(S.laps, 3);
     for (const c of S.carts) assert.ok(C.free(S, c.x, c.z), `${map} start`);
   }
