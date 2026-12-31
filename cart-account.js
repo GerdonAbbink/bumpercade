@@ -27,32 +27,58 @@
     const look = {}; for (const k of new Set([...Object.keys(m.look), ...Object.keys(t.look)])) look[k] = base && m.look[k] && m.look[k] !== (b.look[k] || free(k)) ? m.look[k] : t.look[k] || m.look[k]; // you put on something else here
     return tidy({style: Math.max(0, t.style + m.style - b.style), own, look, nick: t.look.nick || nick});
   }
-  // Worker pay is on: the cloud bank is the truth for earnings; this device may still spend
-  function banked(store, cloud) {
-    const s = store.sync, base = tidy(s && s.base), have = tidy(store), there = tidy(cloud);
-    return Math.max(0, there.style + Math.min(0, have.style - base.style));
+  /* The bank is locked: the rules only let the game spend. Style is added by the Worker (server/bank.js), so what you earned waits in
+     store.sync.owe = [{id, n, guest}] until the Worker took it. guest: earned before you signed in, or while signed out.
+     Always true for this device: style = base.style - what you bought since base + what still waits */
+  const news = (a, b) => Object.keys(b.own).flatMap(k => b.own[k].filter(id => !(a.own[k] || []).includes(id)).map(id => [k, id])); // in b and not in a
+  const price = ([k, id]) => { const i = root.CartLooks.find(k, id); return i ? i.price : 0; }, worth = ([k, id]) => (root.CartLooks.GONE[k] || {})[id] || 0, sum = (l, f) => l.reduce((n, i) => n + f(i), 0);
+  const after = (a, b) => a.style - sum(news(a, b), price) + sum(news(b, a), worth); // what is left of the style of a, with the things of b
+  const owed = s => sum(s && s.owe || [], i => i.n), without = (own, [k, id]) => ({...own, [k]: own[k].filter(i => i !== id)});
+  const loose = store => { const s = store.sync || {}, m = tidy(store); return m.style - owed(s) - after(tidy(s.base), m); }; // style on this device that nobody told the Worker about
+  // Makes the style right again. extra: loose style that stays. A thing that the account can not pay goes back, the dearest first
+  function fit(store, extra = 0) {
+    const base = tidy(store.sync.base), m = tidy(store), room = owed(store.sync) + Math.max(0, extra); let left;
+    while ((left = after(base, m) + room) < 0) { const l = news(base, m).filter(price).sort((x, y) => price(y) - price(x)); if (!l.length) break; m.own = without(m.own, l[0]); }
+    store.own = m.own; store.style = bank(left);
+  }
+  // the Worker took this pay, and gave so much of it
+  function paid(store, id, give) {
+    const s = store.sync, extra = loose(store); s.owe = (s.owe || []).filter(i => i.id !== id); if (!s.owe.length) delete s.owe;
+    s.base = {...s.base, style: bank(tidy(s.base).style + give)}; fit(store, extra);
   }
   const put = (store, s) => { const n = tidy(s); if (n.look.nick) store.nick = n.look.nick; else delete store.nick; delete n.look.nick; store.style = n.style; store.own = n.own; if (some(n.look)) store.look = n.look; else delete store.look; };
-  // a save arrived: what changed here in the meantime stays on top of it
-  const adopt = (store, {from, to}) => { const n = merge(store, to, from); if (store.sync && store.sync.serverPay && to) n.style = banked(store, to); put(store, n); store.sync.base = to; delete store.sync.sent; };
+  // a save arrived: what changed here in the meantime stays on top of it. held: things you have here that the account can not pay yet. took: loose style that went along
+  const adopt = (store, {from, to, held, took}) => {
+    const extra = loose(store) - (took || 0), n = merge(store, to, from); for (const [k, id] of held || []) if ((tidy(store).own[k] || []).includes(id)) n.own[k] = [...new Set([...n.own[k] || [], id])];
+    put(store, n); store.sync.base = to; delete store.sync.sent; fit(store, extra);
+  };
 
   // store.sync = {uid, base, sent, park}. Another account on this device never gets what belongs to the last one: that is parked until its owner is back.
   // What you earned before you ever signed in goes to the first account
   function enter(store, uid) {
     const old = store.sync || {}; if (old.uid === uid) { delete old.off; return; }
     const park = {...old.park}, back = park[uid]; delete park[uid];
-    if (old.uid) { park[old.uid] = {...tidy(store), base: old.base, sent: old.sent}; put(store, back); }
-    store.sync = {uid, park}; if (back) { if (back.base) store.sync.base = back.base; if (back.sent) store.sync.sent = back.sent; }
+    if (old.uid) { park[old.uid] = {...tidy(store), base: old.base, sent: old.sent, owe: old.owe}; put(store, back); }
+    store.sync = {uid, park}; if (back) { if (back.base) store.sync.base = back.base; if (back.sent) store.sync.sent = back.sent; if (back.owe) store.sync.owe = back.owe; }
   }
   // One try to save. cloud: what the account has now. Gives what to write, or null when there is nothing to write.
+  // open: a test address, where the game itself may still add style.
   // If an answer got lost on the way, the id tells next time that the save did arrive, so it never counts twice
-  function step(store, cloud, id, nick) {
+  function step(store, cloud, id, nick, open) {
     const s = store.sync, ids = cloud && Array.isArray(cloud.ids) ? cloud.ids : [];
     if (s.sent && ids.includes(s.sent.id)) adopt(store, s.sent); delete s.sent;
-    const from = tidy(store), to = merge(from, cloud, s.base, nick);
-    if (s.serverPay && cloud) to.style = banked(store, cloud);
-    if (cloud && same(to, cloud)) { adopt(store, {from, to}); return null; }
-    s.sent = {id, from, to}; return {...to, ids: [...ids, id].slice(-KEEP)};
+    let took = loose(store);
+    if (s.serverPay) { delete s.serverPay; if (took > 0) { store.style -= took; took = 0; } } // from before the lock: the Worker had already added this
+    if (!open) { if (took > 0) s.owe = [...s.owe || [], {id: 'g' + id, n: took, guest: true}]; took = 0; }
+    const from = tidy(store), to = merge(from, cloud, s.base, nick), there = tidy(cloud), held = [];
+    if (open) to.style = bank(after(there, to) + took);
+    else {
+      for (const i of news(there, to)) if (!root.CartLooks.find(...i)) to.own = without(to.own, i); // the rules only know what is in the Garage
+      while (after(there, to) < 0) { const l = news(there, to).filter(price).sort((x, y) => price(y) - price(x)); if (!l.length) break; held.push(l[0]); to.own = without(to.own, l[0]); }
+      to.style = bank(after(there, to));
+    }
+    if (cloud && same(to, cloud)) { adopt(store, {from, to, held, took}); return null; }
+    s.sent = {id, from, to, held, took}; return {...to, ids: [...ids, id].slice(-KEEP)};
   }
 
   // nicknames: 4 to 10 letters or digits. The list key is the name in small letters
@@ -70,9 +96,8 @@
   // bots: names nobody can take. calm: may a dialog open now.
   // store, keep: your save, and how to write it. idle: may the account change things now, so not in a match or in the Garage. shown: draw it again
   root.CartAccount = Object.assign(({store, keep, idle, calm, shown, test, el, bots}) => {
-    let F = null, loading = null, user = null, busy = false, want = false, late = 0, signing = false, note = '', gisNext = false, asked = false, payOn = false; const ROOT = test ? 'bumperTry' : 'bumper', NOT = new Set(['player', 'you', ...bots.map(key)]), newId = () => Math.random().toString(36).slice(2, 12);
+    let F = null, loading = null, user = null, busy = false, want = false, late = 0, signing = false, note = '', gisNext = false, asked = false, payLate = 0; const ROOT = test ? 'bumperTry' : 'bumper', NOT = new Set(['player', 'you', ...bots.map(key)]), newId = () => Math.random().toString(36).slice(2, 12);
     const worker = () => { const h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.workers.dev') ? location.origin : 'https://bumpercade.gerdon262.workers.dev'; };
-    fetch(worker() + '/health').then(r => r.json()).then(d => { payOn = !!(d && d.pay); }).catch(() => {});
     const app = (() => { try { return navigator.standalone === true; } catch (e) { return false; } })(); // the iPhone home screen app: there only Google's own window works
     el.innerHTML = '<small role="status"></small><b></b><button class="b" type="button">Pick a nickname</button><button class="b" type="button"></button>'; const [line, who, pick, btn] = el.children; el.hidden = false;
     // signed in you see your nickname, or a button to pick one. Words only when something is wrong
@@ -125,14 +150,14 @@
         const wrote = await fs.runTransaction(D, async t => {
           const d = await t.get(ref), cloud = d.exists() ? d.data() : null, had = cloud && cloud.look && cloud.look.nick;
           if (had && !ok(had)) store.oldNick = had;
-          const out = step(store, cloud, newId()); keep(); // kept before it is sent
+          const out = step(store, cloud, newId(), '', test); keep(); // kept before it is sent
           if (out) t.set(ref, {...out, t: fs.serverTimestamp()}); return !!out;
         });
         if (wrote && store.sync.sent) { adopt(store, store.sync.sent); keep(); }
         await dropOld();
         note = '';
       } catch (e) { want = true; late = Date.now() + 20000; note = navigator.onLine === false ? 'No connection. Your style is safe on this device' : 'Could not reach your account. Your style is safe on this device'; }
-      busy = false; draw(); shown(); ask();
+      busy = false; draw(); shown(); ask(); flush();
     }
 
     /* the nickname, asked in a dialog after you sign in */
@@ -154,7 +179,7 @@
         const got = await fs.runTransaction(D, async t => {
           const d = await t.get(mine), cloud = d.exists() ? d.data() : null, had = cloud && cloud.look && cloud.look.nick, has = ok(had) ? had : ''; // has: another device was first
           let mineName = false; try { const n = await t.get(spot); mineName = n.exists() && n.data().uid === uid; } catch (e) {}
-          const out = step(store, cloud, newId(), nick); keep();
+          const out = step(store, cloud, newId(), nick, test); keep();
           if (!has && !mineName) t.set(spot, {uid, name: nick}); if (out) t.set(mine, {...out, t: fs.serverTimestamp()});
           if (had && !ok(had)) { const old = fs.doc(D, ROOT + 'Names', oldKey(had)); try { const o = await t.get(old); if (o.exists() && o.data().uid === uid) t.delete(old); } catch (e) {} }
           return '';
@@ -186,33 +211,41 @@
       } catch (e) {}
     }
     scrub();
-    setInterval(() => { run(); ask(); }, 2500);
+    setInterval(() => { run(); flush(); ask(); }, 2500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
-    addEventListener('online', () => { if (user) pull(); });
+    addEventListener('online', () => { payLate = 0; if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
     // what the friends list needs. why: out (not signed in), nick (no nickname yet) or wait
     const link = () => ready() && ok(store.nick) ? {db: F.D, fs: F.fs, root: ROOT, uid: user.uid, nick: store.nick, token: () => user.getIdToken(), worker: worker()} : {why: ready() ? 'nick' : user || store.sync && !store.sync.off && !note ? 'wait' : 'out'};
-    async function award(n, code, match, mode, bet) {
-      n = Math.min(50000, Math.floor(n) || 0); bet = Math.min(50000, Math.floor(bet) || 0); if (!n && !bet || !user || !payOn) return false;
-      if (!n) { n = bet; bet = 0; mode = ''; } // Worker needs n > 0; a bet-only pay is not boosted
+    const post = async (path, body) => (await fetch(worker() + path, {method: 'POST', headers: {Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+    // match style of a signed-in player: it is in store.style already, and waits here until the Worker has it. Signed out it is loose style, that goes along at the next sign in
+    function award(n) {
+      n = Math.floor(n) || 0; const s = store.sync; if (test || !(n > 0) || !s || !s.uid || s.off) return;
+      s.owe = [...s.owe || [], {id: 'm' + newId() + Date.now().toString(36), n: Math.min(50000, n)}]; keep(); flush();
+    }
+    // one pay after the other. A pay keeps its id, so sent twice it still counts once. What does not work now is tried again later
+    async function flush() {
+      if (test || busy || !ready() || store.sync.sent || Date.now() < payLate) return;
+      const uid = user.uid, next = () => user && user.uid === uid && ready() && [...store.sync.owe || []].sort((x, y) => !!y.guest - !!x.guest).find(i => !i.guest || idle()); // guest first: the day limit does not count for it
+      let i, any = false;
+      if (!next()) return; busy = true;
       try {
-        const token = await user.getIdToken();
-        const r = await fetch(worker() + '/pay', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify({n, bet, mode: mode || '', code: code || '', match: String(match || Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), bots: !code})});
-        const d = await r.json(); if (d && d.ok) { if (store.sync) store.sync.serverPay = true; pull(); return true; }
-      } catch (e) {}
-      return false;
+        while (i = next()) {
+          const d = await post('/pay', {n: i.n, match: i.id, once: true, guest: !!i.guest}); if (!store.sync || store.sync.uid !== uid) break;
+          if (d && d.ok) paid(store, i.id, d.n);
+          else { payLate = Date.now() + (d && d.error === 'day limit' ? 600000 : 20000); break; }
+          any = true; keep();
+        }
+      } catch (e) { payLate = Date.now() + 20000; }
+      busy = false; if (any) { pull(); if (idle()) shown(); }
     }
     // daily style: Worker only. The game never raises style for this
     async function daily() {
-      if (!user || !payOn) return false;
-      try {
-        const token = await user.getIdToken();
-        const r = await fetch(worker() + '/daily', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: '{}'});
-        const d = await r.json(); if (d && (d.ok || d.error === 'already paid')) { if (store.sync) store.sync.serverPay = true; pull(); return true; }
-      } catch (e) {}
+      if (!user) return false;
+      try { const d = await post('/daily', {}); if (d && (d.ok || d.error === 'already paid')) { pull(); return true; } } catch (e) {}
       return false;
     }
     const readyNick = () => ok(store.nick) && (!user || ready());
     return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, daily, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
-  }, {merge, tidy, enter, step, adopt, cleanNick: name, key, banked, ok, fresh, oldKey});
+  }, {merge, tidy, enter, step, adopt, cleanNick: name, key, paid, loose, ok, fresh, oldKey});
 })(typeof window !== 'undefined' ? window : globalThis);

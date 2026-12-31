@@ -54,40 +54,40 @@
   };
   const MAPS = {
     fair: {
-      name: 'Fairground', edge: tent(28), floor: 'dry', zones: [],
-      boxes: [[0, 12, 8, 1.8], [0, -12, 8, 1.8], [12, 0, 1.8, 8], [-12, 0, 1.8, 8]],
-      posts: [[0, 0, 2.6], [14, 14, 1.3], [-14, 14, 1.3], [14, -14, 1.3], [-14, -14, 1.3]],
-      ramps: [[6.6, -7.4, 4.6, 1.8, 0, 1, 0, 1], [-6.6, 7.4, 4.6, 1.8, 0, -1, 0, 1]], // steep and loose: fly over the carts behind it
-      spawns: [0, 3, 6, 1, 4, 7, 2, 5].map(i => [Math.sin((i + .5) / 8 * ROUND) * 22, Math.cos((i + .5) / 8 * ROUND) * 22]),
-      bases: [[17.5, 17.5], [-17.5, -17.5]],
-      items: [['boost', 17.7, -17.7], ['charge', -17.7, 17.7], ['shield', 0, 19], ['heavy', -8, -16], ['oil', 20, 0], ['oil', -20, -3], ['ball', 0, 6.8]],
+      name: 'Fairground', edge: tent(31.5), floor: 'dry', zones: [],
+      boxes: [[0, 13.5, 8, 1.8], [0, -13.5, 8, 1.8], [13.5, 0, 1.8, 8], [-13.5, 0, 1.8, 8]],
+      posts: [[0, 0, 2.6], [15.7, 15.7, 1.3], [-15.7, 15.7, 1.3], [15.7, -15.7, 1.3], [-15.7, -15.7, 1.3]],
+      ramps: [[7.4, -8.3, 4.6, 1.8, 0, 1, 0, 1], [-7.4, 8.3, 4.6, 1.8, 0, -1, 0, 1]], // steep and loose: fly over the carts behind it
+      spawns: [0, 3, 6, 1, 4, 7, 2, 5].map(i => [Math.sin((i + .5) / 8 * ROUND) * 24.7, Math.cos((i + .5) / 8 * ROUND) * 24.7]),
+      bases: [[19.7, 19.7], [-19.7, -19.7]],
+      items: [['boost', 19.9, -19.9], ['charge', -19.9, 19.9], ['shield', 0, 21.4], ['heavy', -9, -18], ['oil', 22.5, 0], ['oil', -22.5, -3.4], ['ball', 0, 7.6]],
       hub: {posts: [0], x: 0, z: 0, drop: [0, -6.2]} // merry-go-round: 20 bumps pop a power-up
     },
     ice: {
-      name: 'Ice Rink', edge: rink(33, 20, 14, 6, 9), floor: 'ice', boxes: [[27.5, 0, 2, 6], [-27.5, 0, 2, 6]], posts: [[0, 0, 1.6]], // the boxes are the goals
-      zones: [...[[0, 8], [0, -8], [12, 0], [-12, 0]].map(([x, z]) => ({on: 'dry', rect: [x, z, 5, 5, .4]})), ...[[26.2, 13.2], [-26.2, 13.2], [26.2, -13.2], [-26.2, -13.2]].map(([x, z]) => ({on: 'snow', disc: [x, z, 4.2]}))],
-      spawns: [[6, -9], [17, 6], [-6, 9], [-17, -6], [17, -6], [6, 9], [-17, 6], [-6, -9]],
-      bases: [[17, 0], [-17, 0]],
-      items: [['boost', 22.5, 16], ['charge', -22.5, -16], ['shield', 22.5, -16], ['heavy', -22.5, 16], ['oil', 12, 0], ['oil', -12, 0], ['ball', 0, 6.5]],
+      name: 'Ice Rink', edge: rink(36.5, 22.5, 16, 6, 10), floor: 'ice', boxes: [[30.5, 0, 2, 6], [-30.5, 0, 2, 6]], posts: [[0, 0, 1.6]], // the boxes are the goals
+      zones: [...[[0, 9], [0, -9], [13.5, 0], [-13.5, 0]].map(([x, z]) => ({on: 'dry', rect: [x, z, 5, 5, .4]})), ...[[29, 14.8], [-29, 14.8], [29, -14.8], [-29, -14.8]].map(([x, z]) => ({on: 'snow', disc: [x, z, 4.2]}))],
+      spawns: [[6.7, -10], [19, 6.7], [-6.7, 10], [-19, -6.7], [19, -6.7], [6.7, 10], [-19, 6.7], [-6.7, -10]],
+      bases: [[19, 0], [-19, 0]],
+      items: [['boost', 25, 17.8], ['charge', -25, -17.8], ['shield', 25, -17.8], ['heavy', -25, 17.8], ['oil', 13.5, 0], ['oil', -13.5, 0], ['ball', 0, 7.3]],
       hub: {posts: [0], x: 0, z: 0, drop: [0, -5.2]},
-      machine: {loop: [22, 13.5], bend: 7, speed: 3, long: 5, wide: 3, fresh: 5} // fresh: seconds that the ice behind it stays extra slippery
+      machine: {loop: [24.5, 15], bend: 7, speed: 3, long: 5, wide: 3, fresh: 5} // fresh: seconds that the ice behind it stays extra slippery
     },
     wash: {
-      name: 'Car Wash', edge: spin4([[30, -12, 1], [30, 12, 0], [16, 12, 0], [12, 16, 0]]), floor: 'dry', boxes: [], // four bays, with the red wall at the end
-      posts: [[5, 5, 1.7, 1], [-5, 5, 1.7, -1], [5, -5, 1.7, -1], [-5, -5, 1.7, 1]],
-      zones: [[0, 21, 15, 9], [0, -21, 15, 9], [21, 0, 9, 15], [-21, 0, 9, 15]].map(q => ({on: 'wet', rect: [...q, 1.6]})),
-      spawns: [[-10, -21], [21, -10], [10, 21], [-21, 10], [-21, -10], [10, -21], [21, 10], [-10, 21]],
-      bases: [[21, 9.7], [-21, -9.7]],
-      items: [['boost', 0, 23], ['charge', 0, -23], ['shield', 23, 0], ['heavy', -23, 0], ['oil', 11.5, 11.5], ['oil', -11.5, -11.5], ['ball', 0, 0]],
-      hub: {posts: [0, 1, 2, 3], x: 0, z: 0, drop: [8.2, 0]}, // the four brushes around the middle
+      name: 'Car Wash', edge: spin4([[34, -13, 1], [34, 13, 0], [17, 13, 0], [13, 17, 0]]), floor: 'dry', boxes: [], // four bays, with the red wall at the end
+      posts: [[5.6, 5.6, 1.7, 1], [-5.6, 5.6, 1.7, -1], [5.6, -5.6, 1.7, -1], [-5.6, -5.6, 1.7, 1]],
+      zones: [[0, 24, 17, 10], [0, -24, 17, 10], [24, 0, 10, 17], [-24, 0, 10, 17]].map(q => ({on: 'wet', rect: [...q, 1.6]})),
+      spawns: [[-11, -24], [24, -11], [11, 24], [-24, 11], [-24, -11], [11, -24], [24, 11], [-11, 24]],
+      bases: [[24, 10.7], [-24, -10.7]],
+      items: [['boost', 0, 26], ['charge', 0, -26], ['shield', 26, 0], ['heavy', -26, 0], ['oil', 12.5, 12.5], ['oil', -12.5, -12.5], ['ball', 0, 0]],
+      hub: {posts: [0, 1, 2, 3], x: 0, z: 0, drop: [8.8, 0]}, // the four brushes around the middle
       rain: {every: 40, last: 5, grow: 1.2, bell: 2} // the sprinklers: wet patches grow for a while, a bell rings first
     },
     arcade: {
-      name: 'Pixel Arcade', edge: spin4([[30, -8, 1], [30, 8, 0], [26, 8, 1], [26, 14, 0], [20, 14, 0], [20, 20, 0], [14, 20, 0], [14, 26, 1], [8, 26, 0]]), floor: 'dry', zones: [], posts: [], boxes: [[0, 0, 4, 4, 5]], // a circle, drawn in big pixels
-      blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 10, z * 10], [x * 6, z * 10], [x * 10, z * 6]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
-      spawns: [[-18, -8], [18, 8], [18, -8], [-18, 8], [0, -8], [0, 8], [7, 20], [-7, -20]],
-      bases: [[24, 0], [-24, 0]],
-      items: [['boost', 17, 17], ['charge', -17, -17], ['shield', 17, -17], ['heavy', -17, 17], ['oil', 0, 14], ['oil', 0, -14], ['ball', 7, 0]],
+      name: 'Pixel Arcade', edge: spin4([[34, -10, 1], [34, 10, 0], [28, 10, 1], [28, 16, 0], [22, 16, 0], [22, 22, 0], [16, 22, 0], [16, 28, 1], [10, 28, 0]]), floor: 'dry', zones: [], posts: [], boxes: [[0, 0, 4, 4, 5]], // a circle, drawn in big pixels
+      blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 11, z * 11], [x * 7, z * 11], [x * 11, z * 7]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
+      spawns: [[-20, -9], [20, 9], [20, -9], [-20, 9], [0, -9], [0, 9], [8, 22.5], [-8, -22.5]],
+      bases: [[27, 0], [-27, 0]],
+      items: [['boost', 19, 19], ['charge', -19, -19], ['shield', 19, -19], ['heavy', -19, 19], ['oil', 0, 16], ['oil', 0, -16], ['ball', 7.5, 0]],
       hub: {box: 0, x: 0, z: 0, drop: [0, 6.2]} // the block in the middle
     },
     pier: {

@@ -31,21 +31,38 @@ test('two wrecks within 3 seconds count as a double wreck', () => {
   assert.equal(Tv.rush([1, 4.1], 4.1), false);
 });
 
-test('the arena cam sits high and turns, the race cam keeps the pack', () => {
-  const a = Tv.arenaEye(0, 40), b = Tv.arenaEye(10, 40), lobby = Tv.lobbyEye(0, 40);
-  assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20); assert.notEqual(a.x, b.x);
-  assert.ok(Math.abs(a.y / Math.hypot(a.x, a.z) - lobby.y / Math.hypot(lobby.x, lobby.z)) < .05);
-  const carts = [{id: 0, alive: true, x: -10, z: 0, head: 0, pts: 1, place: 2}, {id: 1, alive: true, x: 12, z: 4, head: 1, pts: 3, place: 1}];
-  const p = Tv.packEye(carts, 0, -1); assert.ok(p.y > 10); assert.ok(Math.hypot(p.x - p.lx, p.z - p.lz) > 20);
-  const peek = Tv.packEye(carts, 0, 1); assert.ok(peek.y < 12);
-  assert.equal(Tv.peek(0, [0, 1]) >= 0, true);
-  assert.equal(Tv.peek(Tv.PEEK_FOR + .1, [0, 1]), -1);
+const MAPS = globalThis.CartMaps.MAPS;
+// where a point is on the screen: -1 to 1 both ways
+function onScreen(q, [x, y, z], aspect = 16 / 9) {
+  const F = [q.lx - q.x, q.ly - q.y, q.lz - q.z], n = Math.hypot(...F), [a, b, c] = F.map(v => v / n), h = Math.hypot(a, c), d = [x - q.x, y - q.y, z - q.z], t = Math.tan(31 * Math.PI / 180), f = d[0] * a + d[1] * b + d[2] * c;
+  assert.ok(f > 0); return [(-d[0] * c + d[2] * a) / h / f / t / aspect, (-d[0] * a * b / h + d[1] * h - d[2] * c * b / h) / f / t];
+}
+const inside = (q, l, w = 1, aspect) => l.every(p => { const [x, y] = onScreen(q, p, aspect); return Math.abs(x) <= w && Math.abs(y) <= 1; });
+
+test('every map has its own TV angle, with the whole map on the screen all the time', () => {
+  for (const [id, M] of Object.entries(MAPS)) {
+    assert.ok(Tv.ANGLE[id], id);
+    for (let t = 0; t < 120; t += 7) for (const aspect of [16 / 9, 4 / 3, 21 / 9]) {
+      const q = Tv.arenaEye(t, id, M, {aspect}); assert.ok(inside(q, Tv.outline(M), 1, aspect), id + t);
+      assert.ok(inside(Tv.lobbyEye(t, id, M, {free: .38, aspect}), Tv.outline(M), .38, aspect), id + ' lobby');
+    }
+  }
 });
 
-test('the TV lobby cam sits lower and to the side, still on the arena', () => {
-  const a = Tv.lobbyEye(0, 40), b = Tv.lobbyEye(10, 40);
-  assert.ok(a.y > 10); assert.ok(Math.hypot(a.x, a.z) > 20);
-  assert.notEqual(a.x, b.x); assert.equal(a.lx, 0); assert.equal(a.lz, 0); assert.equal(a.ly, 5.5);
+test('the TV cam comes closer when the ring closes, and keeps the ring on the screen', () => {
+  const far = Tv.arenaEye(5, 'pier', MAPS.pier, {zone: 52, mid: [13, 0]}), near = Tv.arenaEye(5, 'pier', MAPS.pier, {zone: 9, mid: [13, 0]});
+  assert.ok(near.y < far.y * .8); assert.ok(inside(near, [[13, 0, 9], [13, 0, -9], [22, 0, 0], [4, 0, 0]]));
+});
+
+test('the race cam keeps all carts on the screen, peeks at one, and moves softly', () => {
+  const carts = [{id: 0, alive: true, x: -40, z: 30, head: 0}, {id: 1, alive: true, x: 42, z: -30, head: 1}, {id: 2, alive: false, x: 300, z: 0, head: 0}];
+  for (const id of globalThis.CartMaps.TRACKS) assert.ok(inside(Tv.packEye(carts, 9, -1, id, MAPS[id]), [[-40, 0, 30], [42, 0, -30]]));
+  assert.ok(Tv.packEye(carts, 0, 1, 'toys', MAPS.toys).y < 12);
+  assert.ok(Tv.packEye([], 0, -1, 'toys', MAPS.toys).y > 20);
+  assert.equal(Tv.peek(0, [0, 1]) >= 0, true);
+  assert.equal(Tv.peek(Tv.PEEK_FOR + .1, [0, 1]), -1);
+  const a = {x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0}, b = {x: 10, y: 10, z: 10, lx: 0, ly: 0, lz: 0}, m = Tv.ease(a, b, .05, false);
+  assert.ok(m.x > 0 && m.x < 2); assert.equal(Tv.ease(a, b, .05, true).x, 10); assert.equal(Tv.ease(null, b, .05).x, 10);
 });
 
 test('a TV host does not keep cart 0, a phone can take it', () => {
@@ -57,13 +74,12 @@ test('a TV host does not keep cart 0, a phone can take it', () => {
   assert.equal(used.size, 8); assert.equal(h.seat(9), -1);
 });
 
-test('the page has TV mode on desktop, hub count only in a match, VERSION 14', () => {
+test('the page has TV mode on desktop, hub count only in a match, VERSION 19', () => {
   const page = read('index.html'), look = read('map-look.js'), online = read('cart-online.js'), net = read('cart-net.js');
   assert.match(page, /id="tvB"/); assert.match(page, /TV mode/); assert.match(page, /body\.desk #tvB\{display:block\}/);
   assert.match(page, /cart-tv\.js/); assert.match(page, /D\.tick\(S, dt, now, live\)/);
-  assert.match(page, /CartTv\.lobbyEye\(now, S\.wide \|\| 40\)/);
-  assert.match(page, /p === 'home' \|\| p === 'tv' \? \.40 : \.27/);
-  assert.match(page, /tvOn\(\) && !stage \? 'tv'/);
+  assert.match(page, /CartTv\.lobbyEye\(now, S\.map/);
+  assert.match(page, /aside\(tvFill \? 'tv'/); // only the lobby moves to the left, a match is in the middle
   assert.match(look, /const H = on && S && S\.hub/);
   assert.match(online, /tvHost/); assert.match(online, /info\.mgr/); assert.match(online, /t: 'go'/);
   assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /if \(tv && host && !G\.net && H\) ended\(\)/);
@@ -71,7 +87,7 @@ test('the page has TV mode on desktop, hub count only in a match, VERSION 14', (
   assert.match(online, /id="tvSlots"/); assert.match(online, /Manager/); assert.match(online, /Mode of the day/);
   assert.match(online, /fillTvLobby/); assert.match(online, /LK\.colors/);
   assert.doesNotMatch(online, /body\.tv #hud,body\.tv #top,body\.tv #film/);
-  assert.match(net, /VERSION = 14/);
+  assert.match(net, /VERSION = 19/);
   assert.match(read('server/worker.js'), /searchParams\.get\('tv'\) === '1'/);
   assert.match(read('cart-room.js'), /tv=1/);
 });

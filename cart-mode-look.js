@@ -19,9 +19,18 @@
   }
   function look(THREE, scene, D) {
     const {mesh, glow, flat, add, paint, disc, cyl} = D, UP = -Math.PI / 2, group = () => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; };
-    const gold = flat(0xffc21f, {emissive: new THREE.Color(0x7a4c00)}), crown = group(), top = new THREE.Group(); crown.add(top);
-    mesh(new THREE.CylinderGeometry(.62, .56, .36, 20, 1, true), flat(0xffc21f, {emissive: new THREE.Color(0x7a4c00), side: THREE.DoubleSide}), 0, 0, 0, top); mesh(new THREE.TorusGeometry(.57, .07, 6, 24).rotateX(Math.PI / 2), gold, 0, -.18, 0, top);
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.sin(a) * .6, z = Math.cos(a) * .6; mesh(new THREE.ConeGeometry(.2, .5, 4), gold, x, .38, z, top); mesh(new THREE.SphereGeometry(.09, 8, 6), glow(i % 2 ? 0xff2a85 : 0x22f0ff), x, .68, z, top); }
+    // the crown: a flared gold wall with six points, a rim above and below the jewels, a red velvet cap inside, and a pearl on each point
+    const crown = group(), top = new THREE.Group(), TIPS = 6, shine = (c, e, o) => new THREE.MeshPhongMaterial({color: c, emissive: e, specular: 0xfff0b0, shininess: 70, ...o}), gold = shine(0xffb81c, 0x6a3c00), wide = y => .56 + Math.max(0, y + .26) * .2; crown.add(top); // wide: how far out the wall is at a height
+    const wall = new THREE.CylinderGeometry(1, 1, 1, TIPS * 10, 4, true), W = wall.attributes.position, tip = a => Math.pow(Math.abs((a / (Math.PI * 2) * TIPS + TIPS) % 1 - .5) * 2, 1.4); // tip: 1 at a point, 0 between two of them
+    for (let i = 0; i < W.count; i++) { const a = Math.atan2(W.getX(i), W.getZ(i)), y = -.26 + (W.getY(i) + .5) * (.38 + .5 * tip(a)); W.setXYZ(i, Math.sin(a) * wide(y), y, Math.cos(a) * wide(y)); }
+    wall.computeVertexNormals(); mesh(wall, shine(0xffb81c, 0x6a3c00, {side: THREE.DoubleSide}), 0, 0, 0, top);
+    for (const [y, w] of [[-.26, .075], [.06, .045]]) mesh(new THREE.TorusGeometry(wide(y), w, 8, 36).rotateX(Math.PI / 2), gold, 0, y, 0, top);
+    mesh(new THREE.SphereGeometry(.54, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .75, 1), flat(0xc4123f, {emissive: new THREE.Color(0x4a0418)}), 0, -.14, 0, top); mesh(new THREE.SphereGeometry(.1, 10, 8), gold, 0, .32, 0, top);
+    const set = (geo, m, n, put) => { const o = new THREE.InstancedMesh(geo, m, n), q = new THREE.Object3D(); for (let i = 0; i < n; i++) { put(q, i, i * Math.PI * 2 / n, o); q.updateMatrix(); o.setMatrixAt(i, q.matrix); } o.frustumCulled = false; top.add(o); };
+    const round = (q, a, y, out) => { const d = wide(y) + out; q.position.set(Math.sin(a) * d, y, Math.cos(a) * d); q.rotation.set(0, a, 0); }, JEWELS = [0xff2a85, 0x22f0ff, 0x5dff2e].map(c => new THREE.Color(c));
+    set(new THREE.SphereGeometry(.095, 10, 8), shine(0xfff6e0, 0x6a6048), TIPS, (q, i, a) => round(q, a, .66, 0));
+    set(new THREE.OctahedronGeometry(.12), new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), TIPS, (q, i, a, o) => { round(q, a, -.1, .02); q.scale.set(.85, 1.1, .5); o.setColorAt(i, JEWELS[i % 3]); }); // under each point
+    set(new THREE.SphereGeometry(.05, 8, 6), gold, TIPS, (q, i, a) => round(q, a + Math.PI / TIPS, -.1, .01)); // between the jewels
     const fade = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); }), lightM = glow(0xffffff, {...add, opacity: .4, map: fade, side: THREE.DoubleSide}), light = mesh(new THREE.CylinderGeometry(.9, 1.2, 16, 20, 1, true), lightM, 0, 8, 0, group());
     const spotM = new THREE.MeshBasicMaterial({map: disc, color: COL.crown, ...add, opacity: .6}), spot = mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(UP), spotM, 0, .055, 0, light.parent), beam = light.parent;
     const bomb = group(), skin = flat(0x23263a, {emissive: new THREE.Color(0)}); mesh(new THREE.SphereGeometry(.72, 16, 12), skin, 0, 0, 0, bomb); mesh(cyl(.2, .24, .24, 10), flat(0x8b93b0), 0, .74, 0, bomb); const cord = mesh(cyl(.05, .05, .5, 6), flat(0xe8d9b0), .1, 1.05, 0, bomb); cord.rotation.z = -.4; const spark = mesh(new THREE.OctahedronGeometry(.2), glow(0xfff14a), .2, 1.3, 0, bomb);

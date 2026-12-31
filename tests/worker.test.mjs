@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {originOk, corsHeaders, tryBank} from '../server/origin.js';
 import {take, LIMITS, clientIp} from '../server/limit.js';
 import {cleanCode, CODE, cleanNick, nickOk} from '../server/room.js';
-import {cleanPay, payBody, parseSa, MOST, nameKey, cleanUid, cleanMatch} from '../server/pay.js';
+import {cleanPay, payBody, parseSa, MOST, nameKey, cleanUid, cleanMatch, addStyle} from '../server/pay.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -45,9 +45,10 @@ test('room codes are 6 characters', () => {
 test('match pay is capped, and a service account JSON is read or refused', () => {
   assert.equal(MOST, 50000);
   assert.equal(cleanPay(12.9), 12); assert.equal(cleanPay(50000), 50000); assert.equal(cleanPay(50001), 0); assert.equal(cleanPay(0), 0); assert.equal(cleanPay(-3), 0);
-  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12'}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false, mode: '', bet: 0});
-  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12', mode: 'gold', bet: 40}), {n: 20, match: 'abcd', code: 'AB2C12', bots: false, mode: 'gold', bet: 40});
-  assert.equal(payBody({n: 20, match: 'x'}), null);
+  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12'}), {n: 20, match: 'abcd', once: false, guest: false, mode: '', bet: 0});
+  assert.deepEqual(payBody({n: 20, match: 'abcd', code: 'AB2C12', mode: 'gold', bet: 40}), {n: 20, match: 'abcd', once: false, guest: false, mode: 'gold', bet: 40});
+  assert.equal(payBody({n: 20, match: 'x'}), null); assert.equal(payBody({n: 60000, match: 'abcd', once: true}), null); assert.equal(payBody({n: 60000, match: 'abcd', guest: true}), null);
+  assert.deepEqual(payBody({n: 60000, match: 'abcd', once: true, guest: true}), {n: 60000, match: 'abcd', once: true, guest: true, mode: '', bet: 0});
   assert.equal(parseSa(''), null); assert.equal(parseSa('{'), null);
   assert.equal(parseSa({client_email: 'a@b', private_key: 'k', project_id: 'beamcade-valtrix'}).client_email, 'a@b');
   assert.equal(cleanUid('abc'), ''); assert.ok(cleanUid('abcdefghij'));
@@ -80,4 +81,15 @@ test('the Worker is API only; game files stay on GitHub Pages', () => {
   assert.match(readme, /GitHub Pages is the only host for the game files/);
   assert.match(readme, /API Worker/);
   assert.match(readme, /Worker is API only/);
+});
+
+test('adding style looks again when somebody saved in between, and touches nothing but style', async () => {
+  const real = globalThis.fetch, sent = []; let style = 1000, at = 'a', busy = true;
+  globalThis.fetch = async (url, o = {}) => {
+    if (o.method !== 'PATCH') return new Response(JSON.stringify({updateTime: at, fields: {style: {integerValue: String(style)}, own: {mapValue: {}}}}));
+    if (busy) { busy = false; style = 400; at = 'b'; } // a buy, right between look and save
+    const q = new URL(url).searchParams; if (q.get('currentDocument.updateTime') !== at) return new Response('{}', {status: 400});
+    assert.equal(q.get('updateMask.fieldPaths'), 'style'); sent.push(JSON.parse(o.body)); return new Response('{}');
+  };
+  try { assert.equal(await addStyle('t', 'p', 'bumper', 'abcdefghij', 50), 450); assert.deepEqual(sent, [{fields: {style: {integerValue: '450'}}}]); } finally { globalThis.fetch = real; }
 });

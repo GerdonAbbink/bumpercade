@@ -53,6 +53,6 @@ test('home shows the mode of the day next to the daily challenge, and /pay check
   assert.match(page, /src="\.\/cart-day\.js"/);
   assert.match(page, /DAY\.line/);
   assert.match(wrk, /boostPay\(body\.n, body\.mode\)/);
-  assert.match(acct, /mode: mode/);
+  assert.match(page, /DAY\.boost\(Math\.floor/); assert.match(page, /account\.award\(n \+ b\)/); assert.match(acct, /once: true/); // the page sends the style with the mode of the day in it
   assert.match(read('cart-online.js'), /Today/);
 });

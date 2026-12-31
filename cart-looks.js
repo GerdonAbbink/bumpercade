@@ -71,5 +71,5 @@
     usual.forEach((c, i) => { if (!out[i]) take(i, used.has(c) ? all.find(x => !used.has(x)) : c); });
     return out;
   }
-  root.CartLooks = {ITEMS, SLOTS, SET, find, clean, owns, worn, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
+  root.CartLooks = {ITEMS, SLOTS, SET, GONE, find, clean, owns, worn, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
 })(typeof window !== 'undefined' ? window : globalThis);
