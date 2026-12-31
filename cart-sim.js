@@ -223,7 +223,7 @@
         if (m > .08) {
           const df = wrap(Math.atan2(I.mx, I.mz) - c.head), tr = (c.ramT > 0 && !c.slide ? U.ramTurn : TURN) * (c.heavyT > 0 ? HEAVY.turn : 1), by = clamp(df, -tr * dt, tr * dt); c.turn = by / dt; if (c.ramT > 0) c.arc += by; c.head = wrap(c.head + by);
           fx = Math.sin(c.head); fz = Math.cos(c.head);
-          const a = U.speed * GAME.speed(S, c) * (c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
+          const a = U.speed * GAME.speed(S, c) * (c.turboT > 0 ? POWER.KINDS.turbo.speed : c.boostT > 0 ? BOOST.speed : 1) * 1.8 * c.fPush * m * Math.max(.25, Math.cos(df)); if (!c.air) { c.vx += fx * a * dt; c.vz += fz * a * dt; }
         }
         if ((I.ram || c.ramQ) && c.ramCd <= 0 && c.ramT <= 0 && !c.air) { const up = c.beatT > 0 ? PERFECT : 1; c.vx += fx * U.ram * up; c.vz += fz * U.ram * up; c.ramT = .45; c.ramCd += U.ramCd; c.ramQ = false; c.prot = 0; c.ramNo++; c.arc = 0; c.ramDrift = c.drift; c.ramUp = up; c.beatT = 0; S.ev.push({k: 'ram', id: c.id, perfect: up > 1}); }
       }

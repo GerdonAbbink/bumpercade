@@ -172,6 +172,7 @@
     const D = RACE.draft;
     for (const c of S.carts) {
       if (!c.alive || c.spinT > 0 || done(S, c)) { c.draftT = c.slingT = 0; continue; }
+      if (c.turboT > 0) { c.draftT = c.slingT = 0; continue; } // fast enough
       if (c.slingT > 0) { c.slingT = Math.max(0, c.slingT - dt); continue; }
       if (c.air) continue; // a jump does not break it
       c.draftT = lead(S, c) ? c.draftT + dt : Math.max(0, c.draftT - dt * 2);
@@ -180,6 +181,8 @@
   }
   // how far back a cart is: 0 for the first, 1 for the last
   const behind = (S, c) => S.carts.filter(o => o !== c && ahead(S, o, c) < 0).length / Math.max(1, S.carts.length - 1);
+  // how far the nearest cart in front is; 99 when nobody is in front, or only carts more than a gate away
+  const gap = (S, c) => Math.min(99, ...S.carts.filter(o => o !== c && o.alive && !done(S, o) && o.pts - c.pts < 2 && ahead(S, o, c) < 0).map(o => far(o, c)));
   // where a wrecked cart comes back: {x, z, head} on the last gate it had, as far from the others as it can. null: the mode has no place of its own for that
   function back(S, c) {
     if (S.mode !== 'race') return null; const g = gate(S, c.pts - 1); let best = null, bd = -1;
@@ -308,5 +311,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
 })(typeof window !== 'undefined' ? window : globalThis);

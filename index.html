@@ -524,8 +524,8 @@ function events() {
     else if (e.k === 'break') { const b = (MAPS[S.map].blocks || [])[e.i]; if (!b) continue; FX.crumble(b[0], b[1], MAPS[S.map].block, D.BLOCK); if (live) { const v = near(b[0], b[1]); noise(.3, 1600, .5 * v); sfx.run([5, 3, 2, 0], 60, .045, .06, 'square', .16 * v); } }
     else if (e.k === 'rare' && live) { say('Wrecking ball', 'Follow the gold light', CartPowerLook.css('ball'), 1.8); sfx.run([0, 2, 4], 62, .14, .3, 'triangle', .22); }
     else if (e.k === 'take' && Object.hasOwn(CartPower.KINDS, e.item)) { // the item can come from another player
-      const c = S.carts[e.id], K = CartPower.KINDS[e.item]; burst(c.x, 1.2, c.z, CartPowerLook.COL[e.item], 18, 7); if (S.mode === 'race') { for (const q of [0xffb52e, 0xff3d8b, 0xffffff]) burst(c.x, 1.7, c.z, q, calm ? 4 : 9, 9); FX.ring(c.x, c.z, CartPowerLook.COL[e.item], calm ? 8 : 16, 9); } if (!live) continue; // the surprise box bursts open
-      if (e.id === 0) { small(K.name); sfx.run([1, 3], 72, .07, .1, 'square', .13); } if (K.rare) feed(`${NAMES[e.id]} ${e.id ? 'has' : 'have'} the ${K.name.toLowerCase()}`);
+      const c = S.carts[e.id], K = CartPower.KINDS[e.item]; burst(c.x, 1.2, c.z, CartPowerLook.COL[e.item], 18, 7); if (!live) continue;
+      if (e.id === 0) { small(K.name); sfx.run([1, 3], 72, .07, .1, 'square', .13); if (e.item === 'turbo') { kick(.35); noise(1.1, 900, .4); } } if (K.rare) feed(`${NAMES[e.id]} ${e.id ? 'has' : 'have'} the ${K.name.toLowerCase()}`);
     }
     else if (e.k === 'bounty') { const c = S.carts[e.id]; burst(c.x, 2.4, c.z, BL.COL, 18, 7); if (live) { board(); small(e.id ? `Bounty on ${NAMES[e.id]}` : 'Bounty on you'); feed(`${NAMES[e.id]} ${e.id ? 'has' : 'have'} the bounty`); sfx.run([0, 2, 4], 74, .06, .1, 'triangle', .16 * Math.max(.4, near(c.x, c.z))); } }
     else if (e.k === 'crown') { const c = S.carts[e.id]; burst(c.x, 2, c.z, ML.COL.crown, 24, 8); if (live) { board(); feed(`${NAMES[e.id]} ${e.id ? 'has' : 'have'} the crown`); if (!e.id) { say('You have the crown', 'Do not get rammed', ML.css('crown'), 1.4); sfx.run([0, 1, 2, 3], 72, .07, .16, 'triangle', .2); } } }

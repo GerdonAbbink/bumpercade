@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 17; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 17: wider race tracks, the slipstream and the boxing glove
+  const VERSION = 17; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 17: wider race tracks, the slipstream, the boxing glove and turbo
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT', 'beatT'], 30000: ['mx', 'mz'], 500: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
@@ -16,7 +16,7 @@
 
   const MIDS = S => C.MODES[S.mode].open ? null : root.CartMaps.MAPS[S.map].mids; // where the ring can close, if a map has more than one place
   const FINE = 500, OILB = 5, HUBB = 3, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + HUBB + extra(S, S.carts.length) + purse(S) + poles(S); // after the carts: which power-ups are there, the oil, which blocks are broken, the hub count and drop, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
-  const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * (S.mode === 'race' ? 12 : 9) : 0; // the crown, the bomb, the hunters or the coins: S.game, then points, side and time of infection of each cart, and in a race its slipstream and its boxing glove
+  const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * (S.mode === 'race' ? 13 : 9) : 0; // the crown, the bomb, the hunters or the coins: S.game, then points, side and time of infection of each cart, and in a race its slipstream its boxing glove and its turbo
   const COIN = 3, GRID = root.CartModes.GOLD.step, purse = S => S.mode === 'gold' ? 1 + S.coins.length * COIN : 0; // last, how many coins lie there, and where: 12 bits for x and 12 for z
 
   const FLAG = 7, poles = S => S.mode === 'flag' ? 2 * FLAG : 0; // the two flags: who has it, is it away from its base, where, and how long it still lies there
@@ -40,7 +40,7 @@
     v.setUint8(o++, S.hub ? S.hub.n : 0); v.setUint8(o++, drop && S.t >= drop.at ? 1 : 0); v.setUint8(o++, drop ? Math.max(0, kinds.indexOf(drop.k)) : 255);
     if (extra(S, 0)) {
       const G = S.game; for (const k of ['own', 'from', 'first']) v.setInt8(o++, G[k]); v.setUint8(o++, G.n); for (const k of ['x', 'z', 'at', 't']) { v.setFloat32(o, G[k]); o += 4; }
-      for (const c of S.carts) { v.setFloat32(o, c.pts); v.setFloat32(o + 4, c.sickAt); v.setUint8(o + 8, c.team || 0); o += 9; if (S.mode === 'race') { v.setUint8(o, Math.round(c.draftT * 100)); v.setUint8(o + 1, Math.round(c.slingT * 100)); v.setUint8(o + 2, Math.ceil(c.gloveT * 20)); o += 3; } }
+      for (const c of S.carts) { v.setFloat32(o, c.pts); v.setFloat32(o + 4, c.sickAt); v.setUint8(o + 8, c.team || 0); o += 9; if (S.mode === 'race') { v.setUint8(o, Math.round(c.draftT * 100)); v.setUint8(o + 1, Math.round(c.slingT * 100)); v.setUint8(o + 2, Math.ceil(c.gloveT * 20)); v.setUint8(o + 3, Math.ceil(c.turboT * 50)); o += 4; } }
     }
     if (S.mode === 'gold') { v.setUint8(o++, S.coins.length); for (const q of S.coins) { const a = Math.round(q.x / GRID) + 2048, b = Math.round(q.z / GRID) + 2048; v.setUint8(o, a >> 4); v.setUint8(o + 1, (a & 15) << 4 | b >> 8); v.setUint8(o + 2, b & 255); o += COIN; } }
     if (S.mode === 'flag') for (const f of S.flags) { v.setInt8(o, f.own); v.setUint8(o + 1, f.out ? 1 : 0); v.setInt16(o + 2, f.x * FINE); v.setInt16(o + 4, f.z * FINE); v.setUint8(o + 6, C.clamp(Math.ceil((f.home - S.t) * 10), 0, 255)); o += FLAG; }
@@ -67,7 +67,7 @@
     if (S.hub) S.hub.n = nHub; if (drop) { drop.at = dropOn ? 0 : 1e9; if (kinds[dropK]) drop.k = kinds[dropK]; }
     if (extra(S, 0)) {
       const G = S.game = {}; for (const k of ['own', 'from', 'first']) G[k] = id(v.getInt8(o++)); G.n = v.getUint8(o++); for (const k of ['x', 'z', 'at', 't']) { G[k] = v.getFloat32(o); o += 4; }
-      for (let i = 0; i < S.carts.length; i++) { const c = S.carts[swap(i, me)]; c.pts = v.getFloat32(o); c.sickAt = v.getFloat32(o + 4); if (c.team !== undefined) c.team = v.getUint8(o + 8); o += 9; if (S.mode === 'race') { c.draftT = v.getUint8(o) / 100; c.slingT = v.getUint8(o + 1) / 100; c.gloveT = v.getUint8(o + 2) / 20; o += 3; } }
+      for (let i = 0; i < S.carts.length; i++) { const c = S.carts[swap(i, me)]; c.pts = v.getFloat32(o); c.sickAt = v.getFloat32(o + 4); if (c.team !== undefined) c.team = v.getUint8(o + 8); o += 9; if (S.mode === 'race') { c.draftT = v.getUint8(o) / 100; c.slingT = v.getUint8(o + 1) / 100; c.gloveT = v.getUint8(o + 2) / 20; c.turboT = v.getUint8(o + 3) / 50; o += 4; } }
     }
     if (S.mode === 'gold') { const n = v.getUint8(o++); S.coins = []; for (let i = 0; i < n; i++, o += COIN) { const m = v.getUint8(o + 1); S.coins.push({x: ((v.getUint8(o) << 4 | m >> 4) - 2048) * GRID, z: (((m & 15) << 8 | v.getUint8(o + 2)) - 2048) * GRID, at: 0}); } }
     if (S.mode === 'flag') S.flags = [0, 1].map(() => { const f = {own: id(v.getInt8(o)), out: !!v.getUint8(o + 1), x: v.getInt16(o + 2) / FINE, z: v.getInt16(o + 4) / FINE, at: 0, home: S.t + v.getUint8(o + 6) / 10}; o += FLAG; return f; });

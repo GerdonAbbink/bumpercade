@@ -64,7 +64,7 @@ Race tracks: a road that goes around, only for Race. The arrows on the road spee
 
 ## Power-ups
 
-Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen. In front you get a shield or oil more often, at the back a speed boost, overcharge or boxing glove. The **boxing glove** is only in the race: it sits on a spring on your nose and punches the first cart straight ahead of you, which then spins so that you get past. A shield stops it.
+Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen. In front you get a shield or oil more often, at the back a speed boost, overcharge or boxing glove. Is the next cart too far away to punch, then you get no glove but more often a **turbo**: two rockets on your cart, very fast for 3.5 seconds, and they fall off when they are empty. Everybody but the first can get turbo, and the further back you are the more often. The **boxing glove** is only in the race: it sits on a spring on your nose and punches the first cart straight ahead of you, which then spins so that you get past. A shield stops it.
 
 - **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
 - **Overcharge:** your ram charges fill twice as fast for 10 seconds.
