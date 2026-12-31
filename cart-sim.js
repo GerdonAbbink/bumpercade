@@ -160,7 +160,7 @@
     else if (!ready) want = to + a.side * (d < 8 ? 2 : .9);
     else if (off > K.line + .3 && D.d < 16) want = Math.atan2(tx - D.nx * 7, tz - D.nz * 7);
     // drive to a power-up while the ram is not ready or nobody is near; a rare one is always worth it
-    const it = S.items[a.item], chase = it && c.ramT <= 0 && POWER.up(S, it) && (it.box || POWER.KINDS[it.k].rare || c.ramCd > .3 || d > 9);
+    const it = S.items[a.item], chase = it && c.ramT <= 0 && POWER.up(S, it) && (it.box || POWER.KINDS[it.k].rare || c.ramCd > .3 || d > (GAME.prey(S, T) ? 15 : 9)); // no detour when the crown is close
     if (chase) want = Math.atan2(it.x - c.x, it.z - c.z);
     else if (c.ballT > 0 && d < 6.5 && c.ramCd > .3) want = to + a.side * 1.9; // go round them, so that the ball swings out
     // what this mode is about goes first: get the crown, or run from who is after you

@@ -1,13 +1,14 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. /pay awards match style when FIREBASE_SERVICE_ACCOUNT is set. /daily awards the daily challenge once a UTC day. /nick looks up a nickname.
+// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day. /nick looks up a nickname.
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {MAX_PEERS, MAX_TV, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
 import {Lobby} from './lobby.js';
 import {originOk, corsHeaders, tryBank} from './origin.js';
 import {take, clientIp} from './limit.js';
-import {PROJECT, GAP, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey, cleanMatch, cleanPay} from './pay.js';
+import {MOST, PROJECT, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey} from './pay.js';
+import {claim, undo} from './bank.js';
 import {utcDay, reward, boostPay} from './daily.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
@@ -100,23 +101,18 @@ async function award(request, env) {
   if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
   if (await limited(env, request, 'pay')) return json(request, {ok: false, error: 'slow down'}, 429);
   if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
-  if (!lobbyOn(env) || !roomsOn(env)) return noRooms(request);
+  if (!lobbyOn(env)) return noRooms(request);
   const body = payBody(await readJson(request)); if (!body) return json(request, {ok: false, error: 'bad pay'}, 400);
   const sa = saOf(env), uid = await verifyIdToken(bearer(request), sa.project_id || PROJECT);
   if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
-  const code = cleanCode(body.code);
-  if (!body.bots) {
-    if (!code) return json(request, {ok: false, error: 'bad room code'}, 400);
-    let inRoom = false; try { inRoom = await env.ROOMS.get(env.ROOMS.idFromName(code)).hasUid(uid); } catch (e) {}
-    if (!inRoom) return json(request, {ok: false, error: 'not in room'}, 403);
-  }
+  const tryB = tryBank(request), n = body.once ? body.n : Math.min(MOST, boostPay(body.n, body.mode) + body.bet), pay = {id: body.match, n, guest: body.guest, once: body.once};
+  let got = null;
   try {
-    const n = Math.min(50000, boostPay(body.n, body.mode) + (body.bet || 0)); if (!n) return json(request, {ok: false, error: 'bad pay'}, 400);
-    const got = await lobby(env).claim(uid, body.match, body.bots, n); if (!got) return json(request, {ok: false, error: 'already paid'}, 409);
-    const token = await adminToken(env), col = tryBank(request) ? 'bumperTry' : 'bumper';
-    const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
-    return json(request, {ok: true, style, n});
-  } catch (e) { try { await lobby(env).unclaim(uid, body.match); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
+    got = await lobby(env).claim(uid, pay, tryB); if (got.why) return json(request, {ok: false, error: got.why}, 409);
+    if (got.again || !got.give) return json(request, {ok: true, n: got.give});
+    const style = await addStyle(await adminToken(env), sa.project_id || PROJECT, tryB ? 'bumperTry' : 'bumper', uid, got.give);
+    return json(request, {ok: true, style, n: got.give});
+  } catch (e) { if (got && got.give && !got.again) try { await lobby(env).unclaim(uid, pay, got.give, got.day, tryB); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
 }
 
 // Signed-in daily reward. Date is the Worker's UTC day. Amount is today's pool pay, never what the client sent. Once per uid per day.
@@ -145,7 +141,6 @@ export class RoomDO extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   peers() { return this.ctx.getWebSockets().map(ws => ({ws, ...ws.deserializeAttachment()})).filter(p => p.id >= 0 && p.ws.readyState === 1); }
-  hasUid(uid) { uid = cleanUid(uid); return !!uid && this.peers().some(p => p.uid === uid); }
 
   async fetch(request) {
     const url = new URL(request.url), host = url.searchParams.get('role') === 'host', name = cleanNick(url.searchParams.get('name')), who = cleanId(url.searchParams.get('who')), uid = cleanUid(url.searchParams.get('uid'));
@@ -181,7 +176,6 @@ export class RoomDO extends DurableObject {
         return;
       }
       if (m.t === 'kick') { if (id === 0) await this.kick(ws, m.id); return; }
-      if (m.t === 'pay') { if (id === 0) await this.hostPay(m); return; } // host reports match pay; the Worker writes the bank
       if (id === 0) to = m.to;
       delete m.to; out = JSON.stringify({...m, from: id});
     } else {
@@ -191,25 +185,6 @@ export class RoomDO extends DurableObject {
     }
     if (to === id) return;
     const p = this.peers().find(q => q.id === to); if (p) try { p.ws.send(out); } catch (e) {}
-  }
-
-  // Host says how much each peer earned. Caps at MOST, only for players still in this room, once per match id
-  async hostPay(m) {
-    const sa = parseSa(this.env.FIREBASE_SERVICE_ACCOUNT); if (!sa) return;
-    const match = cleanMatch(m.match); if (!match) return;
-    const rows = Array.isArray(m.rows) ? m.rows.slice(0, MAX_TV) : [];
-    let token = '';
-    try { token = await googleToken(sa); } catch (e) { return; }
-    if (!token) return;
-    const host = this.peers().find(p => p.id === 0), col = host && host.try ? 'bumperTry' : 'bumper';
-    for (const row of rows) {
-      const peer = this.peers().find(p => p.id === (row && row.id | 0)), n = cleanPay(row && row.n), uid = peer && cleanUid(peer.uid);
-      if (!uid || !n) continue;
-      try {
-        const give = await lobby(this.env).claim(uid, match, false, n); if (!give) continue;
-        await addStyle(token, sa.project_id || PROJECT, col, uid, give);
-      } catch (e) { try { await lobby(this.env).unclaim(uid, match); } catch (x) {} }
-    }
   }
 
   // The host removes a player, who can not come back as long as this room is open. The list is kept on the host's socket
@@ -233,7 +208,7 @@ export class RoomDO extends DurableObject {
   }
 }
 
-// One for everybody: which public rooms are there, rate limits per IP, one award per player per match, and one daily per player per UTC day
+// One for everybody: which public rooms are there, rate limits per IP, how much each player got, and one daily per player per UTC day
 export class LobbyDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -245,18 +220,15 @@ export class LobbyDO extends DurableObject {
   async drop(code) { this.lobby.drop(code); await this.save(); }
   list() { return this.lobby.list().map(({at, ...r}) => r); }
   allow(ip, kind) { return take(this.buckets, String(ip || 'unknown'), kind); }
-  async claim(uid, match, bots, n) {
-    uid = cleanUid(uid); match = cleanMatch(match); n = Math.floor(+n) || 0; if (!uid || !match || n < 1) return 0;
-    const seen = 'm:' + uid + ':' + match, had = await this.ctx.storage.get(seen) || 0; if (had >= 50000) return 0;
-    const last = await this.ctx.storage.get('t:' + uid) || 0, wait = bots ? GAP * 2 : GAP;
-    if (!had && Date.now() - last < wait) return 0;
-    const give = Math.min(n, 50000 - had);
-    await this.ctx.storage.put(seen, had + give); await this.ctx.storage.put('t:' + uid, Date.now());
-    return give;
+  // pay: see bank.js
+  async claim(uid, pay, tryB) {
+    uid = cleanUid(uid); if (!uid) return {why: 'auth'};
+    const k = 'u:' + (tryB ? 't:' : '') + uid, day = utcDay(), out = claim(await this.ctx.storage.get(k), pay, day); if (!out.row) return out;
+    await this.ctx.storage.put(k, out.row); return {give: out.give, day};
   }
-  async unclaim(uid, match) {
-    uid = cleanUid(uid); match = cleanMatch(match); if (!uid || !match) return;
-    await this.ctx.storage.delete('m:' + uid + ':' + match);
+  async unclaim(uid, pay, give, day, tryB) {
+    uid = cleanUid(uid); if (!uid) return;
+    const k = 'u:' + (tryB ? 't:' : '') + uid; await this.ctx.storage.put(k, undo(await this.ctx.storage.get(k), pay, give, day));
   }
   async daily(uid, day, tryB) {
     uid = cleanUid(uid); day = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''; if (!uid || !day) return false;

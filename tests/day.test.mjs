@@ -53,7 +53,7 @@ test('home shows the mode of the day under the daily challenge, and /pay checks 
   assert.match(page, /src="\.\/cart-day\.js"/);
   assert.match(page, /DAY\.line/);
   assert.match(wrk, /boostPay\(body\.n, body\.mode\)/);
-  assert.match(acct, /mode: mode/);
+  assert.match(page, /DAY\.boost\(Math\.floor/); assert.match(page, /account\.award\(n \+ b\)/); assert.match(acct, /once: true/); // the page sends the style with the mode of the day in it
   assert.match(read('cart-online.js'), /Today/);
   // 667x375: old home 288 + day 44 + gap 8 = 340, under 375
   assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 44 + 8 * 6 <= 375);

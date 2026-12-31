@@ -183,6 +183,18 @@ test('LobbyDO lists a public room and drops it when the host leaves', async () =
   assert.equal(list.some(r => r.code === 'PUB123'), false);
 });
 
+test('LobbyDO keeps what each player got: a day limit, a guest limit, and no pay twice', async () => {
+  const ns = await mf.getDurableObjectNamespace('LOBBY'), l = ns.get(ns.idFromName('pay-test')), uid = 'payuid0001', pay = (id, n, guest = false) => ({id, n, guest, once: true});
+  assert.equal((await l.claim(uid, pay('aaaa', 50000), false)).give, 50000);
+  const again = await l.claim(uid, pay('aaaa', 50000), false); assert.equal(again.again, true); assert.equal(again.give, 50000);
+  for (const id of ['bbbb', 'cccc', 'dddd', 'eeee', 'ffff']) assert.equal((await l.claim(uid, pay(id, 50000), false)).give, 50000);
+  assert.equal((await l.claim(uid, pay('gggg', 1), false)).why, 'day limit');
+  assert.equal((await l.claim(uid, pay('gggg', 1), true)).give, 1, 'the test bank counts apart');
+  assert.equal((await l.claim(uid, pay('hhhh', 9e6, true), false)).give, 250000); assert.equal((await l.claim(uid, pay('iiii', 9e6, true), false)).give, 0);
+  const got = await l.claim('payuid0002', pay('aaaa', 700), false); await l.unclaim('payuid0002', pay('aaaa', 700), got.give, got.day, false);
+  assert.equal((await l.claim('payuid0002', pay('aaaa', 700), false)).again, undefined);
+});
+
 test('daily pay needs POST, Origin, and the service account; preview without Lobby is 503', async () => {
   const miss = await mf.dispatchFetch(HOST + '/daily', {method: 'POST', headers: {'CF-Connecting-IP': '8.0.0.1'}});
   assert.equal(miss.status, 403);

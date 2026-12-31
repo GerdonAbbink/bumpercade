@@ -328,9 +328,10 @@
   const won = (S, c) => S.mode === 'infect' && (c.team === 0 || huntWon(S, c));
 
   /* ---------- what the bots need to know ---------- */
+  const prey = (S, o) => S.mode === 'crown' && o.id === S.game.own; // who wears the crown
   // less is a better target
   function like(S, c, o) {
-    if (S.mode === 'crown') return o.id === S.game.own ? -16 : 0;
+    if (S.mode === 'crown') return prey(S, o) ? -31 - (o.prot > 0 ? 10 : 0) : 0; // about 80% of the bots go for the crown; a cart right next to them is still fair game
     if (S.mode === 'gold') return -Math.min(16, o.pts * .5);
     if (S.mode === 'flag') return holds(S, o) ? -30 : 0;
     if (S.mode === 'ball') return -Math.max(0, 14 - far(o, S.ball)); // who is near the ball
@@ -356,5 +357,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff};
 })(typeof window !== 'undefined' ? window : globalThis);
