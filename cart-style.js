@@ -1,5 +1,5 @@
 // Style: what you earn by ramming. Only numbers, no drawing. The rules in cart-sim.js call this when a ram lands or a cart is wrecked.
-// Needs nothing, but reads c.ballT from cart-power.js and S.bounty from cart-rules.js. Loaded before cart-sim.js.
+// Needs nothing, but asks cart-power.js who holds a gold power-up and S.bounty from cart-rules.js. Loaded before cart-sim.js.
 (function (root) {
   'use strict';
   const RAM = 25, WRECK = 100, HOW = {crash: 100, fall: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
@@ -18,11 +18,11 @@
   function match(c) { Object.assign(c, {style: 0, chain: 0, best: 0, paid: {}, aired: {}, flanked: {}, foe: -1, rush: 0, rushT: -99, wreckRam: -1, ramNo: 0}); }
   function life(c) { Object.assign(c, {chain: 0, hit: null, pin: false, arc: 0, drift: 0, ramDrift: 0}); }
 
-  // w rammed v into a spin, or hit it with the wrecking ball. Gives the points
+  // w rammed v into a spin, or hit it with the boxing glove or the shockwave. Gives the points
   function ram(S, w, v, ball = false, chain = false) {
     if (S.guess) return 0; // a guest plays ahead of the host; only the host counts
     const up = ball || chain ? 0 : bump(S, w, v);
-    v.hit = {by: w.id, ram: w.ramNo, king: v.ballT > 0, air: !ball && !chain && w.jumpT > 0, slip: !ball && !chain && (w.slide || w.ramDrift >= DRIFT), side: !ball && !chain && Math.abs(w.arc) >= TIGHT, chain: !!chain}; v.pin = false;
+    v.hit = {by: w.id, ram: w.ramNo, king: root.CartPower.king(S, v), air: !ball && !chain && w.jumpT > 0, slip: !ball && !chain && (w.slide || w.ramDrift >= DRIFT), side: !ball && !chain && Math.abs(w.arc) >= TIGHT, chain: !!chain}; v.pin = false;
     if (S.t - (w.paid[v.id] ?? -99) < AGAIN) return up;
     w.paid = {...w.paid, [v.id]: S.t}; w.style += RAM; return RAM + up;
   }
@@ -50,10 +50,10 @@
     if (S.guess || c.spinT > 0 || t < FLOAT) return 0;
     const pts = Math.round(t * 6) * 5; c.style += pts; return pts;
   }
-  // k wrecked v; how is crash, fall, zone or bomb. Gives {pts, mult, tricks}
+  // k wrecked v; how is crash, fall, zone or bomb. Gives {pts, mult, tricks}, and gold when it paid three times
   function wreck(S, k, v, how) {
     const h = v.hit && v.hit.by === k.id ? v.hit : null, got = {};
-    if (v.ballT > 0 || h && h.king) got.king = 1; // it held the rare power-up when it was hit, or still does
+    if (root.CartPower.king(S, v) || h && h.king) got.king = 1; // it held a gold power-up when it was hit, or still does
     if (S.bounty === v.id) got.bounty = 1; // it was the leader, see cart-rules.js
     if (h && h.ram === k.wreckRam) got.two = 1;
     if (k.alive && Math.hypot(k.x - S.mid[0], k.z - S.mid[1]) > S.zone) got.photo = 1;
@@ -67,8 +67,9 @@
     k.wreckRam = h ? h.ram : -1; v.foe = k.id;
     if (k.alive) { k.chain++; k.best = Math.max(k.best, k.chain); } // a cart that is wrecked itself has no life to chain in
     const x = mult(k.chain), tricks = Object.keys(TRICKS).filter(t => got[t]);
-    const pts = (WRECK + (HOW[how] || 0) + tricks.reduce((s, t) => s + TRICKS[t][1] * got[t], 0)) * x;
-    k.style += pts; return {pts, mult: x, tricks};
+    const gold = k.alive && k.goldN > 0 ? 1 : 0; if (gold) k.goldN--; // the Golden ram power-up
+    const pts = (WRECK + (HOW[how] || 0) + tricks.reduce((s, t) => s + TRICKS[t][1] * got[t], 0)) * x * (gold ? root.CartPower.KINDS.golden.pay : 1);
+    k.style += pts; return {pts, mult: x, tricks, ...gold && {gold}};
   }
   // at the end of a match, when the places are known: every cart in first place gets the win bonus
   function win(S) { for (const c of S.carts) if (c.place === 1) c.style += WIN; return WIN; }

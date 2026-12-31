@@ -62,8 +62,7 @@ test('every race pad is a mystery box on the road, also for a guest', () => {
     const S = make({map}), g = new N.Guest({n: 5, mode: 'race', map}, 1, () => {});
     assert.ok(S.items.length); assert.ok(S.items.every(it => it.box && CartMaps.near(map, it.x, it.z).d > C.RAD + .5), map);
     assert.deepEqual(g.S.items.map(i => [i.x, i.z, i.box]), S.items.map(i => [i.x, i.z, i.box]));
-    const ball = CartMaps.MAPS[map].items.find(i => i[0] === 'ball');
-    assert.deepEqual(S.items.filter(it => it.k === 'ball').map(it => [it.x, it.z]), [[ball[1], ball[2]]]);
+    assert.ok(S.items.every(it => !it.big && Object.hasOwn(P.KINDS, it.k))); assert.equal(S.items.length, CartMaps.MAPS[map].items.length);
   }
 });
 
@@ -80,7 +79,7 @@ test('race pads are mystery boxes, up from the start, and a pickup rolls from th
   for (const map of TRACKS) {
     const S = make({map, seed: 3});
     assert.ok(S.items.length); assert.ok(S.items.every(it => it.box && P.up(S, it) && !P.rare(it)));
-    const e = grab(S); assert.ok(e); assert.ok(Object.hasOwn(P.KINDS, e.item)); assert.ok(!P.KINDS[e.item].rare);
+    const e = grab(S); assert.ok(e); assert.ok(Object.hasOwn(P.KINDS, e.item)); assert.ok(Object.hasOwn(P.LUCK, e.item));
     const K = P.KINDS[e.item]; assert.ok(S.carts[0][K.key] > 0);
     assert.ok(!P.up(S, S.items[0])); S.t += 20.1; assert.ok(P.up(S, S.items[0])); assert.ok(S.items[0].box);
   }
@@ -91,14 +90,14 @@ test('same seed, same race pickup; other seeds can roll another kind', () => {
   assert.equal(take(11), take(11));
   const kinds = new Set(Array.from({length: 40}, (_, i) => take(i + 1)));
   assert.ok(kinds.size > 1, [...kinds]);
-  for (const k of kinds) { assert.ok(Object.hasOwn(P.KINDS, k)); assert.ok(!P.KINDS[k].rare, k); }
+  for (const k of kinds) { assert.ok(Object.hasOwn(P.KINDS, k)); assert.ok(Object.hasOwn(P.LUCK, k), k); }
 });
 
-test('a race mystery roll never gives the wrecking ball, and the arena still has it', () => {
+test('a race mystery roll never gives a shockwave or golden ram, and the arena has the gold spot', () => {
   const kinds = new Set();
   for (let seed = 1; seed <= 80; seed++) kinds.add(P.roll(make({map: 'toys', seed, n: 2, human: 0})));
-  assert.ok(!kinds.has('ball')); assert.ok([...kinds].every(k => Object.hasOwn(P.KINDS, k) && !P.KINDS[k].rare));
-  const A = C.create({n: 2, seed: 1, map: 'fair'}); assert.ok(A.items.some(it => it.k === 'ball' && !it.box && P.KINDS.ball.rare));
+  assert.ok(!kinds.has('shock') && !kinds.has('golden')); assert.ok([...kinds].every(k => Object.hasOwn(P.KINDS, k) && Object.hasOwn(P.LUCK, k)));
+  const A = C.create({n: 2, seed: 1, map: 'fair'}); assert.ok(A.items.some(it => it.big && !it.box && P.KINDS[it.k].big));
 });
 
 test('a race bot skips a mystery box while it already holds a power-up', () => {
@@ -125,7 +124,7 @@ test('host rolls the race pickup; guest does not, and both end with the same pow
   const dice = g.S.dice; g.step(N.REST); assert.equal(g.S.dice, dice); assert.ok(!g.S.ev.some(e => e.k === 'take'));
   h.step(N.REST); h.step(N.REST);
   const ev = sent.find(m => m && m.t === 'ev' && m.ev.some(e => e.k === 'take')); assert.ok(ev);
-  const got = ev.ev.find(e => e.k === 'take').item; assert.ok(Object.hasOwn(P.KINDS, got)); assert.ok(!P.KINDS[got].rare);
+  const got = ev.ev.find(e => e.k === 'take').item; assert.ok(Object.hasOwn(P.KINDS, got)); assert.ok(Object.hasOwn(P.LUCK, got));
   const buf = sent.filter(m => m instanceof ArrayBuffer).pop(); assert.ok(buf); g.events(ev); g.state(buf); const S = g.pull();
   const host = h.S.carts[0], guest = S.carts[N.swap(0, me)], K = P.KINDS[got];
   assert.ok(host[K.key] > 0); assert.ok(Math.abs(guest[K.key] - host[K.key]) < .05);
@@ -183,12 +182,12 @@ test('a guest plays the lap count of the host', () => {
 test('customize and rooms pick laps, guests see them, auto rooms stay on 3, and taps stay 44px', () => {
   const page = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'), online = readFileSync(new URL('../../../cart-online.js', import.meta.url), 'utf8');
   assert.match(page, /id="inLaps"/); assert.match(page, /id="laps"/); assert.match(page, /CartModes\.LAPS/); assert.match(page, /laps: CartModes\.laps\(store\.laps\)|laps = CartModes\.laps\(store\.laps\)/);
-  assert.match(page, /#laps button\{flex:1;min-height:44px;height:44px\}/);
+  assert.match(page, /:is\(#laps,#golds\) button\{flex:1;min-height:44px;height:44px\}/);
   assert.match(page, /get laps\(\) \{ return laps; \}/);
   assert.match(page, /CartModes\.nLaps\(S\)/);
   assert.match(online, /id: 'roomLaps'/); assert.match(online, /MD\.LAPS/); assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /laps: m\.opts\.laps/);
   assert.match(online, /laps: MD\.laps\(i\.laps\)/); assert.match(online, /Laps: \$\{lapsOn\(\)\}/);
-  assert.match(online, /#roomLaps button\{flex:1;min-height:44px;height:44px\}/);
+  assert.match(online, /:is\(#roomLaps,#roomGolds\) button\{flex:1;min-height:44px;height:44px\}/);
   assert.match(online, /info\.auto \? 0 : G\.skill/); // auto rooms keep easy bots and default laps
   assert.doesNotMatch(page, /Race is three laps|Three laps|three laps/);
 });
@@ -217,12 +216,11 @@ test('the slipstream reaches a guest', () => {
 });
 test('every road is a cart wider than it was', () => { for (const [map, w] of [['toys', 13], ['canyon', 13], ['frost', 14]]) for (const g of CartMaps.MAPS[map].track.gates) assert.ok(Math.abs(g.len - w - 2 * C.RAD) < 1e-6); });
 test('the boxing glove punches the cart straight ahead, once; a shield stops it, and a guest never decides it', () => {
-  const {S, a, b, go} = chase(7); b.prot = 0; a.gloveT = 10; go(20); assert.equal(b.spinT, 0); go(6); assert.equal(a.gloveT, 0); assert.ok(b.spinT > 0); assert.equal(b.by, 0); assert.ok(b.vx < 9); assert.equal(S.ev.filter(e => e.k === 'glove').length, 1); go(60); assert.ok(a.x > b.x - 2.6);
+  const {S, a, b, go} = chase(7); b.prot = 0; P.give(a, 'glove'); go(20); assert.equal(b.spinT, 0); go(6); assert.equal(a.gloveT, 0); assert.ok(b.spinT > 0); assert.equal(b.by, 0); assert.ok(b.vx < 9); assert.equal(S.ev.filter(e => e.k === 'glove').length, 1); go(60); assert.ok(a.x > b.x - 2.6);
   const s = chase(7); s.b.prot = 0; s.b.shield = 1; s.a.gloveT = 5; s.go(1); assert.equal(s.b.spinT, 0); assert.equal(s.b.shield, 0); assert.equal(s.a.gloveT, 0);
   const g = chase(7); g.b.prot = 0; g.a.gloveT = 5; g.S.guess = true; g.go(1); assert.equal(g.b.spinT, 0); assert.ok(g.a.gloveT > 0);
   const T = make({map: 'toys'}), H = make({map: 'toys'}); H.carts[1].gloveT = 10; N.readState(new DataView(N.packState(H, 1)), T, 0); assert.equal(T.carts[1].gloveT, 10);
 });
-test('the boxing glove is only for the race', () => { for (const map of CartMaps.ids()) assert.ok(CartMaps.MAPS[map].items.every(i => i[0] !== 'glove')); const S = make({map: 'toys'}); S.carts.forEach((c, i) => c.pts = 9 - i); const l = Array.from({length: 200}, () => P.roll(S, S.carts[4])); assert.ok(l.includes('glove')); });
 test('far behind the next cart: turbo and never a glove. Close behind: a glove, and sometimes turbo. In front: never turbo', () => {
   const S = make({map: 'toys', n: 5}), odds = c => { const o = {glove: 0, turbo: 0}; for (let i = 0; i < 500; i++) { const k = P.roll(S, c); o[k] = (o[k] || 0) + 1; } return o; }; S.carts.forEach((c, i) => Object.assign(c, {pts: 12, x: 20 - i * 4, z: 34})); const last = S.carts[4], near = odds(last);
   assert.ok(near.glove > 100 && near.turbo > 20 && near.turbo < 130, JSON.stringify(near)); last.x = -20; const far = odds(last); assert.equal(far.glove, 0); assert.ok(far.turbo > 150); last.x = 4; last.pts = 9; assert.equal(odds(last).glove, 0); assert.equal(odds(S.carts[0]).turbo, 0);

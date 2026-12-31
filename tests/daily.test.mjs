@@ -62,8 +62,8 @@ test('crown hold, a Race win, flags, power-ups and Ice Rink wins each count', ()
   D.saw(flag, {mode: 'flag', map: 'fair', carts: [{place: 0}]}, {k: 'flagIn', id: 0}, at(fDay));
   D.saw(flag, {mode: 'flag', map: 'fair', carts: [{place: 0}]}, {k: 'flagIn', id: 0}, at(fDay));
   assert.equal(D.done(flag, at(fDay)), true);
-  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'boost'}, at(bDay));
-  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'ball'}, at(bDay));
+  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'glove', big: 0}, at(bDay)); assert.equal(D.done(ball, at(bDay)), false);
+  D.saw(ball, {mode: 'last', map: 'fair', carts: [{place: 0}]}, {k: 'take', id: 0, item: 'glove', big: 1}, at(bDay));
   assert.equal(D.done(ball, at(bDay)), true);
   D.saw(ice, {mode: 'ffa', map: 'ice', carts: [{place: 1}]}, {k: 'over'}, at(iDay));
   assert.equal(D.done(ice, at(iDay)), true);

@@ -17,7 +17,7 @@
     {id: 'infect', say: 'Win Infected', need: 1, pay: 1000, kind: 'win', mode: 'infect'},
     {id: 'flag', say: 'Score 2 flags', need: 2, pay: 1000, kind: 'flag'},
     {id: 'power', say: 'Take 4 power-ups', need: 4, pay: 600, kind: 'take'},
-    {id: 'ball', say: 'Get the Wrecking ball', need: 1, pay: 800, kind: 'take', item: 'ball'},
+    {id: 'ball', say: 'Take a gold power-up', need: 1, pay: 800, kind: 'take', big: true},
     {id: 'ice', say: 'Win on Ice Rink', need: 1, pay: 1000, kind: 'win', map: 'ice'}
   ];
   const utc = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
@@ -46,7 +46,7 @@
     if (t.kind === 'trick' && e.k === 'kill' && e.by === 0 && Array.isArray(e.tricks) && e.tricks.includes(t.trick)) bump(store, 1, now);
     if (t.kind === 'wreck' && e.k === 'kill' && e.by === 0) bump(store, 1, now);
     if (t.kind === 'flag' && e.k === 'flagIn' && e.id === 0) bump(store, 1, now);
-    if (t.kind === 'take' && e.k === 'take' && e.id === 0 && (!t.item || e.item === t.item)) bump(store, 1, now);
+    if (t.kind === 'take' && e.k === 'take' && e.id === 0 && (!t.big || e.big)) bump(store, 1, now);
     if (t.kind === 'win' && e.k === 'over' && S.carts[0] && S.carts[0].place === 1 && (!t.mode || S.mode === t.mode) && (!t.map || S.map === t.map)) bump(store, 1, now);
     return state(store, now);
   }

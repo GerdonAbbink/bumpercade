@@ -37,19 +37,19 @@
       name: 'Toy Town', raceOnly: true, ...road(15.5, 3, [[-45, 34, 11], [45, 34, 11, 1], [45, -34, 11, 1], [18, -34, 10], [12, 2, 10, 1], [-15, 2, 10, 1], [-19, -34, 10], [-45, -34, 11, 1]], [[0, .4], 1, [1, .5], 2, 3, 4, 5, 6, 7, [7, .6], 0]), floor: 'dry',
       boxes: [], posts: [[41.8, 0, 1.3], [-1, 30.5, 1.1], [15, -16, 1.1]], ramps: [[-45, -12, 5, 5, 0, 1, 0, 1]], // a hop, just for fun
       zones: [{on: 'fast', rect: [18, 36.5, 9, 4.5, .4], way: [1, 0]}, {on: 'fast', rect: [-41.5, 12, 4.5, 9, .4], way: [0, 1]}, {on: 'wet', disc: [-2, 1, 4.2]}],
-      items: [['boost', 45, 15], ['shield', 41, 13], ['oil', 49, 13], ['heavy', 31.5, -31], ['charge', 31.5, -37], ['oil', -14, -14], ['boost', -20, -14], ['shield', -45, 8], ['heavy', -32, -35], ['ball', 0, 34]]
+      items: [['boost', 45, 15], ['shield', 41, 13], ['oil', 49, 13], ['heavy', 31.5, -31], ['charge', 31.5, -37], ['oil', -14, -14], ['boost', -20, -14], ['shield', -45, 8], ['heavy', -32, -35], ['big', 0, 34]]
     },
     canyon: {
       name: 'Canyon Jump', raceOnly: true, ...road(15.5, 3, [[-50, 36, 10], [50, 36, 10, 1], [50, 10, 9], [12, 10, 9], [12, -12, 9], [50, -12, 9], [50, -38, 10, 1], [-18, -38, 10, 1], [-18, 9, 9], [-50, 9, 9]], [[0, .25], [0, .85], 1, 2, 3, 4, 5, 6, [6, .75], 7, [7, .95], 8, 9, 0]), floor: 'dry', boxes: [], posts: [[33, 9, 1.2], [30, -13, 1.2]],
       // three times: a strip that speeds you up, a ramp, and a gap as wide as the road
       ramps: [[12, 36, 4, 15.3, 1, 0, 0, 1], [18, -38, 4, 15.3, -1, 0, 0, 1], [-18, -18, 15.3, 4, 0, 1, 0, 1]], pits: [[17, 36, 6, 15.3, 10, 0, 0], [13, -38, 6, 15.3, 10, 0, 0], [-18, -13, 15.3, 6, 10, 0, 0]],
       zones: [{on: 'fast', rect: [5, 36, 10, 15.3, .2], way: [1, 0]}, {on: 'fast', rect: [25, -38, 10, 15.3, .2], way: [-1, 0]}, {on: 'fast', rect: [-18, -24, 15.3, 8, .2], way: [0, 1]}],
-      items: [['boost', -36, 36], ['shield', 34, 33], ['oil', 34, 39], ['charge', 22, 7], ['heavy', 22, 13], ['boost', 40, -15], ['shield', 40, -9], ['oil', -4, -35], ['charge', -4, -41], ['heavy', -34, 9], ['ball', 17, 36]]
+      items: [['boost', -36, 36], ['shield', 34, 33], ['oil', 34, 39], ['charge', 22, 7], ['heavy', 22, 13], ['boost', 40, -15], ['shield', 40, -9], ['oil', -4, -35], ['charge', -4, -41], ['heavy', -34, 9], ['big', 17, 36]]
     },
     frost: {
       name: 'Frost Pass', raceOnly: true, ...road(16.5, 3, [[-46, 37, 11, 1], [8, 37, 12], [26, 15, 12], [49, 15, 11, 1], [49, -36, 11, 1], [22, -36, 11], [6, -10, 11], [-20, -10, 11, 1], [-20, -36, 10], [-46, -36, 11, 1]], [[0, .55], 1, 2, 3, [3, .5], 4, 5, 6, 7, 8, 9, [9, .5], 0]), floor: 'dry', boxes: [], posts: [[-8, -10, 1.3], [49, -10, 1.3]],
       zones: [{on: 'snow', disc: [38, 9, 2.2]}, {on: 'snow', disc: [-39, 30, 2.6]}, {on: 'snow', disc: [40, -29, 2.4]}, {on: 'ice', rect: [47, 13, 21.5, 27.5, 4]}, {on: 'ice', rect: [-12, -10, 26, 17.5, 4]}, {on: 'ice', rect: [-45, -34, 19.5, 20.5, 4]}, {on: 'fast', rect: [-46, 8, 5, 10, .4], way: [0, 1]}],
-      items: [['boost', 14, 27], ['shield', 52, -22], ['charge', 46, -22], ['oil', 35, -36], ['heavy', 14, -24], ['boost', 2, -13], ['shield', -20, -23], ['oil', -33, -36], ['charge', -43, 22], ['heavy', -49, 22], ['ball', -20, 37]]
+      items: [['boost', 14, 27], ['shield', 52, -22], ['charge', 46, -22], ['oil', 35, -36], ['heavy', 14, -24], ['boost', 2, -13], ['shield', -20, -23], ['oil', -33, -36], ['charge', -43, 22], ['heavy', -49, 22], ['big', -20, 37]]
     }
   };
   // half a football field: half its length and width, corner radius, n pieces per corner, half the width of a goal and how deep it is. Red: the back of each goal, and `red` to both sides of the middle of the long walls
@@ -73,7 +73,7 @@
       ramps: [[7.4, -8.3, 4.6, 1.8, 0, 1, 0, 1], [-7.4, 8.3, 4.6, 1.8, 0, -1, 0, 1]], // steep and loose: fly over the carts behind it
       spawns: [0, 3, 6, 1, 4, 7, 2, 5].map(i => [Math.sin((i + .5) / 8 * ROUND) * 24.7, Math.cos((i + .5) / 8 * ROUND) * 24.7]),
       bases: [[19.7, 19.7], [-19.7, -19.7]],
-      items: [['boost', 19.9, -19.9], ['charge', -19.9, 19.9], ['shield', 0, 21.4], ['heavy', -9, -18], ['oil', 22.5, 0], ['oil', -22.5, -3.4], ['ball', 0, 7.6]],
+      items: [['boost', 19.9, -19.9], ['charge', -19.9, 19.9], ['shield', 0, 21.4], ['heavy', -9, -18], ['oil', 22.5, 0], ['oil', -22.5, -3.4], ['big', 0, 7.6]],
       hub: {posts: [0], x: 0, z: 0, drop: [0, -6.2]} // merry-go-round: 20 bumps pop a power-up
     },
     ice: {
@@ -81,7 +81,7 @@
       zones: [...[[0, 9], [0, -9], [13.5, 0], [-13.5, 0]].map(([x, z]) => ({on: 'dry', rect: [x, z, 5, 5, .4]})), ...[[29, 14.8], [-29, 14.8], [29, -14.8], [-29, -14.8]].map(([x, z]) => ({on: 'snow', disc: [x, z, 4.2]}))],
       spawns: [[6.7, -10], [19, 6.7], [-6.7, 10], [-19, -6.7], [19, -6.7], [6.7, 10], [-19, 6.7], [-6.7, -10]],
       bases: [[19, 0], [-19, 0]],
-      items: [['boost', 25, 17.8], ['charge', -25, -17.8], ['shield', 25, -17.8], ['heavy', -25, 17.8], ['oil', 13.5, 0], ['oil', -13.5, 0], ['ball', 0, 7.3]],
+      items: [['boost', 25, 17.8], ['charge', -25, -17.8], ['shield', 25, -17.8], ['heavy', -25, 17.8], ['oil', 13.5, 0], ['oil', -13.5, 0], ['big', 0, 7.3]],
       hub: {posts: [0], x: 0, z: 0, drop: [0, -5.2]},
       machine: {loop: [24.5, 15], bend: 7, speed: 3, long: 5, wide: 3, fresh: 5} // fresh: seconds that the ice behind it stays extra slippery
     },
@@ -91,7 +91,7 @@
       zones: [[0, 24, 17, 10], [0, -24, 17, 10], [24, 0, 10, 17], [-24, 0, 10, 17]].map(q => ({on: 'wet', rect: [...q, 1.6]})),
       spawns: [[-11, -24], [24, -11], [11, 24], [-24, 11], [-24, -11], [11, -24], [24, 11], [-11, 24]],
       bases: [[24, 10.7], [-24, -10.7]],
-      items: [['boost', 0, 26], ['charge', 0, -26], ['shield', 26, 0], ['heavy', -26, 0], ['oil', 12.5, 12.5], ['oil', -12.5, -12.5], ['ball', 0, 0]],
+      items: [['boost', 0, 26], ['charge', 0, -26], ['shield', 26, 0], ['heavy', -26, 0], ['oil', 12.5, 12.5], ['oil', -12.5, -12.5], ['big', 0, 0]],
       hub: {posts: [0, 1, 2, 3], x: 0, z: 0, drop: [8.8, 0]}, // the four brushes around the middle
       rain: {every: 40, last: 5, grow: 1.2, bell: 2} // the sprinklers: wet patches grow for a while, a bell rings first
     },
@@ -100,7 +100,7 @@
       blocks: [[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, z]) => [[x * 11, z * 11], [x * 7, z * 11], [x * 11, z * 7]]), block: 4, back: 45, // all blocks are 4 wide and come back together, every 45 seconds
       spawns: [[-20, -9], [20, 9], [20, -9], [-20, 9], [0, -9], [0, 9], [8, 22.5], [-8, -22.5]],
       bases: [[27, 0], [-27, 0]],
-      items: [['boost', 19, 19], ['charge', -19, -19], ['shield', 19, -19], ['heavy', -19, 19], ['oil', 0, 16], ['oil', 0, -16], ['ball', 7.5, 0]],
+      items: [['boost', 19, 19], ['charge', -19, -19], ['shield', 19, -19], ['heavy', -19, 19], ['oil', 0, 16], ['oil', 0, -16], ['big', 7.5, 0]],
       hub: {box: 0, x: 0, z: 0, drop: [0, 6.2]} // the block in the middle
     },
     pier: {
@@ -112,7 +112,7 @@
       mids: [[13, 0], [-13, 0]], wide: 52, // the ring closes on one half, never on the gap
       spawns: [[-20, -12], [20, 12], [20, -12], [-20, 12], [8, 16], [-8, -16], [8, -16], [-8, 16]],
       bases: [[27, 2], [-27, -2]],
-      items: [['boost', 25, -15], ['charge', -25, 15], ['shield', 0, 18.2], ['heavy', 0, -18.2], ['oil', 18, 4], ['oil', -18, -4], ['ball', 0, 7]] // you have to jump for the ball
+      items: [['boost', 25, -15], ['charge', -25, 15], ['shield', 0, 18.2], ['heavy', 0, -18.2], ['oil', 18, 4], ['oil', -18, -4], ['big', 0, 7]] // you have to jump for the ball
     }
   };
 
