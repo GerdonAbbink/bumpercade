@@ -9,9 +9,8 @@
   const on = (m, now = Date.now()) => m === mode(now);
   // whole match style, before the cap. n is the unboosted amount
   const boost = (n, m, now = Date.now()) => { n = Math.floor(+n) || 0; return n > 0 && on(m, now) ? Math.floor(n * 1.25) : n; };
-  const line = (now = Date.now()) => {
-    const k = mode(now), names = root.CartSim && root.CartSim.MODES, name = names && names[k] ? names[k].name : k;
-    return `Mode of the day: ${name}, +25% style`;
-  };
-  root.CartDay = {MODES, utc, hash, mode, on, boost, line};
+  const name = now => { const k = mode(now), names = root.CartSim && root.CartSim.MODES; return names && names[k] ? names[k].name : k; };
+  const line = (now = Date.now()) => `Mode of the day: ${name(now)}, +25% style`;
+  const short = (now = Date.now()) => `${name(now)} +25%`; // for the thin line on home
+  root.CartDay = {MODES, utc, hash, mode, on, boost, line, short};
 })(typeof window !== 'undefined' ? window : globalThis);

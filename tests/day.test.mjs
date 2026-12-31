@@ -47,7 +47,7 @@ test('the first always-open room runs the mode of the day', () => {
   }
 });
 
-test('home shows the mode of the day under the daily challenge, and /pay checks the mode', () => {
+test('home shows the mode of the day next to the daily challenge, and /pay checks the mode', () => {
   const page = read('index.html'), wrk = read('server/worker.js'), acct = read('cart-account.js');
   assert.match(page, /id="day"/);
   assert.match(page, /src="\.\/cart-day\.js"/);
@@ -55,6 +55,4 @@ test('home shows the mode of the day under the daily challenge, and /pay checks 
   assert.match(wrk, /boostPay\(body\.n, body\.mode\)/);
   assert.match(page, /DAY\.boost\(Math\.floor/); assert.match(page, /account\.award\(n \+ b\)/); assert.match(acct, /once: true/); // the page sends the style with the mode of the day in it
   assert.match(read('cart-online.js'), /Today/);
-  // 667x375: old home 288 + day 44 + gap 8 = 340, under 375
-  assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 44 + 8 * 6 <= 375);
 });

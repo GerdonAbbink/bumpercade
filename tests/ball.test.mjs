@@ -62,7 +62,7 @@ test('the ball never leaves the field, however hard it is hit, and never lies st
 });
 
 test('changing team and coming in halfway work, also for who touched the ball last', () => {
-  const S = make({human: 0}); S.game.own = S.game.from = 0; assert.ok(C.toSide(S, 0, 1)); assert.equal(S.carts[0].team, 1); S.carts.forEach((c, i) => Object.assign(c, {x: -18 + i * 3, z: -19})); S.ball = {x: -28, z: 0, vx: -25, vz: 0}; S.ev.length = 0; run(S, 1); const e = S.ev.find(e => e.k === 'goal'); assert.equal(S.carts[e.id].team, 0);
+  const S = make({human: 0}); assert.ok(C.pick(S, 0, 1)); assert.equal(S.carts[0].team, 1); S.game.own = S.game.from = 0; S.carts.forEach((c, i) => Object.assign(c, {x: -18 + i * 3, z: -19})); S.ball = {x: -28, z: 0, vx: -25, vz: 0}; S.ev.length = 0; run(S, 1); const e = S.ev.find(e => e.k === 'goal'); assert.equal(S.carts[e.id].team, 0);
   const h = new N.Host({n: 8, seed: 2, mode: 'ball'}, () => {}); assert.ok(h.seat(1) > 0);
 });
 

@@ -44,7 +44,7 @@ test('toast, kick, invite and friend Add/Edit stay at least 44px', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(online, /#toasts \.b\{min-height:44px;min-width:44px/);
   assert.match(online, /#toasts \.x\{width:44px;height:44px/);
-  assert.match(online, /:is\(#who,#sides li\) button\{min-height:44px;min-width:44px/);
+  assert.match(online, /#who button\{min-height:44px;min-width:44px/);
   assert.match(online, /#invF \.b\{min-height:44px;min-width:44px/);
   assert.match(online, /#mp #addF :is\(input,\.b\)\{height:44px;min-height:44px\}/);
   assert.match(page, /#acct \.b\{[^}]*min-height:48px;min-width:44px/);
