@@ -15,7 +15,7 @@
       t: S.t, over: S.over, winner: S.winner, zone: S.zone, mid: [...S.mid], dice: S.dice, map: S.map, mode: S.mode, ring: S.ring, end: S.end,
       tune: S.tune, skill: S.skill, human: S.human, rules: S.rules, bounty: S.bounty, rad: S.rad, lives: S.lives, wide: S.wide, guess: S.guess,
       hub: S.hub ? {...S.hub} : null, rare: S.rare, ev: S.ev.map(e => ({...e})), game: {...S.game}, fun: S.fun ? JSON.parse(JSON.stringify(S.fun)) : null,
-      items: S.items.map(i => ({...i})), oil: S.oil.map(o => ({...o})), coins: (S.coins || []).map(q => ({...q})), flags: (S.flags || []).map(f => ({...f})),
+      items: S.items.map(i => ({...i})), oil: S.oil.map(o => ({...o})), coins: (S.coins || []).map(q => ({...q})), flags: (S.flags || []).map(f => ({...f})), ball: S.ball && {...S.ball},
       blocks: [...S.blocks], walls: S.walls.map(w => w.slice()),
       carts: S.carts.map(c => { const o = {...c}; delete o.ai; delete o.paid; delete o.aired; if (o.hit) o.hit = {...o.hit}; return o; })
     };
