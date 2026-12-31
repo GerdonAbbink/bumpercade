@@ -620,7 +620,7 @@ function frame(dt, now) {
   if (live && !S.carts[0].alive) inp.ram = false;
   const k = acc / C.DT, me = S.carts[0], off = !film && net && net.off; if (net && !film) { net.fade(dt); if (net.stalled && live) say('Waiting for the others', '', '#ffd166', .2); }
   const tvFill = tvOn() && window.online && online.state === 'room' && !net && online.people && [...online.people.keys()].some(id => id);
-  const stage = mode === 'menu' && page !== 'end' && !tvFill; aside(tvOn() && !stage ? 'tv' : stage && (page === 'home' || page === 'garage') ? page : '');
+  const stage = mode === 'menu' && page !== 'end' && !tvFill; aside(tvFill ? 'tv' : stage && (page === 'home' || page === 'garage') ? page : '');
   if (stage) show(dt, now); else if (mode !== 'paused' || net) S.carts.forEach((c, i) => {
     const v = V[i]; if (!c.alive) { v.g.visible = !!v.act && v.act.k === 'death' && !v.act.over; FX.pose(v, dt); FX.trail(v, dt, false); return; } if (v.act && v.act.k === 'death') FX.reset(v); v.g.visible = true;
     v.g.position.set(v.px + (c.x - v.px) * k, v.py + (c.y - v.py) * k, v.pz + (c.z - v.pz) * k); let h = v.ph + C.wrap(c.head - v.ph) * k; if (off) { v.g.position.x += off[i].x; v.g.position.y += off[i].y; v.g.position.z += off[i].z; h += off[i].h; } v.body.rotation.y = h; v.gun.rotation.y = h;
@@ -641,14 +641,15 @@ function frame(dt, now) {
   const tall = innerHeight > innerWidth; 
   if (!stage && (mode !== 'paused' || net)) {
     if (live && tvOn() && window.CartTv) {
-      const Tv = CartTv, wide = (S.wide || 40), q = S.mode === 'race' ? Tv.packEye(S.carts, now, Tv.peek(now, S.carts.filter(c => c.alive).map(c => c.id))) : Tv.arenaEye(now, wide);
+      const Tv = CartTv, M = MAPS[S.map], race = S.mode === 'race', at = race ? Tv.peek(now, S.carts.filter(c => c.alive).map(c => c.id)) : -1, shot = S.map + at;
+      const to = race ? Tv.packEye(S.carts, now, at, S.map, M, cam.aspect) : Tv.arenaEye(now, S.map, M, {zone: S.zone, mid: S.mid, aspect: cam.aspect}), q = tvCam = Tv.ease(tvCam, to, dt, at >= 0 || shot !== tvShot); tvShot = shot; // the chase cam is a cut, in and out
       eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz);
     } else if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
       const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
-    else if (tvFill && window.CartTv) { const q = CartTv.lobbyEye(now, S.wide || 40); eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
+    else if (tvFill && window.CartTv) { const q = CartTv.lobbyEye(now, S.map, MAPS[S.map], {free: tvFree() * 1.25, aspect: cam.aspect}); tvShot = ''; eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
@@ -668,9 +669,10 @@ $('menu').addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
+let tvCam = null, tvShot = ''; const tvFree = () => Math.max(.2, (1 - Math.min(460 / innerWidth, .48)) / 2); // the part of the TV lobby left of the list, which is #tvBox in cart-online.js. The map takes a bit more than that, else it is small
 function aside(p) {
   if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640;
-  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' || p === 'tv' ? .40 : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'tv' ? .5 - tvFree() / 2 : p === 'home' ? .40 : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
 }
 function show(dt, now) {
   S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
