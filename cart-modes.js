@@ -255,7 +255,7 @@
   const prey = (S, o) => S.mode === 'crown' && o.id === S.game.own; // who wears the crown
   // less is a better target
   function like(S, c, o) {
-    if (S.mode === 'crown') return prey(S, o) ? -20 - (o.prot > 0 ? 10 : 0) : 0; // most go for the crown, but a cart right next to them is still fair game
+    if (S.mode === 'crown') return prey(S, o) ? -31 - (o.prot > 0 ? 10 : 0) : 0; // about 80% of the bots go for the crown; a cart right next to them is still fair game
     if (S.mode === 'gold') return -Math.min(16, o.pts * .5);
     if (S.mode === 'flag') return holds(S, o) ? -30 : 0;
     if (S.mode === 'bomb') return S.game.own === c.id ? 0 : o.id === S.game.own ? 8 : 0;
