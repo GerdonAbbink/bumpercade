@@ -94,3 +94,13 @@ test('every map has its own scene, and the files for it go on the web', () => {
   assert.ok(web.includes('!map-*.js')); assert.ok(page.indexOf('"./map-scenes.js"') > 0 && page.indexOf('"./map-scenes.js"') < page.indexOf('"./map-look.js"'));
   assert.deepEqual(Object.keys(globalThis.MapScenes({}, {})).sort(), Object.keys(globalThis.CartMaps.MAPS).sort());
 });
+
+test('menu on a small phone: landscape keeps its own layout, Customize has three tabs, end and room fit the screen', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), page = read('index.html'), online = read('cart-online.js'), garage = read('cart-garage.js');
+  for (const s of [page, garage]) assert.doesNotMatch(s, /@media \(max-width:640px\)\{/); // a small phone on its side is no upright phone
+  assert.deepEqual([...page.matchAll(/<button data-tab="(\w+)"><small>/g)].map(m => m[1]), ['mode', 'map', 'more']);
+  assert.match(page, /if \(p === 'pick'\) \{ \$\('pick'\)\.dataset\.tab = 'mode';/);
+  assert.match(page, /#menu\[data-page=end\]\{grid-template-rows:minmax\(0,1fr\);overflow:hidden\}/);
+  assert.match(online, /#menu\[data-page=room\]\{grid-template-rows:minmax\(0,1fr\);overflow:hidden\}/);
+  assert.match(online, /#room #start\{position:sticky;bottom:0/);
+});

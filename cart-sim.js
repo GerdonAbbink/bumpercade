@@ -74,14 +74,12 @@
     }
     put(S, c, best || [S.mid[0], S.mid[1] - 4]); if (at) c.head = at.head; c.hold = HOLD; c.prot += HOLD; S.ev.push({k: 'spawn', id: c.id});
   }
-  // Change team during a match: you trade places with a bot of that team, so both teams stay the same size.
-  // What you scored stays with your old team, and you go on with what the bot had. taken: carts of people, they stay where they are
-  function toSide(S, id, team, taken = [id]) {
-    const c = S.carts[id]; if (S.over || !MODES[S.mode].teams || c.team === team || team !== 0 && team !== 1) return false;
-    const b = S.carts.filter(o => o.team === team && !taken.includes(o.id)).sort((a, b) => GAME.holds(S, a) - GAME.holds(S, b) || a.id - b.id)[0]; if (!b) return false;
-    GAME.fumble(S, c); GAME.fumble(S, b); for (const k of ['team', 'kills', 'deaths', 'bumps', 'pts']) [c[k], b[k]] = [b[k], c[k]];
-    for (const o of [c, b]) { if (o.alive) respawn(S, o); S.ev.push({k: 'side', id: o.id}); }
-    GAME.rethink(S); RULES.bounty(S); return true;
+  // Pick a team before the start: you trade places with a cart of that team, so both teams stay the same size. Never in a running match.
+  // taken: carts whose player already chose this team. people: carts with a player; one who did not choose yet goes first, so that the players stay spread over both teams
+  function pick(S, id, team, taken = [], people = []) {
+    const c = S.carts[id]; if (S.t > 0 || S.over || !MODES[S.mode].teams || team !== 0 && team !== 1) return false; if (c.team === team) return true;
+    const b = S.carts.filter(o => o.team === team && !taken.includes(o.id)).sort((a, b) => people.includes(b.id) - people.includes(a.id) || a.id - b.id)[0]; if (!b) return false;
+    for (const k of ['team', 'x', 'y', 'z', 'head']) [c[k], b[k]] = [b[k], c[k]]; if (S.mode === 'ball') GAME.kickoff(S); /* its keeper is always the last cart of a team */ return true;
   }
   // the floor at a spot, with the rules of the room
   const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' && f !== 'fast' ? 'ice' : f; };
@@ -373,5 +371,5 @@
     c.hubT = HUBGAP; S.hub.n++; S.ev.push({k: 'hub', n: S.hub.n, x, z, id: c.id});
     if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].rare); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
   }
-  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, toSide, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, BEAT, PERFECT, RING, HUB, rams, create, copy, setBlocks, step, bot, wrap, clamp};
+  root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, pick, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, BEAT, PERFECT, RING, HUB, rams, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

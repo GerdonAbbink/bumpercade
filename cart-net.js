@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 18; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 18: Bumper Ball (17 is for the race with slipstream)
+  const VERSION = 19; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 18: Bumper Ball (17 is for the race with slipstream). 19: you pick your team at the start
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'ballT', 'hold', 'jumpT', 'beatT'], 30000: ['mx', 'mz'], 500: ['bx', 'bz', 'bvx', 'bvz', 'y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));
@@ -84,22 +84,22 @@
     }
     // a guest gets the cart of a bot; returns its number, or -1 when no bot with a life is left
     // You go on with what the cart has: its lives, and in the modes with a clock its wrecks. So nobody comes in as the leader,
-    // in Teams you go to the side you want, or else the one with fewer people, and in Infected you come in as a hunter
+    // in Teams you go to the one with fewer people, and in Infected you come in as a hunter
     // a TV host is not a cart: every seat, also cart 0, can go to a phone
-    seat(peer, want) {
+    seat(peer) {
       const S = this.S, used = new Set([...(this.tv ? [] : [0]), ...[...this.seats.values()].map(s => s.cart)]), teams = C.MODES[S.mode].teams, side = t => teams ? [...used].filter(i => S.carts[i].team === t).length : 0;
       const low = c => S.end && !teams ? S.mode === 'infect' ? S.t > 0 ? -c.team : 0 : c.pts * 100 + c.kills : 0, held = c => root.CartModes.holds(S, c) ? 1 : 0;
-      const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || (teams ? (b.team === want) - (a.team === want) : 0) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
+      const free = S.carts.filter(c => !used.has(c.id) && c.lives > 0).sort((a, b) => b.lives - a.lives || held(a) - held(b) || side(a.team) - side(b.team) || low(a) - low(b) || a.id - b.id);
       if (this.S.over || !free.length) return -1;
       root.CartStyle.match(free[0]); root.CartRules.bounty(this.S); // what the bot earned is not yours, and neither is its bounty
       this.seats.set(peer, {cart: free[0].id, q: [], ack: 0, last: REST, quiet: 0, long: 0}); return free[0].id;
     }
     // the match as it is now, as plain numbers: a guest needs it before the first step, to see who hunts and where the carts are
     now() { return [...new Uint8Array(packState(this.S, this.tick))]; }
-    // a player changes team during the match
-    toSide(cart, team) {
-      const S = this.S, old = S.ev.length; if (!C.toSide(S, cart, team, [...(this.tv ? [] : [0]), ...[...this.seats.values()].map(s => s.cart)])) return;
-      const m = {t: 'ev', at: this.tick + 1, ev: S.ev.slice(old)}; for (const p of this.seats.keys()) this.send(p, m);
+    // a player picks a team before the start, see C.pick. chose: the peers that already chose, 0 is the host
+    pick(peer, team, chose = []) {
+      const cart = p => p === 0 && !this.tv ? 0 : this.seats.has(p) ? this.seats.get(p).cart : -1, id = cart(peer); if (id < 0) return false;
+      return C.pick(this.S, id, team, chose.filter(p => p !== peer).map(cart), [...(this.tv ? [] : [0]), ...[...this.seats.values()].map(s => s.cart)]);
     }
     unseat(peer) { this.seats.delete(peer); } // a bot drives on
     input(peer, buf) {
@@ -145,6 +145,8 @@
       if (!Array.isArray(l) || l.length > 4096) return;
       this.state(Uint8Array.from(l).buffer); this.pull(); this.S.ev = []; for (const f of this.off) f.x = f.y = f.z = f.h = 0;
     }
+    // somebody picked a team before the start: the host sends the whole match again
+    regroup(l) { if (this.tick > 0 || this.news && this.news.getUint32(4) > 0) return false; this.tick = -1; this.news = null; this.first(l); return true; }
     events(m) {
       const id = i => Number.isInteger(i) && i >= 0 && i < this.S.carts.length ? swap(i, this.me) : -1;
       for (const e of m.ev) { const o = {...e}; for (const k of ['id', 'by', 'a', 'b']) if (k in o) o[k] = id(o[k]); if ('id' in o && o.id < 0) continue; this.evs.push({at: m.at, e: o}); }

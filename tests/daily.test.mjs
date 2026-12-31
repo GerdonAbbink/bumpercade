@@ -93,15 +93,17 @@ test('a guest gets local style once; a signed-in claim is not this path', () => 
   assert.match(wrk, /lobby\(env\)\.daily/);
 });
 
-test('home daily line is one row, 44px tall, and fits the short landscape home rules', () => {
+test('home shows mission and mode of the day on one thin line that taps 44px tall, and fits a phone of 270px high', () => {
   const page = read('index.html');
   assert.match(page, /id="daily"/);
-  assert.match(page, /#daily,#day\{min-height:44px/);
+  assert.match(page, /<div id="now"><button id="daily"[^\n]*<button id="day"/);
+  assert.match(page, /#now button\{[^}]*height:28px/); assert.match(page, /#now button::after\{content:"";position:absolute;inset:-8px 0\}/);
   assert.match(page, /src="\.\/cart-daily\.js"/);
   assert.match(page, /@media \(max-height:400px\)\{#menu\[data-page=home\]/);
-  assert.match(page, /#daily,#day\{font-size:13px\}/);
-  // 667x375: pad 8*2 + h1 28 + play 68 + pick 48 + daily 44 + day 44 + links 44 + 6 gaps of 8 = 340, under 375
-  assert.ok(8 * 2 + 28 + 68 + 48 + 44 + 44 + 44 + 8 * 6 <= 375);
+  assert.match(page, /#now\{font-size:13px\}/);
+  assert.match(page, /@media \(max-height:350px\)\{[^\n]*#home #play\{min-height:60px\}/);
+  // pad 8*2 + h1 28 + play 60 + pick 48 + line 28 + links 44 + 5 gaps of 8 = 264
+  assert.ok(8 * 2 + 28 + 60 + 48 + 28 + 44 + 8 * 5 <= 270);
 });
 
 test('daily pay reuses LobbyDO and adds no Durable Object class', () => {
