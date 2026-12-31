@@ -5,7 +5,7 @@
   const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', wreck: 'Your wreck: everyone sees it when you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
-  root.CartGarage = ({menu, store, save, go, dress, FX, V, eye, look, calm, audio, cheer, tone, wall, hit, wreck}) => {
+  root.CartGarage = ({menu, store, save, go, back, wore, dress, FX, V, eye, look, calm, audio, cheer, tone, wall, hit, wreck}) => {
     wall.visible = false; const LK = root.CartLooks, ST = root.CartStyle, hex = n => '#' + n.toString(16).padStart(6, '0');
     document.head.insertAdjacentHTML('beforeend', `<style>
 #menu[data-page=garage]{background:linear-gradient(90deg,#07071200 46%,#070712f2 56%);padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb));overflow:hidden}
@@ -47,10 +47,10 @@
 
     page.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; audio();
-      if (b.classList.contains('back')) go('home');
+      if (b.classList.contains('back')) go(back());
       else if (b.dataset.tab) show(b.dataset.tab);
       else if (b.dataset.slot) pick(b.dataset.slot, b.dataset.id);
-      else if (b === act) { const own = LK.owns(store, on.slot, on.id); if (own ? LK.wear(store, on.slot, on.id) : LK.buy(store, on.slot, on.id)) { save(); if (!own) [660, 880, 1320].forEach((f, i) => tone(f, f, .1, 'square', .12, i * .07)); put(); draw(); } }
+      else if (b === act) { const own = LK.owns(store, on.slot, on.id); if (own ? LK.wear(store, on.slot, on.id) : LK.buy(store, on.slot, on.id)) { save(); wore(); if (!own) [660, 880, 1320].forEach((f, i) => tone(f, f, .1, 'square', .12, i * .07)); put(); draw(); } }
     });
 
     // plays the thing you tapped, again and again. v is your cart, standing at x, z; the camera looks along a

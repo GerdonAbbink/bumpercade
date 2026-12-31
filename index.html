@@ -339,11 +339,11 @@ const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skil
 function place(l = []) { dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }
 function fresh(human) { net = null; NAMES = BOTS; showMapOf(map); S = C.create({...opts(), human: 0}); place(); if (human) { inp.aim = yaw = S.carts[0].head; inp.ram = false; } }
 // the map of a room, behind the menu and in the music. Nothing: back to the map you picked yourself
-function preview(m = pick) { if (mode !== 'menu' || net || m === map || !Object.keys(MAPS).includes(m)) return; map = m; fresh(false); }
+function preview(m = pick) { if (mode !== 'menu' || net || m === map || !Object.keys(MAPS).includes(m)) return; map = m; fresh(false); if (page === 'garage') garage.again(); } // again: keep showing what you try on
 function play() { fit(); roll(); round(); }
 function round() { if (lag) return startNet(new CartNet.Practice({...opts(), side: 1 - side}, lag)); audio(); fresh(true); begin(3); } // the same map again
 // start an online match, or a practice match with fake lag
-function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
+function startNet(m, names = BOTS, wait = 3, others = []) { endFilm(); if (page === 'garage') go('room'); /* a match closes the Garage */ if ($('nick')) $('nick').close(); audio(); net = m; NAMES = names; S = m.S; showMapOf(S.map, S.rules.ice); place(others); inp.aim = yaw = S.carts[0].head; begin(wait); }
 let rushAt = [], filmRush = false;
 function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } // cut: the room closed, you did not leave
 // what you earned goes to the bank once you are out, and at the end of the match. Fake lag is only a test, it pays nothing
@@ -700,7 +700,7 @@ function show(dt, now) {
   eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
 const wall = mesh(box(.5, 1.3, 4.4), flat(0x2a1238), 0, 0, 0, scene); for (const y of [-.35, .05, .45]) mesh(box(.62, .16, 4.5), glow(0xff3355), 0, y, 0, wall); // the red wall in the show of a horn
-const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, calm: () => calm, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
+const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, back: () => inRoom() ? 'room' : 'home', wore() { if (window.online) online.wore(); }, calm: () => calm, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
 if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'mp'].includes(page), shown() { showBank(); if (LK.fitWreck(store)) save(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});

@@ -45,7 +45,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
 #invF{display:grid;gap:8px}#invF>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;border-top:1px solid #ffffff17}#invF b{font-size:16px}#invF small{display:block;font-size:13px;font-weight:500;color:var(--mut)}#invF .b{min-height:44px;min-width:44px;padding:0 12px;font-size:15px}
 #friends>div>div span{display:flex;gap:4px;justify-content:end}
 @media (max-height:480px){#mpL{gap:8px}#quick{min-height:56px}#mpL .b:not(#quick),#mp input,#mpL .row button{min-height:44px;height:44px}:is(#list,#friends){max-height:calc(100dvh - 152px)}.bar .b{min-height:44px}#toasts{left:auto;right:calc(12px + var(--sr));transform:none;top:calc(64px + var(--st));width:min(280px,42vw)}}
-@media (max-width:640px){#rec{flex-wrap:wrap;gap:4px 14px}#mp,#mp .two{grid-template-columns:minmax(0,1fr)}#mp .bar{gap:10px}#mp .bar h1{font-size:22px}}
+@media (max-width:640px){#rec{flex-wrap:wrap;gap:4px 14px}#mp,#mp .two{grid-template-columns:minmax(0,1fr)}#mp .bar{gap:10px}#mp .bar h1{font-size:22px}#room .bar{gap:8px}#room .bar h1{font-size:20px}#room .bar .b{padding:0 10px;font-size:15px}}
 /* a phone on its side: Multiplayer fits on the screen, and in a room the two boxes scroll by themselves, so Start and Leave stay put */
 @media (max-height:400px) and (orientation:landscape){#mp,#mp .two{gap:8px}#mp .two{grid-template-columns:repeat(2,minmax(0,1fr))}#mp .bar h1{font-size:22px}#mp .box{padding:6px 12px}#rec{gap:12px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}#rec b{font-size:16px}#mpL{grid-template-columns:1fr 1fr;align-content:start}#mpL>:is(#quick,#joinR,#oops){grid-column:1/-1}#mpL>#host{align-self:end}#mpL .vis{gap:0}#mpL .vis .cap{display:none}#quick{min-height:48px;font-size:22px}#mp :is(#list,#friends){max-height:calc(100dvh - 142px - var(--st) - var(--sb));margin-top:2px}#mp #list>div{min-height:48px;gap:8px}#mp #list button{min-width:64px}
 #menu[data-page=room]{grid-template-rows:minmax(0,1fr);overflow:hidden}#room{height:100%;grid-template-rows:auto minmax(0,1fr)}#room .two{min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#room .box{min-height:0;overflow:auto;overscroll-behavior:contain}#room #start{position:sticky;bottom:0;z-index:1}#room #who{margin:4px 0}}
@@ -164,7 +164,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   function sendCfg() { if (!R || host || !boss()) return; R.send(0, {t: 'cfg', map: G.map, mode: G.kind, skill: G.skill, rules: info.rules, laps: lapsOn()}); }
   // a room shows on its own page, and next to the match menu while you play
   function drawRoom() {
-    const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end', 'set'].includes(G.page)) G.go('room');
+    const playing = !!G.net, menu = !$('menu').hidden; $('stopRoom').hidden = !playing; if (menu && !playing && !['room', 'end', 'set', 'garage'].includes(G.page)) G.go('room');
     if (people.size) G.preview(info.map); // a guest first has to hear which map it is
     const keep = [$('modes'), $('maps'), $('skill')], sets = el('div', '', {className: 'rm'});
     const can = boss();
@@ -184,7 +184,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     if (tv && !host && boss()) sets.append(el('p', 'You pick the match. The TV shows it.', {className: 'cap'}));
     if (tv && !host && !boss()) sets.append(el('p', 'The first phone in the room starts the match.', {className: 'cap'}));
     $('stopRoom').textContent = ''; const at = playing ? $('stopRoom') : $('room'); if (playing) $('pick').append(...keep); at.textContent = '';
-    if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
+    if (playing) { top.append(sets); at.append(top); } else at.append(el('div', '', {className: 'bar'}, el('h1', 'Your room'), el('button', 'Garage', {id: 'roomGar', className: 'b', onclick() { G.audio(); G.garage.open(); }}), el('button', 'Settings', {id: 'roomSet', className: 'b', onclick() { G.go('set'); }})), el('div', '', {className: 'two'}, el('div', '', {className: 'box'}, top), el('div', '', {className: 'box'}, sets)));
     if (G.page === 'end') { $('endM').textContent = 'Room'; $('again').hidden = !!why; $('endNote').hidden = !why; if (why) { $('endNote').textContent = nextAt ? '' : 'The host starts the next round.'; $('endNote').className = why.className; } }
     G.showMap(); clock();
   }
@@ -334,7 +334,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room') return; if (tv && host) { if (!G.net && H) { ended(); draw(); } return; } if ($('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
-  window.online = {start, join, tvHost, face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; }, get tv() { return tv && host; }, get watch() { return tv; },
+  window.online = {start, join, tvHost, wore() { if (state === 'room' && R && !host) R.send(0, {t: 'look', look: G.look()}); }, /* you put on something else in the Garage: tell the host, who knows its own look */ face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; }, get tv() { return tv && host; }, get watch() { return tv; },
     back() { if (tv && host && !G.net && H) ended(); draw(); },
     saw(e) { if (state !== 'room' || tv && host) return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};
   if (codeWant) page(); else if (q.get('room')) dropRoomQuery();
