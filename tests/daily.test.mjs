@@ -87,7 +87,7 @@ test('a guest gets local style once; a signed-in claim is not this path', () => 
   const page = read('index.html'), acct = read('cart-account.js'), wrk = read('server/worker.js');
   assert.match(page, /DY\.guestPay\(store\)/);
   assert.match(page, /account\.daily/);
-  assert.match(acct, /worker\(\) \+ '\/daily'/);
+  assert.match(acct, /post\('\/daily'/);
   assert.doesNotMatch(acct, /daily[\s\S]{0,200}store\.style/);
   assert.match(wrk, /\/daily/); assert.match(wrk, /already paid/); assert.match(wrk, /utcDay\(\)/);
   assert.match(wrk, /lobby\(env\)\.daily/);

@@ -338,7 +338,7 @@ function stopNet(cut) { if (!net) return; endFilm(); if (cut) pay(); quit(); } /
 function pay(E = S) {
   if (tvOn() || net instanceof CartNet.Practice) return; const raw = ST.due(E.carts[0], stat.raw || 0), b = bet.slip.settle(E); if (b) small(`Bet won +${b}`); if (!raw && !b) return;
   stat.raw = (stat.raw || 0) + raw; const n = Math.max(0, Math.min(ST.MOST, DAY.boost(Math.floor(E.carts[0].style) || 0, E.mode)) - stat.paid);
-  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(raw, net && window.online && window.online.room && window.online.room.code, stat.id, E.mode, b);
+  stat.paid += n; stat.bet += b; store.style = ST.bank(store.style) + n + b; save(); if (account && account.award) account.award(n + b);
 }
 // when you are out you may bet on the winner, and you watch that cart, or another one with the arrows. Alone you can go to the result at any time, see cart-bet.js
 const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode === 'play' && !endT, chose: () => sfx.run([0, 2], 72, .07, .1, 'triangle', .16), moved: () => sfx.run([0], 76, .05, .06, 'triangle', .1), skip: () => net || endT ? null : () => { if (endT) return; endT = .01; rest = C.copy(S); if (band) band.end(false); }});
@@ -348,7 +348,7 @@ const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].liv
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (!tvOn()) lock(); inp.ram = false; mode = 'play'; if (!net) C.toSide(S, 0, side); } // against bots a new team counts when you go on
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, id: Date.now().toString(36)}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (tvOn() || mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };

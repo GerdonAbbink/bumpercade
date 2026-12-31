@@ -1,7 +1,6 @@
 // Match pay: cap, ids, and Firebase writes. No Cloudflare imports, so the tests can use the sums.
 export const MOST = 50000; // one match never pays more than this, same as CartStyle.MOST
 export const PROJECT = 'beamcade-valtrix';
-export const GAP = 8000; // ms between two awards for the same player
 
 export const cleanUid = s => /^[A-Za-z0-9]{10,128}$/.test(s) ? s : '';
 export const cleanMatch = s => /^[A-Za-z0-9_-]{4,40}$/.test(s) ? s : '';
@@ -18,11 +17,14 @@ export function parseSa(raw) {
 export const cleanMode = s => typeof s === 'string' && /^[a-z]{2,12}$/.test(s) ? s : '';
 export const cleanBet = n => { n = Math.floor(+n); return n > 0 && n <= MOST ? n : 0; };
 
+// once: this pay has an id of its own, so it counts one time, also when it is sent again. n is then all of it. Pages from before that send
+// raw style, and the Worker adds the mode of the day and the bet.
+// guest: style from before you signed in. It may be more than one match
 export function payBody(b) {
   if (!b || typeof b !== 'object') return null;
-  const n = cleanPay(b.n), match = cleanMatch(b.match), code = typeof b.code === 'string' ? b.code : '';
+  const once = b.once === true, guest = once && b.guest === true, match = cleanMatch(b.match), n = guest ? Math.min(1e8, Math.max(0, Math.floor(+b.n) || 0)) : cleanPay(b.n);
   if (!n || !match) return null;
-  return {n, match, code, bots: b.bots === true, mode: cleanMode(b.mode), bet: cleanBet(b.bet)};
+  return {n, match, once, guest, mode: cleanMode(b.mode), bet: once ? 0 : cleanBet(b.bet)};
 }
 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
@@ -79,18 +81,18 @@ export async function readSave(token, project, col, uid) {
   return r.json();
 }
 
+// Adds style to an account. It only saves when nobody else saved in between, else it looks again: so a buy at the same moment is never undone
 export async function addStyle(token, project, col, uid, n) {
-  n = cleanPay(n); if (!n) return 0;
-  const cur = await readSave(token, project, col, uid);
-  const had = cur && cur.fields ? Math.max(0, readInt(cur.fields.style)) : 0;
-  const next = Math.min(1e8, had + n);
-  const body = {fields: {...cur && cur.fields || {}, style: intVal(next)}};
-  if (!body.fields.own) body.fields.own = {mapValue: {fields: {}}};
-  if (!body.fields.look) body.fields.look = {mapValue: {fields: {}}};
-  if (!body.fields.ids) body.fields.ids = {arrayValue: {values: []}};
-  const r = await fetch(fsUrl(project, col + '/' + uid) + (cur ? '?updateMask.fieldPaths=style' : ''), {method: 'PATCH', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-  if (!r.ok) throw new Error('firestore');
-  return next;
+  n = Math.floor(+n) || 0; if (!(n > 0)) return 0;
+  for (let i = 0; i < 5; i++) {
+    const cur = await readSave(token, project, col, uid), had = cur && cur.fields ? Math.max(0, readInt(cur.fields.style)) : 0, next = Math.min(1e8, had + n);
+    const fields = cur ? {style: intVal(next)} : {style: intVal(next), own: {mapValue: {fields: {}}}, look: {mapValue: {fields: {}}}, ids: {arrayValue: {values: []}}};
+    const when = cur ? 'updateMask.fieldPaths=style&currentDocument.updateTime=' + encodeURIComponent(cur.updateTime) : 'currentDocument.exists=false';
+    const r = await fetch(fsUrl(project, col + '/' + uid) + '?' + when, {method: 'PATCH', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify({fields})});
+    if (r.ok) return next;
+    if (r.status !== 400 && r.status !== 409) break;
+  }
+  throw new Error('firestore');
 }
 
 export async function readName(token, project, col, key) {
