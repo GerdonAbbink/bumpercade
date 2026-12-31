@@ -55,3 +55,8 @@ test('no team choice in the menu or in a running match', () => {
   const page = read('index.html'), online = read('cart-online.js'); for (const s of [page, online]) assert.doesNotMatch(s, /toSide|inSide|sideRow/);
   assert.match(page, /begin\(TM\.wait\(S\.mode\)\)/); assert.match(online, /!\(G\.count > 0\)/); assert.ok(page.indexOf('cart-modes.js"') < page.indexOf('cart-teams.js"'));
 });
+
+test('the screen lists everybody under the team they are on: you first, bots last', () => {
+  const S = C.create({n: 6, mode: 'team', side: 1}), l = T.teams(S, ['x', 'Hex', 'Ann', 'Nova', 'Bo', 'Zed'], new Map([[0, false], [2, true], [1, true]]));
+  assert.deepEqual(l[1], [{name: 'You', k: 'wait'}, {name: 'Ann', k: 'on'}, {name: 'Bo', k: 'bot'}]); assert.deepEqual(l[0], [{name: 'Hex', k: 'on'}, {name: 'Nova', k: 'bot'}, {name: 'Zed', k: 'bot'}]);
+});

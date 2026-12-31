@@ -56,7 +56,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
-  const picks = TM.picks(HALF); let mine = 0; // picks: the team each peer chose for this match. The host keeps it. mine: which peer you are
+  const picks = TM.picks(HALF); let mine = 0, seats = new Map(); // picks: the team each peer chose for this match. The host keeps it. seats: cart of a player: has that player chosen a team. mine: which peer you are
   let R = null, H = null, M = null, host = false, tv = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: [], laps: MD.LAPS0, skill: 1}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   const phones = () => [...people.keys()].filter(id => id), boss = () => tv ? (host ? info.mgr : mine === info.mgr) : host;
   let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
@@ -195,7 +195,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     if (!H || G.net !== H || !(G.count > 0) || !MODES[info.mode].teams || !seated().includes(id) || !picks.can(id, t) || !H.pick(id, t, picks.list().filter(([, x]) => x === t).map(([k]) => k))) return;
     picks.set(id, t); G.regroup(); tellTeams();
   }
-  function tellTeams() { if (picks.all(seated())) G.hurry(TM.SOON); const m = {t: 'teams', picks: picks.list(), left: G.count, now: H.now()}; for (const p of H.seats.keys()) R.send(p, m); }
+  function tellTeams() { if (picks.all(seated())) G.hurry(TM.SOON); const l = seated().map(p => [p ? H.seats.get(p).cart : 0, picks.get(p) === undefined ? 0 : 1]); seats = new Map(l.map(([c, on]) => [c, !!on])); const m = {t: 'teams', picks: picks.list(), seats: l, left: G.count, now: H.now()}; for (const p of H.seats.keys()) R.send(p, m); }
   // two taps, because a removed player can not come back in this room
   function kickB(id, name) {
     const b = el('button', sure === id ? 'Sure?' : 'Remove', {onclick() { if (sure === id) { sure = 0; R.tell({t: 'kick', id}); b.disabled = true; } else { sure = id; drawRoom(); } }}); b.setAttribute('aria-label', `Remove ${name}`); return b;
@@ -306,7 +306,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; }
     for (const id of l) H.seat(id);
     for (const id of H.seats.keys()) enter(id, wait);
-    H.names = tv ? cartNames() : names(0); info.on = true; run = 0; G.startNet(H, H.names, wait, tv ? cartLooks() : looks(0)); meta(); tell(); if (tv) drawTv();
+    H.names = tv ? cartNames() : names(0); info.on = true; run = 0; G.startNet(H, H.names, wait, tv ? cartLooks() : looks(0)); if (MODES[info.mode].teams) tellTeams(); meta(); tell(); if (tv) drawTv();
   }
 
   /* guest */
@@ -314,13 +314,13 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
     if (m.t === 'who' && Array.isArray(m.who)) { const i = m.info || {}; tv = i.tv === true; const cap = tv ? TVN : PEOPLE; people = new Map(m.who.slice(0, cap).map(([k, n]) => [+k, clean(n) || 'Player'])); if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps), skill: [0, 1, 2].includes(i.skill) ? i.skill : 1, tv, mgr: i.mgr | 0}; draw(); }
-    else if (m.t === 'teams' && M && G.net === M) { if (!(G.count > 0) && M.tick > 0) return; picks.read(m.picks); if (M.regroup(m.now)) G.regroup(); if (m.left > 0) G.hurry(+m.left); }
+    else if (m.t === 'teams' && M && G.net === M) { if (!(G.count > 0) && M.tick > 0) return; picks.read(m.picks); seats = new Map((Array.isArray(m.seats) ? m.seats : []).slice(0, PEOPLE).filter(x => Array.isArray(x) && x[0] >= 0 && x[0] < PEOPLE).map(([c, on]) => [N.swap(+c, M.me), on === 1])); if (M.regroup(m.now)) G.regroup(); if (m.left > 0) G.hurry(+m.left); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
     else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me >= (info.tv ? 0 : 1) && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
       stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
-      run = 0; picks.clear(); G.startNet(M, M.names, m.wait > 0 ? Math.min(TM.WAIT, +m.wait) : 0, seen(m.looks)); draw();
+      run = 0; picks.clear(); seats = new Map([[0, false]]); G.startNet(M, M.names, m.wait > 0 ? Math.min(TM.WAIT, +m.wait) : 0, seen(m.looks)); draw();
     }
   }
 
@@ -333,7 +333,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room') return; if (tv && host) { if (!G.net && H) { ended(); draw(); } return; } if ($('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
   // for the panel at the start, see cart-teams.js
-  const team = () => { const n = t => picks.list().filter(([k, x]) => x === t && people.has(k)).map(([k]) => k === mine ? 'You' : people.get(k)); return {mine: picks.get(mine), names: [n(0), n(1)], half: HALF, goal: MODES[info.mode].goal}; };
+  const team = () => ({mine: picks.get(mine), half: HALF, seats});
   window.online = {start, join, tvHost, get team() { return team(); }, choose(t) { if (state !== 'room' || !R) return; if (host) { if (!tv) toTeam(0, t); } else R.send(0, {t: 'team', team: t}); }, wore() { if (state === 'room' && R && !host) R.send(0, {t: 'look', look: G.look()}); }, /* you put on something else in the Garage: tell the host, who knows its own look */ face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; }, get tv() { return tv && host; }, get watch() { return tv; },
     back() { if (tv && host && !G.net && H) ended(); draw(); },
     saw(e) { if (state !== 'room' || tv && host) return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};

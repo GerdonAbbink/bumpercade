@@ -18,14 +18,21 @@
     };
   }
 
+  // everybody in the match under the team they are on now, you first and bots last. seats: cart of a player: has that player chosen
+  function teams(S, names, seats) {
+    const rank = {on: 0, wait: 1, bot: 2}, l = S.carts.map(c => ({id: c.id, team: c.team, name: c.id ? names[c.id] : 'You', k: seats.has(c.id) ? seats.get(c.id) ? 'on' : 'wait' : 'bot'}));
+    return [0, 1].map(t => l.filter(p => p.team === t).sort((a, b) => !b.id - !a.id || rank[a.k] - rank[b.k] || a.id - b.id).map(({name, k}) => ({name, k})));
+  }
+
   // The panel. o: css(t) the color of a team, live() is it on the screen, choose(t)
   function panel(box, o) {
     let was = '', num = null; const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
     const draw = v => {
       box.textContent = ''; const top = el('p', 'top', v.mine === undefined ? 'Pick your team' : `You are ${M.TEAMS[v.mine].toLowerCase()}`), row = el('div', 'two', ''); num = el('b', '', ''); top.append(num); box.append(top);
       M.TEAMS.forEach((name, t) => {
-        const b = el('button', '', ''), mine = v.mine === t; b.type = 'button'; b.style.setProperty('--k', o.css(t)); b.setAttribute('aria-pressed', mine); b.disabled = !mine && v.half > 0 && v.names[t].length >= v.half;
-        b.append(el('strong', '', name)); if (v.half) b.append(el('small', '', b.disabled ? 'Full' : `${v.names[t].length} of ${v.half}`), el('span', '', v.names[t].join(', ')));
+        const b = el('button', '', ''), mine = v.mine === t; b.type = 'button'; b.style.setProperty('--k', o.css(t)); b.setAttribute('aria-pressed', mine); const n = v.teams[t].filter(p => p.k === 'on').length; b.disabled = !mine && v.half > 0 && n >= v.half;
+        const head = el('span', 'head', ''), list = el('span', 'list', ''); head.append(el('strong', '', name)); if (v.half) head.append(el('small', '', b.disabled ? 'Full' : `${n} of ${v.half} picked`));
+        for (const p of v.teams[t]) { const e = el('span', p.k, ''); e.append(el('i', '', ''), el('em', '', p.name)); if (p.k !== 'on') e.append(el('small', '', p.k === 'bot' ? 'bot' : '?')); list.append(e); } b.append(head, list);
         // a finger may still be on the screen, and then a phone gives no click: so listen to the finger itself
         b.addEventListener('pointerdown', x => x.preventDefault()); b.addEventListener('pointerup', x => { if (b.contains(document.elementFromPoint(x.clientX, x.clientY))) o.choose(t); }); b.addEventListener('click', x => { if (!x.detail) o.choose(t); });
         row.append(b);
@@ -35,9 +42,9 @@
     addEventListener('keydown', e => { if (e.repeat || !o.live()) return; const t = {ArrowLeft: 0, KeyA: 0, ArrowRight: 1, KeyD: 1}[e.code]; if (t !== undefined) o.choose(t); });
     return {
       hide() { if (was) { was = ''; box.hidden = true; box.textContent = ''; } },
-      // v: mine (undefined: not chosen yet), names of both teams, half (0: alone against bots), goal of the mode
-      show(v, left) { const now = JSON.stringify([v.mine, v.names, v.half, v.goal]); if (now !== was) { was = now; draw(v); box.hidden = false; } const n = String(Math.max(1, Math.ceil(left))); if (num.textContent !== n) num.textContent = n; }
+      // v: mine (undefined: not chosen yet), teams: see above, half (0: alone against bots), goal of the mode
+      show(v, left) { const now = JSON.stringify([v.mine, v.teams, v.half, v.goal]); if (now !== was) { was = now; draw(v); box.hidden = false; } const n = String(Math.max(1, Math.ceil(left))); if (num.textContent !== n) num.textContent = n; }
     };
   }
-  root.CartTeams = {WAIT, SOON, wait, picks, panel};
+  root.CartTeams = {WAIT, SOON, wait, picks, teams, panel};
 })(typeof window !== 'undefined' ? window : globalThis);
