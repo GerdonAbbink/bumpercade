@@ -216,3 +216,10 @@ test('the slipstream reaches a guest', () => {
   const S = make({map: 'toys'}), T = make({map: 'toys'}); S.carts[2].draftT = .5; S.carts[3].slingT = 1.2; N.readState(new DataView(N.packState(S, 1)), T, 0); assert.equal(T.carts[2].draftT, .5); assert.equal(T.carts[3].slingT, 1.2);
 });
 test('every road is a cart wider than it was', () => { for (const [map, w] of [['toys', 13], ['canyon', 13], ['frost', 14]]) for (const g of CartMaps.MAPS[map].track.gates) assert.ok(Math.abs(g.len - w - 2 * C.RAD) < 1e-6); });
+test('the boxing glove punches the cart straight ahead, once; a shield stops it, and a guest never decides it', () => {
+  const {S, a, b, go} = chase(7); b.prot = 0; a.gloveT = 10; go(20); assert.equal(b.spinT, 0); go(6); assert.equal(a.gloveT, 0); assert.ok(b.spinT > 0); assert.equal(b.by, 0); assert.ok(b.vx < 9); assert.equal(S.ev.filter(e => e.k === 'glove').length, 1); go(60); assert.ok(a.x > b.x - 2.6);
+  const s = chase(7); s.b.prot = 0; s.b.shield = 1; s.a.gloveT = 5; s.go(1); assert.equal(s.b.spinT, 0); assert.equal(s.b.shield, 0); assert.equal(s.a.gloveT, 0);
+  const g = chase(7); g.b.prot = 0; g.a.gloveT = 5; g.S.guess = true; g.go(1); assert.equal(g.b.spinT, 0); assert.ok(g.a.gloveT > 0);
+  const T = make({map: 'toys'}), H = make({map: 'toys'}); H.carts[1].gloveT = 10; N.readState(new DataView(N.packState(H, 1)), T, 0); assert.equal(T.carts[1].gloveT, 10);
+});
+test('the boxing glove is only for the race', () => { for (const map of CartMaps.ids()) assert.ok(CartMaps.MAPS[map].items.every(i => i[0] !== 'glove')); const S = make({map: 'toys'}); S.carts.forEach((c, i) => c.pts = 9 - i); const l = Array.from({length: 200}, () => P.roll(S, S.carts[4])); assert.ok(l.includes('glove')); });

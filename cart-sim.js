@@ -241,6 +241,7 @@
       const h = POWER.struck(c, o, S.rad); if (!h) continue;
       c.bvx -= h.nx * h.v * 1.2; c.bvz -= h.nz * h.v * 1.2; land(S, c, o, h.nx, h.nz, h.v, o.x - h.nx * S.rad, o.z - h.nz * S.rad, true);
     }
+    if (S.mode === 'race' && !S.guess) for (const c of L) if (c.gloveT > 0) punch(S, c);
     for (const c of L) {
       solids(S, c); if (S.over) return;
       if (!c.alive) continue;
@@ -304,6 +305,12 @@
     const v = Math.hypot(a.vx, a.vz) || 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, hard = Math.hypot(v, a.vy); a.vy = HIGH.HOP;
     if (!HIGH.stomps(a) || mates(a, b)) { S.ev.push({k: 'bump', x, z, y: b.y + 1, v: hard}); return; }
     const {vx, vz} = a; land(S, a, b, vx / v, vz / v, hard, x, z); if (b.spinT > 0) { a.vx = vx * .75; a.vz = vz * .75; }
+  }
+  // the boxing glove jumps out at the cart straight ahead: the one whose slipstream c could use. The victim spins almost on the spot, so that c gets past
+  function punch(S, c) {
+    const K = POWER.KINDS.glove; if (c.gloveT > K.time - K.wait) return; const v = GAME.lead(S, c); if (!v || v.prot > 0 || v.immT > 0) return;
+    const x = v.x - c.x, z = v.z - c.z, d = Math.hypot(x, z) || 1; c.gloveT = 0; S.ev.push({k: 'glove', a: c.id, b: v.id});
+    land(S, c, v, x / d, z / d, S.tune.knock, v.x - x / d * S.rad, v.z - z / d * S.rad, true); if (v.spinT > 0) { const s = K.side * (x * Math.cos(c.head) - z * Math.sin(c.head) < 0 ? -1 : 1); v.vx = v.vx * K.slow + z / d * s; v.vz = v.vz * K.slow - x / d * s; }
   }
   // w hits v, which flies off along n. ball: it was the ball of w, not its bumper
   function land(S, w, v, nx, nz, hard, x, z, ball = false) {
@@ -370,7 +377,7 @@
   function hubHit(S, c, x, z) {
     if (S.guess || !S.hub || c.hubT > 0) return;
     c.hubT = HUBGAP; S.hub.n++; S.ev.push({k: 'hub', n: S.hub.n, x, z, id: c.id});
-    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].rare); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
+    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].rare && !POWER.KINDS[k].race); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
   }
   root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, toSide, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, BEAT, PERFECT, RING, HUB, rams, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);

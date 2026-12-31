@@ -16,7 +16,7 @@
 
   const MIDS = S => C.MODES[S.mode].open ? null : root.CartMaps.MAPS[S.map].mids; // where the ring can close, if a map has more than one place
   const FINE = 500, OILB = 5, HUBB = 3, more = S => S.items.length + 1 + S.oil.length * OILB + 2 + HUBB + extra(S, S.carts.length) + purse(S) + poles(S); // after the carts: which power-ups are there, the oil, which blocks are broken, the hub count and drop, and what the mode needs. FINE: steps per unit, so that 40 still fits in two bytes
-  const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * (S.mode === 'race' ? 11 : 9) : 0; // the crown, the bomb, the hunters or the coins: S.game, then points, side and time of infection of each cart, and in a race its slipstream
+  const extra = (S, n) => C.MODES[S.mode].game ? 20 + n * (S.mode === 'race' ? 12 : 9) : 0; // the crown, the bomb, the hunters or the coins: S.game, then points, side and time of infection of each cart, and in a race its slipstream and its boxing glove
   const COIN = 3, GRID = root.CartModes.GOLD.step, purse = S => S.mode === 'gold' ? 1 + S.coins.length * COIN : 0; // last, how many coins lie there, and where: 12 bits for x and 12 for z
 
   const FLAG = 7, poles = S => S.mode === 'flag' ? 2 * FLAG : 0; // the two flags: who has it, is it away from its base, where, and how long it still lies there
@@ -40,7 +40,7 @@
     v.setUint8(o++, S.hub ? S.hub.n : 0); v.setUint8(o++, drop && S.t >= drop.at ? 1 : 0); v.setUint8(o++, drop ? Math.max(0, kinds.indexOf(drop.k)) : 255);
     if (extra(S, 0)) {
       const G = S.game; for (const k of ['own', 'from', 'first']) v.setInt8(o++, G[k]); v.setUint8(o++, G.n); for (const k of ['x', 'z', 'at', 't']) { v.setFloat32(o, G[k]); o += 4; }
-      for (const c of S.carts) { v.setFloat32(o, c.pts); v.setFloat32(o + 4, c.sickAt); v.setUint8(o + 8, c.team || 0); o += 9; if (S.mode === 'race') { v.setUint8(o, Math.round(c.draftT * 100)); v.setUint8(o + 1, Math.round(c.slingT * 100)); o += 2; } }
+      for (const c of S.carts) { v.setFloat32(o, c.pts); v.setFloat32(o + 4, c.sickAt); v.setUint8(o + 8, c.team || 0); o += 9; if (S.mode === 'race') { v.setUint8(o, Math.round(c.draftT * 100)); v.setUint8(o + 1, Math.round(c.slingT * 100)); v.setUint8(o + 2, Math.ceil(c.gloveT * 20)); o += 3; } }
     }
     if (S.mode === 'gold') { v.setUint8(o++, S.coins.length); for (const q of S.coins) { const a = Math.round(q.x / GRID) + 2048, b = Math.round(q.z / GRID) + 2048; v.setUint8(o, a >> 4); v.setUint8(o + 1, (a & 15) << 4 | b >> 8); v.setUint8(o + 2, b & 255); o += COIN; } }
     if (S.mode === 'flag') for (const f of S.flags) { v.setInt8(o, f.own); v.setUint8(o + 1, f.out ? 1 : 0); v.setInt16(o + 2, f.x * FINE); v.setInt16(o + 4, f.z * FINE); v.setUint8(o + 6, C.clamp(Math.ceil((f.home - S.t) * 10), 0, 255)); o += FLAG; }
@@ -67,7 +67,7 @@
     if (S.hub) S.hub.n = nHub; if (drop) { drop.at = dropOn ? 0 : 1e9; if (kinds[dropK]) drop.k = kinds[dropK]; }
     if (extra(S, 0)) {
       const G = S.game = {}; for (const k of ['own', 'from', 'first']) G[k] = id(v.getInt8(o++)); G.n = v.getUint8(o++); for (const k of ['x', 'z', 'at', 't']) { G[k] = v.getFloat32(o); o += 4; }
-      for (let i = 0; i < S.carts.length; i++) { const c = S.carts[swap(i, me)]; c.pts = v.getFloat32(o); c.sickAt = v.getFloat32(o + 4); if (c.team !== undefined) c.team = v.getUint8(o + 8); o += 9; if (S.mode === 'race') { c.draftT = v.getUint8(o) / 100; c.slingT = v.getUint8(o + 1) / 100; o += 2; } }
+      for (let i = 0; i < S.carts.length; i++) { const c = S.carts[swap(i, me)]; c.pts = v.getFloat32(o); c.sickAt = v.getFloat32(o + 4); if (c.team !== undefined) c.team = v.getUint8(o + 8); o += 9; if (S.mode === 'race') { c.draftT = v.getUint8(o) / 100; c.slingT = v.getUint8(o + 1) / 100; c.gloveT = v.getUint8(o + 2) / 20; o += 3; } }
     }
     if (S.mode === 'gold') { const n = v.getUint8(o++); S.coins = []; for (let i = 0; i < n; i++, o += COIN) { const m = v.getUint8(o + 1); S.coins.push({x: ((v.getUint8(o) << 4 | m >> 4) - 2048) * GRID, z: (((m & 15) << 8 | v.getUint8(o + 2)) - 2048) * GRID, at: 0}); } }
     if (S.mode === 'flag') S.flags = [0, 1].map(() => { const f = {own: id(v.getInt8(o)), out: !!v.getUint8(o + 1), x: v.getInt16(o + 2) / FINE, z: v.getInt16(o + 4) / FINE, at: 0, home: S.t + v.getUint8(o + 6) / 10}; o += FLAG; return f; });
@@ -118,7 +118,7 @@
         if (q) { s.ack = q.seq; s.last = {mx: q.mx, mz: q.mz, ram: false}; s.quiet = 0; I[s.cart] = q; }
         else if (++s.quiet < 60) I[s.cart] = s.last; // a guest that is silent for a second gets a bot at the wheel
       }
-      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill', 'flagUp', 'flagDrop', 'flagHome', 'flagIn', 'gate', 'finish', 'beat', 'hub', 'pop', 'tix', 'tixDrop', 'trade', 'puck', 'wash', 'combo', 'gull', 'fish', 'ride', 'hop', 'clean', 'lapclean', 'snow', 'ballram', 'ballhit'].includes(e.k));
+      this.tick++; const old = S.ev.length; C.step(S, I); const ev = S.ev.slice(old).filter(e => ['ram', 'spin', 'float', 'airbump', 'clash', 'block', 'take', 'rare', 'break', 'kill', 'bounty', 'over', 'crown', 'drop', 'bomb', 'pass', 'boom', 'sick', 'coin', 'spill', 'flagUp', 'flagDrop', 'flagHome', 'flagIn', 'gate', 'finish', 'glove', 'beat', 'hub', 'pop', 'tix', 'tixDrop', 'trade', 'puck', 'wash', 'combo', 'gull', 'fish', 'ride', 'hop', 'clean', 'lapclean', 'snow', 'ballram', 'ballhit'].includes(e.k));
       if (ev.length) { const m = {t: 'ev', at: this.tick, ev}; for (const p of this.seats.keys()) this.send(p, m); }
       if (this.tick % 2 === 0 || S.over && ev.length) { const buf = packState(S, this.tick); for (const [p, s] of this.seats) { const b = buf.slice(0); new DataView(b).setUint32(8, s.ack); this.send(p, b); } }
     }

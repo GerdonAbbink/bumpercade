@@ -1,11 +1,12 @@
 // How power-ups look: the pads they lie on, the oil, and what hangs on a cart. Only drawing; the rules are in cart-power.js.
 (function (root) {
   'use strict';
-  const P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, ball: 0xffc93a, '?': 0xfff4c2};
+  const PUNCH = .45, P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, ball: 0xffc93a, glove: 0xff4a5e, '?': 0xfff4c2};
   // small pictures, for the pads and for the screen; drawn on a 24 x 24 field
   const ICON = {
     boost: 'M4 5l7 7-7 7M12 5l7 7-7 7', charge: 'M13 2L5 14h6l-1 8 9-13h-6z', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
-    heavy: 'M9 7a3 3 0 1 1 6 0M7 8h10l3 13H4z', oil: 'M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', ball: 'M3 3l6 6M14 9a6 6 0 1 1 0 12 6 6 0 0 1 0-12z'
+    heavy: 'M9 7a3 3 0 1 1 6 0M7 8h10l3 13H4z', oil: 'M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', ball: 'M3 3l6 6M14 9a6 6 0 1 1 0 12 6 6 0 0 1 0-12z',
+    glove: 'M7 15V8a4 4 0 0 1 4-4h3a5 5 0 0 1 5 5v2a5 5 0 0 1-3 4zM7 11H5a2 2 0 0 0 0 4h2M8 15v5h8v-5'
   };
   const css = k => '#' + COL[k].toString(16).padStart(6, '0');
 
@@ -39,17 +40,25 @@
       const crown = mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: COL.ball, ...add, opacity: .55}), 0, .05, 0, g);
       const b = new THREE.Group(); scene.add(b); const big = mesh(new THREE.SphereGeometry(P.BALL.r, 14, 12), flat(0x3a3f55, {emissive: new THREE.Color(0x2a1c00)}), 0, P.BALL.r, 0, b); mesh(new THREE.TorusGeometry(P.BALL.r * 1.01, .09, 6, 24), glow(COL.ball), 0, 0, 0, big); mesh(new THREE.TorusGeometry(P.BALL.r * 1.01, .09, 6, 24).rotateX(Math.PI / 2), glow(COL.ball), 0, 0, 0, big);
       const links = Array.from({length: 7}, () => mesh(new THREE.TorusGeometry(.17, .055, 5, 10), flat(0xc9cfe6), 0, 0, 0, b));
-      return {g, heavy, shield, wire, crown, b, big, links, px: 0, pz: 0, on: false};
+      // the boxing glove on its spring: z is ahead. It sits on the nose, and jumps out when it hits
+      const arm = new THREE.Group(), fist = new THREE.Group(); scene.add(arm); arm.add(fist); arm.visible = false; const red = flat(COL.glove), pale = flat(0xfff4e6);
+      mesh(new THREE.SphereGeometry(.62, 14, 12), red, 0, 0, .35, fist).scale.set(1, .9, 1.1); mesh(new THREE.SphereGeometry(.27, 10, 8), red, .52, .12, .2, fist).scale.z = 1.5; mesh(new THREE.CylinderGeometry(.44, .5, .36, 14).rotateX(Math.PI / 2), pale, 0, 0, -.32, fist);
+      const coil = Array.from({length: 12}, () => mesh(new THREE.TorusGeometry(.3, .06, 5, 14), flat(0xc9cfe6), 0, 0, 0, arm));
+      return {arm, fist, coil, hit: -1, hitT: 0, g, heavy, shield, wire, crown, b, big, links, px: 0, pz: 0, on: false};
     });
 
     // cart: number of the cart, k: how far between two steps, off: how much an online cart is shown beside its place
     function carts(S, k, off, now, dt, burst) {
       S.carts.forEach((c, i) => {
-        const q = gear[i], v = V[i], live = c.alive; q.heavy.visible = c.heavyT > 0; q.shield.visible = q.wire.visible = c.shield > 0; q.crown.visible = q.b.visible = live && c.ballT > 0; if (!live) { q.on = false; return; }
+        const q = gear[i], v = V[i], live = c.alive; q.heavy.visible = c.heavyT > 0; q.shield.visible = q.wire.visible = c.shield > 0; q.crown.visible = q.b.visible = live && c.ballT > 0; q.arm.visible = live && (c.gloveT > 0 || q.hitT > 0); if (!live) q.hitT = 0; if (!live) { q.on = false; return; }
         const ends = t => t > 2 || t % .3 > .12; // blinks when it is nearly over
         if (c.heavyT > 0) { q.heavy.visible = ends(c.heavyT); q.heavy.rotation.copy(v.body.rotation); }
         q.wire.rotation.y = now * .8; const h = v.body.rotation.y, p = v.g.position;
         if (c.boostT > 0 && Math.random() < .7) { const s = Math.random() < .5 ? .5 : -.5; burst(p.x - Math.sin(h) * 1.4 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.4 - Math.sin(h) * s, COL.boost, 1, 2.5); }
+        if (q.arm.visible) {
+          const o = q.hitT > 0 && V[q.hit] ? V[q.hit].g.position : null, u = o ? 1 - q.hitT / PUNCH : 0, out = o ? Math.sin(Math.min(1, u * 1.6 + .15) * Math.PI) : 0, far = o ? Math.max(0, Math.min(14, Math.hypot(o.x - p.x, o.z - p.z)) - 3) : 0, reach = .35 + Math.max(0, out) * far;
+          q.arm.position.set(p.x, p.y + .75, p.z); q.arm.rotation.y = o ? Math.atan2(o.x - p.x, o.z - p.z) : h; q.fist.position.z = 1.45 + reach; q.fist.rotation.z = o ? 0 : Math.sin(now * 9 + i) * .12; q.fist.visible = q.hitT > 0 || ends(c.gloveT); q.coil.forEach((r, n) => { r.position.z = 1.15 + reach * n / q.coil.length; }); q.hitT = Math.max(0, q.hitT - dt);
+        }
         // the slipstream: thin wind on both sides while it fills, a hot trail while you shoot forward
         if (c.slingT > 0) for (const s of [.6, -.6]) burst(p.x - Math.sin(h) * 1.5 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.5 - Math.sin(h) * s, Math.random() < .5 ? 0xffffff : 0x22f0ff, 1, 3);
         else if (c.draftT > .15 && Math.random() < .25 + c.draftT * .5) { const s = Math.random() < .5 ? 1.5 : -1.5; burst(p.x + Math.sin(h) * 1.6 + Math.cos(h) * s, p.y + .9, p.z + Math.cos(h) * 1.6 - Math.sin(h) * s, 0xdff6ff, 1, 1.2); }
@@ -62,9 +71,10 @@
         }
         q.on = c.ballT > 0;
       });
-      for (let i = S.carts.length; i < gear.length; i++) gear[i].b.visible = false;
+      for (let i = S.carts.length; i < gear.length; i++) gear[i].b.visible = gear[i].arm.visible = false;
     }
-    function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const q of gear) { q.b.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = false; q.on = false; } }
+    function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const q of gear) { q.b.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = q.arm.visible = false; q.on = false; q.hitT = 0; } }
+    function punch(a, b) { if (gear[a] && gear[b]) { gear[a].hit = b; gear[a].hitT = PUNCH; } }
     function floor(S, dt, now, calm) {
       if (list !== place(S) || shown.length !== S.items.length) lay(S);
       pads.visible = true;
@@ -76,7 +86,7 @@
       for (let i = 0; i < oil.count; i++) { const q = S.oil[i], s = Math.max(.01, Math.min(1, (q.end - S.t) * 1.2, (P.OIL.stay - q.end + S.t) * 5 + .2)); at.position.set(q.x, .045 + i * .0004, q.z); at.rotation.y = q.x * 7 + q.z * 3; at.scale.set(s, 1, s); at.updateMatrix(); oil.setMatrixAt(i, at.matrix); at.position.y += .01; at.updateMatrix(); sheen.setMatrixAt(i, at.matrix); }
       oil.instanceMatrix.needsUpdate = sheen.instanceMatrix.needsUpdate = true;
     }
-    return {carts, floor, hide};
+    return {carts, floor, hide, punch};
   }
 
   // what you have now, as small signs under the clock: name, and a bar that runs empty

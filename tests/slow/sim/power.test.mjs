@@ -22,7 +22,7 @@ function ram(f = () => {}) { const S = empty(), [a, b] = S.carts; Object.assign(
 
 test('every power-up lies free on the floor, away from walls, posts and starting places', () => {
   for (const m of MAPS) {
-    const M = CartMaps.MAPS[m]; assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).sort());
+    const M = CartMaps.MAPS[m]; assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).filter(k => !P.KINDS[k].race).sort());
     for (const [k, x, z] of M.items) {
       for (const b of CartMaps.walls(m, (M.blocks || []).map(() => 0))) assert.ok(Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD, `${m} ${k} is in a wall`);
       for (const p of M.posts) assert.ok(Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD, `${m} ${k} is in a post`);
@@ -30,7 +30,7 @@ test('every power-up lies free on the floor, away from walls, posts and starting
     }
   }
   for (const m of TRACKS) {
-    const M = CartMaps.MAPS[m], S = C.create({n: 5, mode: 'race', map: m}); assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).sort());
+    const M = CartMaps.MAPS[m], S = C.create({n: 5, mode: 'race', map: m}); assert.deepEqual([...new Set(M.items.map(i => i[0]))].sort(), Object.keys(P.KINDS).filter(k => !P.KINDS[k].race).sort());
     for (const [k, x, z] of M.items) {
       assert.ok(CartMaps.near(m, x, z).d > C.RAD + .5, `${m} ${k}`);
       for (const p of M.posts) assert.ok(Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD, `${m} ${k} is in a post`);
@@ -98,7 +98,7 @@ test('the rare one comes twice at most, and never in a small ring', () => {
 });
 
 test('bots pick up all kinds, on every map', () => {
-  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 2); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).length, map); }
+  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 2); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).filter(k => !P.KINDS[k].race).length, map); }
 });
 
 test('a guest sees the same power-ups, clocks, ball and oil as the host', () => {
