@@ -43,7 +43,7 @@ async function seed(fn) {
   await env.withSecurityRulesDisabled(async ctx => { await fn(ctx.firestore()); });
 }
 
-async function claim(db, uid, nick, {root = 'bumper', style = 1000} = {}) {
+async function claim(db, uid, nick, {root = 'bumper', style = 0} = {}) {
   const batch = writeBatch(db);
   batch.set(doc(db, root + 'Names', nick.toLowerCase()), {uid, name: nick});
   batch.set(doc(db, root, uid), bank(style, {look: {nick}}));
@@ -80,7 +80,7 @@ test('bumperNames and bumperTryNames: claim with the save, owner get only, valid
   await assertFails(getDocs(collection(as(BOB), 'bumperNames')));
   await assertFails(setDoc(doc(as(BOB), 'bumperNames', 'turbo'), {uid: BOB, name: 'Turbo'}));
   await assertFails(deleteDoc(doc(as(ALICE), 'bumperNames', 'turbo')));
-  await assertFails(setDoc(doc(as(ALICE), 'bumper', ALICE), bank(1000, {look: {nick: 'Other'}})));
+  await assertFails(setDoc(doc(as(ALICE), 'bumper', ALICE), bank(0, {look: {nick: 'Other'}})));
 
   await assertSucceeds(claim(as(ALICE), ALICE, 'TryMe', {root: 'bumperTry'}));
   await assertSucceeds(getDoc(doc(as(ALICE), 'bumperTryNames', 'tryme')));
@@ -97,42 +97,44 @@ test('an old invalid nickname can be dropped, a name without a matching save can
   await assertFails(setDoc(doc(as(ALICE), 'bumperNames', 'solo'), {uid: ALICE, name: 'Solo'}));
 });
 
-test('style bank: own read, create cap, spend prices, refund, timed rise', async () => {
-  const db = as(ALICE);
+test('style bank: own read, starts at 0, only spends, only Garage things', async () => {
+  const db = as(ALICE), me = doc(db, 'bumper', ALICE);
   await assertFails(getDoc(doc(anon(), 'bumper', ALICE)));
-  await assertSucceeds(setDoc(doc(db, 'bumper', ALICE), bank(10000)));
+  await assertFails(setDoc(me, bank(1)));
+  await assertFails(setDoc(me, bank(0, {own: {color: ['lime']}})));
+  await assertFails(setDoc(me, bank(0, {own: {skin: ['lava']}})));
+  await assertFails(setDoc(doc(as(BOB), 'bumper', ALICE), bank(0)));
+  await assertSucceeds(setDoc(me, bank(0)));
   await assertFails(getDoc(doc(as(BOB), 'bumper', ALICE)));
-  await assertFails(setDoc(doc(db, 'bumper', ALICE), {...bank(10000), extra: 1}));
-  await assertFails(setDoc(doc(as(BOB), 'bumper', ALICE), bank(1)));
-  await assertFails(setDoc(doc(db, 'bumper', ZED), bank(100000001)));
+  await assertFails(setDoc(me, {...bank(0), extra: 1}));
+  const put = (style, own) => seed(s => setDoc(doc(s, 'bumper', ALICE), {style, own, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 20000)}));
 
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 10000, own: {}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 20000)});
-  });
-  await assertSucceeds(setDoc(doc(db, 'bumper', ALICE), bank(5000, {own: {color: ['lime']}})));
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 5000, own: {color: ['lime']}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 20000)});
-  });
-  await assertFails(setDoc(doc(db, 'bumper', ALICE), bank(4000, {own: {color: ['lime']}})));
-  await assertFails(setDoc(doc(db, 'bumper', ALICE), bank(5000, {own: {color: ['lime', 'pink']}})));
+  await put(10000, {});
+  await assertFails(setDoc(me, bank(10001)));
+  await assertFails(setDoc(me, bank(9999)));
+  await assertFails(setDoc(me, bank(10000, {own: {color: ['lime']}})));
+  await assertFails(setDoc(me, bank(10000, {own: {skin: ['carbon']}}))); // or it could be sold again and again
+  await assertFails(setDoc(me, bank(10000, {own: {hat: ['new']}})));
+  await assertFails(setDoc(me, bank(10000, {own: {skin: ['future']}})));
+  await assertSucceeds(setDoc(me, bank(5000, {own: {color: ['lime']}, look: {color: 'lime'}})));
+  await assertSucceeds(setDoc(me, bank(0, {own: {color: ['lime', 'pink']}})));
+  await assertFails(setDoc(me, bank(5000, {own: {color: ['lime']}}))); // no money back
 
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 1000, own: {skin: ['carbon']}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 20000)});
-  });
-  await assertSucceeds(setDoc(doc(db, 'bumper', ALICE), bank(26000, {own: {skin: []}})));
+  await put(6000, {skin: ['carbon', 'chrome']});
+  await assertSucceeds(setDoc(me, bank(26000, {own: {skin: ['chrome'], color: ['red']}}))); // paid back and spent in one save
+  await assertFails(setDoc(me, bank(51000, {own: {skin: ['chrome'], color: ['red']}})));
 
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 100, own: {}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 2000)});
-  });
-  await assertFails(setDoc(doc(db, 'bumper', ALICE), bank(200)));
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 100, own: {}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 9000)});
-  });
-  await assertSucceeds(setDoc(doc(db, 'bumper', ALICE), bank(200)));
-  await seed(async s => {
-    await setDoc(doc(s, 'bumper', ALICE), {style: 100, own: {}, look: {}, ids: [], t: Timestamp.fromMillis(Date.now() - 9000)});
-  });
-  await assertFails(setDoc(doc(db, 'bumper', ALICE), bank(50101)));
+  const all = {skin: ['chrome', 'duck', 'gold', 'teacup', 'pixel', 'galaxy', 'rainbow'], color: ['lime'], driver: ['robot'], shade: ['snow'], trail: ['wall'], spawn: ['portal'], kill: ['confetti'], death: ['parts'], horn: ['bit'], top: ['dice']};
+  await put(3000000, {});
+  await assertSucceeds(setDoc(me, bank(3000000 - 1825000 - 5000 - 30000 - 5000 - 60000 - 120000 - 25000 - 25000 - 15000 - 10000, {own: all})));
+});
+
+test('the test bank is apart, and there the game may still add style', async () => {
+  const me = doc(as(ALICE), 'bumperTry', ALICE);
+  await assertSucceeds(setDoc(me, bank(3000000)));
+  await assertSucceeds(setDoc(me, bank(3000100)));
+  await assertFails(setDoc(me, bank(2000000)));
+  await assertFails(setDoc(doc(as(BOB), 'bumperTry', ALICE), bank(1)));
 });
 
 test('friend reads: members only, presence for you and accepted friends', async () => {

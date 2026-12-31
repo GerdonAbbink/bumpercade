@@ -47,7 +47,7 @@ test('touch it and you have it, 20 seconds later it is back, and a wreck takes a
   const S = empty(), a = S.carts[0]; S.items = [{k: 'boost', x: 5, z: -20, n: 0, at: 0}]; Object.assign(a, {x: 5, z: -20}); C.step(S, still);
   assert.ok(a.boostT > 7.9); assert.equal(S.ev.find(e => e.k === 'take').item, 'boost'); assert.ok(!P.up(S, S.items[0])); a.x = -22;
   S.t += 19; assert.ok(!P.up(S, S.items[0])); S.t += 1.1; assert.ok(P.up(S, S.items[0]));
-  Object.assign(a, {shield: 1, x: 5, z: 26, vz: 9, by: 1, byT: 2}); C.step(S, still); assert.ok(!a.alive); for (const k of [...P.CLOCKS, 'shield']) assert.equal(a[k], 0);
+  Object.assign(a, {shield: 1, x: 5, z: 29.5, vz: 9, by: 1, byT: 2}); C.step(S, still); assert.ok(!a.alive); for (const k of [...P.CLOCKS, 'shield']) assert.equal(a[k], 0);
 });
 
 test('speed boost is about 30% faster, overcharge fills the ram twice as fast', () => {
