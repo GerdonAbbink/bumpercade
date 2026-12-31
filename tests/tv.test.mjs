@@ -74,7 +74,7 @@ test('a TV host does not keep cart 0, a phone can take it', () => {
   assert.equal(used.size, 8); assert.equal(h.seat(9), -1);
 });
 
-test('the page has TV mode on desktop, hub count only in a match, VERSION 20', () => {
+test('the page has TV mode on desktop, hub count only in a match, VERSION 21', () => {
   const page = read('index.html'), look = read('map-look.js'), online = read('cart-online.js'), net = read('cart-net.js');
   assert.match(page, /id="tvB"/); assert.match(page, /TV mode/); assert.match(page, /body\.desk #tvB\{display:block\}/);
   assert.match(page, /cart-tv\.js/); assert.match(page, /D\.tick\(S, dt, now, live\)/);
@@ -82,12 +82,12 @@ test('the page has TV mode on desktop, hub count only in a match, VERSION 20', (
   assert.match(page, /aside\(tvFill \? 'tv'/); // only the lobby moves to the left, a match is in the middle
   assert.match(look, /const H = on && S && S\.hub/);
   assert.match(online, /tvHost/); assert.match(online, /info\.mgr/); assert.match(online, /t: 'go'/);
-  assert.match(online, /laps: lapsOn\(\)/); assert.match(online, /if \(tv && host && !G\.net && H\) ended\(\)/);
+  assert.match(online, /laps: lapsOn\(\), golds: goldsOn\(\)/); assert.match(online, /if \(tv && host && !G\.net && H\) ended\(\)/);
   assert.match(online, /if \(tv && host\) \{ if \(!G\.net && H\) \{ ended\(\); draw\(\); \} return; \}/);
   assert.match(online, /id="tvSlots"/); assert.match(online, /Manager/); assert.match(online, /Mode of the day/);
   assert.match(online, /fillTvLobby/); assert.match(online, /LK\.colors/);
   assert.doesNotMatch(online, /body\.tv #hud,body\.tv #top,body\.tv #film/);
-  assert.match(net, /VERSION = 20/);
+  assert.match(net, /VERSION = 21/);
   assert.match(read('server/worker.js'), /searchParams\.get\('tv'\) === '1'/);
   assert.match(read('cart-room.js'), /tv=1/);
 });

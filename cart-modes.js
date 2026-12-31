@@ -4,19 +4,19 @@
   'use strict';
   // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
   // open: the ring never closes, and is so wide that nobody meets it
-  // few: lives with more than 6 carts, because each life takes a whole bomb. rare: when a rare power-up comes. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
-  const LONG = {ring: 150, end: 180, rare: [30, 95]};
+  // few: lives with more than 6 carts, because each life takes a whole bomb. gold: between which seconds the gold power-ups come. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
+  const LONG = {ring: 150, end: 180, gold: [20, 140]};
   const MODES = {
-    last: {name: 'Last standing', carts: 5, ring: 30, rare: [15, 45], goal: 'Ram them into the red'},
+    last: {name: 'Last standing', carts: 5, ring: 30, gold: [12, 52], goal: 'Ram them into the red'},
     ffa: {name: 'Free-for-all', carts: 5, ...LONG, goal: 'Most wrecks wins'},
     team: {name: 'Teams', carts: 6, ...LONG, teams: true, goal: 'Most wrecks wins'},
     crown: {name: 'Crown', carts: 5, ...LONG, game: true, pts: 'Crown', goal: 'Hold the crown for 45 seconds'},
-    bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, few: 2, rare: [30, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
-    infect: {name: 'Infected', carts: 6, ring: 40, end: 60, rare: [20, 45], game: true, goal: 'Wrecked is infected. Last clean cart wins'},
-    gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, rare: [20, 70], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'},
-    flag: {name: 'CTF', carts: 6, end: 180, rare: [30, 95], teams: true, open: true, game: true, pts: 'Flags', goal: 'Bring their flag to your base. 3 flags wins'},
-    ball: {name: 'Bumper Ball', carts: 6, end: 180, rare: [30, 95], teams: true, open: true, game: true, pts: 'Goals', goal: 'Ram the ball into their goal. 3 goals wins'},
-    race: {name: 'Race', carts: 5, open: true, end: 240, rare: [15, 45], game: true, pts: 'Finish', late: 30, goal: 'Follow the lit gates. First to finish wins'} // late: seconds that the others get after the first one finished. end: only for when nobody gets there
+    bomb: {name: 'Tag Bomb', carts: 5, ring: 60, shut: 120, few: 2, gold: [20, 95], game: true, goal: 'Got the bomb? Ram someone to pass it'},
+    infect: {name: 'Infected', carts: 6, ring: 40, end: 60, gold: [12, 50], game: true, goal: 'Wrecked is infected. Last clean cart wins'},
+    gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, gold: [15, 100], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'},
+    flag: {name: 'CTF', carts: 6, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Flags', goal: 'Bring their flag to your base. 3 flags wins'},
+    ball: {name: 'Bumper Ball', carts: 6, end: 180, teams: true, open: true, game: true, pts: 'Goals', goal: 'Ram the ball into their goal. 3 goals wins'},
+    race: {name: 'Race', carts: 5, open: true, end: 240, game: true, pts: 'Finish', late: 30, goal: 'Follow the lit gates. First to finish wins'} // late: seconds that the others get after the first one finished. end: only for when nobody gets there
   };
   const TEAMS = ['Blue', 'Pink']; // the names of team 0 and 1, the same on every screen
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
@@ -47,8 +47,8 @@
     if (S.mode === 'gold') { for (const c of S.carts) c.pts = GOLD.start; for (let i = 0; i < GOLD.floor; i++) mint(S); S.game.at = GOLD.every; }
     if (S.mode === 'infect') { const i = S.game.first = Math.min(S.carts.length - 1, root.CartSim.rand(S) * S.carts.length | 0); S.carts.forEach(c => c.team = c.id === i ? 1 : 0); S.carts[i].sickAt = 0; } // 0 is clean, 1 hunts. Two of the same kind only push each other
   }
-  // the crown starts where the wrecking ball lies: near the middle, and every cart can get there
-  function home(S) { const it = root.CartMaps.MAPS[S.map].items.find(i => i[0] === 'ball'); Object.assign(S.game, {own: -1, x: it[1], z: it[2]}); }
+  // the crown starts on the gold spot: near the middle, and every cart can get there
+  function home(S) { const it = root.CartMaps.MAPS[S.map].items.find(i => i[0] === 'big'); Object.assign(S.game, {own: -1, x: it[1], z: it[2]}); }
   const rethink = S => { for (const c of S.carts) c.ai.think = 0; };
   const inWall = (S, x, z) => root.CartHeight.deep(S.map, x, z) || (S.walls || root.CartMaps.MAPS[S.map].boxes).some(b => Math.abs(x - b[0]) < b[2] / 2 && Math.abs(z - b[1]) < b[3] / 2);
 
@@ -142,7 +142,7 @@
     S.ball = {x: 0, z: 0, vx: 0, vz: 0}; Object.assign(S.game, {own: -1, from: -1, first: -1, x: -9, z: -9, at: 0});
     for (const team of [0, 1]) {
       const l = [...spawns(S, team)], side = S.carts.filter(c => c.team === team); // the nearest to the goal is first in the list
-      for (const c of side) { const [x, z] = c === keeper(S, team) ? l.shift() : l.pop(); if (!c.alive) { c.respT = 0; continue; } Object.assign(c, {x, z, vx: 0, vz: 0, head: Math.atan2(-x, -z), spinT: 0, ramT: 0, ramQ: false, turn: 0, byT: 0, by: -1, slide: false, hold: S.t ? GOAL.hold : 0}); if (c.ballT > 0) Object.assign(c, {bx: x, bz: z, bvx: 0, bvz: 0}); }
+      for (const c of side) { const [x, z] = c === keeper(S, team) ? l.shift() : l.pop(); if (!c.alive) { c.respT = 0; continue; } Object.assign(c, {x, z, vx: 0, vz: 0, head: Math.atan2(-x, -z), spinT: 0, ramT: 0, ramQ: false, turn: 0, byT: 0, by: -1, slide: false, hold: S.t ? GOAL.hold : 0}); }
     }
     rethink(S);
   }

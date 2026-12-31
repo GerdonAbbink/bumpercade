@@ -39,7 +39,7 @@ test('a wreck drops 3 tickets, a trick wreck 5; they lie 12 s; carry max 10', ()
   const S = make({map: 'fair', mode: 'ffa'}), [a, b] = S.carts;
   C.kill(S, b, a.id, 'crash');
   assert.equal(S.fun.tickets.length, 3);
-  const T = make({map: 'fair', mode: 'ffa'}); T.carts[1].hit = {by: 0, ram: 1, king: 1, air: 0, slip: 0, side: 0, chain: 0}; T.carts[1].ballT = 4;
+  const T = make({map: 'fair', mode: 'ffa'}); T.carts[1].hit = {by: 0, ram: 1, king: 1, air: 0, slip: 0, side: 0, chain: 0}; T.carts[1].shockT = 4;
   C.kill(T, T.carts[1], 0, 'crash');
   assert.ok(T.ev.some(e => e.k === 'kill' && e.tricks && e.tricks.includes('king')));
   assert.equal(T.fun.tickets.length, 5);
@@ -147,8 +147,8 @@ test('bots go for tickets and the booth; they hop off the train', () => {
   const I = F.bot(T, T.carts[0]); assert.ok(I && I.ram);
 });
 
-test('host snapshot carries tickets and the guest reads them, VERSION 20', () => {
-  assert.equal(N.VERSION, 20);
+test('host snapshot carries tickets and the guest reads them, VERSION 21', () => {
+  assert.equal(N.VERSION, 21);
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
   for (let i = 0; i < 4; i++) h.step(REST);

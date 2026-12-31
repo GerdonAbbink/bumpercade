@@ -52,8 +52,7 @@ test('what a bot sees along a ray is where the wall is', () => {
   }
 });
 
-test('the wrecking ball and oil stay inside, and oil far from the middle reaches a guest', () => {
-  for (const id of MAPS) { const S = C.create({n: 2, map: id}), c = S.carts[0]; P.give(c, 'ball'); for (const [dx, dz] of ways(60)) { Object.assign(c, {bx: c.x + dx, bz: c.z + dz, bvx: dx * 30, bvz: dz * 30}); for (let i = 0; i < 20; i++) P.swing(S, c, C.DT); assert.ok(M.near(id, c.bx, c.bz).d > 0, id); } }
+test('oil far from the middle reaches a guest', () => {
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'ice'}, (p, m) => sent.push(m)), g = new N.Guest(h.opts, h.seat(7), () => {}); h.S.oil = [{x: 32.9, z: -5, end: 9}]; h.step(N.REST); h.step(N.REST);
   g.state(sent.filter(m => m instanceof ArrayBuffer).pop()); assert.ok(Math.abs(g.pull().oil[0].x - 32.9) < .01);
 });

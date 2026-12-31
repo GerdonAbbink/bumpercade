@@ -65,14 +65,19 @@ Race tracks: a road that goes around, only for Race. The arrows on the road spee
 
 ## Power-ups
 
-Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen. In front you get a shield or oil more often, at the back a speed boost, overcharge or boxing glove. Is the next cart too far away to punch, then you get no glove but more often a **turbo**: two rockets on your cart, very fast for 3.5 seconds, and they fall off when they are empty. Everybody but the first can get turbo, and the further back you are the more often. The **boxing glove** is only in the race: it sits on a spring on your nose and punches the first cart straight ahead of you, which then spins so that you get past. A shield stops it.
+Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen. In front you get a shield or oil more often, at the back a speed boost, overcharge or boxing glove (it punches once). Is the next cart too far away to punch, then you get no glove but more often a **turbo**: two rockets on your cart, very fast for 3.5 seconds, and they fall off when they are empty. Everybody but the first can get turbo, and the further back you are the more often. The cart you punch spins, so that you get past. Shockwave and golden ram are not in the race.
 
 - **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
 - **Overcharge:** your ram charges fill twice as fast for 10 seconds.
 - **Shield:** blocks one ram.
 - **Heavy bumper:** 8 seconds. You push harder and hardly move when hit, but turn slower.
 - **Oil drop:** for 3 seconds you leave slippery oil behind you.
-- **Wrecking ball:** rare, twice a match at most, under a gold light. 12 seconds. Turn hard to swing it. Wreck the one who has it for the Kingslayer bonus.
+
+Under the gold light near the middle lies a gold one: four times a match at most, and each time it is another kind than the last. You can set that to Off, 2, 4 or 6: alone in Customize, online by the host in the room, on a TV by the first phone. Everybody sees who has it. Wreck that cart for the Kingslayer bonus. Bumper Ball has no gold one.
+
+- **Boxing glove:** 10 seconds. It sits on a spring on your nose and punches the first enemy straight ahead of you, again and again. A shield stops one punch.
+- **Shockwave:** your next ram, within 20 seconds, sends out a ring. Every enemy near you spins and flies away.
+- **Golden ram:** your next 3 wrecks pay three times the style.
 
 On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again. The count shows only in a match, not on the main menu.
 

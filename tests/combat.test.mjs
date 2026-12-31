@@ -97,7 +97,7 @@ test('20 hub bumps pop a random power-up anyone can take, then the count resets'
     hit();
     const drop = S.items.find(it => it.hub);
     assert.ok(drop && P.up(S, drop), `${map} drop is there`);
-    assert.ok(!P.KINDS[drop.k].rare);
+    assert.ok(!P.KINDS[drop.k].big);
     assert.equal(S.hub.n, 0);
     assert.ok(S.ev.some(e => e.k === 'pop'));
     Object.assign(S.carts[1], {x: drop.x, z: drop.z, vx: 0, vz: 0, spinT: 0, prot: 0});

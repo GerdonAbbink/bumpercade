@@ -29,8 +29,6 @@ test('the block in the middle kicks and never breaks', () => {
   const S = fly({x: 0, z: 5, by: 1, byT: 2, spinT: .9}); go(S, 12); assert.ok(S.carts[0].vz > 5); assert.ok(S.blocks.every(b => !b)); assert.ok(S.carts[0].pin); assert.ok(S.ev.some(e => e.k === 'pylon'));
 });
 
-test('the wrecking ball smashes blocks', () => { const S = fly({x: 20, z: 0, vz: 0, ballT: 9, bx: 15, bz: 11, bvx: -12, bvz: 0}); let hit = false; for (let i = 0; i < 10 && !hit; i++) { Object.assign(S.carts[0], {bx: 12, bz: 11, bvx: -12, x: 15.5, z: 11}); C.step(S, still); hit = S.blocks.some(Boolean); } assert.ok(hit); });
-
 test('the map is the same from both sides, and nobody starts in something solid', () => {
   for (const [x, z] of A.blocks) for (const [a, b] of [[-x, z], [x, -z]]) assert.ok(A.blocks.some(q => q[0] === a && q[1] === b));
   const S = C.create({n: 6, map: 'arcade', mode: 'team'}), at = S.carts.map(c => [c.x, c.z]); go(S, 1); S.carts.forEach((c, i) => assert.ok(Math.hypot(c.x - at[i][0], c.z - at[i][1]) < .01));

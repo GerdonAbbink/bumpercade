@@ -14,7 +14,7 @@ export const POOL = [
   {id: 'infect', say: 'Win Infected', need: 1, pay: 1000, kind: 'win', mode: 'infect'},
   {id: 'flag', say: 'Score 2 flags', need: 2, pay: 1000, kind: 'flag'},
   {id: 'power', say: 'Take 4 power-ups', need: 4, pay: 600, kind: 'take'},
-  {id: 'ball', say: 'Get the Wrecking ball', need: 1, pay: 800, kind: 'take', item: 'ball'},
+  {id: 'ball', say: 'Take a gold power-up', need: 1, pay: 800, kind: 'take', big: true},
   {id: 'ice', say: 'Win on Ice Rink', need: 1, pay: 1000, kind: 'win', map: 'ice'}
 ];
 

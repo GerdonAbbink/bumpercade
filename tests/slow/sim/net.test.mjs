@@ -35,7 +35,7 @@ test('a guest sees itself as cart 0, with the same truth as the host', () => {
 test('a map that does not exist becomes the fairground', () => { for (const map of ['nope', 'toString', '__proto__', null]) assert.equal(C.create({map}).map, 'fair'); });
 test('Race never starts on an arena, even when that map is asked for', () => { for (const map of ['fair', 'ice', 'wash', 'arcade', 'pier', 'nope']) assert.equal(C.create({map, mode: 'race'}).map, 'toys'); });
 
-test('host and guest need the same online version, now 20', () => { assert.equal(N.VERSION, 20); });
+test('host and guest need the same online version, now 21', () => { assert.equal(N.VERSION, 21); });
 
 test('a guest with another online version is sent away', () => {
   const online = readFileSync(new URL('../../../cart-online.js', import.meta.url), 'utf8');

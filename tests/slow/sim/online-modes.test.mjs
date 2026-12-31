@@ -31,7 +31,7 @@ for (const map of CartMaps.TRACKS) test(`race online on ${map}: the guest finish
 test('what goes over the line comes out the same, also below zero', () => {
   const o = {n: 8, seed: 4, mode: 'crown'}, S = C.create(o), T = C.create({...o, seed: 9}); for (let i = 0; i < 900; i++) C.step(S);
   N.readState(new DataView(N.packState(S, 1)), T, 0);
-  S.carts.forEach((c, i) => { for (const k of ['x', 'vx', 'head', 'spinT', 'ramCd', 'prot', 'turn', 'mx', 'bx', 'bvz', 'y', 'vy', 'hold', 'pts']) assert.ok(Math.abs(c[k] - T.carts[i][k]) < .002, `${k}: ${c[k]} became ${T.carts[i][k]}`); });
+  S.carts.forEach((c, i) => { for (const k of ['x', 'vx', 'head', 'spinT', 'ramCd', 'prot', 'turn', 'mx', 'y', 'vy', 'hold', 'pts']) assert.ok(Math.abs(c[k] - T.carts[i][k]) < .002, `${k}: ${c[k]} became ${T.carts[i][k]}`); });
 });
 
 test('8 people get 8 different carts, in Teams 4 on each side, and a ninth gets none', () => {
