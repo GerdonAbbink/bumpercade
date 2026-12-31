@@ -52,6 +52,19 @@
       items: [['boost', 14, 27], ['shield', 52, -22], ['charge', 46, -22], ['oil', 35, -36], ['heavy', 14, -24], ['boost', 2, -13], ['shield', -20, -23], ['oil', -33, -36], ['charge', -43, 22], ['heavy', -49, 22], ['ball', -20, 37]]
     }
   };
+  // half a football field: half its length and width, corner radius, n pieces per corner, half the width of a goal and how deep it is. Red: the back of each goal, and `red` to both sides of the middle of the long walls
+  const field = (l, w, r, n, g, deep, red) => [1, -1].flatMap(s => {
+    const arc = (cx, a0) => Array.from({length: n}, (_, i) => { const a = (a0 + i / n) * ROUND / 4; return [cx + r * Math.cos(a), w - r + r * Math.sin(a), 0]; });
+    return [[l, -g, 0], [l + deep, -g, 1], [l + deep, g, 0], [l, g, 0], ...arc(l - r, 0), [l - r, w, 0], [red, w, 1], [-red, w, 0], ...arc(r - l, 1), [-l, w - r, 0]].map(([x, z, k]) => [s * x, s * z, k]);
+  });
+  // only for Bumper Ball. goal: where the goal line is, half the width of a goal, how deep it is. bases: the middle of the goal that each team defends
+  const FIELDS = {
+    stadium: {
+      name: 'Stadium', edge: field(34, 21, 9, 5, 10, 6, 8), floor: 'dry', zones: [], boxes: [], posts: [], goal: {line: 34, half: 10, deep: 6}, bases: [[34, 0], [-34, 0]],
+      spawns: [[29, 0], [-29, 0], [20, -11], [-20, 11], [10, 7], [-10, -7], [10, -7], [-10, 7]],
+      items: [['boost', 0, 15], ['boost', 0, -15], ['heavy', 20, 14], ['heavy', -20, -14], ['charge', 20, -14], ['charge', -20, 14]]
+    }
+  };
   const MAPS = {
     fair: {
       name: 'Fairground', edge: tent(28), floor: 'dry', zones: [],
@@ -103,9 +116,11 @@
     }
   };
 
-  Object.assign(MAPS, TRACKS); const onlyRace = id => !!(MAPS[id] && (MAPS[id].raceOnly || MAPS[id].road)), ARENAS = Object.keys(MAPS).filter(id => !onlyRace(id));
-  // the maps that a mode can use. Race: only tracks / raceOnly. Other modes: only arenas
-  const ids = mode => mode === 'race' ? [...Object.keys(TRACKS)] : [...ARENAS];
+  const ARENAS = Object.keys(MAPS), OWN = {race: Object.keys(TRACKS), ball: Object.keys(FIELDS)}; Object.assign(MAPS, TRACKS, FIELDS); // OWN: the modes that have maps of their own
+  // the maps that a mode can use. Race: only tracks. Bumper Ball: only fields. Other modes: only arenas
+  const ids = mode => [...(Object.hasOwn(OWN, mode) ? OWN[mode] : ARENAS)];
+  // the mode that a map is made for, when it is not an arena
+  const modeOf = map => Object.keys(OWN).find(k => OWN[k].includes(map)) || 'last';
   const fit = (map, mode) => ids(mode).includes(map) ? map : ids(mode)[0] || 'fair';
 
   /* ---------- the wall around a map ---------- */
@@ -198,5 +213,5 @@
     if (L && (ax > L[0] - 5 || az > L[1] - 5) && ax < L[0] + 2 && az < L[1] + 2) for (let k = 0; k <= M.machine.fresh; k += .5) { if (k > t) break; const p = machine(map, t - k); if (Math.hypot(x - p.x, z - p.z) < M.machine.wide / 2) return 'fresh'; }
     return M.floor;
   }
-  root.CartMaps = {ids, fit, TRACKS: Object.keys(TRACKS), MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
+  root.CartMaps = {ids, fit, modeOf, TRACKS: OWN.race, FIELDS: OWN.ball, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
 })(typeof window !== 'undefined' ? window : globalThis);

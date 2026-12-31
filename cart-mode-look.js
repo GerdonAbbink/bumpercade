@@ -1,4 +1,4 @@
-// How the crown, the bomb, the hunters, the coins and the flags look (the race: cart-race-look.js), and the arrow that points to what matters. Only drawing; the rules are in cart-modes.js.
+// How the crown, the bomb, the hunters, the coins, the flags and the big ball look (the race: cart-race-look.js), and the arrow that points to what matters. Only drawing; the rules are in cart-modes.js.
 (function (root) {
   'use strict';
   const COL = {crown: 0xffd23a, bomb: 0xff4a2e, sick: 0x5dff2e, clean: 0x22f0ff, gold: 0xffd23a, blue: 0x22f0ff, pink: 0xff2a85}, SIDE = ['blue', 'pink'], css = k => '#' + COL[k].toString(16).padStart(6, '0');
@@ -13,6 +13,9 @@
       const mine = S.flags[me.team], theirs = S.flags[1 - me.team], spot = f => f.own >= 0 ? S.carts[f.own] : f;
       if (theirs.own === me.id) { const [x, z] = root.CartMaps.MAPS[S.map].bases[me.team]; return to({x, z}, SIDE[me.team]); }
       return mine.out ? to(spot(mine), SIDE[me.team]) : theirs.own < 0 ? to(theirs, SIDE[1 - me.team]) : null;
+    }
+    if (S.mode === 'ball') { // to the ball, and from there to the goal you have to hit
+      if (G.at) return null; const [x, z] = root.CartMaps.MAPS[S.map].bases[1 - me.team], b = S.ball; return Math.hypot(b.x - me.x, b.z - me.z) > 9 ? {x: b.x, z: b.z, col: 0xfff14a} : to({x, z}, SIDE[1 - me.team]);
     }
     if (S.mode === 'infect') return me.team ? to(near(others.filter(c => !c.team)), 'clean') : to(near(others.filter(c => c.team)), 'sick');
     return null;
@@ -59,11 +62,25 @@
       });
     }
 
+    // the big ball: white with dark patches, it really rolls, and the ring below it has the color of who touched it last
+    const BR = root.CartModes.GOAL.r, orb = group(), skinB = new THREE.Group(), ringM = glow(0xffffff, {transparent: true, opacity: .85, depthWrite: false}), axis = new THREE.Vector3(), seen = {x: 0, z: 0, t: 0, on: false}; orb.add(skinB);
+    mesh(new THREE.SphereGeometry(BR, 28, 20), new THREE.MeshLambertMaterial({color: 0xffffff, emissive: 0x3a3f55}), 0, 0, 0, skinB);
+    { const P = new THREE.IcosahedronGeometry(1, 0).attributes.position, had = new Set(), patch = flat(0x1c2040); for (let i = 0; i < P.count; i++) { const p = new THREE.Vector3().fromBufferAttribute(P, i).normalize(), k = p.toArray().map(v => v.toFixed(2)).join(); if (had.has(k)) continue; had.add(k); const o = mesh(new THREE.SphereGeometry(BR * 1.012, 5, 2, 0, Math.PI * 2, 0, .38), patch, 0, 0, 0, skinB); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p); } }
+    mesh(new THREE.PlaneGeometry(BR * 3, BR * 3).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: 0x000000, transparent: true, opacity: .55, depthWrite: false}), 0, .05 - BR, 0, orb); mesh(new THREE.RingGeometry(BR * .92, BR * 1.08, 40).rotateX(UP), ringM, 0, .07 - BR, 0, orb);
+    function bowl(S, now) {
+      const b = S.ball, dt = Math.min(.1, Math.max(0, now - seen.t)), px = seen.x, pz = seen.z; seen.t = now; orb.visible = true;
+      // it goes softly to where the ball is, so that a small correction from the host is no jump
+      const jump = !seen.on || Math.hypot(b.x - px, b.z - pz) > 7, k = 1 - Math.exp(-dt * 20); seen.on = true;
+      if (jump) { seen.x = b.x; seen.z = b.z; } else { seen.x += b.vx * dt; seen.z += b.vz * dt; seen.x += (b.x - seen.x) * k; seen.z += (b.z - seen.z) * k; const dx = seen.x - px, dz = seen.z - pz, d = Math.hypot(dx, dz); if (d > 1e-4) skinB.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.set(dz / d, 0, -dx / d), d / BR)); }
+      orb.position.set(seen.x, BR, seen.z); const c = S.carts[S.game.own]; ringM.color.set(c ? COL[SIDE[c.team]] : 0xffffff);
+    }
+
     // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
     const lower = () => { for (const q of flags) q.home.visible = q.g.visible = q.sky.visible = false; };
     function tick(S, V, now, calm, burst, arrows) {
-      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = coins.visible = pools.visible = false; lower(); road.hide(); light.visible = G.own !== 0; // your own light would be in your face
+      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = coins.visible = pools.visible = orb.visible = false; lower(); road.hide(); if (S.mode !== 'ball') seen.on = false; light.visible = G.own !== 0; // your own light would be in your face
       if (S.mode === 'race') road.tick(S, now, calm);
+      else if (S.mode === 'ball') bowl(S, now);
       else if (S.mode === 'crown') {
         const p = own || {x: G.x, z: G.z, y: root.CartHeight.rest(S.map, G.x, G.z)}; crown.visible = beam.visible = true; crown.position.set(p.x, p.y + (own ? 3.25 + bob * .5 : 1.3 + bob), p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
         beam.position.set(p.x, p.y, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, p.y + 3.4, p.z, COL.crown, 1, 2);
@@ -78,7 +95,7 @@
       const me = S.carts[0], a = arrows && me.alive ? aim(S, me) : null; if (!a) return; const p = V[0].g.position; if (Math.hypot(a.x - p.x, a.z - p.z) < 4) return;
       arrow.visible = true; arrow.position.set(p.x, p.y + .1, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
     }
-    const hide = () => { road.hide(); for (const g of [crown, beam, bomb, arrow, coins, pools]) g.visible = false; lower(); };
+    const hide = () => { road.hide(); for (const g of [crown, beam, bomb, arrow, coins, pools, orb]) g.visible = false; lower(); };
     return {tick, hide};
   }
 
@@ -95,6 +112,7 @@
       if (mine.out) return {t: `touch your flag to save it: ${left}`, hot: true};
       return {t: theirs.own >= 0 ? `${names[theirs.own]} has their flag` : `get the ${SIDE[1 - me.team]} flag`, hot: false};
     }
+    if (S.mode === 'ball') return S.t >= S.end ? {t: 'next goal wins', hot: true} : {t: G.at ? '' : `hit the ball into the ${SIDE[1 - me.team]} goal`, hot: false};
     if (S.mode === 'race') {
       const {lap, ahead, done, nLaps} = root.CartModes, n = nLaps(S), left = Math.max(0, Math.ceil(G.at - S.t));
       if (done(S, me)) return {t: `You came ${root.CartRaceLook.nth(me.place)}. The others have ${left}`, hot: false};
@@ -111,6 +129,7 @@
     if (S.mode === 'race') { const {lap, done, nLaps} = root.CartModes, n = nLaps(S); if (!S.carts.some(c => done(S, c))) return 'Time is up, and nobody finished.'; return win ? 'First over the line.' : done(S, me) ? `${top} was first.` : `${top} was first. You were in lap ${lap(S, me)} of ${n}.`; }
     if (S.mode === 'gold') { const n = c => `${c.pts} ${c.pts === 1 ? 'coin' : 'coins'}`; return win ? `You got ${n(me)}.` : `${top} got ${n(S.carts[S.winner])}, you got ${me.pts}.`; }
     if (S.mode === 'flag') { const a = root.CartModes.score(S, me.team), b = root.CartModes.score(S, 1 - me.team); return `${a} against ${b} flags.${a === b ? ' Wrecks decided it.' : ''}`; }
+    if (S.mode === 'ball') { const a = root.CartModes.score(S, me.team), b = root.CartModes.score(S, 1 - me.team); return `${a} against ${b} goals.${a === b ? ' Wrecks decided it.' : ''}`; }
     if (S.mode === 'bomb') return win ? 'Everyone else blew up.' : S.over ? `${top} won.` : '';
     const left = root.CartModes.clean(S).length; return me.id === S.game.first ? win ? 'You left only one clean.' : `${left} got away from you.` : win ? left > 1 ? 'You stayed clean.' : 'Last clean cart.' : 'You got infected.';
   }

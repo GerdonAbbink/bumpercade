@@ -435,6 +435,47 @@
       },
 
       /* ---------- TOY TOWN: a race track of toy bricks on the carpet of a play room ---------- */
+      stadium(map) {
+        const W = span(), {line, half, deep} = map.goal, TEAM = [0x22c8ff, 0xff2a85], css = c => '#' + c.toString(16).padStart(6, '0'); // the goal at +x belongs to blue
+        sky([[0, '#0a1030'], [.32, '#1c2a66'], [.47, '#6a4a9c'], [.52, '#ff9a6a'], [.56, '#1b2340']]);
+        floor(map, g => {
+          for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#2f9e4a' : '#37b056'; g.fillRect(-W + i * W / 10, -W, W / 10 + .05, W * 2); }
+          for (let i = 0; i < 1400; i++) { g.fillStyle = i % 2 ? '#ffffff10' : '#0a3a1a1c'; g.fillRect((Math.random() - .5) * W * 2, (Math.random() - .5) * W * 2, .12, .5); }
+          for (const s of [1, -1]) { g.fillStyle = css(TEAM[s > 0 ? 0 : 1]) + '66'; g.fillRect(s > 0 ? line : -line - deep, -half, deep, half * 2); }
+          g.strokeStyle = '#ffffffdd'; g.lineWidth = .35; g.beginPath(); g.moveTo(0, -W); g.lineTo(0, W); g.stroke(); circle(g, 7, '#ffffffdd', .35); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, .6, 0, 7); g.fill();
+          for (const s of [1, -1]) { g.strokeStyle = '#ffffffdd'; g.strokeRect(s > 0 ? line - 9 : -line, -half - 3, 9, half * 2 + 6); g.lineWidth = .6; g.strokeStyle = css(TEAM[s > 0 ? 0 : 1]); g.beginPath(); g.moveTo(s * line, -half); g.lineTo(s * line, half); g.stroke(); g.lineWidth = .35; g.strokeStyle = '#ffffffdd'; g.beginPath(); g.arc(s * (line - 9), 0, 4, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.stroke(); }
+        });
+        ground(F(0x1a2a3a));
+        const ads = [['BIG BONK', '#7a4fd0', '#fff'], ['RAM COLA', '#e02a4c', '#fff'], ['BUMP TIRES', '#ffc62e', '#20243a'], ['GOAL GUM', '#14a37a', '#fff']].map(([t, a, b]) => glow(0xe8eef6, {map: paint(256, 64, g => lay(g, 256, 64, a, t, 44, b))}));
+        walls(map, {paints: [0xf4f8ff], foot: 0x2a3560, top: 0xfff14a, post: 0x2a3560, more(g, long, i) { if (long > 9) for (let k = 0, n = Math.floor(long / 5); k < n; k++) mesh(new THREE.PlaneGeometry(3.8, .8), ads[(k + i) % 4], (k + .5 - n / 2) * long / n, .78, -.52, g).rotation.y = Math.PI; }});
+        // the goals: posts in the color of the team, and a net that you can see through
+        const net = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { g.strokeStyle = '#ffffffcc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }), transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
+        const sheet = (w, h) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 3, u.getY(i) * h / 3); return q; }, goals = group(), high = 5.6;
+        for (const s of [1, -1]) {
+          const g = group(s * line, 0, 0, goals), m = G(TEAM[s > 0 ? 0 : 1]); if (s < 0) g.rotation.y = Math.PI;
+          for (const q of [1, -1]) { mesh(cyl(.32, .32, high, 10), m, 0, high / 2, q * (half + .3), g); mesh(cyl(.16, .16, 3, 6), m, deep, 1.5, q * (half + .3), g); mesh(sheet(deep, 3), net, deep / 2, 1.5, q * (half + .3), g); }
+          mesh(cyl(.32, .32, half * 2 + 1.2, 10).rotateX(Math.PI / 2), m, 0, high, 0, g); mesh(cyl(.16, .16, half * 2 + .6, 6).rotateX(Math.PI / 2), m, deep, 3, 0, g);
+          const top = mesh(sheet(half * 2 + .6, Math.hypot(deep, high - 3)).rotateX(UP).rotateY(Math.PI / 2), net, deep / 2, (high + 3) / 2, 0, g); top.rotation.z = -Math.atan2(high - 3, deep);
+        }
+        fuse(goals);
+        // stands along both long sides, half blue and half pink, with people in them
+        const P = [], stand = group(); for (const s of [1, -1]) for (let r = 0; r < 6; r++) {
+          const z = s * (31 + r * 2.7), y = 1.2 + r * 1.7; mesh(box(78, y + .6, 2.7), F(r % 2 ? 0x2c3a6e : 0x223060), 0, y / 2 - .3, z, stand); for (const q of [1, -1]) mesh(box(38.6, .4, .3), F(TEAM[q > 0 ? 0 : 1]), q * 19.5, y + .2, z - s * 1.2, stand);
+          for (let i = 0; i < 40; i++) if (i % 10 !== 5 && Math.random() < .85) { const x = (i - 19.5) * 1.92; P.push([x, y + .75, z, i * .7 + r, x > 0 ? 0 : 1]); }
+        }
+        // light masts in the corners, and a big board behind each goal
+        for (const x of [1, -1]) for (const z of [1, -1]) { mesh(cyl(.5, .8, 24, 8), F(0x55628c), x * 47, 11, z * 30, stand); const g = group(x * 47, 24, z * 30, stand); g.rotation.y = Math.atan2(-x * 47, -z * 30); mesh(box(9, 4.4, .8), F(0x2a3560), 0, 0, 0, g); for (let i = 0; i < 8; i++) mesh(box(1.7, 1.5, .3), G(0xfffbe0), (i % 4 - 1.5) * 2.1, i < 4 ? 1 : -1, .5, g); }
+        const show = paint(512, 192, g => { lay(g, 512, 192, '#0a1030', 'BUMPER BALL', 74, '#fff14a'); g.strokeStyle = '#22c8ff'; g.lineWidth = 8; g.strokeRect(6, 6, 500, 180); });
+        for (const s of [1, -1]) { const g = group(s * 54, 12, 0, stand); g.rotation.y = -s * Math.PI / 2; mesh(box(25, 9.8, 1), F(0x2a3560), 0, 0, -.6, g); board(24, 9, show, 0, 0, 0, g); for (const q of [9, -9]) mesh(box(1, 12, 1), F(0x2a3560), q, -8, -.6, g); } fuse(stand);
+        const some = (geo, n) => { const o = new THREE.InstancedMesh(geo, flat(0xffffff), n); o.frustumCulled = false; land(o); return o; }, bodies = some(box(.95, 1.2, .7), P.length), heads = some(new THREE.IcosahedronGeometry(.4, 0), P.length), O = new THREE.Object3D(), K = new THREE.Color();
+        P.forEach((p, i) => { bodies.setColorAt(i, K.set((p[4] ? [0xff2a85, 0xff6aa8, 0xffffff, 0xd01a68] : [0x22c8ff, 0x1f6fe0, 0xffffff, 0x7fe0ff])[i * 7 % 4])); heads.setColorAt(i, K.set([0xf2c7a0, 0xc98d62, 0x8a5a3c, 0xffdcc0][i * 5 % 4])); });
+        let joy = [0, 0], was = -1; // who jumps now, after a goal of its team
+        const cheer = now => { P.forEach((p, i) => { O.position.set(p[0], p[1] + Math.max(0, Math.sin(now * (2.4 + joy[p[4]] * 6) + p[3])) * (.2 + joy[p[4]] * .9), p[2]); O.updateMatrix(); bodies.setMatrixAt(i, O.matrix); O.position.y += .95; O.updateMatrix(); heads.setMatrixAt(i, O.matrix); }); bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }; cheer(0);
+        return {posts: [], fog: 0x2a3566, light: [0xfff4e4, 0x4a6a5a, 1, 0xffffff, .55], line: [0x1c5a2c, .5], tick(S, dt, now) {
+          joy = joy.map(v => Math.max(0, v - dt * .4)); if (S.mode === 'ball' && S.game.n !== was) { if (S.game.n > was && was >= 0 && S.ball) joy[S.ball.x > 0 ? 1 : 0] = 1; was = S.game.n; }
+          cheer(now);
+        }};
+      },
       toys(map) {
         const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];
         sky([[0, '#6fb8ea'], [.34, '#a5d8f5'], [.47, '#dff3fb'], [.5, '#fff3d6'], [.53, '#f3d9a8']]);

@@ -2,7 +2,7 @@
 // Needs nothing. The Worker uses the same pick in server/daily.js.
 (function (root) {
   'use strict';
-  const MODES = ['last', 'ffa', 'team', 'crown', 'bomb', 'infect', 'gold', 'flag', 'race'];
+  const MODES = ['last', 'ffa', 'team', 'crown', 'bomb', 'infect', 'gold', 'flag', 'ball', 'race'];
   const utc = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
   function hash(day) { let h = 2166136261; for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619); return h >>> 0; }
   const mode = (now = Date.now()) => MODES[hash(utc(now)) % MODES.length];

@@ -14,7 +14,7 @@ import '../cart-sim.js';
 import '../cart-lobby.js';
 
 const C = globalThis.CartSim, M = globalThis.CartMaps, Y = globalThis.CartLobby;
-const TRACKS = M.TRACKS, MODES = Object.keys(C.MODES), ARENAS = M.ids();
+const TRACKS = M.TRACKS, MODES = Object.keys(C.MODES).filter(m => m !== 'ball'), ARENAS = M.ids();
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const online = readFileSync(new URL('../cart-online.js', import.meta.url), 'utf8');
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -51,7 +51,7 @@ test('Race falls back from an arena to a track; every other mode falls back from
 
 test('the map picker shows only the maps of the mode, and a mode switch coerces the pick', () => {
   assert.match(page, /CartMaps\.ids\(kind\)/);
-  assert.match(page, /\[\.\.\.CartMaps\.TRACKS, \.\.\.CartMaps\.ids\(\)\]/);
+  assert.match(page, /\[\.\.\.CartMaps\.TRACKS, \.\.\.CartMaps\.FIELDS, \.\.\.CartMaps\.ids\(\)\]/);
   assert.match(page, /b\.hidden = b\.dataset\.m !== 'any' && !l\.includes\(b\.dataset\.m\)/);
   assert.match(page, /if \(pick !== 'any' && !l\.includes\(pick\)\) pick = 'any'/);
   assert.match(page, /if \(!l\.includes\(map\)\) map = l\[Math\.random\(\) \* l\.length \| 0\]/);
@@ -87,7 +87,7 @@ test('online rooms fit the map to the mode: Race keeps a track, other modes keep
   assert.match(online, /map: fits\(G\.map, G\.kind\)/);
   assert.match(online, /map: fits\(String\(m\.opts\.map \|\| 'fair'\), String\(m\.opts\.mode\)\)/);
   assert.match(online, /info\.map = fits\(info\.map, info\.mode\)/);
-  assert.match(online, /const l = info\.mode === 'race' \? TRACKS : MAPS/);
+  assert.match(online, /const l = CartMaps\.ids\(info\.mode\)/);
   for (const mode of MODES) for (const map of [...TRACKS, ...ARENAS, 'nope']) {
     const got = M.fit(map, mode);
     assert.ok(M.ids(mode).includes(got), `${mode} ${map} -> ${got}`);
@@ -123,4 +123,13 @@ test('the server keeps Race on tracks and every other mode on arenas', () => {
   assert.match(src('server/worker.js'), /cleanMap\(m\.map, mode\)/);
   assert.match(src('server/lobby.js'), /cleanMap\(map, mode\)/);
   assert.match(src('cart-sim.js'), /map: fit\(map, mode\)/);
+});
+
+test('Bumper Ball has a field of its own, in the game, in rooms and on the server', () => {
+  const F = M.FIELDS; assert.deepEqual(M.ids('ball'), F); assert.ok(!F.some(id => ARENAS.includes(id) || TRACKS.includes(id)));
+  for (const map of [...ARENAS, ...TRACKS, ...F, 'nope']) assert.equal(C.create({map, mode: 'ball', n: 6}).map, F.includes(map) ? map : F[0]);
+  for (const mode of MODES) for (const map of F) assert.ok(M.ids(mode).includes(M.fit(map, mode)) && !F.includes(M.fit(map, mode)));
+  for (const map of [...ARENAS, ...TRACKS, ...F]) assert.ok(M.ids(M.modeOf(map)).includes(map));
+  assert.equal(cleanMap('Stadium', 'ball'), 'Stadium'); assert.equal(cleanMap('Ice Rink', 'ball'), 'Stadium'); assert.equal(cleanMap('Toy Town', 'ball'), 'Stadium'); assert.equal(cleanMap('Stadium', 'last'), 'Fairground'); assert.equal(cleanMap('Stadium', 'race'), 'Toy Town');
+  assert.match(online, /map: fits\(r\.map, r\.mode\)/);
 });

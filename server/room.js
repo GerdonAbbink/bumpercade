@@ -12,5 +12,6 @@ export const cleanMode = s => typeof s === 'string' && /^[a-z]{1,10}$/.test(s) ?
 // lobby names are cut to 10 letters, so Canyon Jump arrives as Canyon Jum
 const RACE_MAPS = new Set(['toys', 'canyon', 'frost', 'Toy Town', 'Canyon Jump', 'Canyon Jum', 'Frost Pass']);
 export const raceMap = s => RACE_MAPS.has(String(s || '')) || RACE_MAPS.has(cleanName(s));
-export const cleanMap = (map, mode) => { const name = cleanName(map); return cleanMode(mode) === 'race' ? (raceMap(name) ? name : 'Toy Town') : (raceMap(name) ? 'Fairground' : name); };
+const FIELD_MAPS = new Set(['stadium', 'Stadium']); // only for Bumper Ball
+export const cleanMap = (map, mode) => { const name = cleanName(map); if (cleanMode(mode) === 'ball') return FIELD_MAPS.has(name) ? name : 'Stadium'; if (FIELD_MAPS.has(name)) return cleanMode(mode) === 'race' ? 'Toy Town' : 'Fairground'; return cleanMode(mode) === 'race' ? (raceMap(name) ? name : 'Toy Town') : (raceMap(name) ? 'Fairground' : name); };
 export function freeId(used, max = MAX_PEERS) { for (let i = 1; i < max; i++) if (!used.includes(i)) return i; return -1; }
