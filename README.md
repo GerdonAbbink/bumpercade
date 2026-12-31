@@ -113,13 +113,15 @@ The home page shows an Install button on Android (Chrome, Edge, Samsung Internet
 
 ## Account
 
-Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along the first time. Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
+Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along, up to 250,000 style per account (things you bought count for their price). Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
 Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdonabbink.github.io` and `gerdon262.workers.dev` are authorized domains. For the iPhone home screen app, `https://gerdonabbink.github.io` and `https://bumpercade.gerdon262.workers.dev` also have to be authorized JavaScript origins of the Google sign-in client.
 
-The style bank is still written by the game until the Worker has a Firebase service account. Interim rules only allow a rise of 50,000 style per write, wait 8 seconds between rises, and a drop only when it matches garage prices. After the secret is set, the Worker can add match pay itself (cap 50,000). Then a later rules change can stop the game from raising style.
+The style bank is locked. With `server/bumper.rules` the game can only spend, never add. Style is added by the Worker alone (`/pay` and `/daily`, limits in `server/bank.js`): at most 300,000 match style a day for one account. What is over that waits on your device and goes in the next day. What you earn without internet waits too. A match runs on the player's own device, so the Worker can not see if it was real: the limits are what stops a cheater. Without an account the bank is only on your device and is not locked.
+
+A new thing in the Garage, or a new price: change it in `cart-looks.js` and in `server/bumper.rules`, and publish the rules, or nobody can buy it.
 
 Owner steps, in this order:
 
@@ -127,7 +129,7 @@ Owner steps, in this order:
 2. In the Worker folder: `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT` and paste that JSON. Name must be exactly `FIREBASE_SERVICE_ACCOUNT`.
 3. Give that service account the Cloud Datastore User role (or Firebase Admin) on `beamcade-valtrix`.
 4. Publish `server/bumper.rules` in the Firestore rules editor. Do this after the secret is live, or friend-add cannot read nicknames.
-5. Optional later, after `/health` shows `"pay": true`: tighten rules so clients cannot raise `style` at all.
+5. When `/health` shows `"pay": true` and this version is live, publish `server/bumper.rules` again: that closes the lock.
 6. One-off nickname cleanup in Firebase console, project `beamcade-valtrix`, Firestore: open `bumperNames` (and `bumperTryNames` on test). Delete any document whose `name` is not 4 to 10 letters or digits (example: a 2-character name). Then open `bumper/<uid>` for that player and clear `look.nick` if it is still the old name. The game also tries to drop an invalid name it owns after the new rules are published.
 
 ## Music and sound
@@ -179,7 +181,7 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.
 - `cart-room.js`: the link between players. `cart-lobby.js`: which public rooms to show, and your record. `cart-online.js`: the Multiplayer page.
-- `server/`: API only. Connects players by room code, on Cloudflare. It runs no match and does not serve the game files. `wrangler.toml` says how it is set up. `FIREBASE_SERVICE_ACCOUNT` is the Worker secret for bank writes and nickname lookup.
+- `server/`: API only. `bank.js`: how much style one player can get. Connects players by room code, on Cloudflare. It runs no match and does not serve the game files. `wrangler.toml` says how it is set up. `FIREBASE_SERVICE_ACCOUNT` is the Worker secret for bank writes and nickname lookup.
 - `.assetsignore`: leftover list of game files. GitHub Pages serves the repo; the Worker does not.
 - `lib/`: Three.js r128 (MIT) and the Chakra Petch font (OFL).
 - `tests/`: run with `npm test`. Bots play whole matches in there, to catch a change that breaks the balance.
