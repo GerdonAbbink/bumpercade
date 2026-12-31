@@ -14,7 +14,15 @@
     const {mesh, glow, flat, add, paint, disc} = D, UP = -Math.PI / 2, pads = new THREE.Group(), PAD = new THREE.CircleGeometry(1.5, 28).rotateX(UP), SIGN = new THREE.PlaneGeometry(1.7, 1.7);
     scene.add(pads); let list = null, shown = [];
     const pic = {}; for (const k in ICON) pic[k] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css(k); g.stroke(); g.translate(5, 5); g.scale(14 / 24, 14 / 24); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ICON[k])); });
-    pic['?'] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css('?'); g.stroke(); g.fillStyle = css('?'); g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 12, 13); });
+    // the surprise box of the race: a box from the fair with a gold frame, bulbs that run around it, and a big ?. Two pictures, so that the bulbs can take turns. The rim and the light on the road slide through the colors of all power-ups
+    const SIDES = [0, 1].map(on => paint(128, 128, g => {
+      const l = g.createLinearGradient(0, 0, 128, 128); l.addColorStop(0, '#4a2a9c'); l.addColorStop(1, '#1b1048'); g.fillStyle = l; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffffff12'; for (let i = 0; i < 12; i += 2) { g.beginPath(); g.moveTo(64, 64); g.arc(64, 64, 92, i * Math.PI / 6, (i + 1) * Math.PI / 6); g.fill(); }
+      g.lineWidth = 20; g.strokeStyle = '#ffb52e'; g.strokeRect(10, 10, 108, 108); g.lineWidth = 3; g.strokeStyle = '#7a3d12'; g.strokeRect(20, 20, 88, 88);
+      const at = []; for (let k = 0; k < 6; k++) at.push([10 + k * 18, 10]); for (let k = 0; k < 6; k++) at.push([118, 10 + k * 18]); for (let k = 0; k < 6; k++) at.push([118 - k * 18, 118]); for (let k = 0; k < 6; k++) at.push([10, 118 - k * 18]);
+      at.forEach(([x, y], k) => { g.fillStyle = k % 2 === on ? '#fffbe0' : '#a85a18'; g.beginPath(); g.arc(x, y, k % 2 === on ? 5.6 : 4.4, 0, 7); g.fill(); });
+      g.font = '900 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#ff3d8b'; g.strokeText('?', 64, 69); g.fillStyle = '#fff'; g.fillText('?', 64, 69);
+    })), CUBE = new THREE.BoxGeometry(1.75, 1.75, 1.75), RIM = new THREE.BoxGeometry(1.96, 1.96, 1.96), TINTS = Object.keys(P.KINDS).filter(k => !P.KINDS[k].rare).map(k => new THREE.Color(COL[k]));
+    const tint = (c, t) => { const i = Math.floor(t) % TINTS.length; return c.copy(TINTS[i]).lerp(TINTS[(i + 1) % TINTS.length], Math.min(1, t % 1 * 2)); };
     const pillar = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); });
     const place = S => S.map + (S.mode === 'race') + S.items.map(it => it.k).join(); // in a race the rare one lies somewhere else; a hub drop can change kind
     function lay(S) { // one pad for each power-up of this map
@@ -22,6 +30,11 @@
       shown = S.items.map(it => {
         const mystery = !!(it.box || S.mode === 'race'), key = mystery ? '?' : it.k, g = new THREE.Group(), rare = !mystery && P.KINDS[it.k].rare, own = []; g.position.set(it.x, root.CartHeight.rest(S.map, it.x, it.z), it.z); pads.add(g);
         const mat = m => { own.push(m); return m; }, spot = mesh(PAD, mat(glow(COL[key], {...add, opacity: .3, map: disc})), 0, .07, 0, g), up = new THREE.Group(); g.add(up);
+        if (mystery) {
+          const all = new THREE.Group(); up.add(all); all.rotation.x = .3; const face = mat(new THREE.MeshBasicMaterial({map: SIDES[0]})), rim = mat(glow(COL['?'], {side: THREE.BackSide})), cube = new THREE.Group(); all.add(cube); mesh(CUBE, face, 0, 0, 0, cube); mesh(RIM, rim, 0, 0, 0, cube);
+          const light = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: disc, ...add, opacity: .5}))); light.scale.setScalar(4.6); up.add(light);
+          return {g, up, spot, own, grow: 0, box: {cube, face, rim, light}};
+        }
         const sign = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: pic[key], transparent: true, depthWrite: false, fog: false}))); sign.scale.setScalar(rare ? 2.3 : 1.7); up.add(sign);
         if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(COL[it.k], {...add, opacity: .45, map: pillar, side: THREE.DoubleSide})), 0, 7, 0, up).position.y = 5.6; }
         return {g, up, spot, own, grow: 0};
@@ -80,7 +93,12 @@
       pads.visible = true;
       S.items.forEach((it, i) => {
         const o = shown[i], on = P.up(S, it), rare = P.rare(it); o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
-        o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;
+        o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; 
+        if (o.box && o.grow) { // it turns and hops, and grows a bit too far when it comes back
+          const b = o.box, t = now * .7 + i * .37; b.cube.rotation.y = calm ? .6 : now * 1.5 + i; o.up.position.y = 1.65 + (calm ? 0 : Math.abs(Math.sin(now * 2.2 + i)) * .3); o.up.scale.setScalar(Math.max(.01, o.grow + (on ? .5 : -.5) * Math.sin(o.grow * Math.PI)));
+          b.face.map = SIDES[calm ? 0 : Math.floor(now * 3 + i) & 1]; tint(b.rim.color, t); b.light.material.color.copy(b.rim.color); o.spot.material.color.copy(b.rim.color);
+        }
+        o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;
       });
       oil.count = sheen.count = Math.min(P.OIL.most, S.oil.length);
       for (let i = 0; i < oil.count; i++) { const q = S.oil[i], s = Math.max(.01, Math.min(1, (q.end - S.t) * 1.2, (P.OIL.stay - q.end + S.t) * 5 + .2)); at.position.set(q.x, .045 + i * .0004, q.z); at.rotation.y = q.x * 7 + q.z * 3; at.scale.set(s, 1, s); at.updateMatrix(); oil.setMatrixAt(i, at.matrix); at.position.y += .01; at.updateMatrix(); sheen.setMatrixAt(i, at.matrix); }
