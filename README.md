@@ -29,7 +29,7 @@ You always have 3 ram charges. Fire them right after each other, or save them. A
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
 - **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
 - **Capture the Flag:** 3 against 3. Drive into the flag of the other team to take it, and bring it to the ring around your own base. First team with 3 flags wins, or the team with the most after 3 minutes; with the same number, wrecks decide. With a flag you drive a bit slower. Get rammed and it falls. Touch your own fallen flag and it is back home; after 12 seconds it goes home by itself. You score also when your own flag is gone. You come back on your own half, and there is no ring. A flag pays 300 style, saving your own 50.
-- **Race:** drive laps around a race track, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. First to finish wins. Then the others have 30 seconds: who is not over the line by then is wrecked and counts as not finished. No wreck cam here.
+- **Race:** drive laps around a race track, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. **Slipstream:** stay close behind somebody for a second and you shoot forward, so steer out and go past. First to finish wins. Then the others have 30 seconds: who is not over the line by then is wrecked and counts as not finished. No wreck cam here.
 
 All modes work against bots and online. Online there are always 8 carts: Teams and Capture the Flag are 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
@@ -64,7 +64,7 @@ Race tracks: a road that goes around, only for Race. The arrows on the road spee
 
 ## Power-ups
 
-Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen.
+Drive over one and it starts, there is no extra button. It is back after 20 seconds. Get wrecked and you lose what you have. In a race every pad is a mystery box with a `?`: you only see what you got after you take it, and that roll is the same on every screen. In front you get a shield or oil more often, at the back a speed boost or overcharge.
 
 - **Speed boost:** 30% faster for 8 seconds, and every tight corner tilts.
 - **Overcharge:** your ram charges fill twice as fast for 10 seconds.

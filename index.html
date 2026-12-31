@@ -548,6 +548,7 @@ function events() {
     else if (e.k === 'puck') { burst(e.x, .4, e.z, 0xffffff, 8, 5); }
     else if (e.k === 'snow') { burst(e.x, 1.2, e.z, 0xf4f7ff, 14, 6); if (live) say('Snowball', 'Ram it into someone', '#d8f4ff', 1.2); }
     else if (e.k === 'ballhit') { if (live && e.id === 0) small(`Snowball +${e.pts | 0}`); }
+    else if (e.k === 'sling') { const c = S.carts[e.id]; burst(c.x, 1, c.z, 0x22f0ff, 14, 7); if (live) noise(.45, 1500, .3 * near(c.x, c.z)); if (live && !e.id) { small('Slipstream'); sfx.run([0, 2, 4], 74, .05, .1, 'triangle', .18); } }
     else if (e.k === 'gate') { // lap: a new lap starts here
       const n = e.lap | 0, last = n === CartModes.nLaps(S); if (!live) continue; if (e.id) { if (last && !S.carts.some(c => c.id !== e.id && c.pts > S.carts[e.id].pts)) feed(`${NAMES[e.id]} is in the last lap`); continue; }
       if (n > 1) { say(last ? 'Last lap' : `Lap ${n}`, '', '#d9ff00', 1.1); sfx.run(last ? [0, 2, 4, 6] : [0, 2, 4], 74, .07, .12, 'triangle', .2); } else sfx.run([4], 79, .05, .09, 'triangle', .12);

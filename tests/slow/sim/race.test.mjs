@@ -192,3 +192,27 @@ test('customize and rooms pick laps, guests see them, auto rooms stay on 3, and 
   assert.match(online, /info\.auto \? 0 : G\.skill/); // auto rooms keep easy bots and default laps
   assert.doesNotMatch(page, /Race is three laps|Three laps|three laps/);
 });
+
+// two carts one behind the other on the long straight of Toy Town, both at full gas
+const chase = (gap, side = 0) => {
+  const S = make({map: 'toys', n: 2}), [a, b] = S.carts; for (const c of [a, b]) Object.assign(c, {z: 34, head: Math.PI / 2, vx: 10, vz: 0, prot: 9, pts: 1});
+  a.x = -30; b.x = -30 + gap; a.z += side; return {S, a, b, go: n => { for (let i = 0; i < n; i++) C.step(S, {0: {mx: 1, mz: 0, ram: false}, 1: {mx: 1, mz: 0, ram: false}}); }};
+};
+test('the slipstream: a second close behind somebody shoots you forward and past', () => {
+  const {S, a, b, go} = chase(6); assert.equal(G.lead(S, a), b); assert.equal(G.lead(S, b), null);
+  go(62); assert.ok(S.ev.some(e => e.k === 'sling' && e.id === 0)); assert.ok(a.slingT > 0 && G.speed(S, a) > 1.3); a.z += 3; go(108); assert.ok(a.x > b.x, `${a.x} ${b.x}`); assert.equal(b.slingT, 0);
+});
+test('no slipstream from too far, from beside, from who comes the other way, or through a wall; a spin ends it', () => {
+  for (const [gap, side] of [[12, 0], [6, 3.5]]) { const {S, a} = chase(gap, side); assert.equal(G.lead(S, a), null); }
+  const t = chase(6); t.b.vx = -10; assert.equal(G.lead(t.S, t.a), null);
+  const s = chase(6); s.go(30); assert.ok(s.a.draftT > .3); s.a.spinT = .5; s.go(1); assert.equal(s.a.draftT, 0);
+  const w = make({map: 'toys', n: 2}), [a, b] = w.carts; Object.assign(a, {x: 0, z: 28, head: Math.PI, vx: 0, vz: -9}); Object.assign(b, {x: 0, z: 19, vx: 0, vz: -9}); assert.equal(G.lead(w, a), null);
+});
+test('a box gives the last cart speed more often, and the first one a shield or oil', () => {
+  const S = make({map: 'toys', n: 5}); S.carts.forEach((c, i) => c.pts = 10 - i); const count = c => { const o = {}; for (let i = 0; i < 400; i++) { const k = P.roll(S, c); o[k] = (o[k] || 0) + 1; } return o; }, first = count(S.carts[0]), last = count(S.carts[4]);
+  assert.ok(last.boost > first.boost * 3); assert.ok(first.shield > last.shield * 2); assert.ok(first.oil > last.oil * 2);
+});
+test('the slipstream reaches a guest', () => {
+  const S = make({map: 'toys'}), T = make({map: 'toys'}); S.carts[2].draftT = .5; S.carts[3].slingT = 1.2; N.readState(new DataView(N.packState(S, 1)), T, 0); assert.equal(T.carts[2].draftT, .5); assert.equal(T.carts[3].slingT, 1.2);
+});
+test('every road is a cart wider than it was', () => { for (const [map, w] of [['toys', 13], ['canyon', 13], ['frost', 14]]) for (const g of CartMaps.MAPS[map].track.gates) assert.ok(Math.abs(g.len - w - 2 * C.RAD) < 1e-6); });

@@ -31,10 +31,14 @@
   const rare = it => !it.box && KINDS[it.k] && KINDS[it.k].rare;
   const up = (S, it) => S.t >= it.at && Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 && (!rare(it) || S.zone >= HALFWAY);
   const king = c => c.ballT > 0; // holds the rare one: everybody sees it, and a wreck pays extra
-  // host/sim dice: same seed, same roll. Guest never takes, so it never rolls
-  function roll(S) {
+  // what a race box gives the first and the last: how likely each kind is; in between it slides from one to the other. In front you get what guards you, at the back what gets you past
+  const LUCK = {boost: [.4, 3], charge: [.6, 2], shield: [2, .5], heavy: [1, 1.5], oil: [2, .3]};
+  // host/sim dice: same seed, same roll. Guest never takes, so it never rolls. c: who takes it
+  function roll(S, c) {
     const kinds = Object.keys(KINDS).filter(k => !KINDS[k].rare); // race boxes never give the wrecking ball
-    return kinds[root.CartSim.rand(S) * kinds.length | 0];
+    if (!c || S.mode !== 'race') return kinds[root.CartSim.rand(S) * kinds.length | 0];
+    const b = root.CartModes.behind(S, c), w = kinds.map(k => LUCK[k][0] + (LUCK[k][1] - LUCK[k][0]) * b); let r = root.CartSim.rand(S) * w.reduce((a, n) => a + n, 0);
+    return kinds[w.findIndex(n => (r -= n) < 0)] || kinds[0];
   }
 
   function give(c, k) {
@@ -50,7 +54,7 @@
       if (rare(it) && S.t - dt < it.at) S.ev.push({k: 'rare', item: it.k, x: it.x, z: it.z});
       const c = S.carts.filter(c => c.alive && c.spinT <= 0 && !root.CartModes.done(S, c) && Math.hypot(c.x - it.x, c.z - it.z) < REACH && Math.abs(c.y - root.CartHeight.rest(S.map, it.x, it.z)) < root.CartHeight.TALL).sort((a, b) => Math.hypot(a.x - it.x, a.z - it.z) - Math.hypot(b.x - it.x, b.z - it.z))[0];
       if (!c) continue;
-      const k = it.box ? roll(S) : it.k;
+      const k = it.box ? roll(S, c) : it.k;
       it.n++; it.at = it.hub ? 1e9 : !rare(it) ? S.t + BACK : it.n < S.rare.length ? Math.max(S.rare[it.n], S.t + BACK) : 1e9;
       give(c, k); S.ev.push({k: 'take', id: c.id, item: k});
     }

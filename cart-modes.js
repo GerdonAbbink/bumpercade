@@ -28,7 +28,8 @@
   // home: seconds until a dropped flag goes home by itself. pay, save: the style for a flag, and for bringing back your own
   const FLAG = {win: 3, reach: 2.4, base: 3.4, slow: .92, wait: .6, home: 12, pay: 300, save: 50};
   // reach: how close to the line of a gate counts. row, lane: how far apart the carts stand at the start. slow: how much faster you are for each gate that you are behind the leader, and at most
-  const RACE = {reach: 1.6, row: 3.4, lane: 3.1, slow: [.012, .08]};
+  // draft: the slipstream. Drive close behind somebody (within far, not further beside it than side, both faster than fast) for time seconds, and you shoot forward for last seconds, at speed. tow: how much faster you are while it fills
+  const RACE = {reach: 1.6, row: 3.4, lane: 3.1, slow: [.012, .08], draft: {far: 10, side: 1.9, fast: 5, time: 1, last: 1.8, speed: 1.5, tow: 1.04}};
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clean = S => S.carts.filter(c => c.team === 0);
 
   // own: who has the crown or the bomb. from: who passed the bomb. x, z: where the crown lies. at: when it can be taken, or when the next bomb comes. t: seconds left on the bomb. n: bombs so far. first: the first hunter
@@ -155,6 +156,30 @@
     S.game.own = S.carts.reduce((a, b) => ahead(S, a, b) <= 0 ? a : b).id; const late = S.carts.filter(c => !done(S, c));
     if (!late.length || S.game.at && S.t >= S.game.at) { for (const c of late) root.CartSim.kill(S, c, -1, 'late'); root.CartSim.timeUp(S); } // too late is wrecked, and not finished
   }
+  // the cart whose slipstream c is in, or null: near, straight ahead, going the same way, with no wall in between
+  function lead(S, c) {
+    const D = RACE.draft, fx = Math.sin(c.head), fz = Math.cos(c.head); let best = null, bd = D.far;
+    if (!c.alive || c.spinT > 0 || c.ride >= 0 || done(S, c) || c.vx * fx + c.vz * fz < D.fast) return null;
+    for (const o of S.carts) {
+      if (o === c || !o.alive || o.spinT > 0 || done(S, o)) continue;
+      const x = o.x - c.x, z = o.z - c.z, f = x * fx + z * fz; if (f < S.rad || f >= bd || Math.abs(x * fz - z * fx) > D.side || o.vx * fx + o.vz * fz < D.fast || Math.abs(o.y - c.y) >= root.CartHeight.TALL || !sees(S, c, o)) continue;
+      bd = f; best = o;
+    }
+    return best;
+  }
+  // c.draftT: how long it has been in a slipstream, c.slingT: how long it still shoots forward. A guest plays this too, because it is about movement
+  function draft(S, dt) {
+    const D = RACE.draft;
+    for (const c of S.carts) {
+      if (!c.alive || c.spinT > 0 || done(S, c)) { c.draftT = c.slingT = 0; continue; }
+      if (c.slingT > 0) { c.slingT = Math.max(0, c.slingT - dt); continue; }
+      if (c.air) continue; // a jump does not break it
+      c.draftT = lead(S, c) ? c.draftT + dt : Math.max(0, c.draftT - dt * 2);
+      if (c.draftT >= D.time) { c.draftT = 0; c.slingT = D.last; S.ev.push({k: 'sling', id: c.id}); }
+    }
+  }
+  // how far back a cart is: 0 for the first, 1 for the last
+  const behind = (S, c) => S.carts.filter(o => o !== c && ahead(S, o, c) < 0).length / Math.max(1, S.carts.length - 1);
   // where a wrecked cart comes back: {x, z, head} on the last gate it had, as far from the others as it can. null: the mode has no place of its own for that
   function back(S, c) {
     if (S.mode !== 'race') return null; const g = gate(S, c.pts - 1); let best = null, bd = -1;
@@ -186,11 +211,14 @@
     const g = gate(S, no), n = gate(S, no + 1), ux = (g.bx - g.ax) / g.len, uz = (g.bz - g.az) / g.len, h = p => (p.x - g.ax) * uz - (p.z - g.az) * ux, l = p => (p.x - g.ax) * ux + (p.z - g.az) * uz, a = Math.abs(h(c)), b = Math.abs(h(n)) || 1;
     const t = Math.max(2.4, Math.min(g.len - 2.6, l(c) + (l(n) - l(c)) * a / (a + b) + (c.id % 3 - 1) * 1.2)), to = {x: g.ax + ux * t, z: g.az + uz * t}, d = far(to, c);
     for (const it of S.items) { const e = far(it, c); if (e < d && e > .5 && root.CartPower.up(S, it) && ((it.x - c.x) * (to.x - c.x) + (it.z - c.z) * (to.z - c.z)) / e / d > .85) return it; }
+    const o = no === c.pts && !c.air && lead(S, c); // somebody just ahead: stay behind it until the slipstream is full, then go past on the side with the most room
+    if (o && d > 4) { const at = l(o), side = c.slingT > 0 ? at > g.len / 2 ? -3.4 : 3.4 : 0, q = Math.max(2, Math.min(g.len - 2, at + side)) - at; return {x: o.x + ux * q, z: o.z + uz * q}; }
     return root.CartMaps.MAPS[S.map].road ? to : around(S, c, to);
   }
 
   // once per step, after the carts moved
   function step(S, dt) {
+    if (S.mode === 'race' && !S.over) draft(S, dt);
     const G = S.game, C = root.CartSim; if (S.guess || S.over) return;
     if (S.mode === 'crown') {
       if (G.own >= 0) { const c = S.carts[G.own]; c.pts += dt; if (c.pts >= CROWN.win) C.timeUp(S); return; }
@@ -234,7 +262,7 @@
     if (S.mode === 'infect' && v.team === 0) { v.team = 1; v.sickAt = S.t; rethink(S); S.ev.push({k: 'sick', id: v.id}); if (clean(S).length <= 1) root.CartSim.timeUp(S); }
   }
   const speed = (S, c) => {
-    if (S.mode === 'race') return 1 + Math.min(RACE.slow[1], RACE.slow[0] * (Math.max(...S.carts.map(o => o.pts)) - c.pts));
+    if (S.mode === 'race') return (1 + Math.min(RACE.slow[1], RACE.slow[0] * (Math.max(...S.carts.map(o => o.pts)) - c.pts))) * (c.slingT > 0 ? RACE.draft.speed : c.draftT > 0 ? RACE.draft.tow : 1);
     if (S.mode === 'bomb') return S.game.own === c.id ? BOMB.fast : 1;
     if (S.mode === 'flag') return holds(S, c) ? FLAG.slow : 1;
     if (S.mode !== 'infect') return 1;
@@ -279,5 +307,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, back, match, step, rammed, costs, lost, speed, better, won, clean, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score};
 })(typeof window !== 'undefined' ? window : globalThis);

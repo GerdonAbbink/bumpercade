@@ -50,6 +50,9 @@
         if (c.heavyT > 0) { q.heavy.visible = ends(c.heavyT); q.heavy.rotation.copy(v.body.rotation); }
         q.wire.rotation.y = now * .8; const h = v.body.rotation.y, p = v.g.position;
         if (c.boostT > 0 && Math.random() < .7) { const s = Math.random() < .5 ? .5 : -.5; burst(p.x - Math.sin(h) * 1.4 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.4 - Math.sin(h) * s, COL.boost, 1, 2.5); }
+        // the slipstream: thin wind on both sides while it fills, a hot trail while you shoot forward
+        if (c.slingT > 0) for (const s of [.6, -.6]) burst(p.x - Math.sin(h) * 1.5 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.5 - Math.sin(h) * s, Math.random() < .5 ? 0xffffff : 0x22f0ff, 1, 3);
+        else if (c.draftT > .15 && Math.random() < .25 + c.draftT * .5) { const s = Math.random() < .5 ? 1.5 : -1.5; burst(p.x + Math.sin(h) * 1.6 + Math.cos(h) * s, p.y + .9, p.z + Math.cos(h) * 1.6 - Math.sin(h) * s, 0xdff6ff, 1, 1.2); }
         if (c.chargeT > 0 && Math.random() < .3) burst(p.x, p.y + 1.6, p.z, COL.charge, 1, 4);
         if (c.ballT > 0) {
           const o = off ? off[i] : {x: 0, z: 0}; if (!q.on) { q.px = c.bx; q.pz = c.bz; }
