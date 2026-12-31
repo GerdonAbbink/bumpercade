@@ -109,7 +109,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #pick .cap{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}:is(#maps,#modes,#laps){flex-wrap:wrap}:is(#maps,#modes) button{flex:1 0 30%}#inLaps{margin-top:10px}#laps button{flex:1;min-height:44px;height:44px}
 #pickGo{width:100%;min-height:64px;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
 /* settings */
-#opts{display:grid;gap:4px 28px}@media (min-width:641px){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
+#set{grid-template-columns:minmax(0,1fr)}#opts{display:grid;gap:4px 28px}@media (min-width:641px),(orientation:landscape){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
 #acct{display:flex;align-items:center;gap:12px;text-align:right}#acct small{font-size:14px;line-height:1.2;color:var(--mut);max-width:240px}#acct b{font-size:20px;white-space:nowrap}#acct .b{flex:none;font-size:16px;min-height:48px;min-width:44px}
 /* the nickname dialog, high up so that the keyboard of a phone fits under it */
@@ -124,10 +124,20 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #tab{border-collapse:collapse;width:100%;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#tab td,#tab th{padding:0 12px;height:46px;text-align:right;border-bottom:1px solid #ffffff17}#tab tr:last-child td{border:0}#tab th{height:34px;font-weight:500;font-size:14px;color:var(--mut)}#tab :is(td,th):first-child{width:36px;text-align:left}#tab :is(td,th):nth-child(2){text-align:left}#tab .me td{background:#123244}#tab.many{font-size:16px}#tab.many td{height:34px}#tab.many th{height:26px}
 @media (max-height:480px){#menu{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}.page{gap:10px}#tab td{height:42px}#tab.many td{height:33px}#home{grid-template-columns:min(380px,46vw)}#pickGo{min-height:56px}#pick .row{gap:6px}#pick .row button{padding:0;font-size:14px}:is(#inSide,#inSkill){margin-top:8px}.opt{min-height:46px}}
 @media (max-height:350px){#menu[data-page=pick]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#pick{gap:6px}#pick .bar .b{min-height:44px}#pick .bar h1{font-size:24px}#pick .cap{margin-bottom:2px;line-height:1.2}#pick .row button{height:44px}:is(#inSide,#inSkill){margin-top:6px}#pickGo{min-height:46px;font-size:22px}#home #play{min-height:60px}}
-@media (max-width:640px){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px) and (orientation:portrait){#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#inMaps{margin-top:10px}#menu[data-page=home]{background:linear-gradient(0deg,#070712 30%,#07071200 75%)}#home{grid-template-columns:1fr;align-self:end;justify-content:stretch}#end,.two,.inroom #stop{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:400px){#menu[data-page=home]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#home{gap:8px}#home h1{font-size:28px}#play{min-height:68px;font-size:30px}#pickB{min-height:48px}#now{font-size:13px}#links .b{min-height:44px}#inst{bottom:calc(58px + var(--sb));width:min(250px,calc(100vw - 56px - min(300px,46vw) - var(--sl) - var(--sr)));padding:4px 4px 8px 10px;font-size:13px;line-height:1.25}#inst strong{font-size:15px}#inst .go{min-height:44px;margin:4px 6px 0 0}#menu[data-page=home]:not([hidden])~#top{bottom:calc(8px + var(--sb))}#menu[data-page=home]:not([hidden])~#tip{bottom:calc(60px + var(--sb))}
 @media (max-width:740px){#now{gap:8px;font-size:12px}#daily i{display:none}}
 #menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules),#room .rm>.vis:has(#roomLaps){order:-1}#room #maps button,#room #modes button{font-size:13px}#room #roomLaps button{min-height:44px;height:44px}#room #code{font-size:28px}}
+/* small phones. Nothing you press may fall off the screen */
+@media (max-width:740px){#links{gap:6px}#links .b{padding:0 4px;font-size:14px}#set .bar{gap:10px}#set .bar h1{font-size:22px}#acct{min-width:0;gap:8px}#acct small{flex:1 1 0;min-width:0;font-size:12px}#acct .b{padding:0 10px;font-size:14px}.opt{grid-template-columns:78px minmax(0,1fr);font-size:15px}}
+@media (max-width:640px) and (orientation:portrait){#set .bar{flex-wrap:wrap}#acct{flex:1 0 100%;flex-wrap:wrap;justify-content:end}#modes button{font-size:13px}#menu[data-page=end]{overflow:auto}}
+/* customize in three tabs, each says what is picked. So everything fits without a scroll */
+#pickTabs{display:none}
+@media (max-height:400px) and (orientation:landscape){#pick .bar{gap:8px}#pick .bar h1{display:none}#pickTabs{display:flex;flex:1;min-width:0;gap:6px}#pickTabs button{flex:1;min-width:0;height:44px;padding:0 6px;border:2px solid #ffffff2e;border-radius:4px 14px;background:#101026d0;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pickTabs small{display:block;font-size:12px;font-weight:500;color:var(--mut)}#pickTabs button[aria-pressed=true]{border-color:var(--c);background:#123244}
+#pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#pick .two .cap{display:none}#pick:not([data-tab=more]) .two .cap,#pick:not([data-tab=mode]) #inModes,#pick:not([data-tab=map]) #inMaps,#pick:not([data-tab=more]) :is(#inSkill,#inSide,#inLaps){display:none}#pick[data-tab=more] .two .cap{display:block}#pick :is(#inSide,#inLaps){margin-top:6px}#pick #inSkill{margin-top:0}#pick :is(#modes,#maps) button{flex:1 0 18%}
+#set{gap:4px}.opt{min-height:44px}
+#stop>div{grid-template-columns:1fr 1fr;gap:8px}#stop>div>:is(h1,p,#inSide){grid-column:1/-1}#stop h1{font-size:26px}#stop #inSide{margin:0}#stop #inSide .cap{display:none}.inroom #stop>div>.b{grid-column:auto}
+#menu[data-page=end]{grid-template-rows:minmax(0,1fr);overflow:hidden}#end{height:100%;grid-template-rows:minmax(0,1fr);gap:16px}#end>*{min-height:0;overflow:auto}#end .box{padding:2px 12px}#endL{gap:4px}#endL h1{font-size:28px}#endL p{font-size:14px;line-height:1.25}#endPay{font-size:24px!important}#endB{padding-top:4px;gap:8px}#endB .b{min-height:48px}#again{font-size:18px}#tab,#tab.many{font-size:14px}#tab :is(td,th),#tab.many :is(td,th){height:min(38px,calc((100dvh - 42px - var(--st) - var(--sb)) / 9));padding:0 6px}#tab td:nth-child(2){width:99%;max-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
@@ -137,7 +147,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <button class="b" id="tvB" type="button">TV mode</button>
 <div id="inst" hidden><strong>Get the app</strong><button class="x" aria-label="Close, do not show again"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><p></p><button class="b go">Install</button></div></section>
 
-<section class="page" id="pick"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1></div>
+<section class="page" id="pick" data-tab="mode"><div class="bar"><button class="b back" id="pickBack">Back</button><h1>Customize</h1><div id="pickTabs" role="group" aria-label="What to change"><button data-tab="mode"><small>Mode</small><span></span></button><button data-tab="map"><small>Map</small><span></span></button><button data-tab="more"><small>More</small><span></span></button></div></div>
 <div class="two"><div><div id="inModes"><span class="cap">Mode</span><div class="row" id="modes" role="group" aria-label="Mode"></div></div>
 <div id="inSkill"><span class="cap">Bot level</span><div class="row" id="skill" role="group" aria-label="Bot level"></div></div>
 <div id="inLaps" hidden><span class="cap">Advanced</span><span class="cap">Laps</span><div class="row" id="laps" role="group" aria-label="Laps"></div></div></div>
@@ -371,7 +381,7 @@ function go(p) {
   if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
   if (p === 'home') { showBank(); showDaily(); showMap(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); } if (p === 'set' && account) account.open();
-  if (p === 'pick') { $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); $('inMaps').after($('inSide')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
+  if (p === 'pick') { $('pick').dataset.tab = 'mode'; $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill')); $('inMaps').after($('inSide')); showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
   if (p === 'stop' && !net) { $('resume').after($('inSide')); showMap(); } // against bots you can change team here too
   if (p === 'stop') { if (net) $('inMaps').after($('inSide')); $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
 }
@@ -428,10 +438,10 @@ $('setBack').onclick = () => go(mode === 'paused' ? 'stop' : inRoom() ? 'room' :
 $('pause').onclick = pause;
 $('skill').innerHTML = ['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 const showSkill = () => [...$('skill').children].forEach((b, i) => b.setAttribute('aria-pressed', i === skill)); showSkill();
-$('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); };
+$('skill').onclick = e => { const i = e.target.dataset.i; if (i == null) return; skill = +i; store.skill = skill; save(); showSkill(); showTabs(); };
 $('laps').innerHTML = CartModes.LAPS.map(n => `<button data-n="${n}">${n}</button>`).join('');
 const showLaps = () => { $('inLaps').hidden = kind !== 'race'; [...$('laps').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === laps)); }; showLaps();
-$('laps').onclick = e => { const n = e.target.dataset.n; if (n == null) return; laps = CartModes.laps(+n); store.laps = laps; save(); showLaps(); };
+$('laps').onclick = e => { const n = e.target.dataset.n; if (n == null) return; laps = CartModes.laps(+n); store.laps = laps; save(); showLaps(); showTabs(); };
 $('maps').innerHTML = '<button data-m="any">Random</button>' + [...CartMaps.TRACKS, ...CartMaps.ids()].map(k => `<button data-m="${k}">${MAPS[k].name}</button>`).join('');
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
 $('side').innerHTML = CartModes.TEAMS.map((n, t) => `<button data-t="${t}" style="--k:${sideCss(t)}">${n}</button>`).join('');
@@ -441,7 +451,15 @@ const showMap = () => {
   [...$('maps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (inRoom() ? map : pick))); [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
   showLaps();
   $('pickS').textContent = `${C.MODES[kind].name}, ${pick === 'any' ? 'random map' : MAPS[pick].name}`;
-}; showMap();
+  showTabs();
+};
+// the tabs of Customize on a small phone. Each tab says what is picked in it
+const showTabs = () => {
+  const t = C.MODES[kind].teams, now = {mode: C.MODES[kind].name, map: pick === 'any' ? 'Random map' : MAPS[pick].name, more: [`${['Easy', 'Normal', 'Hard'][skill]} bots`, t ? CartModes.TEAMS[side] : '', kind === 'race' ? `${laps} laps` : ''].filter(Boolean).join(', ')};
+  for (const b of $('pickTabs').children) { b.lastChild.textContent = now[b.dataset.tab]; b.setAttribute('aria-pressed', b.dataset.tab === $('pick').dataset.tab); }
+};
+$('pickTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('pick').dataset.tab = b.dataset.tab; showTabs(); };
+showMap();
 // a random map is never the one you just had
 function roll() { if (pick !== 'any' && mapsNow().includes(pick)) { map = pick; return; } const all = mapsNow(), l = all.filter(m => m !== map); map = (l.length ? l : all)[Math.random() * (l.length || all.length) | 0]; }
 $('maps').onclick = e => { const m = e.target.dataset.m; if (!m || m !== 'any' && !mapsNow().includes(m)) return; store.pick = pick = m; save(); if (m !== 'any' && m !== map) { store.map = map = m; save(); fresh(false); } showMap(); };
@@ -671,7 +689,7 @@ $('menu').addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
 function aside(p) {
-  if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640;
+  if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640 && h > w;
   if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'home' || p === 'tv' ? .40 : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
 }
 function show(dt, now) {
