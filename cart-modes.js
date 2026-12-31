@@ -31,7 +31,7 @@
   // r: how big the ball is. mass: how heavy, a cart is 1. drag: how fast it slows down. e: how hard it bounces off a cart, wall: off a wall. ram: what a ram adds. most: never faster than this
   // shot: a goal is only an own goal when the other team did not touch the ball for so many seconds
   // wait: seconds between a goal and the next kick-off. hold: seconds in which nobody can drive then. extra: seconds of extra time with the same score, the next goal wins. pay, save: the style for a goal, and for stopping one
-  const GOAL = {win: 3, r: 2.4, mass: .9, drag: .45, e: .55, wall: .75, ram: 7, most: 32, shot: 3, wait: 2.2, hold: .7, extra: 60, pay: 300, save: 50};
+  const GOAL = {win: 3, r: 2.4, mass: .9, drag: .45, e: .55, wall: .75, ram: 7, most: 32, shot: 3, wait: 2.2, hold: .7, extra: 60, pay: 300, save: 100};
   // reach: how close to the line of a gate counts. row, lane: how far apart the carts stand at the start. slow: how much faster you are for each gate that you are behind the leader, and at most
   const RACE = {reach: 1.6, row: 3.4, lane: 3.1, slow: [.012, .08]};
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clean = S => S.carts.filter(c => c.team === 0);
