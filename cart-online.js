@@ -66,7 +66,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   const el = (tag, text, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), {textContent: text, ...props}); e.append(...kids); return e; };
 
   // friends only work with an account, so not on every address
-  const friends = G.account && window.CartFriends ? CartFriends({account: G.account, rooms: () => rooms, join, audio: G.audio, settings() { state = 'off'; G.go('set'); }, changed: badge,
+  const friends = G.account && window.CartFriends ? CartFriends({account: G.account, rooms: () => rooms, join, audio: G.audio, settings() { state = 'off'; G.go('me'); }, changed: badge,
     doing: () => ({room: state === 'room', pub: info.pub, code: R && R.code, match: G.mode !== 'menu'})}) : null;
   function badge(n) { const b = $('goOn'); b.textContent = 'Multiplayer'; if (n) { const i = el('i', n); i.setAttribute('aria-label', `${n} friend request${n > 1 ? 's' : ''}`); b.append(i); } if ($('tabF')) $('tabF').textContent = tabName(n); }
   function tabName(n) { return n ? `Friends (${n})` : 'Friends'; }

@@ -119,7 +119,7 @@ On a test address or your own computer you start with 3,000,000 test style, to t
 
 ## Badges
 
-Ten badges for what you do in the game. They are only to look at: no style, and never a stronger cart. Garage, Badges: what you earned glows, the rest is grey with the goal and how far you are. Earn one and the end of the match says so. They count against bots and online, at the moment your style is paid, so a match you leave early does not count. A badge never goes away. Signed in, your badges are on every device; how far you are with the others stays on the device.
+Ten badges for what you do in the game. They are only to look at: no style, and never a stronger cart. Home, Profile, tab Badges: what you earned glows, the rest is grey with the goal and how far you are. Earn one and the end of the match says so. They count against bots and online, at the moment your style is paid, so a match you leave early does not count. A badge never goes away. Signed in, your badges are on every device; how far you are with the others stays on the device.
 
 ## On your phone as an app
 
@@ -127,7 +127,7 @@ The home page shows an Install button on Android (Chrome, Edge, Samsung Internet
 
 ## Account
 
-Settings, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along, up to 250,000 style per account (things you bought count for their price). Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
+Home, Profile, tab You, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along, up to 250,000 style per account (things you bought count for their price). Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
@@ -152,7 +152,7 @@ One funky fairground tune, played live by the game. No sound files, nothing take
 
 ## Online
 
-A nickname is 4 to 10 letters or digits. The game offers a default like `Bumper` plus 4 digits. Online play needs a valid nickname: as a guest you pick one, or you sign in with Google and pick one. Nobody else can have the same signed-in nickname. You find it in Settings. An old name that is too short or has other signs is cleared, and you pick a new one before you play online.
+A nickname is 4 to 10 letters or digits. The game offers a default like `Bumper` plus 4 digits. Online play needs a valid nickname: as a guest you pick one, or you sign in with Google and pick one. Nobody else can have the same signed-in nickname. You find it in Profile. An old name that is too short or has other signs is cleared, and you pick a new one before you play online.
 
 The Multiplayer page: host a private or public room, join with a 6 character code, pick a public lobby, or Quick Play. Old 4 character codes no longer open a room. The match runs in the host's game, up to 8 people (10 in Paint), and bots take the empty seats. The host picks the mode, the map and the bots. Whoever comes in halfway takes over a bot.
 

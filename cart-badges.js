@@ -1,4 +1,4 @@
-// Badges: what you did in the game, for the Garage and the end of a match. Only looks: no style, never a stronger cart.
+// Badges: what you did in the game, for the Profile page and the end of a match. Only looks: no style, never a stronger cart.
 // Counted where your style is paid, so practice with fake lag never counts. Loaded after cart-modes.js. The Worker knows the same ids in server/badges.js.
 (function (root) {
   'use strict';

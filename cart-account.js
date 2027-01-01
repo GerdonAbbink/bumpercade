@@ -108,7 +108,7 @@
     }
     const say = t => { note = t; draw(); };
 
-    // nothing of Google loads before you open Settings or have signed in
+    // nothing of Google loads before you open Profile or have signed in
     const gis = () => !!(root.google && root.google.accounts && root.google.accounts.oauth2);
     function loadGis() { if (gis() || document.getElementById('gis')) return; const s = document.createElement('script'); s.id = 'gis'; s.async = true; s.src = 'https://accounts.google.com/gsi/client'; s.onerror = () => s.remove(); document.head.append(s); }
     function load() {
