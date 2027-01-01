@@ -193,6 +193,7 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 - `cart-wreck.js`: the wreck cam: what it remembers, how slow it shows it, and where the camera stands.
 - `cart-screen.js`: full screen, phone sideways, and the silent clip that keeps iPhone sound on. `manifest.webmanifest` and `icon-*.png` are for the home screen app.
 - `cart-tv.js`: TV mode, desktop check, the best camera angle for each map (`ANGLE`; a new map needs one), race pack camera, double wreck.
+- `cart-parade.js`: the carts behind the menu: they cross, ram each other and sometimes bump your cart. On a race track a pack flies by in the direction of the race. Only for the eye.
 - `cart-names.js`: the names over the carts.
 - `cart-install.js`: the card with the Install button, or the steps for an iPhone. `sw.js`: keeps the files of the game, to play without internet. With internet you always get the newest.
 - `cart-friends.js`: the friends list, what your friends may see of you, room invites, and the toasts for those.
