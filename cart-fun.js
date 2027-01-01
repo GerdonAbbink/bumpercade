@@ -1,15 +1,13 @@
-// Prize tickets on Fairground, and one fun idea on each other existing map. Only rules, no drawing.
-// On by default. Race is not Fairground, so tickets never run there. Carts stay equal: style and looks only.
+// Prize tickets on Fairground, and one fun idea on each other arena. Only rules, no drawing.
+// On by default. A race has none of this: the tracks have no idea in KIND. Carts stay equal: style and looks only.
 // Loaded before cart-sim.js. The host decides; guests read S.fun from the snapshot.
 (function (root) {
   'use strict';
   const MAPS = root.CartMaps.MAPS, HIGH = root.CartHeight, C = () => root.CartSim;
   const TIX = {drop: 3, trick: 5, lie: 12, carry: 10, most: 20, wait: .5, reach: 2, ram: [1 / 3, 1, 3], wreck: .5, booth: 2.6, stay: 1, need: 5, pay: 300, step: .02};
-  const WASH = 200, COMBO = 4, FISH = 100, FISHWAIT = 14, FISHLIE = 8, JUMP = 50, LAP = 150, BALLPAY = 100;
-  const TRAIN = {n: 3, ride: 4, reach: 2.4, speed: .045}; // loops the road; hop off with Ram, or after 4 s
+  const WASH = 200, COMBO = 4, FISH = 100, FISHWAIT = 14, FISHLIE = 8;
   const PUCK = {r: .85, reach: 2.1, hit: 6, drag: .55};
-  const BALL = {r0: 1.15, grow: .12, most: 3.1, wait: 11, speed: 9};
-  const KIND = {fair: 'tickets', ice: 'puck', wash: 'wash', arcade: 'combo', pier: 'gull', toys: 'train', canyon: 'jump', frost: 'ball'};
+  const KIND = {fair: 'tickets', ice: 'puck', wash: 'wash', arcade: 'combo', pier: 'gull'};
   const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const g = v => Math.round(v / TIX.step) * TIX.step;
   const on = S => S.fun && S.fun.kind;
@@ -19,26 +17,17 @@
     const s = MAPS.fair.reds[2] || MAPS.fair.reds[0], mx = s.x + s.ux * s.len / 2, mz = s.z + s.uz * s.len / 2;
     return {x: mx + s.nx * 4.4, z: mz + s.nz * 4.4};
   }
-  function pathOf(map) { const T = MAPS[map].track; return T ? T.gates.map(g => [g.x, g.z]) : []; }
-  function along(path, u) {
-    if (!path.length) return {x: 0, z: 0, dx: 0, dz: 1};
-    const n = path.length, t = ((u % 1) + 1) % 1 * n, i = t | 0, f = t - i, a = path[i], b = path[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
-    return {x: a[0] + dx * f, z: a[1] + dz * f, dx: dx / L, dz: dz / L};
-  }
   const bays = () => (MAPS.wash.zones || []).map(z => z.rect);
   const inBay = (q, x, z) => q && Math.abs(x - q[0]) < q[2] / 2 && Math.abs(z - q[1]) < q[3] / 2;
   const docks = () => [[28.5, 1.2], [-28.5, -1.2]];
 
-  function life(c) { if (c.tix === undefined) Object.assign(c, {tix: 0, boothT: 0, bays: 0, washed: 0, combo: 0, comboT: -99, gaps: 0, gapAir: -1, funLap: 1, ride: -1, rideT: 0, hopT: 0}); }
+  function life(c) { if (c.tix === undefined) Object.assign(c, {tix: 0, boothT: 0, bays: 0, washed: 0, combo: 0, comboT: -99}); }
   function match(S) {
     const kind = idea(S); S.fun = kind ? {kind} : null; if (!kind) return;
     for (const c of S.carts) { c.tix = undefined; life(c); }
     if (kind === 'tickets') { S.fun.tickets = []; S.fun.booth = boothOf(); }
     if (kind === 'puck') S.fun.puck = {x: 0, z: 5.2, vx: 0, vz: 0, by: -1};
     if (kind === 'gull') S.fun.fish = {x: 0, z: 0, on: 0, next: 6, side: 0};
-    if (kind === 'train') { S.fun.path = pathOf('toys'); S.fun.train = {u: 0}; }
-    if (kind === 'ball') { S.fun.path = pathOf('frost'); S.fun.ball = {on: 0, u: 0, r: BALL.r0, by: -1, wait: 7, x: 0, z: 0, vx: 0, vz: 0}; }
-    if (kind === 'jump') for (const c of S.carts) c.funLap = 1;
   }
 
   const lies = (S, x, z) => Math.hypot(x - S.mid[0], z - S.mid[1]) < S.zone - 1.5 && C().free(S, x, z);
@@ -126,73 +115,14 @@
     }
   }
 
-  function trainStep(S, dt) {
-    const F = S.fun, path = F.path, T = F.train; T.u = (T.u + TRAIN.speed * dt) % 1;
-    const wagons = [0, 1, 2].map(i => along(path, T.u - i * .028));
-    for (const c of S.carts) {
-      if (!c.alive) { c.ride = -1; continue; }
-      if (c.ride >= 0) {
-        c.rideT += dt; c.prot = Math.max(c.prot, .25);
-        const w = wagons[c.ride] || wagons[0]; c.x = w.x; c.z = w.z; c.vx = w.dx * 8; c.vz = w.dz * 8; c.head = Math.atan2(w.dx, w.dz);
-        if (c.rideT >= TRAIN.ride || c.hopT > 0) { c.ride = -1; c.rideT = 0; c.prot = Math.max(c.prot, .4); S.ev.push({k: 'hop', id: c.id}); }
-        continue;
-      }
-      if (c.spinT > 0 || c.hold > 0) continue;
-      const i = wagons.findIndex(w => far(c, w) < TRAIN.reach); if (i < 0) continue;
-      c.ride = i; c.rideT = 0; S.ev.push({k: 'ride', id: c.id});
-    }
-  }
-
-  function jumpStep(S) {
-    const pits = MAPS.canyon.pits || [], nL = root.CartModes.lap;
-    for (const c of S.carts) {
-      if (!c.alive) { c.gapAir = -1; continue; }
-      let over = -1; if (c.air) pits.forEach((p, i) => { if (HIGH.pitAt && Math.abs(c.x - p[0]) < p[2] / 2 && Math.abs(c.z - p[1]) < p[3] / 2) over = i; else if (Math.abs(c.x - p[0]) <= p[2] / 2 && Math.abs(c.z - p[1]) <= p[3] / 2) over = i; });
-      if (c.air && over >= 0) c.gapAir = over;
-      else if (!c.air && c.gapAir >= 0) {
-        const i = c.gapAir; c.gapAir = -1;
-        if (!(c.gaps & 1 << i)) { c.gaps |= 1 << i; if (!S.guess) c.style += JUMP; S.ev.push({k: 'clean', id: c.id, pts: JUMP, n: i}); }
-      }
-      if (S.mode === 'race') {
-        const lap = nL(S, c); if (lap > (c.funLap || 1)) {
-          if (c.gaps === 7) { if (!S.guess) c.style += LAP; S.ev.push({k: 'lapclean', id: c.id, pts: LAP}); }
-          c.gaps = 0; c.funLap = lap;
-        }
-      }
-    }
-  }
-
-  function ballStep(S, dt) {
-    const F = S.fun, b = F.ball, path = F.path;
-    if (!b.on) { if (S.t >= b.wait) { b.on = 1; b.u = 0; b.r = BALL.r0; b.by = -1; const p = along(path, 0); b.x = p.x; b.z = p.z; S.ev.push({k: 'snow', x: b.x, z: b.z}); } return; }
-    b.u += BALL.speed * dt / 180; b.r = Math.min(BALL.most, BALL.r0 + b.u * 18 * BALL.grow);
-    const p = along(path, Math.min(.999, b.u)); b.vx = p.dx * BALL.speed; b.vz = p.dz * BALL.speed; b.x = p.x; b.z = p.z;
-    if (b.u >= 1) { b.on = 0; b.wait = S.t + BALL.wait; return; }
-    for (const c of S.carts) {
-      if (!c.alive) continue; const e = far(c, b); if (e >= C().RAD + b.r) continue;
-      const nx = (c.x - b.x) / (e || .01), nz = (c.z - b.z) / (e || .01);
-      c.x = b.x + nx * (C().RAD + b.r); c.z = b.z + nz * (C().RAD + b.r);
-      c.vx += nx * 10; c.vz += nz * 10;
-      if (c.ramT > 0) { b.by = c.id; S.ev.push({k: 'ballram', id: c.id, x: b.x, z: b.z}); }
-      else if (b.by >= 0 && b.by !== c.id && c.spinT <= 0) {
-        const w = S.carts[b.by]; if (w && !S.guess) { w.style += BALLPAY; S.ev.push({k: 'ballhit', id: w.id, by: c.id, pts: BALLPAY, x: c.x, z: c.z}); }
-        b.by = -1; c.spinT = Math.max(c.spinT, .45); c.by = w ? w.id : c.by; c.byT = 2;
-      }
-    }
-  }
-
   function step(S, dt) {
     if (!on(S) || S.over) return;
-    if (S.guess && S.fun.kind !== 'puck' && S.fun.kind !== 'train' && S.fun.kind !== 'ball') return; // guests still see moving things play forward a bit
+    if (S.guess && S.fun.kind !== 'puck') return; // guests still see the puck play forward a bit
     const k = S.fun.kind;
     if (k === 'tickets' && !S.guess) tickets(S, dt);
     if (k === 'puck') puckStep(S, dt);
     if (k === 'wash' && !S.guess) washStep(S);
     if (k === 'gull' && !S.guess) gullStep(S);
-    if (k === 'train') trainStep(S, dt);
-    if (k === 'jump' && !S.guess) jumpStep(S);
-    if (k === 'ball') ballStep(S, dt);
-    for (const c of S.carts) c.hopT = Math.max(0, (c.hopT || 0) - dt);
   }
 
   function rammed(S, w, v) {
@@ -208,8 +138,6 @@
     }
     if (S.fun.kind === 'wash') { v.bays = 0; v.washed = 0; }
     if (S.fun.kind === 'combo') { v.combo = 0; v.comboT = -99; }
-    if (S.fun.kind === 'jump') { v.gaps = 0; v.gapAir = -1; }
-    if (S.fun.kind === 'train') v.ride = -1;
     v.tix = S.fun.kind === 'tickets' ? v.tix : 0;
   }
   function broke(S, c) {
@@ -217,7 +145,6 @@
     c.combo = S.t - (c.comboT ?? -99) <= COMBO ? (c.combo | 0) + 1 : 1; c.comboT = S.t;
     const pts = Math.min(150, 25 * c.combo); c.style += pts; S.ev.push({k: 'combo', id: c.id, n: c.combo, pts});
   }
-  function hop(S, c) { if (c && c.ride >= 0) c.hopT = 1; }
 
   function goal(S, c) {
     if (!on(S) || !c.alive) return null;
@@ -231,13 +158,7 @@
     if (k === 'wash' && !c.washed) {
       const Z = bays(); for (let i = 0; i < 4; i++) if (!(c.bays & 1 << i)) return {x: Z[i][0], z: Z[i][1]};
     }
-    if (k === 'ball' && S.fun.ball.on && far(c, S.fun.ball) < 10) return {x: c.x + (c.x - S.fun.ball.x), z: c.z + (c.z - S.fun.ball.z)};
     return null;
-  }
-  function bot(S, c) {
-    if (!on(S) || S.fun.kind !== 'train' || c.ride < 0) return null;
-    if (c.rideT > 2.2) c.hopT = 1;
-    const w = along(S.fun.path, S.fun.train.u); return {mx: w.dx, mz: w.dz, ram: c.rideT > 2.2};
   }
 
   // snapshot: kind byte, then the idea. tickets also send carry of each cart
@@ -248,14 +169,12 @@
     if (k === 'tickets') n += 1 + S.fun.tickets.length * 3 + S.carts.length + 4;
     else if (k === 'puck') n += 10;
     else if (k === 'gull') n += 6;
-    else if (k === 'train') n += 2 + S.carts.length;
-    else if (k === 'ball') n += 8;
-    else if (k === 'wash' || k === 'combo' || k === 'jump') n += S.carts.length;
+    else if (k === 'wash' || k === 'combo') n += S.carts.length;
     return n;
   }
   function pack(v, o, S) {
     if (!on(S)) { v.setUint8(o, 0); return o + 1; }
-    const k = S.fun.kind, id = {tickets: 1, puck: 2, wash: 3, combo: 4, gull: 5, train: 6, jump: 7, ball: 8}[k]; v.setUint8(o++, id);
+    const k = S.fun.kind, id = {tickets: 1, puck: 2, wash: 3, combo: 4, gull: 5}[k]; v.setUint8(o++, id);
     if (k === 'tickets') {
       v.setUint8(o++, S.fun.tickets.length);
       for (const q of S.fun.tickets) { const a = Math.round(q.x / GRID) + 2048, b = Math.round(q.z / GRID) + 2048; v.setUint8(o, a >> 4); v.setUint8(o + 1, (a & 15) << 4 | b >> 8); v.setUint8(o + 2, b & 255); o += 3; }
@@ -263,16 +182,13 @@
       v.setInt16(o, S.fun.booth.x * 50); v.setInt16(o + 2, S.fun.booth.z * 50); o += 4;
     } else if (k === 'puck') { const p = S.fun.puck; v.setInt16(o, p.x * 50); v.setInt16(o + 2, p.z * 50); v.setInt16(o + 4, p.vx * 20); v.setInt16(o + 6, p.vz * 20); v.setInt8(o + 8, p.by); v.setUint8(o + 9, 0); o += 10; }
     else if (k === 'gull') { const f = S.fun.fish; v.setInt16(o, f.x * 50); v.setInt16(o + 2, f.z * 50); v.setUint8(o + 4, f.on ? 1 : 0); v.setUint8(o + 5, 0); o += 6; }
-    else if (k === 'train') { v.setUint16(o, Math.round(S.fun.train.u * 65535)); o += 2; for (const c of S.carts) v.setInt8(o++, c.ride ?? -1); }
-    else if (k === 'ball') { const b = S.fun.ball; v.setUint8(o++, b.on ? 1 : 0); v.setInt16(o, b.x * 50); v.setInt16(o + 2, b.z * 50); v.setUint8(o + 4, Math.round(b.r * 20)); v.setInt8(o + 5, b.by); o += 6; }
     else if (k === 'wash') for (const c of S.carts) v.setUint8(o++, (c.bays | 0) | (c.washed ? 16 : 0));
     else if (k === 'combo') for (const c of S.carts) v.setUint8(o++, c.combo | 0);
-    else if (k === 'jump') for (const c of S.carts) v.setUint8(o++, c.gaps | 0);
     return o;
   }
   function read(v, o, S, swap) {
     const id = v.getUint8(o++); if (!id) { S.fun = null; return o; }
-    const kind = [null, 'tickets', 'puck', 'wash', 'combo', 'gull', 'train', 'jump', 'ball'][id];
+    const kind = [null, 'tickets', 'puck', 'wash', 'combo', 'gull'][id];
     if (!S.fun || S.fun.kind !== kind) match(S);
     const sid = i => i < 0 ? i : swap(i);
     if (kind === 'tickets') {
@@ -282,13 +198,10 @@
       S.fun.booth = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50}; o += 4;
     } else if (kind === 'puck') { S.fun.puck = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, vx: v.getInt16(o + 4) / 20, vz: v.getInt16(o + 6) / 20, by: sid(v.getInt8(o + 8))}; o += 10; }
     else if (kind === 'gull') { S.fun.fish = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, on: v.getUint8(o + 4) ? 1 : 0, next: 0, side: 0}; o += 6; }
-    else if (kind === 'train') { S.fun.path = pathOf('toys'); S.fun.train = {u: v.getUint16(o) / 65535}; o += 2; for (let i = 0; i < S.carts.length; i++) S.carts[swap(i)].ride = v.getInt8(o++); }
-    else if (kind === 'ball') { S.fun.path = pathOf('frost'); S.fun.ball = {on: v.getUint8(o++), x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, r: v.getUint8(o + 4) / 20, by: sid(v.getInt8(o + 5)), u: 0, wait: 0, vx: 0, vz: 0}; o += 6; }
     else if (kind === 'wash') for (let i = 0; i < S.carts.length; i++) { const b = v.getUint8(o++), c = S.carts[swap(i)]; c.bays = b & 15; c.washed = b & 16 ? 1 : 0; }
     else if (kind === 'combo') for (let i = 0; i < S.carts.length; i++) S.carts[swap(i)].combo = v.getUint8(o++);
-    else if (kind === 'jump') for (let i = 0; i < S.carts.length; i++) S.carts[swap(i)].gaps = v.getUint8(o++);
     return o;
   }
 
-  root.CartFun = {TIX, WASH, FISH, JUMP, LAP, TRAIN, KIND, boothOf, match, life, step, rammed, lost, broke, hop, goal, bot, bytes, pack, read, along, pathOf};
+  root.CartFun = {TIX, WASH, FISH, KIND, boothOf, match, life, step, rammed, lost, broke, goal, bytes, pack, read};
 })(typeof window !== 'undefined' ? window : globalThis);
