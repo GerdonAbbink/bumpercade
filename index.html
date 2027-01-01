@@ -118,9 +118,10 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 /* settings */
 #set{grid-template-columns:minmax(0,1fr)}#opts{display:grid;gap:4px 28px}@media (min-width:641px),(orientation:landscape){#opts{grid-auto-flow:column;grid-template:repeat(3,auto)/repeat(2,minmax(0,1fr))}}.opt{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;font-size:16px}.opt input{width:100%;height:44px;margin:0;accent-color:var(--c)}
 #keys{margin:0;color:var(--mut);font-size:15px}
-/* profile: your account left, your badges right. Only the part under the bar scrolls */
-#menu[data-page=me]{grid-template-rows:minmax(0,1fr);overflow:hidden}#me{height:100%;grid-template-rows:auto minmax(0,1fr)}#me .two{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}#me h2{margin:0 0 8px;font-size:17px;line-height:1.2}#badgeN{margin-left:6px;font-weight:500;color:var(--mut)}#acct[hidden]+div{grid-column:1/-1}
-#acct{display:flex;flex-wrap:wrap;align-items:center;gap:12px;position:sticky;top:0}#acct small{flex:1 0 100%;font-size:15px;line-height:1.3;color:var(--mut)}#acct b{flex:1 0 100%;font-size:24px;line-height:1.2}#acct .b{flex:none;font-size:16px;min-height:48px;min-width:44px}
+/* profile: two tabs, You (nickname and sign in) and Badges. Only the part under the bar scrolls */
+#menu[data-page=me]{grid-template-rows:minmax(0,1fr);overflow:hidden}#me{max-width:720px;height:100%;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#meIn{min-height:0;overflow:auto;overscroll-behavior:contain}#me[data-tab=you] #badges,#me[data-tab=badges] #acct{display:none}
+#meTabs{display:flex;gap:8px}#meTabs .b[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#070712}#badgeN{margin-left:4px;font-size:14px;font-weight:500}
+#acct{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#acct small{flex:1 0 100%;font-size:15px;line-height:1.3;color:var(--mut)}#acct b{flex:1 0 100%;font-size:24px;line-height:1.2}#acct .b{flex:none;font-size:16px;min-height:48px;min-width:44px}
 #badges{display:grid;gap:8px}#badges>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 14px;padding:8px 14px;border-radius:4px 20px;background:#0d0e20e6;line-height:1.2;color:var(--mut)}#badges svg{grid-row:span 2;width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.55}#badges b{align-self:end;font-size:17px}#badges small{grid-column:2;align-self:start;font-size:14px}#badges em{grid-column:3;grid-row:1/3;font-style:normal;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #badges .got{background:#123244;box-shadow:inset 0 0 0 2px var(--c)}#badges .got b{color:var(--ink)}#badges .got small{color:#c9cfeb}#badges .got svg{opacity:1;color:var(--l);filter:drop-shadow(0 0 8px #d9ff0099)}
 @media (max-height:480px),(max-width:843px){#badges{gap:6px}#badges>div{gap:0 10px;padding:6px 10px}#badges svg{width:40px;height:40px}#badges b{font-size:15px}#badges :is(small,em){font-size:13px}}
@@ -143,7 +144,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #menu[data-page=room]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#room{gap:6px}#room .bar h1{font-size:22px}#room .two{gap:8px}#room .box{padding:8px 10px}#room .rm{gap:6px}#room .rm #start{min-height:44px;font-size:18px}#room #skill{order:-2}#room .rm>.vis:has(#rules),#room .rm>.vis:has(:is(#roomLaps,#roomGolds)){order:-1}#room #maps button,#room #modes button{font-size:13px}#room :is(#roomLaps,#roomGolds) button{min-height:44px;height:44px}#room #code{font-size:28px}}
 /* small phones. Nothing you press may fall off the screen */
 @media (max-width:740px){#links{gap:6px}#links .b{padding:0 4px;font-size:14px}#acct{gap:8px}#acct small{font-size:14px}#acct .b{padding:0 10px;font-size:14px}.opt{grid-template-columns:78px minmax(0,1fr);font-size:15px}}
-@media (max-width:640px) and (orientation:portrait){#acct{position:static}#menu[data-page=home]~#top #setB{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st))} /* at the bottom it would lie on Garage */
+@media (max-width:640px) and (orientation:portrait){#me .bar{gap:8px}#me .bar h1{font-size:20px}#meTabs{gap:6px}:is(#me .back,#meTabs .b){padding:0 10px;font-size:15px}#menu[data-page=home]~#top #setB{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st))} /* at the bottom it would lie on Garage */
 #modes button{font-size:13px}#menu[data-page=end]{overflow:auto}}
 /* customize in three tabs, each says what is picked. So everything fits without a scroll */
 #pickTabs{display:none}
@@ -172,8 +173,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <section class="page" id="set"><div class="bar"><button class="b back" id="setBack">Back</button><h1>Settings</h1></div>
 <div class="box" id="opts"></div><p id="keys"></p></section>
 
-<section class="page" id="me"><div class="bar"><button class="b back" id="meBack">Back</button><h1>Profile</h1></div>
-<div class="two"><div class="box" id="acct" hidden></div><div><h2>Badges <span id="badgeN"></span></h2><div id="badges"></div></div></div></section>
+<section class="page" id="me"><div class="bar"><button class="b back" id="meBack">Back</button><h1>Profile</h1><div id="meTabs" role="group" aria-label="Profile"><button class="b" data-tab="you">You</button><button class="b" data-tab="badges">Badges <small id="badgeN"></small></button></div></div>
+<div id="meIn"><div class="box" id="acct" hidden></div><div id="badges"></div></div></section>
 
 <section class="page" id="stop"><div><h1 id="stopT">Paused</h1><p id="stopN" hidden>Others play on while you are here.</p><button class="b go" id="resume">Resume</button><button class="b" id="restart">Restart</button><button class="b" id="stopSet">Settings</button><button class="b" id="exit">Exit</button></div><div class="box" id="stopRoom" hidden></div></section>
 
@@ -377,9 +378,12 @@ function medals(E) {
   const c = E.carts[0], won = E.over && c.place === 1 && !stat.won; if (won) stat.won = true;
   BG.commit(store, stat.did, {best: c.best, won: won ? E.mode : '', online: !!net}); save();
 }
+function meTab(k) { // without sign in on this address there are only badges
+  if (!account) k = 'badges'; $('me').dataset.tab = k; $('meIn').scrollTop = 0; for (const b of $('meTabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === k); b.hidden = !account; }
+}
 // the list on the Profile page: what you earned glows, the rest is grey with how far you are
 function drawBadges() {
-  $('badgeN').textContent = `${BG.state(store).got.length} of ${BG.LIST.length}`;
+  $('badgeN').textContent = `${BG.state(store).got.length}/${BG.LIST.length}`;
   $('badges').innerHTML = BG.LIST.map(b => { const got = BG.has(store, b.id); return `<div class="${got ? 'got' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${b.svg}</svg><b>${b.name}</b><small>${b.say}</small>${got ? '<em>Earned</em>' : b.need > 1 ? `<em>${BG.at(store, b.id)} of ${b.need}</em>` : ''}</div>`; }).join('');
 }
 // when you are out you may bet on the winner, and you watch that cart, or another one with the arrows. Alone you can go to the result at any time, see cart-bet.js
@@ -423,7 +427,7 @@ function noteDaily() { if (DY.done(store)) BG.day(store, DY.state(store).d); sav
 function go(p) {
   if (page === 'garage' && p !== page) garage.close();
   page = p; $('menu').dataset.page = p; $('hud').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0; if (hum) hum.g.gain.value = 0; if (document.exitPointerLock && locked) document.exitPointerLock();
-  if (p === 'home') { showBank(); showDaily(); showMap(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); } if (p === 'me') { drawBadges(); if (account) account.open(); }
+  if (p === 'home') { showBank(); showDaily(); showMap(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); } if (p === 'me') { meTab('you'); drawBadges(); if (account) account.open(); }
   if (p === 'pick') { $('pick').dataset.tab = 'mode'; $('inModes').append($('modes')); $('inMaps').append($('maps')); $('inSkill').append($('skill'));  showMap(); const b = $('maps').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({block: 'nearest'}); } // a room borrows these rows
   if (p === 'stop') { $('stopT').textContent = net ? 'Match goes on' : 'Paused'; $('stopN').hidden = !net; $('restart').hidden = $('exit').hidden = inRoom(); }
 }
@@ -479,6 +483,7 @@ $('again').onclick = () => inRoom() ? window.online.start() : play();
 $('endM').onclick = () => go(inRoom() ? 'room' : 'home');
 $('setB').onclick = $('stopSet').onclick = () => go('set');
 $('meB').onclick = () => go('me');
+$('meTabs').onclick = e => { const b = e.target.closest('button'); if (b) meTab(b.dataset.tab); };
 $('meBack').onclick = () => go(inRoom() ? 'room' : 'home');
 $('setBack').onclick = () => go(mode === 'paused' ? 'stop' : inRoom() ? 'room' : 'home');
 $('pause').onclick = pause;

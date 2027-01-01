@@ -119,7 +119,7 @@ On a test address or your own computer you start with 3,000,000 test style, to t
 
 ## Badges
 
-Ten badges for what you do in the game. They are only to look at: no style, and never a stronger cart. Home, Profile: what you earned glows, the rest is grey with the goal and how far you are. Earn one and the end of the match says so. They count against bots and online, at the moment your style is paid, so a match you leave early does not count. A badge never goes away. Signed in, your badges are on every device; how far you are with the others stays on the device.
+Ten badges for what you do in the game. They are only to look at: no style, and never a stronger cart. Home, Profile, tab Badges: what you earned glows, the rest is grey with the goal and how far you are. Earn one and the end of the match says so. They count against bots and online, at the moment your style is paid, so a match you leave early does not count. A badge never goes away. Signed in, your badges are on every device; how far you are with the others stays on the device.
 
 ## On your phone as an app
 
@@ -127,7 +127,7 @@ The home page shows an Install button on Android (Chrome, Edge, Samsung Internet
 
 ## Account
 
-Home, Profile, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along, up to 250,000 style per account (things you bought count for their price). Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
+Home, Profile, tab You, Sign in with Google: your style, what you bought and what you wear are then the same on every device. It is optional, and what you earned before goes along, up to 250,000 style per account (things you bought count for their price). Your nickname goes along too. Settings like sound stay with the device. The bank is not shared with BeamCade, only the sign in is.
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
