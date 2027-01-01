@@ -149,17 +149,18 @@
     // one change to a friendship, then read again how it is
     async function change(f, why) { const L = check(); if (!L.db) return; say(''); try { await f(L); } catch (e) { say(why); } sure = ''; await loading; await load(); }
     const accept = id => change(L => L.fs.updateDoc(at(L, 'Friends', id), {ok: true}), 'Did not work. Try again'), drop = id => change(L => L.fs.deleteDoc(at(L, 'Friends', id)), 'Did not work. Try again');
+    const NOBODY = 'Nobody found. Your friend has to sign in with Google first'; // a nickname without sign in stays on that device
     async function ask(L, name) {
       const key = K.key(name); if (!key) return 'Use 4 to 10 letters or digits'; if (key === K.key(L.nick)) return 'That is you';
       let to = '', nick = '';
       try {
         if (L.token && L.worker) {
           const r = await fetch(L.worker + '/nick?name=' + encodeURIComponent(name), {headers: {Authorization: 'Bearer ' + await L.token()}});
-          if (r.status === 404) return 'Nobody has that nickname';
+          if (r.status === 404) return NOBODY;
           if (r.ok) { const row = await r.json(); to = row.uid; nick = row.name; }
         }
       } catch (e) {}
-      if (!to) { const d = await L.fs.getDoc(at(L, 'Names', key)); if (!d.exists()) return 'Nobody has that nickname'; ({uid: to, name: nick} = d.data()); }
+      if (!to) { const d = await L.fs.getDoc(at(L, 'Names', key)); if (!d.exists()) return NOBODY; ({uid: to, name: nick} = d.data()); }
       await loading; await load(); const old = (docs || []).find(d => d.who.includes(to));
       if (old && old.ok) return `${nick} is already your friend`; if (old && old.from === L.uid) return `You already asked ${nick}`;
       if (old) { await L.fs.updateDoc(at(L, 'Friends', old.id), {ok: true}); toast('ok:' + old.id, `${nick} is now your friend`, [], 6000); return `${nick} is now your friend`; }
@@ -188,7 +189,7 @@
     function draw() {
       const L = account.link, ready = !!L.db, all = ready && docs ? rows(docs, uid, heres, clock(), rooms()) : [], inRoom = !!doing().room; form.hidden = !ready; edit.hidden = !all.some(r => r.at !== 'ask'); if (edit.hidden) editing = false; edit.textContent = editing ? 'Done' : 'Edit'; list.textContent = ''; said.hidden = !said.textContent;
       const note = (t, b, f) => list.append(el('p', t), ...b ? [el('button', b, {className: 'b', onclick: f})] : []);
-      if (!ready) { fillRoom([]); return L.why === 'out' ? note('Sign in to add friends.', 'Sign in', settings) : L.why === 'nick' ? note('Pick a nickname first, so friends can find you.', 'Pick a nickname', account.pick) : note('Loading your friends.'); }
+      if (!ready) { fillRoom([]); return L.why === 'out' ? note('Sign in with Google to add friends. They can only find you after that too.', 'Sign in', settings) : L.why === 'nick' ? note('Pick a nickname first, so friends can find you.', 'Pick a nickname', account.pick) : note('Loading your friends.'); }
       if (!docs) { fillRoom([]); if (!said.dataset.net) note('Loading your friends.'); return; } if (!all.length) { fillRoom([]); return note('No friends yet. Add one by nickname.'); }
       for (const r of all) {
         const b = (t, f, label) => { const e = el('button', t, {onclick: () => f(e)}); e.setAttribute('aria-label', `${label || t} ${r.name}`); return e; }, off1 = e => { e.disabled = true; };
