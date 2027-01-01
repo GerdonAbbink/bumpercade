@@ -30,15 +30,16 @@ You always have 3 ram charges. Fire them right after each other, or save them. A
 - **Gold Rush:** two minutes, endless lives. Coins lie on the floor, and you start with 5. Get rammed and you drop about a fifth of yours, get wrecked and you drop half. Anyone can pick them up. The gold light is on the richest cart. Most coins wins.
 - **Capture the Flag:** 3 against 3. Drive into the flag of the other team to take it, and bring it to the ring around your own base. First team with 3 flags wins, or the team with the most after 3 minutes; with the same number, wrecks decide. With a flag you drive a bit slower. Get rammed and it falls. Touch your own fallen flag and it is back home; after 12 seconds it goes home by itself. You score also when your own flag is gone. You come back on your own half, and there is no ring. A flag pays 300 style, saving your own 50.
 - **Bumper Ball:** 3 against 3, one huge ball, two goals, in a stadium of its own. Ram the ball into the goal of the other team, or ram the keeper out of the way: the back of each goal is red. First team with 3 goals wins, or the team with the most after 3 minutes. With the same score there is one minute of extra time and the next goal wins; after that, wrecks decide. After a goal everybody goes back for a kick-off. A goal pays 300 style, stopping a shot at your own goal 100. The ring under the ball has the color of who touched it last. No ring that closes, no wreck cam.
+- **Paint:** 3 against 3, in a yard of its own. Your cart paints the floor in the color of your team wherever it drives, and new paint goes over old paint. A ram throws a splash of your color around the other cart, a wreck a big one. After 3 minutes the team with most of the floor wins; with the same paint, wrecks decide. The bar on top shows who has how much. No ring, endless lives: get wrecked and you come back on your own side after 3 seconds. Every 10 new squares pay 5 style, up to 300 in a match. No wreck cam here.
 - **Race:** drive laps around a race track, through the lit gates in order. The floor arrows show the way. No ring and no lives: get wrecked and you come back at your last gate. A ram is also a jump forward, and carts that are behind drive a little faster. **Slipstream:** stay close behind somebody for a second and you shoot forward, so steer out and go past. First to finish wins. Then the others have 30 seconds: who is not over the line by then is wrecked and counts as not finished. No wreck cam here.
 
-All modes work against bots and online. Online there are always 8 carts: Teams, Capture the Flag and Bumper Ball are 4 against 4, and Tag Bomb gives 2 lives instead of 3.
+All modes work against bots and online. Online there are always 8 carts: Teams, Capture the Flag, Bumper Ball and Paint are 4 against 4, and Tag Bomb gives 2 lives instead of 3.
 
 Play starts your last mode at once. Tap the line under it to change mode, map and bots.
 
 ## Maps
 
-Many maps: arenas, and race tracks that only Race uses, and the Stadium for Bumper Ball. Every map has its own shape.
+Many maps: arenas, and race tracks that only Race uses, the Stadium for Bumper Ball, and the Paint Yard for Paint. Every map has its own shape.
 
 - **Fairground:** a round ring of sawdust under the edge of a circus tent, with a merry-go-round in the middle and the fair around it. Dry floor, and two loose ramps to jump over other carts. The one to learn on.
 - **Ice Rink:** a long hockey rink with two goals, in a full arena. Everything drifts. Dry mats grip, snow stops you, and the ice behind the ice machine is extra slippery.

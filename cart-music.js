@@ -63,6 +63,7 @@
     wash: {tune: 'organ', solo: 'brass', chords: 'wah', second: 'bubble', kit: 'brush', echo: .12},
     arcade: {tune: 'pulse', solo: 'pulse', chords: 'pulse', second: 'pulse', kit: 'bit', echo: 0},
     pier: {tune: 'brass', solo: 'organ', chords: 'wah', second: 'clav', kit: 'brush', echo: .3},
+    yard: {tune: 'brass', solo: 'organ', chords: 'organ', second: 'clav', kit: 'dry', echo: .15},
     stadium: {tune: 'brass', solo: 'organ', chords: 'organ', second: 'clav', kit: 'dry', echo: .25},
     toys: {tune: 'glass', solo: 'organ', chords: 'organ', second: 'bubble', kit: 'dry', echo: .1},
     canyon: {tune: 'brass', solo: 'clav', chords: 'wah', second: 'clav', kit: 'dry', echo: .35},

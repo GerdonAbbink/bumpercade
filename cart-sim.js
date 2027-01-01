@@ -52,7 +52,7 @@
     const by = (a, b) => b.kills - a.kills || a.deaths - b.deaths || b.bumps - a.bumps, sum = t => S.carts.filter(c => c.team === t).reduce((o, c) => ({pts: o.pts + c.pts, kills: o.kills + c.kills, deaths: o.deaths + c.deaths, bumps: o.bumps + c.bumps}), {pts: 0, kills: 0, deaths: 0, bumps: 0});
     if (!S.end) return [...S.carts].sort((a, b) => (a.place || 0) - (b.place || 0) || b.lives - a.lives || by(a, b));
     if (!MODES[S.mode].teams) return [...S.carts].sort((a, b) => GAME.better(S, a, b) || by(a, b) || a.id - b.id);
-    const best = (a, b) => b.pts - a.pts || by(a, b), first = best(sum(0), sum(1)) > 0 ? 1 : 0; // the team that leads. Points are flags or goals; plain Teams has none
+    const best = (a, b) => b.pts - a.pts || by(a, b), first = (GAME.score(S, 1) - GAME.score(S, 0) || by(sum(0), sum(1))) > 0 ? 1 : 0; // the team that leads. Points are flags, goals or paint; plain Teams has none
     return [...S.carts].sort((a, b) => a.team !== b.team ? (a.team === first ? -1 : 1) : best(a, b) || a.id - b.id);
   }
   // the match is over, because time is up or somebody reached the goal. In Teams the whole team that won is first
@@ -111,7 +111,7 @@
     if (k) { k.kills++; if (how === 'crash' || how === 'fall') k.crashes++; }
     const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0; POWER.life(v);
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
-    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v); if (root.CartFun) root.CartFun.lost(S, v, pay.tricks); if (S.over) return; RULES.bounty(S);
+    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v, k); if (root.CartFun) root.CartFun.lost(S, v, pay.tricks); if (S.over) return; RULES.bounty(S);
     const left = S.carts.filter(c => c.lives > 0);
     if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id, pts: STYLE.win(S)}); }
   }
@@ -139,7 +139,7 @@
   function bot(S, c, dt) {
     const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c) && !GAME.done(S, o)), road = MAPS[S.map].road, I = {mx: 0, mz: 0, ram: false};
     if (root.CartFun) { const ride = root.CartFun.bot(S, c); if (ride) return ride; }
-    if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race' && S.mode !== 'ball') return I; const g = GAME.goal(S, c); if (!g) return I; const n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
+    if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race' && S.mode !== 'ball' && S.mode !== 'paint') return I; const g = GAME.goal(S, c); if (!g) return I; const n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
     a.think -= dt;
     let T = S.carts[a.tgt];
     if (a.think <= 0 || !T || !T.alive) {

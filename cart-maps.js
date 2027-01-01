@@ -65,6 +65,15 @@
       items: [['boost', 0, 15], ['boost', 0, -15], ['heavy', 20, 14], ['heavy', -20, -14], ['charge', 20, -14], ['charge', -20, 14]]
     }
   };
+  // only for Paint: a flat yard with room to drive. Red: a strip in the middle of both long walls, and the cut corners
+  const YARDS = {
+    yard: {
+      name: 'Paint Yard', edge: [1, -1].flatMap(s => [[36, -20, 0], [36, 20, 1], [28, 28, 0], [9, 28, 1], [-9, 28, 0], [-28, 28, 1]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
+      boxes: [[15, 11, 9, 2], [-15, -11, 9, 2], [15, -11, 9, 2], [-15, 11, 9, 2]], posts: [[0, 12, 1.4], [0, -12, 1.4], [22, 0, 1.4], [-22, 0, 1.4]], bases: [[32, 0], [-32, 0]],
+      spawns: [[31, -5], [-31, 5], [31, 5], [-31, -5], [29, 14], [-29, -14], [29, -14], [-29, 14]],
+      items: [['boost', 20, 20], ['boost', -20, -20], ['charge', 20, -20], ['charge', -20, 20], ['heavy', 9, 0], ['shield', -9, 0], ['big', 0, 5]]
+    }
+  };
   const MAPS = {
     fair: {
       name: 'Fairground', edge: tent(31.5), floor: 'dry', zones: [],
@@ -116,8 +125,8 @@
     }
   };
 
-  const ARENAS = Object.keys(MAPS), OWN = {race: Object.keys(TRACKS), ball: Object.keys(FIELDS)}; Object.assign(MAPS, TRACKS, FIELDS); // OWN: the modes that have maps of their own
-  // the maps that a mode can use. Race: only tracks. Bumper Ball: only fields. Other modes: only arenas
+  const ARENAS = Object.keys(MAPS), OWN = {race: Object.keys(TRACKS), ball: Object.keys(FIELDS), paint: Object.keys(YARDS)}; Object.assign(MAPS, TRACKS, FIELDS, YARDS); // OWN: the modes that have maps of their own
+  // the maps that a mode can use. Race: only tracks. Bumper Ball: only fields. Paint: only yards. Other modes: only arenas
   const ids = mode => [...(Object.hasOwn(OWN, mode) ? OWN[mode] : ARENAS)];
   // the mode that a map is made for, when it is not an arena
   const modeOf = map => Object.keys(OWN).find(k => OWN[k].includes(map)) || 'last';
@@ -213,5 +222,5 @@
     if (L && (ax > L[0] - 5 || az > L[1] - 5) && ax < L[0] + 2 && az < L[1] + 2) for (let k = 0; k <= M.machine.fresh; k += .5) { if (k > t) break; const p = machine(map, t - k); if (Math.hypot(x - p.x, z - p.z) < M.machine.wide / 2) return 'fresh'; }
     return M.floor;
   }
-  root.CartMaps = {ids, fit, modeOf, TRACKS: OWN.race, FIELDS: OWN.ball, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
+  root.CartMaps = {ids, fit, modeOf, TRACKS: OWN.race, FIELDS: OWN.ball, YARDS: OWN.paint, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, wetGrow, floorAt};
 })(typeof window !== 'undefined' ? window : globalThis);

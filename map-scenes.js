@@ -476,6 +476,27 @@
           cheer(now);
         }};
       },
+      /* ---------- PAINT YARD: the yard of a paint factory, pale concrete between giant paint cans ---------- */
+      yard(map) {
+        const W = span(), BLUE = 0x22c8ff, PINK = 0xff2a85, all = [0xffcf3a, 0x8a5cf0, 0x3fbf68, 0xff8a2a];
+        sky([[0, '#2f7fd6'], [.35, '#6fb4ee'], [.5, '#dff2ff'], [.56, '#b9c4d4']]);
+        floor(map, g => { // big slabs, and a colored patch where each team starts
+          for (let x = -W; x < W; x += 6) for (let z = -W; z < W; z += 6) { g.fillStyle = ['#c9ced8', '#c2c8d3', '#cfd3dc'][Math.abs(x * 7 + z * 3) / 6 % 3 | 0]; g.fillRect(x, z, 6, 6); g.strokeStyle = '#9aa3b4'; g.lineWidth = .1; g.strokeRect(x, z, 6, 6); }
+          for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#ffffff30' : '#5a647826'; g.fillRect((i * .618 % 1 - .5) * 2 * W, (i * .381 % 1 - .5) * 2 * W, .3, .2); }
+          map.bases.forEach(([x, z], i) => { g.strokeStyle = i ? '#ff2a85' : '#22c8ff'; g.lineWidth = .5; g.beginPath(); g.arc(x, z, 9, 0, 7); g.stroke(); }); circle(g, 5, '#ffffffcc', .3);
+        });
+        ground(F(0x8b95a8)); walls(map, {paints: [0xf2f4f8, 0xe2e6ee], foot: 0x4a5670, top: 0xffcf3a, post: 0x4a5670});
+        const posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4])), stuff = group();
+        for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.3, d), F(0x5a6a8c), x, .65, z, stuff); mesh(box(w + .12, .16, d + .12), G(0xffcf3a), x, 1.36, z, stuff); for (const q of [-.3, 0, .3]) { const c = all[Math.round(q * 3 + 1 + (z > 0 ? 1 : 0))]; mesh(cyl(.7, .7, 1, 14), F(0xe8ecf4), x + q * w, 1.9, z, stuff); mesh(cyl(.72, .72, .5, 14), F(c), x + q * w, 1.9, z, stuff); } }
+        // a giant can: a tin with a colored band, paint up to the rim and drips down the side
+        const can = (x, z, s, c) => { const g = group(x, -.6, z, stuff); mesh(cyl(5 * s, 5 * s, 11 * s, 24), F(0xd8dee8), 0, 5.5 * s, 0, g); mesh(cyl(5.08 * s, 5.08 * s, 5 * s, 24), F(c), 0, 5 * s, 0, g); mesh(new THREE.TorusGeometry(5 * s, .3 * s, 6, 28).rotateX(UP), F(0xffffff), 0, 11 * s, 0, g); mesh(cyl(4.7 * s, 4.7 * s, .2, 24), G(c), 0, 11.1 * s, 0, g); for (let i = 0; i < 7; i++) { const a = i * .9, l = (1.5 + i * 37 % 5 * .5) * s; mesh(cyl(.5 * s, .5 * s, l, 8), G(c), Math.sin(a) * 5 * s, 11 * s - l / 2, Math.cos(a) * 5 * s, g); } };
+        for (const s of [1, -1]) { const c = s > 0 ? BLUE : PINK; can(s * 55, 0, 1.5, c); can(s * 52, 21, .9, c); can(s * 52, -21, .9, c); can(s * 30, -46, 1, all[s + 1]); can(s * 11, -50, 1.3, all[s + 2]); can(s * 30, 48, .8, all[2 - s]); can(s * 46, 42, 1, all[1 - s]); }
+        // the factory behind it, with a saw-tooth roof
+        for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 20; mesh(box(20, 16, 14), F(i % 2 ? 0xc4604a : 0xb5533f), x, 7, s * 78, stuff); const roof = mesh(box(19.6, 1, 15), F(0x4a5670), x, 18, s * 78, stuff); roof.rotation.z = .3; mesh(box(12, 4, .3), G(0xcfefff), x, 8, s * 70.8, stuff); } fuse(stuff);
+        const sign = paint(512, 128, g => { lay(g, 512, 128, '#20243a', 'PAINT YARD', 84, '#ffcf3a'); g.fillStyle = '#22c8ff'; g.fillRect(0, 0, 256, 10); g.fillStyle = '#ff2a85'; g.fillRect(256, 0, 256, 10); });
+        for (const s of [1, -1]) { const g = group(0, 20, s * 66); g.rotation.y = s > 0 ? Math.PI : 0; board(36, 9, sign, 0, 0, 0, g); }
+        return {posts, fog: 0xbcd6ee, light: [0xffffff, 0xa4b0c4, 1, 0xfff4dc, .6], tick() {}};
+      },
       toys(map) {
         const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];
         sky([[0, '#6fb8ea'], [.34, '#a5d8f5'], [.47, '#dff3fb'], [.5, '#fff3d6'], [.53, '#f3d9a8']]);

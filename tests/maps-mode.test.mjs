@@ -14,7 +14,7 @@ import '../cart-sim.js';
 import '../cart-lobby.js';
 
 const C = globalThis.CartSim, M = globalThis.CartMaps, Y = globalThis.CartLobby;
-const TRACKS = M.TRACKS, MODES = Object.keys(C.MODES).filter(m => m !== 'ball'), ARENAS = M.ids();
+const TRACKS = M.TRACKS, MODES = Object.keys(C.MODES).filter(m => m !== 'ball' && m !== 'paint'), ARENAS = M.ids();
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const online = readFileSync(new URL('../cart-online.js', import.meta.url), 'utf8');
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -51,7 +51,7 @@ test('Race falls back from an arena to a track; every other mode falls back from
 
 test('the map picker shows only the maps of the mode, and a mode switch coerces the pick', () => {
   assert.match(page, /CartMaps\.ids\(kind\)/);
-  assert.match(page, /\[\.\.\.CartMaps\.TRACKS, \.\.\.CartMaps\.FIELDS, \.\.\.CartMaps\.ids\(\)\]/);
+  assert.match(page, /\[\.\.\.CartMaps\.TRACKS, \.\.\.CartMaps\.FIELDS, \.\.\.CartMaps\.YARDS, \.\.\.CartMaps\.ids\(\)\]/);
   assert.match(page, /b\.hidden = b\.dataset\.m !== 'any' && !l\.includes\(b\.dataset\.m\)/);
   assert.match(page, /if \(pick !== 'any' && !l\.includes\(pick\)\) pick = 'any'/);
   assert.match(page, /if \(!l\.includes\(map\)\) map = l\[Math\.random\(\) \* l\.length \| 0\]/);
@@ -132,4 +132,10 @@ test('Bumper Ball has a field of its own, in the game, in rooms and on the serve
   for (const map of [...ARENAS, ...TRACKS, ...F]) assert.ok(M.ids(M.modeOf(map)).includes(map));
   assert.equal(cleanMap('Stadium', 'ball'), 'Stadium'); assert.equal(cleanMap('Ice Rink', 'ball'), 'Stadium'); assert.equal(cleanMap('Toy Town', 'ball'), 'Stadium'); assert.equal(cleanMap('Stadium', 'last'), 'Fairground'); assert.equal(cleanMap('Stadium', 'race'), 'Toy Town');
   assert.match(online, /map: fits\(r\.map, r\.mode\)/);
+});
+
+test('Paint has a yard of its own, in the game, in rooms and on the server', () => {
+  const Y = M.YARDS; assert.deepEqual(M.ids('paint'), Y); for (const map of [...ARENAS, ...TRACKS, ...M.FIELDS, ...Y, 'nope']) assert.equal(C.create({map, mode: 'paint', n: 6}).map, Y.includes(map) ? map : Y[0]);
+  for (const mode of [...MODES, 'ball']) for (const map of Y) assert.ok(M.ids(mode).includes(M.fit(map, mode)) && !Y.includes(M.fit(map, mode))); for (const map of Y) assert.equal(M.modeOf(map), 'paint');
+  assert.equal(cleanMap('Paint Yard', 'paint'), 'Paint Yard'); assert.equal(cleanMap('Stadium', 'paint'), 'Paint Yard'); assert.equal(cleanMap('Paint Yard', 'ball'), 'Stadium'); assert.equal(cleanMap('Paint Yard', 'last'), 'Fairground'); assert.equal(cleanMap('Paint Yard', 'race'), 'Toy Town');
 });

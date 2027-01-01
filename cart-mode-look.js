@@ -84,12 +84,29 @@
       orb.position.set(seen.x, BR, seen.z); const c = S.carts[S.game.own]; ringM.color.set(c ? COL[SIDE[c.team]] : 0xffffff);
     }
 
+    // the paint on the floor: a small picture with one dot for each square, blue in the red part and pink in the green part. The shader draws a round, wet edge where a dot is more than half full
+    const tins = new Map(), can = {value: null}, grid = {value: new THREE.Vector2(1, 1)}, sheet = mesh(new THREE.PlaneGeometry(1, 1).rotateX(UP), new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: can, size: grid, blue: {value: new THREE.Color(0x12b4ff)}, pink: {value: new THREE.Color(COL.pink)}},
+      vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform sampler2D map; uniform vec2 size; uniform vec3 blue, pink; varying vec2 v; void main() { vec2 p = v * size; vec2 q = p + .22 * vec2(sin(p.y * 2.1) + sin(p.x * 1.3 + p.y), sin(p.x * 1.9) + sin(p.y * 1.5 - p.x)); vec2 t = texture2D(map, q / size).rg; float s = t.r + t.g, a = smoothstep(.4, .52, s); if (a < .01) discard; vec3 c = mix(pink, blue, smoothstep(.44, .56, t.r / max(s, .01))); float rim = smoothstep(.95, .55, max(t.r, t.g)); gl_FragColor = vec4(c * (1. - rim * .28) + .07 * step(.55, sin(p.x * .7 + sin(p.y * .9)) * sin(p.y * .6)), a * .92); }'
+    }), 0, .02, 0, scene); sheet.visible = false; sheet.renderOrder = -1; let wet = 0;
+    function tin(S) { // one per map. from: which square each dot shows; a dot without a square takes its neighbour, so that the paint runs on under the walls
+      if (tins.has(S.map)) return tins.get(S.map); const P = root.CartModes.plan(S.map), from = new Int16Array(P.at.length), data = new Uint8Array(P.at.length * 4), map = new THREE.DataTexture(data, P.w, P.h, THREE.RGBAFormat); map.magFilter = map.minFilter = THREE.LinearFilter;
+      for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { let k = P.at[j * P.w + i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (k < 0 && i + a >= 0 && i + a < P.w && j + b >= 0 && j + b < P.h) k = P.at[(j + b) * P.w + i + a]; from[(P.h - 1 - j) * P.w + i] = k; }
+      const T = {P, from, data, map}; tins.set(S.map, T); return T;
+    }
+    function coat(S, now) {
+      if (!S.paint) return; const T = tin(S), {from, data, P} = T, cut = S.t < 1 || can.value !== T.map, step = cut ? 255 : Math.ceil(Math.min(.1, Math.max(0, now - wet)) * 2200); wet = now; // it runs out in about a tenth of a second
+      for (let i = 0; i < from.length; i++) { const v = from[i] < 0 ? 0 : S.paint[from[i]]; for (const k of [0, 1]) { const to = v === k + 1 ? 255 : 0, o = i * 4 + k, d = to - data[o]; if (d) data[o] += d > step ? step : d < -step ? -step : d; } }
+      T.map.needsUpdate = true; can.value = T.map; grid.value.set(P.w, P.h); sheet.scale.set(P.w, 1, P.h); sheet.visible = true;
+    }
+
     // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
     const lower = () => { for (const q of flags) q.home.visible = q.g.visible = q.sky.visible = false; };
     function tick(S, V, now, calm, burst, arrows) {
-      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = coins.visible = pools.visible = orb.visible = false; lower(); road.hide(); if (S.mode !== 'ball') seen.on = false; light.visible = G.own !== 0; // your own light would be in your face
+      const G = S.game, own = G.own >= 0 && S.carts[G.own].alive ? V[G.own].g.position : null, bob = calm ? 0 : Math.sin(now * 3) * .1; crown.visible = beam.visible = bomb.visible = arrow.visible = coins.visible = pools.visible = orb.visible = sheet.visible = false; lower(); road.hide(); if (S.mode !== 'ball') seen.on = false; light.visible = G.own !== 0; // your own light would be in your face
       if (S.mode === 'race') road.tick(S, now, calm);
       else if (S.mode === 'ball') bowl(S, now);
+      else if (S.mode === 'paint') coat(S, now);
       else if (S.mode === 'crown') {
         const p = own || {x: G.x, z: G.z, y: root.CartHeight.rest(S.map, G.x, G.z)}; crown.visible = beam.visible = true; crown.position.set(p.x, p.y + (own ? 3.25 + bob * .5 : 1.3 + bob), p.z); crown.scale.setScalar(own ? 1 : 1.6); top.rotation.y = now * 1.4;
         beam.position.set(p.x, p.y, p.z); lightM.color.set(COL.crown); spotM.color.set(COL.crown); if (own && Math.random() < .25) burst(p.x, p.y + 3.4, p.z, COL.crown, 1, 2);
@@ -104,7 +121,7 @@
       const me = S.carts[0], a = arrows && me.alive ? aim(S, me) : null; if (!a) return; const p = V[0].g.position; if (Math.hypot(a.x - p.x, a.z - p.z) < 4) return;
       arrow.visible = true; arrow.position.set(p.x, p.y + .1, p.z); arrow.rotation.y = Math.atan2(a.x - p.x, a.z - p.z); arrowM.color.set(a.col); arrow.scale.setScalar(1 + (calm ? 0 : Math.sin(now * 5) * .04));
     }
-    const hide = () => { road.hide(); for (const g of [crown, beam, bomb, arrow, coins, pools, orb]) g.visible = false; lower(); };
+    const hide = () => { road.hide(); for (const g of [crown, beam, bomb, arrow, coins, pools, orb, sheet]) g.visible = false; lower(); };
     return {tick, hide};
   }
 
@@ -131,6 +148,18 @@
     if (S.mode === 'infect') return {t: me.team ? 'you hunt' : 'stay clean', hot: false};
     return {t: '', hot: false};
   }
+  // how much of the floor a team has, as text. The two never add up to more than 100
+  const part = (S, team) => { const [a, b] = [team, 1 - team].map(t => root.CartModes.share(S, t) * 100); return `${S.over && a !== b && Math.floor(a) === Math.floor(b) ? (Math.floor(a * 100) / 100).toFixed(2) : Math.floor(a)}%`; }; // at the end you have to see who won, also when it was close
+  // the bar on top of a paint match: blue from the left, pink from the right, the clock in the middle. put(S, text) fills it in
+  function bar(el) {
+    const add = k => { const e = document.createElement(k[0]); e.className = k[1]; el.append(e); return e; }, [b, p, B, clock, Q] = [['i', 'blue'], ['i', 'pink'], ['b', 'blue'], ['span', ''], ['b', 'pink']].map(add); let was = '';
+    return (S, time, me) => { const a = part(S, 0), c = part(S, 1), t = a + c + time + me; if (t === was) return; was = t; b.style.width = a; p.style.width = c; B.textContent = a; Q.textContent = c; clock.textContent = time; B.classList.toggle('me', me === 0); Q.classList.toggle('me', me === 1); };
+  }
+  // the painted floor from above, as a small picture
+  function photo(c, S) {
+    const P = root.CartModes.plan(S.map), g = c.getContext('2d'), k = 4; c.width = P.w * k; c.height = P.h * k;
+    for (let i = 0; i < P.n; i++) { g.fillStyle = ['#c9ced8', css('blue'), css('pink')][S.paint[i]]; g.fillRect((P.x[i] - .5 - P.x0) * k, (P.z[i] - .5 - P.z0) * k, k, k); }
+  }
   // the line under the result, for the modes of this file
   function why(S, names) {
     const me = S.carts[0], win = me.place === 1, top = names[S.winner];
@@ -139,10 +168,11 @@
     if (S.mode === 'gold') { const n = c => `${c.pts} ${c.pts === 1 ? 'coin' : 'coins'}`; return win ? `You got ${n(me)}.` : `${top} got ${n(S.carts[S.winner])}, you got ${me.pts}.`; }
     if (S.mode === 'flag') { const a = root.CartModes.score(S, me.team), b = root.CartModes.score(S, 1 - me.team); return `${a} against ${b} flags.${a === b ? ' Wrecks decided it.' : ''}`; }
     if (S.mode === 'ball') { const a = root.CartModes.score(S, me.team), b = root.CartModes.score(S, 1 - me.team); return `${a} against ${b} goals.${a === b ? ' Wrecks decided it.' : ''}`; }
+    if (S.mode === 'paint') return `You painted ${Math.floor(me.pts)} squares.${S.game.x === S.game.z ? ' Same paint, so wrecks decided it.' : ''}`;
     if (S.mode === 'bomb') return win ? 'Everyone else blew up.' : S.over ? `${top} won.` : '';
     const left = root.CartModes.clean(S).length; return me.id === S.game.first ? win ? 'You left only one clean.' : `${left} got away from you.` : win ? left > 1 ? 'You stayed clean.' : 'Last clean cart.' : 'You got infected.';
   }
   // what c.pts says on the board: whole points. In a race the lap, then the place, and at the end the time
   const count = (S, c) => S.mode !== 'race' ? Math.floor(c.pts) : !root.CartModes.done(S, c) ? S.over ? 'Not finished' : root.CartModes.lap(S, c) : S.over ? `${c.sickAt.toFixed(1)} s` : root.CartRaceLook.nth(c.place);
-  root.CartModeLook = {COL, SIDE, css, look, count, words, why, aim};
+  root.CartModeLook = {COL, SIDE, css, look, count, words, why, aim, part, bar, photo};
 })(typeof window !== 'undefined' ? window : globalThis);
