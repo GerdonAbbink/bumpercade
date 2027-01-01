@@ -709,7 +709,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -18.1, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
