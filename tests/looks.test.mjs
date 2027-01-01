@@ -79,7 +79,7 @@ test('no two carts have the same color, and you always get your own', () => {
 
 test('the cube cart is as big as the round one', () => {
   const l = globalThis.CartBody.cells; assert.ok(l.length > 250 && l.length < 600);
-  assert.ok(Math.max(...l.map(c => Math.hypot(c.x, c.z))) < 1.6); for (const p of ['bump', 'paint', 'dark', 'pale', 'lit', 'lamp']) assert.ok(l.some(c => c.p === p), p);
+  assert.ok(Math.max(...l.map(c => Math.hypot(c.x, c.z))) < 1.6); for (const p of ['bump', 'paint', 'dark', 'pale', 'lamp', 'hair', 'skin', 'eye', 'suit', 'legs']) assert.ok(l.some(c => c.p === p), p);
 });
 
 test('every cart is as big as its hit circle, and its hull closes round the back', () => {

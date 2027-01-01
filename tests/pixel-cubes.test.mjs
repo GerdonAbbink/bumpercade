@@ -63,3 +63,9 @@ test('pixel build: the real cart shows before the cubes are gone, and is whole w
   for (let i = 0; i < 25; i++) { fx.pose(v, 1 / 60); fx.tick(1 / 60); } assert.ok(v.all.visible && v.act);
   for (let i = 0; i < 6; i++) { fx.pose(v, 1 / 60); fx.tick(1 / 60); } assert.equal(v.act, null);
 });
+test('the pixel driver sits as low as the racer, and a shade only colors the jacket', () => {
+  const low = d => { v.wear({driver: d}); const a = v.gun.children[0].geometry.attributes.position.array; let m = 9; for (let i = 1; i < a.length; i += 3) m = Math.min(m, a[i]); return m; };
+  assert.ok(low('pixel') <= low('racer') + .01, [low('pixel'), low('racer')].join());
+  const head = shade => { v.wear({driver: 'pixel', shade}); return [...v.head.attributes.color.array].join(); }, all = shade => { v.wear({driver: 'pixel', shade}); return [...v.gun.children[0].geometry.attributes.color.array].join(); };
+  for (const s of ids('shade').slice(1)) { assert.equal(head(s), head('own'), s); assert.notEqual(all(s), all('own'), s); }
+});
