@@ -80,27 +80,28 @@
       stand: () => [1, -1].flatMap(z => [1, -1].map(s => [pipe([[s * .2, -.02, z * .1], [0, .46, z * .1]], .022, 2), 0xc9cfeb])), // the big wheel stands still, only its rim turns
       rim: () => [...[.06, -.06].map(z => [new THREE.TorusGeometry(.36, .02, 5, 24).translate(0, 0, z), PALE]), ...[0, 1, 2, 3].map(i => [box(.72, .025, .025).clone().rotateZ(i * Math.PI / 4), 0xc9cfeb]), ...Array.from({length: 8}, (_, i) => [ball(.075, Math.sin(i * Math.PI / 4) * .37, Math.cos(i * Math.PI / 4) * .37, 0, 1, 1, 1.2, 8), [0xff2a85, 0x22f0ff, GOLD, 0xc6ff3d][i % 4]])]
     }, toys = {}, toy = k => toys[k] || (toys[k] = join(TOY[k]()));
-    const arc = 53 * Math.PI / 180, arcG = new THREE.TorusGeometry(1.36, .13, 6, 30, arc * 2).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + arc), fieldG = new THREE.CylinderGeometry(1.42, 1.36, 1, 30, 1, true, -arc, arc * 2);
+    const arc = 53 * Math.PI / 180, arcG = new THREE.TorusGeometry(1.36, .13, 6, 30, arc * 2).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + arc);
 
     // g stands on the floor. all holds everything that an animation may throw around; body and gun lean in corners
+    const TOW = 5, JUMP = 2.5, FAR = 2.1, carts = []; // TOW: how long the trailer feels, longer = slower in line. JUMP: put somewhere else, so no swing. FAR: how far it turns to a side
     const make = c => {
       const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), gun = new THREE.Group(), round = new THREE.Group(); scene.add(g); g.add(all); all.add(body, gun); body.add(round); body.rotation.order = gun.rotation.order = 'YXZ'; // so that x is always nose up or down
       const paintM = skins.gloss(c), lit = glow(c);
       const first = kit.of('bumper'), base = mesh(first.skirt || kit.rubber, rubberM, 0, 0, 0, round), hull = mesh(first.shell, paintM, 0, 0, 0, round), trim = mesh(first.trim, trimM, 0, 0, 0, round), lamps = mesh(first.lamps, lampM, 0, 0, 0, round);
       const stripes = mesh(first.stripes, stripeM, 0, 0, 0, round), lights = mesh(first.lights, lit, 0, 0, 0, round); let dome = null, orbit = null; // lights keep your color on a skin without paint
-      const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun), pole = mesh(kit.pole, trimM, 0, 0, 0, body); // the pixel cart has no wheel of its own
-      const tip = new THREE.Group(), fire = sparks.make(), string = mesh(stringG, stripeM, 0, 0, 0, tip); body.add(tip, fire); tip.position.set(-CANE.r * 2, CANE.end, CANE.z); tip.rotation.order = 'ZYX'; /* it turns around its string, and the string swings */ fire.position.set(-CANE.r, CANE.y, CANE.z);
+      const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun); // the pixel cart has no wheel of its own
+      const mast = new THREE.Group(), pole = mesh(kit.pole, trimM, 0, 0, 0, mast), tip = new THREE.Group(), fire = sparks.make(), string = mesh(stringG, stripeM, 0, 0, 0, tip); body.add(mast, tip); mast.add(fire); mast.position.z = CANE.z; tip.rotation.order = 'ZYX'; /* it turns around its string, and the string swings */ fire.position.set(0, CANE.y, -CANE.r);
       const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: new THREE.Group(), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
       const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice, tops.ball); for (const t in tops) tops[t].position.y += HANG[t]; for (const [s, l] of [[1, .22], [-1, .4]]) { const o = mesh(stringG, stripeM, 0, .1, 0, tops.dice); o.scale.y = Math.hypot(.26, l) / .17; o.rotation.z = s * Math.atan2(.26, l); } mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
       // the white bumper marks the part you ram with
-      const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide}), arcO = mesh(arcG, shM, 0, .5, 0, sh); mesh(fieldG, shF, 0, 1, 0, sh);
+      const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), arcO = mesh(arcG, shM, 0, .5, 0, sh);
       const stars = new THREE.Group(); g.add(stars); for (let k = 0; k < 4; k++) mesh(starG, starM, Math.sin(k * 1.57) * .95, 2.75, Math.cos(k * 1.57) * .95, stars);
       const shade = mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: 0, transparent: true, opacity: .65, depthWrite: false}), 0, .03, 0, g);
       const halo = mesh(new THREE.PlaneGeometry(5.4, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: disc, color: c, ...add, opacity: .3}), 0, .04, 0, g);
       const guard = mesh(new THREE.SphereGeometry(1.9, 14, 10), glow(0xffffff, {...add, opacity: .14}), 0, 1, 0, g);
 
       let now = c, vox = null, voxB = null;
-      const v = {g, all, body, gun, sh, shM, stars, guard, tip, big, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
+      const v = {g, all, body, gun, sh, shM, stars, guard, tip, mast, turn: 0, big, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
       v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, gold: GOLD, rubber: 0x241740, heart: 0xff4f8a}[p];
       // The cubes for those effects, each with its color c: the cart and the driver that you see, whatever you wear. The places are worked out once for each look
@@ -109,21 +110,22 @@
         if (!shapes.has(id)) {
           const l = [], part = (o, tone, k = 1, at = [0, 0, 0]) => { if (!o.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes; l.push({pos: a.position.array, col: tone === 'own' ? a.color.array : null, uv: a.uv && a.uv.array, tone, k, at}); };
           if (!pix) { part(hull, 'paint', 1.5); part(base, 'rubber'); part(trim, 'own'); part(lamps, 'lamp', 4); part(lights, 'lit', 1.5); part(stripes, 'pale', 2); part(arcO, 'bump', 2, [0, .5, 0]); }
-          else { part(steer, 'own'); part(pole, 'own', 2); }
+          else part(steer, 'own');
+          part(pole, 'own', 2, [0, 0, CANE.z]);
           part(man, 'own'); part(manLit, 'lit', 2);
-          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: -CANE.r * 2 + i * S, y: CANE.end + HANG[v.look.top] + j * S, z: CANE.z, p}));
+          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: i * S, y: CANE.end + HANG[v.look.top] + j * S, z: CANE.z - CANE.r * 2, p}));
           shapes.set(id, [...pix ? cells.filter(q => !q.d) : [], ...cubed(l), ...extra]);
         }
         return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : q.p === 'paint' && v.look.skin === 'rainbow' ? K.setHSL(q.u % 1, 1, .58).getHex() : v.tone(q.p)}));
       };
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };
       const cubes = (l, m, p) => { const o = new THREE.InstancedMesh(cubeG, m, l.length); l.forEach((q, i) => o.setMatrixAt(i, M4.makeTranslation(q.x, q.y, q.z))); o.frustumCulled = false; p.add(o); return o; };
-      v.tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(skins.GLOW); for (const m of [lit, shF, halo.material]) m.color.set(n); dye(); };
+      v.tint = n => { if (n === now) return; now = n; paintM.color.set(n); paintM.emissive.set(n).multiplyScalar(skins.GLOW); for (const m of [lit, halo.material]) m.color.set(n); dye(); };
       v.color = () => now;
       v.paint = () => hull.material; v.kit = kit; v.shape = first; // for pieces that roll away
       v.wear = l => {
         const k = v.look = root.CartLooks.clean(l), pix = k.skin === 'pixel', shade = root.CartLooks.find('shade', k.shade).hex, d = driver(k.driver, shade);
-        v.dress = root.CartDrivers.tones(k.driver, shade); v.head = d.head; man.geometry = d.all; man.material = k.driver === 'pixel' ? cubeM : trimM; manLit.geometry = d.lit; steer.visible = pix && k.driver !== 'pixel'; pole.visible = pix;
+        v.dress = root.CartDrivers.tones(k.driver, shade); v.head = d.head; man.geometry = d.all; man.material = k.driver === 'pixel' ? cubeM : trimM; manLit.geometry = d.lit; steer.visible = pix && k.driver !== 'pixel';
         if (pix && !vox) { vox = cubes(parts, new THREE.MeshLambertMaterial({emissive: 0x16141f}), body); const m = new THREE.MeshLambertMaterial(); voxB = cubes(bump, m, sh); voxB.onBeforeRender = () => { m.color.copy(shM.color); m.emissive.copy(shM.color).multiplyScalar(.4); }; }
         if (vox) vox.visible = voxB.visible = pix; round.visible = arcO.visible = !pix; dye();
         const m = skins.mats[k.skin] || paintM; hull.material = m; const q = v.shape = kit.of(k.skin); hull.geometry = q.shell; trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; stripes.visible = !!q.stripes; base.geometry = q.skirt || kit.rubber;
@@ -131,9 +133,17 @@
         if (k.top === 'wheel') { tops.wheel.geometry = toy('stand'); big.geometry = toy('rim'); } else if (TOY[k.top]) tops[k.top].geometry = toy(k.top); // built when somebody first wears it
         for (const t in tops) tops[t].visible = t === k.top; string.visible = k.top !== 'ball' && k.top !== 'dice'; tip.rotation.set(0, 0, 0);
       };
-      v.wear(null); return v;
+      // The pole turns loose, like a trailer behind the cart: it keeps its own direction and comes in line while you drive straight. Never so far that it hits the driver
+      let arm = null, ax = 0, az = 0;
+      v.tow = () => {
+        const h = body.rotation.y, x = g.position.x - Math.sin(h) * -CANE.z, z = g.position.z - Math.cos(h) * -CANE.z;
+        if (arm === null || Math.hypot(x - ax, z - az) > JUMP) arm = h; else arm = Math.atan2(x - ax + Math.sin(arm) * TOW, z - az + Math.cos(arm) * TOW);
+        const off = Math.atan2(Math.sin(arm - h), Math.cos(arm - h)), a = Math.max(-FAR, Math.min(FAR, off)); arm = h + a; ax = x; az = z;
+        mast.rotation.y = a; tip.position.set(-Math.sin(a) * CANE.r * 2, CANE.end, CANE.z - Math.cos(a) * CANE.r * 2); tip.rotation.y = v.turn + a;
+      };
+      v.wear(null); v.tow(); carts.push(v); return v;
     };
-    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: stars drift, planets go round, the rainbow turns
+    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const v of carts) v.tow(); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: stars drift, planets go round, the rainbow turns
     return make;
   }};
 })(typeof window !== 'undefined' ? window : globalThis);
