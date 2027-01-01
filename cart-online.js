@@ -35,6 +35,8 @@
 #tvSet span{color:var(--mut)}
 #tvDay{color:var(--l);font-weight:700;font-size:14px;letter-spacing:.04em}
 #tvId{position:fixed;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));z-index:7;font-weight:700;font-size:18px;letter-spacing:.14em;color:var(--l);text-shadow:0 1px 4px #000;pointer-events:none}
+#tvBack{position:fixed;left:calc(16px + var(--sl));top:calc(14px + var(--st));z-index:7;transition:opacity .2s}#tvBack[hidden]{display:none}
+#tvBack.quiet{opacity:0;visibility:hidden}#tvBack.sure{background:var(--p);border-color:var(--p);color:#070712}
 body.tv #hud,body.tv #top,body.tv #bank,body.tv #inst{display:none!important}
 body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:44px}#who li button{margin-left:auto}#who button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -51,7 +53,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
 #menu[data-page=room]{grid-template-rows:minmax(0,1fr);overflow:hidden}#room{height:100%;grid-template-rows:auto minmax(0,1fr)}#room .two{min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#room .box{min-height:0;overflow:auto;overscroll-behavior:contain}#room #start{position:sticky;bottom:0;z-index:1}#room #who{margin:4px 0}}
 @media (max-width:740px) and (orientation:landscape){#room :is(#maps,#modes,#rules) button{font-size:13px;letter-spacing:0;padding:0 2px;flex-basis:40%}#pub{gap:6px}#pub .row button{font-size:13px}#pub #fresh{padding:0 8px;font-size:13px}}</style>`);
   $('menu').insertAdjacentHTML('beforeend', '<section class="page" id="mp"><div class="bar"><button class="b back" id="back">Back</button><h1>Multiplayer</h1><div id="rec"></div></div><div id="net"></div></section><section class="page" id="room"></section>');
-  document.body.insertAdjacentHTML('beforeend', '<div id="tvBox" hidden><div class="in"><div id="tvBig"></div><div id="tvSlots"></div><ul id="tvWho"></ul><div id="tvDay" hidden></div><div id="tvSet"></div></div></div><div id="tvId" hidden></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="tvBox" hidden><div class="in"><div id="tvBig"></div><div id="tvSlots"></div><ul id="tvWho"></ul><div id="tvDay" hidden></div><div id="tvSet"></div></div></div><div id="tvId" hidden></div><button class="b" id="tvBack" type="button" hidden>Back</button>');
 
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
@@ -111,7 +113,17 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
       el('div', '', {className: 'box'}, el('div', '', {id: 'pub'}, friends ? tabs() : el('b', 'Public Lobbies', {}, el('small', '', {id: 'live'})), el('button', 'Refresh', {id: 'fresh', className: 'b', onclick() { refresh(); if (friends && tab === 'friends') friends.load(); }})), friends && tab === 'friends' ? friends.el : el('div', '', {id: 'list'})));
     drawList();
   }
-  function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
+  function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; $('tvBack').hidden = true; calmBack(); document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
+  // the way back from TV mode: a button and Esc. In a match it only shows when the mouse moves or a key goes down. Leaving closes the room, so with phones in it you press twice
+  let backT = 0, sureT = 0;
+  function calmBack() { clearTimeout(sureT); sureT = 0; const b = $('tvBack'); b.textContent = 'Back'; b.classList.remove('sure'); }
+  function showBack() { const b = $('tvBack'); b.hidden = false; b.classList.toggle('quiet', !!G.net && !backT && !sureT); }
+  function wakeBack() { if (!tv || !host) return; clearTimeout(backT); backT = setTimeout(() => { backT = 0; if (tv && host) showBack(); }, 3000); showBack(); }
+  function tvLeave() {
+    if (!tv || !host) return;
+    if (!phonesIn().length || sureT) return leave();
+    const b = $('tvBack'); b.textContent = 'Press again to close the room'; b.classList.add('sure'); sureT = setTimeout(() => { calmBack(); if (tv && host) showBack(); }, 4000); wakeBack();
+  }
   function phonesIn() { return [...people].filter(([id]) => id); }
   const PAL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff, 0x35f0a0, 0xd08a5a], hex = n => '#' + n.toString(16).padStart(6, '0'), SKILL = ['Easy', 'Normal', 'Hard'];
   function tvCols() {
@@ -146,6 +158,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     const playing = !!G.net, list = phonesIn(), code = R && R.code || '';
     const showMenu = on => { if ($('menu').hidden === !on) return; $('menu').hidden = !on; };
     document.body.classList.add('tv'); document.body.classList.toggle('tvplay', playing || list.length > 0);
+    showBack();
     if ($('tvId')) { $('tvId').textContent = code; $('tvId').hidden = !list.length && !playing; }
     if (state === 'wait') { showMenu(true); if (G.page !== 'home') G.go('home'); $('tvBox').hidden = false; $('tvBig').textContent = '…'; $('tvWho').textContent = ''; $('tvSlots').textContent = ''; $('tvSet').textContent = ''; $('tvDay').hidden = true; return; }
     if (playing) { $('tvBox').hidden = true; showMenu(false); $('hud').hidden = true; return; }
@@ -237,7 +250,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
         close(why) {
           if (!up) return done(why);
           if (why === 'host-left' && info.pub) left = {code: R.code, map: info.map, mode: info.mode, auto: info.auto, rules: info.rules, laps: info.laps, golds: info.golds, at: Date.now()};
-          R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(true); if (wasTv) G.go('home'); else page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
+          R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(true); if (wasTv) { draw(); G.go('home'); } else page(left ? 'The host left. Press Keep playing to go on with the others.' : WHY[why] || WHY.lost);
         }
       };
       R = CartRoom.room({base, code, host: asHost, name: tv ? 'TVHost' : myName(), who: device(), uid: G.account && G.account.user && G.account.user.uid, tv: tv && asHost, on});
@@ -256,7 +269,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     const Tv = window.CartTv, wide = innerWidth, high = innerHeight, coarse = matchMedia('(pointer:coarse)').matches;
     if (!Tv || !Tv.desk({w: wide, h: high, coarse, ua: navigator.userAgent, touch: navigator.maxTouchPoints | 0})) return;
     let why = 'taken'; for (let i = 0; i < 4 && why === 'taken'; i++) why = await connect(true, Y.code(), {tv: true, pub: false, map: fits(G.map, G.kind), mode: G.kind, laps: G.laps, golds: G.golds, skill: G.skill});
-    if (why) { tv = false; hideTv(); G.go('home'); const lead = document.getElementById('lead'); if (lead) { lead.textContent = WHY[why] || WHY.lost; lead.hidden = false; } }
+    if (why) { tv = false; state = 'off'; draw(); G.go('home'); const lead = document.getElementById('lead'); if (lead) { lead.textContent = WHY[why] || WHY.lost; lead.hidden = false; } }
   }
   // Press an open room: be its host, or join the player who was faster. No seat there: a public room of your own
   async function playOpen(r) {
@@ -272,7 +285,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     if (r && !await connect(false, r.code)) return;
     playOpen(openRooms()[0]);
   }
-  function leave() { if (R) R.leave(); R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(); queryUsed = true; dropRoomQuery(); if (wasTv) G.go('home'); else page(); }
+  function leave() { if (R) R.leave(); R = H = null; stopClock(); const wasTv = tv; tv = false; hideTv(); state = wasTv ? 'off' : 'page'; G.stopNet(); queryUsed = true; dropRoomQuery(); if (wasTv) { draw(); G.go('home'); } else page(); }
 
   /* between two rounds of an open room */
   function clock() { if (nextAt) for (const e of document.querySelectorAll('.next')) e.textContent = `Next round in ${Math.max(0, Math.ceil((nextAt - Date.now()) / 1000))}`; }
@@ -337,6 +350,9 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   $('golds').addEventListener('click', () => { if (tv && boss() && !host) sendCfg(); });
   $('laps').addEventListener('click', () => { if (tv && boss() && !host) sendCfg(); });
   $('goOn').onclick = () => page(); $('back').onclick = () => { state = 'off'; oops = ''; queryUsed = true; dropRoomQuery(); draw(); G.go('home'); };
+  $('tvBack').onclick = tvLeave; addEventListener('pointermove', wakeBack, {passive: true}); addEventListener('pointerdown', wakeBack, {passive: true});
+  // before the page hears it: a key on the TV never pauses the match
+  addEventListener('keydown', e => { if (!tv || !host) return; if (e.code === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) tvLeave(); } else wakeBack(); }, true);
   addEventListener('pagehide', () => { if (R) R.leave(); });
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room') return; if (tv && host) { if (!G.net && H) { ended(); draw(); } return; } if ($('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});

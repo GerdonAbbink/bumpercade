@@ -91,3 +91,10 @@ test('the page has TV mode on desktop, hub count only in a match, VERSION 25', (
   assert.match(read('server/worker.js'), /searchParams\.get\('tv'\) === '1'/);
   assert.match(read('cart-room.js'), /tv=1/);
 });
+
+test('TV mode has a way back: a button and Esc, twice with phones in the room', () => {
+  const online = read('cart-online.js');
+  assert.match(online, /id="tvBack"/); assert.match(online, /\$\('tvBack'\)\.onclick = tvLeave/);
+  assert.match(online, /e\.code === 'Escape'[^\n]*tvLeave\(\)/);
+  assert.match(online, /if \(!phonesIn\(\)\.length \|\| sureT\) return leave\(\)/);
+});
