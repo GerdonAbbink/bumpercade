@@ -181,7 +181,7 @@
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
-      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(S, px, pz, dx, dz, S.rad * .9, c.y), q = danger(S, {x: px + dx * 5, z: pz + dz * 5});
+      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(S, px, pz, dx, dz, S.rad * .9, MAPS[S.map].decks ? c.y : 0), q = danger(S, {x: px + dx * 5, z: pz + dz * 5});
       let s = Math.cos(i * .44) * 2 - Math.max(0, 7 - room) * .55 - Math.max(0, 6 - q.d) * .3 * K.care;
       if (q.d < 1 && q.d < own.d) s -= 3;
       if (s > best) { best = s; bw = w; }
@@ -189,7 +189,7 @@
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
     const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
-    if (Math.abs(T.y - c.y) < HIGH.TALL && c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if ((!MAPS[S.map].decks || Math.abs(T.y - c.y) < HIGH.TALL) && c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     if (c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && GAME.shoots(S, c) && r() < K.ram * dt * 3) I.ram = true;
     if (c.shockT > 0 && c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && foes.some(o => waved(S, c, o) && o.prot <= 0 && o.immT <= 0 && Math.hypot(o.x - c.x, o.z - c.z) < 8) && danger(S, {x: c.x + Math.sin(c.head) * 6, z: c.z + Math.cos(c.head) * 6}).d > 2 && r() < K.ram * dt * 3) I.ram = true; // the ring hits all around, so it need not aim
     if (S.mode === 'race') { I.mx *= K.pace; I.mz *= K.pace; }
