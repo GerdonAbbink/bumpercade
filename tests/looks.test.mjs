@@ -4,6 +4,7 @@ import '../cart-style.js';
 import '../cart-looks.js';
 import '../cart-model.js';
 import '../cart-drivers.js';
+import '../cart-sparks.js';
 import '../cart-body.js';
 import '../cart-sfx.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
