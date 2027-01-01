@@ -26,7 +26,7 @@
   const HUNT = {fast: 1.1, clean: 1.08}; // how fast the first hunter is as long as it is alone, and how fast a clean cart is once there are more hunters
   // start: coins you begin with. floor: coins that lie there at the start, and new ones only come while there are fewer. every: seconds between new coins, with 5 carts. most: never more on the floor
   // ram, wreck: which part of your coins you drop, and the least and the most. wait: seconds before a dropped coin can be taken. step: coins lie on a fine grid, so that an online message can say exactly where
-  const GOLD = {start: 5, floor: 12, every: 1, most: 40, ram: [.2, 2, 8], wreck: [.5, 3, 15], wait: .5, reach: 2, step: .02};
+  const GOLD = {start: 5, floor: 12, every: 1, most: 40, ram: [.1, 2, 8], wreck: [.3, 3, 15], wait: .5, reach: 2, step: .02};
   // reach: how near you have to be to take or bring back a flag. base: how near your own base you score. slow: how fast a cart with a flag is. wait: seconds before a dropped flag can be taken
   // home: seconds until a dropped flag goes home by itself. pay, save: the style for a flag, and for bringing back your own
   const FLAG = {win: 3, reach: 2.4, base: 3.4, slow: .92, wait: .6, home: 12, pay: 300, save: 50};
