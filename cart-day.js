@@ -12,5 +12,6 @@
   const name = now => { const k = mode(now), names = root.CartSim && root.CartSim.MODES; return names && names[k] ? names[k].name : k; };
   const line = (now = Date.now()) => `Mode of the day: ${name(now)}, +25% style`;
   const short = (now = Date.now()) => `${name(now)} +25%`; // for the thin line on home
-  root.CartDay = {MODES, utc, hash, mode, on, boost, line, short};
+  const tag = (m, now = Date.now()) => on(m, now) ? '+25%' : ''; // the badge on a mode button
+  root.CartDay = {MODES, utc, hash, mode, on, boost, line, short, tag};
 })(typeof window !== 'undefined' ? window : globalThis);
