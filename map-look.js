@@ -54,14 +54,17 @@
       }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic}));
     }
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
+    // how high the floor along a side of the map gets, so that a wall also stands on a deck
+    const tall = (map, s) => { let h = 0; if (map.decks) for (let i = .5; i < s.len; i++) { const x = s.x + s.ux * i + s.nx * .5, z = s.z + s.uz * i + s.nz * .5, H = root.CartHeight, id = Object.keys(M.MAPS).find(k => M.MAPS[k] === map); h = Math.max(h, H.ground(id, x, z, H.roofed(id, x, 0, z, 0) ? 0 : 99)); } return h > 1 ? h : 0; };
     // o: paints (one color, or more that take turns), foot and top (the strips below and on top), post, high. more(g, long, i) puts extra things on a wall that is not red
     function walls(map, {paints, foot, top, post, high = 1.3, more}) {
       const all = group();
       map.sides.forEach((s, i) => {
-        const {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
+        const up = tall(map, s), {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
+        g.position.y = up; if (up) mesh(box(outer, up + .6, 1), F(foot), 0, -up / 2 - .3, 0, g);
         if (s.kind !== 1) { mesh(box(outer, high + .6, 1), F(paints[i % paints.length]), 0, high / 2 - .3, 0, g); mesh(box(outer, .3, 1.1), F(foot), 0, .15, 0, g); mesh(box(outer, .16, 1.12), G(top), 0, high + .08, 0, g); if (more) more(g, long, i, s); }
         else { mesh(box(outer, 1.1, 1), F(0x4a1030), 0, -.05, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(box(s.len + .1, .12, .12), G(0xff3355), 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
-        const p = map.sides[s.prev]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45; mesh(cyl(.55, .65, 3.6, 8), F(post), x, 1.2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3, z, all); }
+        const p = map.sides[s.prev]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45, h = Math.max(up, tall(map, p)); mesh(cyl(.55, .65, 3.6 + h, 8), F(post), x, 1.2 + h / 2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6 + h, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3 + h, z, all); }
       });
       fuse(all);
     }
@@ -78,6 +81,16 @@
         if (high > 0) mesh(box(a * 2, .14, .14), rim, 0, high, l - .05, g);
       }
     }
+    // the high floors: a block with a light top and a bright rim, so that you see where it ends. A bridge is thin, and turns see-through when you drive under it. Gives what to call each frame
+    function decks(map, side, top, rim) {
+      const all = group(), roof = [flat(side, {transparent: true}), flat(top, {transparent: true}), glow(rim, {transparent: true})], same = (x, z, h) => map.decks.some(d => d[4] === h && root.CartHeight.inside(d, x, z)), bridges = group();
+      for (const [x, z, w, d, h, thin] of map.decks) {
+        const p = thin ? bridges : all, [a, b, c] = thin ? roof : [F(side), F(top), G(rim)]; mesh(box(w - .1, thin ? .5 : h, d - .1), a, x, thin ? h - .3 : h / 2 - .05, z, p); mesh(box(w, .1, d), b, x, h - .05, z, p);
+        for (const s of [1, -1]) { if (!same(x + s * (w / 2 + .5), z, h)) mesh(box(.18, .22, d), c, x + s * w / 2, h - .06, z, p); if (!same(x, z + s * (d / 2 + .5), h)) mesh(box(w, .22, .18), c, x, h - .06, z + s * d / 2, p); }
+      }
+      fuse(all); let on = 1;
+      return (S, dt) => { const c = S.carts && S.carts[0], low = c && c.alive && !document.body.classList.contains('tv') && root.CartHeight.roofed(S.map, c.x, c.y, c.z); on += ((low ? .22 : 1) - on) * Math.min(1, dt * 8); for (const m of roof) { m.opacity = on; m.depthWrite = on > .95; } };
+    }
     // the wall of each pit, and a line around its edge: red when falling in costs you, blue when you just land
     function pits(map, wall, deck) {
       const wallM = flat(wall, {side: THREE.DoubleSide});
@@ -92,7 +105,7 @@
     const pops = (posts, dt) => posts.forEach(p => { p.t = Math.max(0, p.t - dt * 4); p.g.scale.set(1 + p.t * .18, 1 - p.t * .1, 1 + p.t * .18); });
 
     /* ---------- the maps themselves: map-scenes.js ---------- */
-    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, sky, span: () => W, land: o => into.add(o)});
+    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, decks, sky, span: () => W, land: o => into.add(o)});
 
     /* ---------- lines that carts leave: scratches on ice, wet streaks on dry floor ---------- */
     const N = 480, lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, 1).rotateX(UP), glow(0xffffff, add), N), line = Array.from({length: N}, () => ({t: 0})), O = new THREE.Object3D(), K = new THREE.Color(); let li = 0;

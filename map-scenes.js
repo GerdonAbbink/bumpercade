@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   root.MapScenes = (THREE, kit) => {
-    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
+    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, decks, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
 
     /* ---------- parts that more maps use ---------- */
     const ground = m => mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), m, 0, -.6, 0);
@@ -486,7 +486,7 @@
           map.bases.forEach(([x, z], i) => { g.strokeStyle = i ? '#ff2a85' : '#22c8ff'; g.lineWidth = .5; g.beginPath(); g.arc(x, z, 9, 0, 7); g.stroke(); }); circle(g, 5, '#ffffffcc', .3);
         });
         ground(F(0x8b95a8)); walls(map, {paints: [0xf2f4f8, 0xe2e6ee], foot: 0x4a5670, top: 0xffcf3a, post: 0x4a5670});
-        const posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4])), stuff = group();
+        ramps(map, 0x5a6a8c, 0x868e9e); const high = decks(map, 0x5a6a8c, 0x868e9e, 0xffcf3a), posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4])), stuff = group();
         for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.3, d), F(0x5a6a8c), x, .65, z, stuff); mesh(box(w + .12, .16, d + .12), G(0xffcf3a), x, 1.36, z, stuff); for (const q of [-.3, 0, .3]) { const c = all[Math.round(q * 3 + 1 + (z > 0 ? 1 : 0))]; mesh(cyl(.7, .7, 1, 14), F(0xe8ecf4), x + q * w, 1.9, z, stuff); mesh(cyl(.72, .72, .5, 14), F(c), x + q * w, 1.9, z, stuff); } }
         // a giant can: a tin with a colored band, paint up to the rim and drips down the side
         const can = (x, z, s, c) => { const g = group(x, -.6, z, stuff); mesh(cyl(5 * s, 5 * s, 11 * s, 24), F(0xd8dee8), 0, 5.5 * s, 0, g); mesh(cyl(5.08 * s, 5.08 * s, 5 * s, 24), F(c), 0, 5 * s, 0, g); mesh(new THREE.TorusGeometry(5 * s, .3 * s, 6, 28).rotateX(UP), F(0xffffff), 0, 11 * s, 0, g); mesh(cyl(4.7 * s, 4.7 * s, .2, 24), G(c), 0, 11.1 * s, 0, g); for (let i = 0; i < 7; i++) { const a = i * .9, l = (1.5 + i * 37 % 5 * .5) * s; mesh(cyl(.5 * s, .5 * s, l, 8), G(c), Math.sin(a) * 5 * s, 11 * s - l / 2, Math.cos(a) * 5 * s, g); } };
@@ -495,7 +495,42 @@
         for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 20; mesh(box(20, 16, 14), F(i % 2 ? 0xc4604a : 0xb5533f), x, 7, s * 78, stuff); const roof = mesh(box(19.6, 1, 15), F(0x4a5670), x, 18, s * 78, stuff); roof.rotation.z = .3; mesh(box(12, 4, .3), G(0xcfefff), x, 8, s * 70.8, stuff); } fuse(stuff);
         const sign = paint(512, 128, g => { lay(g, 512, 128, '#20243a', 'PAINT YARD', 84, '#ffcf3a'); g.fillStyle = '#22c8ff'; g.fillRect(0, 0, 256, 10); g.fillStyle = '#ff2a85'; g.fillRect(256, 0, 256, 10); });
         for (const s of [1, -1]) { const g = group(0, 20, s * 66); g.rotation.y = s > 0 ? Math.PI : 0; board(36, 9, sign, 0, 0, 0, g); }
-        return {posts, fog: 0xbcd6ee, light: [0xffffff, 0xa4b0c4, 1, 0xfff4dc, .6], tick() {}};
+        return {posts, fog: 0xbcd6ee, light: [0xffffff, 0xa4b0c4, 1, 0xfff4dc, .6], tick(S, dt) { high(S, dt); }};
+      },
+      /* ---------- SKY FAIR: a round fair on top of the clouds, with a big stage in the middle ---------- */
+      sky(map) {
+        const W = span(), all = [0xff8ac2, 0xffd166, 0x7fd8ff, 0xb79cff];
+        sky([[0, '#3f6fe0'], [.35, '#86b8ff'], [.5, '#ffe3f2'], [.56, '#fff6fb'], [1, '#dfeaff']]);
+        floor(map, g => { // sun rays in soft colors
+          for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#f3ead8' : '#e6dcf0'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 44, i / 24 * TAU, (i + 1.03) / 24 * TAU); g.fill(); }
+          circle(g, 29, '#ffffffcc', .4); circle(g, 20, '#c9b8e6', .3); for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; star(g, Math.sin(a) * 31.5, Math.cos(a) * 31.5, .8, '#d8b45a'); }
+          map.bases.forEach(([x, z], i) => { g.strokeStyle = i ? '#ff2a85' : '#22c8ff'; g.lineWidth = .5; g.beginPath(); g.arc(x, z, 9, 0, 7); g.stroke(); });
+        });
+        walls(map, {paints: [0xfff4fa, 0xe8dcff], foot: 0x8f7cc8, top: 0xffd166, post: 0x8f7cc8}); ramps(map, 0x8f7cc8, 0x9c90a0); const high = decks(map, 0x9d8ad6, 0x9c90a0, 0xff8ac2), posts = map.posts.map((p, i) => post(p, all[i], all[(i + 1) % 4]));
+        // clouds all around and below, balloons, tents on their own clouds, and two big wheels
+        const puffs = group(), white = F(0xffffff), pale = F(0xe6eefc); ringed(18, (x, z, a, i) => cloud(x * (52 + i % 3 * 9), -6 - i % 2 * 3, z * (52 + i % 3 * 9), 1.3 + i % 3 * .3, i % 2 ? white : pale, puffs)); ringed(12, (x, z, a, i) => cloud(x * 110, 8 + i % 4 * 9, z * 110, 2.2, white, puffs)); mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), pale, 0, -14, 0, puffs);
+        ringed(8, (x, z, a, i) => { const r = 50, g = group(x * r, 0, z * r, puffs); mesh(cyl(4.4, 4.4, 4, 12), F(i % 2 ? 0xffffff : 0xfff0d8), 0, 0, 0, g); mesh(new THREE.ConeGeometry(5.4, 4.4, 12), F(all[i % 4]), 0, 4.2, 0, g); mesh(ball(.5, 8), G(0xffd166), 0, 6.7, 0, g); }, .5); fuse(puffs);
+        const fly = Array.from({length: 5}, (_, i) => { const g = group(); mesh(new THREE.SphereGeometry(4, 14, 12), F(all[i % 4]), 0, 0, 0, g).scale.y = 1.15; mesh(cyl(.9, .7, 1.2, 8), F(0x9a6a3c), 0, -7, 0, g); for (const s of [1, -1]) mesh(box(.1, 3.4, .1), F(0xffffff), s * .7, -5, 0, g); fuse(g, true); return g; });
+        const turn = [1, -1].map(s => bigWheel(s * 30, 16, s * 74, 15, all, 0xff8ac2, 0x8f7cc8));
+        return {posts, fog: 0xe6ecff, light: [0xffffff, 0xd8c8e8, 1, 0xfff0dc, .55], tick(S, dt, now) { high(S, dt); for (const f of turn) f(now); fly.forEach((g, i) => { const a = now * .03 + i * 1.257; g.position.set(Math.sin(a) * 66, 20 + i * 3 + Math.sin(now * .5 + i), Math.cos(a) * 66); }); }};
+      },
+      /* ---------- CANAL WORKS: an empty canal between two high banks, with old brick works around it ---------- */
+      canal(map) {
+        const W = span(), BRICK = 0xb5604a, STONE = 0x8a8070;
+        sky([[0, '#2a7fb8'], [.35, '#7cc0e0'], [.5, '#fdeccb'], [.56, '#c9b08c']]);
+        floor(map, g => { // the bed of the canal: wet stones, with a line where the water was
+          for (let z = -W; z < W; z += 2) for (let x = -W; x < W; x += 4) { const o = z / 2 % 2 ? 2 : 0; g.fillStyle = ['#a9b4b0', '#a0aca9', '#b2bbb5'][Math.abs(x * 3 + z * 5) % 3]; g.fillRect(x + o, z, 3.9, 1.9); }
+          g.fillStyle = '#6aa7a040'; g.fillRect(-9, -W, 18, W * 2); for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? '#ffffff22' : '#4a6a5a30'; g.fillRect((i * .618 % 1 - .5) * 32, (i * .381 % 1 - .5) * 60, .8, .2); }
+        });
+        ground(F(0x7fa05a)); walls(map, {paints: [0xe8dcc4, 0xdccdb0], foot: 0x8a5a48, top: 0x3fb8a8, post: 0x5a4a44}); ramps(map, 0x8a5a48, STONE); const high = decks(map, BRICK, STONE, 0x3fe0cc), posts = map.posts.map((p, i) => post(p, i ? 0xffb03a : 0x3fe0cc, i ? 0xc4503c : 0x2a8a80));
+        // brick works with chimneys behind both banks, trees, and water where the canal goes on
+        const town = group(); for (const s of [1, -1]) {
+          for (let i = 0; i < 5; i++) { const z = (i - 2) * 17, h = 9 + i * 7 % 5; mesh(box(13, h, 14), F(i % 2 ? 0xa8543f : BRICK), s * 56, h / 2 - .6, z, town); const r = mesh(new THREE.ConeGeometry(10.4, 5, 4), F(0x5a4a5a), s * 56, h + 1.9, z, town); r.rotation.y = Math.PI / 4; for (const q of [-4, 0, 4]) mesh(box(.3, 2.4, 2), G(0xffe9a8), s * 49.4, h * .62, z + q, town); }
+          for (const z of [-26, 9]) { mesh(cyl(1.5, 2.3, 30, 10), F(0x9a4a3a), s * 68, 14, z, town); mesh(cyl(1.8, 1.8, 1.4, 10), F(0xf2e6d2), s * 68, 28, z, town); }
+          mesh(box(32, .2, 90), F(0x3f9fb4), 0, -.3, s * 78, town); for (const q of [1, -1]) { mesh(box(3, 4, 90), F(BRICK), q * 17.5, 1, s * 78, town); for (let i = 0; i < 4; i++) tree(q * (25 + i % 2 * 5), s * (42 + i * 11), 1.3, town); }
+          const boat = group(s * 5, 0, s * 52, town); mesh(box(5, 1.8, 13), F(s > 0 ? 0x2a6ab0 : 0xb03a5a), 0, .6, 0, boat); mesh(box(3.6, 2, 5), F(0xfff3dc), 0, 2.4, s * 2, boat); mesh(box(4.2, .3, 5.6), F(0x3a3040), 0, 3.5, s * 2, boat);
+        } fuse(town);
+        return {posts, fog: 0xdccfb4, light: [0xfff4e0, 0x8a8a74, 1, 0xffe0b0, .65], tick(S, dt) { high(S, dt); }};
       },
       toys(map) {
         const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];

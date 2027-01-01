@@ -158,7 +158,7 @@
   }
   // the ball rolls, and carts and walls push it. A guest plays this too, because it is only movement
   function roll(S, dt) {
-    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail, c.team, c); return; }
+    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail, c.team, c, c.y); return; }
     if (S.mode !== 'ball') return; const f = Math.exp(-GOAL.drag * dt), b = {...S.ball}, G = S.game; b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.z += b.vz * dt; S.ball = b;
     for (const c of S.carts) {
       if (!c.alive) continue; let nx = b.x - c.x, nz = b.z - c.z; const d = Math.hypot(nx, nz) || .01, o = GOAL.r + S.rad - d; if (o <= 0) continue;
@@ -213,39 +213,41 @@
   // The floor is cut in squares of 1 by 1. S.paint has one number for each square that you can paint: 0 is clean, 1 is blue, 2 is pink. It is changed inside, so only C.copy makes a real copy
   // S.game here: x and z are how many squares blue and pink have now. c.pts: how many squares this cart painted that were not of its team
   const plans = new Map();
-  // the squares of a map: x0, z0 the corner, w, h how many, at: the number of each square or -1, n how many you can paint, x, z: their middles
+  // the squares of a map: x0, z0 the corner, w, h how many, at: the number of each square or -1, n how many you can paint, x, z: their middles, y: how high they are
+  // at has two floors after each other: first the ground, also under a bridge, then the ramps and the decks
   function plan(map) {
-    if (plans.has(map)) return plans.get(map); const M = root.CartMaps.MAPS[map], X = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[0])))), Z = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[1])))), w = X * 2, h = Z * 2, at = new Int16Array(w * h).fill(-1), x = [], z = [];
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const a = i - X + .5, b = j - Z + .5; if (root.CartMaps.near(map, a, b).d <= 0 || M.boxes.some(q => Math.abs(a - q[0]) < q[2] / 2 && Math.abs(b - q[1]) < q[3] / 2) || M.posts.some(p => Math.hypot(a - p[0], b - p[1]) < p[2]) || (M.pits || []).some(q => root.CartHeight.inside(q, a, b))) continue;
-      at[j * w + i] = x.length; x.push(a); z.push(b);
+    if (plans.has(map)) return plans.get(map); const M = root.CartMaps.MAPS[map], X = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[0])))), Z = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[1])))), w = X * 2, h = Z * 2, at = new Int16Array(w * h * 2).fill(-1), x = [], z = [], y = [], H = root.CartHeight;
+    for (let top = 0; top < 2; top++) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const a = i - X + .5, b = j - Z + .5, r = H.rampAt(map, a, b), up = r ? H.rise(r, a, b) : H.deckAt(map, a, b); if (top ? !r && !up : r || (M.decks || []).some(d => !d[5] && H.inside(d, a, b))) continue;
+      if (root.CartMaps.near(map, a, b).d <= 0 || !up && (M.boxes.some(q => Math.abs(a - q[0]) < q[2] / 2 && Math.abs(b - q[1]) < q[3] / 2) || M.posts.some(p => Math.hypot(a - p[0], b - p[1]) < p[2])) || (M.pits || []).some(q => H.inside(q, a, b))) continue;
+      at[(top * h + j) * w + i] = x.length; x.push(a); z.push(b); y.push(top ? up : 0);
     }
-    const P = {x0: -X, z0: -Z, w, h, at, n: x.length, x, z}; plans.set(map, P); return P;
+    const P = {x0: -X, z0: -Z, w, h, at, n: x.length, x, y, z}; plans.set(map, P); return P;
   }
-  // f gets the number of every square that is nearer to x, z than r
-  function squares(P, x, z, r, f) {
-    for (let j = Math.max(0, Math.floor(z - r - P.z0)), J = Math.min(P.h - 1, Math.floor(z + r - P.z0)); j <= J; j++) for (let i = Math.max(0, Math.floor(x - r - P.x0)), I = Math.min(P.w - 1, Math.floor(x + r - P.x0)); i <= I; i++) { const k = P.at[j * P.w + i]; if (k >= 0 && Math.hypot(P.x[k] - x, P.z[k] - z) < r) f(k); }
+  // f gets the number of every square that is nearer to x, z than r, and about as high as y
+  function squares(P, x, z, y, r, f) {
+    for (let top = 0; top < 2; top++) for (let j = Math.max(0, Math.floor(z - r - P.z0)), J = Math.min(P.h - 1, Math.floor(z + r - P.z0)); j <= J; j++) for (let i = Math.max(0, Math.floor(x - r - P.x0)), I = Math.min(P.w - 1, Math.floor(x + r - P.x0)); i <= I; i++) { const k = P.at[(top * P.h + j) * P.w + i]; if (k >= 0 && Math.abs(P.y[k] - y) < 1.2 && Math.hypot(P.x[k] - x, P.z[k] - z) < r) f(k); }
   }
   // paints a round spot for a team. c: who gets the squares, or null when they are already counted. t: when this happened
   // S.dry, only on the screen of a guest: until when the truth of the host is older than what this guest painted itself
-  function dab(S, x, z, r, team, c, t = S.t) {
+  function dab(S, x, z, r, team, c, y = 0, t = S.t) {
     const P = plan(S.map), G = S.game; if (S.guess && !S.dry) S.dry = new Float32Array(P.n); let n = 0;
-    squares(P, x, z, r, k => { if (S.guess) { if (S.dry[k] > t) return; S.dry[k] = t; } const was = S.paint[k]; if (was === team + 1) return; S.paint[k] = team + 1; if (!c) return; if (was) G[team ? 'x' : 'z']--; G[team ? 'z' : 'x']++; n++; });
+    squares(P, x, z, y, r, k => { if (S.guess) { if (S.dry[k] > t) return; S.dry[k] = t; } const was = S.paint[k]; if (was === team + 1) return; S.paint[k] = team + 1; if (!c) return; if (was) G[team ? 'x' : 'z']--; G[team ? 'z' : 'x']++; n++; });
     if (!n) return; const pay = p => Math.min(PAINT.most, Math.floor(p / PAINT.every) * PAINT.pay), was = pay(c.pts); c.pts += n; if (!S.guess) c.style += pay(c.pts) - was;
   }
   // paint flies around v, in the color of w
-  function splat(S, w, v, r) { dab(S, v.x, v.z, r, w.team, w); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, r}); }
+  function splat(S, w, v, r) { const y = Math.max(0, root.CartHeight.ground(S.map, v.x, v.z, v.y)); dab(S, v.x, v.z, r, w.team, w, y); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, y, r}); }
   // which part of the floor a team has, from 0 to 1
   const share = (S, team) => score(S, team) / plan(S.map).n;
-  // Where a bot drives to paint: of a few random spots the one with the most to paint for the way there. Half of each team only hunts when somebody is near, and paints the rest of the time
+  // Where a bot drives to paint: of a few random spots the one with the most to paint for the way there, and rather a high one, else nobody goes up. Half of each team only hunts when somebody is near, and paints the rest of the time
   function brush(S, c) {
     const a = c.ai, it = S.items[a.item], T = S.carts[a.tgt]; if (it && root.CartPower.up(S, it)) return it;
     if (S.carts.filter(o => o.team === c.team).indexOf(c) % 2 && T && T.alive && T.prot <= 0 && far(T, c) < 18) return null;
     if (a.spot && S.t < a.spot.end && far(a.spot, c) > 2) return a.spot;
     const P = plan(S.map), side = S.carts.filter(o => o !== c && o.team === c.team && o.ai.spot); let best = null, bs = -1;
     for (let i = 0; i < 12; i++) {
-      const k = root.CartSim.rand(S) * P.n | 0, p = {x: P.x[k], z: P.z[k]}, d = far(p, c); if (d < 5 || root.CartMaps.red(S.map, p.x, p.z).d < 3 || !root.CartSim.free(S, p.x, p.z)) continue;
-      let n = 0; squares(P, p.x, p.z, PAINT.look, q => { n += S.paint[q] === c.team + 1 ? 0 : S.paint[q] ? 1.3 : 1; }); const s = n / (d + 8) * (side.some(o => far(o.ai.spot, p) < 9) ? .4 : 1) * (sees(S, c, p) ? 1 : .6); if (s > bs) { bs = s; best = {...p, end: S.t + 1 + d / 7}; }
+      const k = root.CartSim.rand(S) * P.n | 0, p = {x: P.x[k], y: P.y[k], z: P.z[k]}, d = far(p, c) + Math.max(0, p.y - c.y); if (d < 5 || root.CartMaps.red(S.map, p.x, p.z).d < 3 || !root.CartSim.free(S, p.x, p.z)) continue;
+      let n = 0; squares(P, p.x, p.z, p.y, PAINT.look, q => { n += S.paint[q] === c.team + 1 ? 0 : S.paint[q] ? 1.3 : 1; }); const s = n / (d + 8) * (p.y > 1 ? 1.7 : 1) * (side.some(o => far(o.ai.spot, p) < 9) ? .4 : 1) * (sees(S, c, p) ? 1 : .6); if (s > bs) { bs = s; best = {...p, end: S.t + 1 + d / 7}; }
     }
     return a.spot = best;
   }
@@ -313,8 +315,9 @@
     return best;
   }
   // the shortest way to a spot, around boxes, ramps and pits, from corner to corner. Gives where to drive now
-  function around(S, c, to) {
-    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, solid = [...S.walls, ...M.ramps || [], ...M.pits || []].filter(q => !on(q)); // what it stands on now does not count
+  // up: the ramp it wants to drive onto, that one is not in the way
+  function around(S, c, to, up) {
+    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...M.pits || [], ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
     const hits = (a, b) => solid.some(q => {
       let s = 0, e = 1; for (const [p, d, m, h] of [[a.x, b.x - a.x, q[0], q[2] / 2 + pad], [a.z, b.z - a.z, q[1], q[3] / 2 + pad]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) return false; continue; } const u = (m - h - p) / d, v = (m + h - p) / d; s = Math.max(s, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); }
       return s < e;
@@ -439,5 +442,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, plan, dab, share};
+  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, share};
 })(typeof window !== 'undefined' ? window : globalThis);

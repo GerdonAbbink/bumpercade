@@ -62,7 +62,7 @@
   }
   function put(S, c, p) {
     Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0, draftT: 0, slingT: 0});
-    STYLE.life(c); POWER.life(c); HIGH.life(c); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], -p[1]);
+    STYLE.life(c); POWER.life(c); HIGH.life(c); if (MAPS[S.map].decks) c.y = HIGH.ground(S.map, c.x, c.z); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
     const at = GAME.back(S, c); let best = at && [at.x, at.z], bd = -1;
@@ -85,11 +85,11 @@
   const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' && f !== 'fast' ? 'ice' : f; };
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
-    return near(S.map, x, z).d > S.rad && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + S.rad || Math.abs(z - b[1]) > b[3] / 2 + S.rad) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + S.rad) && [...M.ramps || [], ...M.pits || []].every(r => Math.abs(x - r[0]) > r[2] / 2 + S.rad || Math.abs(z - r[1]) > r[3] / 2 + S.rad) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+    return near(S.map, x, z).d > S.rad && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + S.rad || Math.abs(z - b[1]) > b[3] / 2 + S.rad) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + S.rad) && [...M.ramps || [], ...M.pits || []].every(r => Math.abs(x - r[0]) > r[2] / 2 + S.rad || Math.abs(z - r[1]) > r[3] / 2 + S.rad) && (M.decks || []).every(d => d[5] || HIGH.inside(d, x, z) || Math.abs(x - d[0]) > d[2] / 2 + S.rad || Math.abs(z - d[1]) > d[3] / 2 + S.rad) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
-  function solidDist(S, x, z, dx, dz, pad = 0) {
+  function solidDist(S, x, z, dx, dz, pad = 0, y = 0) { // y: how high it is
     let t = ray(S.map, x, z, dx, dz, pad);
     const block = b => {
       const hx = b[2] / 2 + pad, hz = b[3] / 2 + pad, ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9);
@@ -97,10 +97,11 @@
       const n = Math.max(Math.min(a, c), Math.min(d, e)), f = Math.min(Math.max(a, c), Math.max(d, e));
       if (f > 0 && n < f) t = Math.min(t, Math.max(0, n));
     };
-    S.walls.forEach(block);
+    if (y < HIGH.BOX) S.walls.forEach(block);
     // a ramp is only free on the way up, and a deep pit is no road at all; what is under the cart does not count
-    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
-    for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
+    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && r[7] > y + HIGH.STEP && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
+    for (const d of MAPS[S.map].decks || []) if (d[4] > y + HIGH.STEP && !HIGH.under(d, y) && !HIGH.inside(d, x, z)) block(d);
+    if (y < HIGH.POST) for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
     return Math.max(0, t);
   }
@@ -173,10 +174,14 @@
       if (W && (W.jump || W.out) || up) { const o = up || W; I.mx = o.x - c.x; I.mz = o.z - c.z; const n = Math.hypot(I.mx, I.mz) || 1; I.mx /= n; I.mz /= n; I.ram = !!o.ram && c.ramT <= 0; if (o.ram) a.leap = W ? {x: aim.x, z: aim.z} : null; return I; } // once it goes for the jump it does not change its mind
       if (c.ramT <= 0) a.leap = null;
     }
+    if (MAPS[S.map].decks && c.ramT <= 0) { // up a ramp, or around what is in the way. It looks again a few times a second
+      const aim = go || (chase ? it : T), Y = aim.y ?? HIGH.rest(S.map, aim.x, aim.z); if (!a.via || S.t >= a.via.end) { const W = HIGH.climb(S, c, aim.x, aim.z, Y); a.via = {...(W ? W.up ? GAME.around(S, c, W, W.up) : W : GAME.around(S, c, aim)), up: !!W && !!W.on, end: S.t + .2, go: !!W || !!go || chase}; }
+      if (a.via.go) want = Math.atan2(a.via.x - c.x, a.via.z - c.z); if (a.via.up) { I.mx = Math.sin(want); I.mz = Math.cos(want); return I; } // never off the side of a ramp on the way up
+    }
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;
     for (let i = -7; i <= 7; i++) {
-      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(S, px, pz, dx, dz, S.rad * .9), q = danger(S, {x: px + dx * 5, z: pz + dz * 5});
+      const w = want + i * .44, dx = Math.sin(w), dz = Math.cos(w), room = solidDist(S, px, pz, dx, dz, S.rad * .9, c.y), q = danger(S, {x: px + dx * 5, z: pz + dz * 5});
       let s = Math.cos(i * .44) * 2 - Math.max(0, 7 - room) * .55 - Math.max(0, 6 - q.d) * .3 * K.care;
       if (q.d < 1 && q.d < own.d) s -= 3;
       if (s > best) { best = s; bw = w; }
@@ -184,7 +189,7 @@
     I.mx = Math.sin(bw); I.mz = Math.cos(bw);
     const good = rush || off < K.line + .5 || D.d > 14 || c.ai.think < .3;
     const sx = Math.sin(c.head) * S.tune.ram + (c.vx - T.vx) * slip, sz = Math.cos(c.head) * S.tune.ram + (c.vz - T.vz) * slip; // the way a ram would really go
-    if (c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
+    if (Math.abs(T.y - c.y) < HIGH.TALL && c.ramCd <= 0 && c.ramT <= 0 && T.prot <= 0 && T.immT <= 0 && good && d < 9 && d > S.rad * 2.08 && Math.abs(wrap(to - (slip ? Math.atan2(sx, sz) : c.head))) < K.arc && (!slip || Math.cos(to - c.head) > .75) && solidDist(S, c.x, c.z, Math.sin(c.head), Math.cos(c.head), 1) > d - 1 && r() < K.ram * dt * 3) I.ram = true;
     if (c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && GAME.shoots(S, c) && r() < K.ram * dt * 3) I.ram = true;
     if (c.shockT > 0 && c.ramCd <= 0 && c.ramT <= 0 && c.spinT <= 0 && foes.some(o => waved(S, c, o) && o.prot <= 0 && o.immT <= 0 && Math.hypot(o.x - c.x, o.z - c.z) < 8) && danger(S, {x: c.x + Math.sin(c.head) * 6, z: c.z + Math.cos(c.head) * 6}).d > 2 && r() < K.ram * dt * 3) I.ram = true; // the ring hits all around, so it need not aim
     if (S.mode === 'race') { I.mx *= K.pace; I.mz *= K.pace; }

@@ -65,13 +65,27 @@
       items: [['boost', 0, 15], ['boost', 0, -15], ['heavy', 20, 14], ['heavy', -20, -14], ['charge', 20, -14], ['charge', -20, 14]]
     }
   };
-  // only for Paint: a flat yard with room to drive. Red: a strip in the middle of both long walls, and the cut corners
+  // only for Paint: big maps with a low and a high floor. Every drop is a landing. See cart-height.js for the decks
   const YARDS = {
-    yard: {
-      name: 'Paint Yard', edge: [1, -1].flatMap(s => [[36, -20, 0], [36, 20, 1], [28, 28, 0], [9, 28, 1], [-9, 28, 0], [-28, 28, 1]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
-      boxes: [[15, 11, 9, 2], [-15, -11, 9, 2], [15, -11, 9, 2], [-15, 11, 9, 2]], posts: [[0, 12, 1.4], [0, -12, 1.4], [22, 0, 1.4], [-22, 0, 1.4]], bases: [[32, 0], [-32, 0]],
+    yard: { // two long lanes, 3 high, along the long walls
+      name: 'Paint Yard', edge: [1, -1].flatMap(s => [[38, -24, 0], [38, 24, 1], [29, 33, 0], [25, 33, 0], [8, 33, 1], [-8, 33, 0], [-25, 33, 0], [-29, 33, 1]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
+      boxes: [[15, 11, 9, 2], [-15, -11, 9, 2], [15, -11, 9, 2], [-15, 11, 9, 2]], posts: [[0, 12, 1.4], [0, -12, 1.4], [22, 0, 1.4], [-22, 0, 1.4]],
+      decks: [[0, 29.5, 26, 7, 3], [0, -29.5, 26, 7, 3]], ramps: [1, -1].flatMap(s => [[s * 19, 29.5, 12, 7, -s, 0, 0, 3], [s * 19, -29.5, 12, 7, -s, 0, 0, 3]]), bases: [[32, 0], [-32, 0]],
       spawns: [[31, -5], [-31, 5], [31, 5], [-31, -5], [29, 14], [-29, -14], [29, -14], [-29, 14]],
-      items: [['boost', 20, 20], ['boost', -20, -20], ['charge', 20, -20], ['charge', -20, 20], ['heavy', 9, 0], ['shield', -9, 0], ['big', 0, 5]]
+      items: [['boost', 20, 20], ['boost', -20, -20], ['charge', 20, -20], ['charge', -20, 20], ['heavy', 0, 28.5], ['shield', 0, -28.5], ['big', 0, 5]]
+    },
+    sky: { // round, with a big deck in the middle, 4 high
+      name: 'Sky Fair', edge: Array.from({length: 24}, (_, i) => { const a = (i - .5) / 24 * ROUND; return [Math.cos(a) * 36, Math.sin(a) * 36, i % 6 === 2 || i % 6 === 4 ? 1 : 0]; }), floor: 'dry', zones: [],
+      boxes: [], posts: [[18, 18, 1.5], [-18, -18, 1.5], [18, -18, 1.5], [-18, 18, 1.5]], decks: [[0, 0, 22, 14, 4], [0, 9, 14, 4, 4], [0, -9, 14, 4, 4]], ramps: [[18.5, 0, 15, 7, -1, 0, 0, 4], [-18.5, 0, 15, 7, 1, 0, 0, 4], [0, 18.5, 7, 15, 0, -1, 0, 4], [0, -18.5, 7, 15, 0, 1, 0, 4]], bases: [[32, 0], [-32, 0]],
+      spawns: [[32, 3], [-32, -3], [31, -7], [-31, 7], [28, 12], [-28, -12], [27, -14], [-27, 14]],
+      items: [['boost', 12, 26], ['boost', -12, -26], ['charge', 12, -26], ['charge', -12, 26], ['heavy', 24, 9], ['heavy', -24, -9], ['shield', 9, 24], ['big', 0, 0]]
+    },
+    canal: { // a high bank for each team, and a dry canal between them with two bridges
+      name: 'Canal Works', edge: [1, -1].flatMap(s => [[38, -30, 0], [38, -6, 0], [32, -6, 1], [32, 6, 0], [38, 6, 0], [38, 30, 0], [30, 30, 1], [20, 30, 0], [16, 30, 0], [6, 30, 1], [-6, 30, 0], [-16, 30, 0], [-20, 30, 1], [-30, 30, 0]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
+      boxes: [], posts: [[-8, 22, 1.4], [8, -22, 1.4]], bases: [[29, 0], [-29, 0]],
+      decks: [[27, 0, 22, 60, 3], [-27, 0, 22, 60, 3], [0, 12, 32, 7, 3, 1], [0, -12, 32, 7, 3, 1]], ramps: [[10, 0, 12, 7, 1, 0, 0, 3], [-10, 0, 12, 7, -1, 0, 0, 3], [10, 26.5, 12, 7, 1, 0, 0, 3], [-10, -26.5, 12, 7, -1, 0, 0, 3]],
+      spawns: [[34, 15], [-34, -15], [34, -15], [-34, 15], [28, 8], [-28, -8], [28, -8], [-28, 8]],
+      items: [['boost', 22, 22], ['boost', -22, -22], ['charge', 22, -22], ['charge', -22, 22], ['heavy', 0, 19], ['heavy', 0, -19], ['shield', 0, -5], ['big', 0, 12]]
     }
   };
   const MAPS = {

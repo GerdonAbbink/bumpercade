@@ -178,7 +178,7 @@
       });
       for (const c of back) S.ev.push({k: 'spawn', id: c.id});
       const now = this.evs.filter(e => e.at <= this.tick), told = v.getFloat64(12); this.evs = this.evs.filter(e => e.at > this.tick);
-      for (const {e} of now) { if (e.k === 'splat' && S.mode === 'paint') root.CartModes.dab(S, e.x, e.z, e.r, e.team, null, told); if (e.k === 'ram' && e.id === 0) continue; if (this.log && e.k === 'spin' && e.by === 0) this.log.real.push(this.seq); S.ev.push(e); }
+      for (const {e} of now) { if (e.k === 'splat' && S.mode === 'paint') root.CartModes.dab(S, e.x, e.z, e.r, e.team, null, e.y || 0, told); if (e.k === 'ram' && e.id === 0) continue; if (this.log && e.k === 'spin' && e.by === 0) this.log.real.push(this.seq); S.ev.push(e); }
       return this.S = S;
     }
     step(own) {

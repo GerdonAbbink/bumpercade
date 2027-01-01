@@ -1,6 +1,7 @@
 // Height: ramps you jump from, pits you fall into, and landing. Only rules, no drawing. Needs cart-maps.js, cart-style.js and cart-power.js. Loaded before cart-sim.js.
 // A map can have ramps: x, z, width, depth, the way up (x, z), and how high the low and the high end are;
-// and pits: x, z, width, depth, how deep, and the way out (x, z) if a ramp leads out of it.
+// and pits: x, z, width, depth, how deep, and the way out (x, z) if a ramp leads out of it;
+// and decks: x, z, width, depth, how high, and 1 if it is a bridge that you can drive under. A ramp leads up to the edge of a deck, straight on.
 (function (root) {
   'use strict';
   const {MAPS} = root.CartMaps, STYLE = root.CartStyle;
@@ -13,18 +14,24 @@
   const long = r => r[4] ? r[2] : r[3], slope = r => (r[7] - r[6]) / long(r);
   // how high a ramp is at a spot on it
   const rise = (r, x, z) => r[6] + (r[7] - r[6]) * clamp(((x - r[0]) * r[4] + (z - r[1]) * r[5]) / long(r) + .5, 0, 1);
-  const hilly = map => !!(MAPS[map].ramps || MAPS[map].pits);
+  const hilly = map => !!(MAPS[map].ramps || MAPS[map].pits), CLEAR = 2; // CLEAR: how much room a cart needs to drive under a bridge
+  const under = (d, y) => !!d[5] && y < d[4] - CLEAR; // low enough to go under this deck
+  // how high the deck is on which something at height y stands, or 0
+  const deckAt = (map, x, z, y = 99) => { let h = 0; for (const d of MAPS[map].decks || []) if (d[4] > h && d[4] <= y + STEP + .05 && inside(d, x, z)) h = d[4]; return h; };
   const rampAt = (map, x, z) => (MAPS[map].ramps || []).find(r => inside(r, x, z)), pitAt = (map, x, z) => (MAPS[map].pits || []).find(p => inside(p, x, z));
   // how high the floor is under something that is at height y. What is too high above y does not count, that is a wall
   function ground(map, x, z, y = 99, boxes = []) {
     if (!hilly(map)) return 0;
     const r = rampAt(map, x, z); if (r) { const h = rise(r, x, z); if (h <= y + STEP + .05) return h; }
-    const p = pitAt(map, x, z); if (p) return -p[4];
+    const p = pitAt(map, x, z); if (p) return -p[4]; const up = deckAt(map, x, z, y); if (up) return up;
     return y > BOX - STEP && boxes.some(b => inside(b, x, z)) ? BOX : 0;
   }
   // where something lies that you can pick up: on the floor, or floating over a deep pit so that you have to jump for it
   const rest = (map, x, z) => deep(map, x, z) ? 1.2 : ground(map, x, z);
   const deep = (map, x, z) => { const p = pitAt(map, x, z); return !!p && p[4] > DROP && !rampAt(map, x, z); };
+
+  // is there a bridge over this spot, or so close that it hides who drives here?
+  const roofed = (map, x, y, z, more = 4.5) => (MAPS[map].decks || []).some(d => under(d, y) && Math.abs(x - d[0]) < d[2] / 2 + more && Math.abs(z - d[1]) < d[3] / 2 + more);
 
   function life(c) { Object.assign(c, {y: 0, vy: 0, air: false, airT: 0, jumpT: 0, ramQ: false, fly: false}); }
 
@@ -56,6 +63,12 @@
       if (d < 1e-4) { nx = r[4]; nz = r[5]; } else { nx /= d; nz /= d; } // somehow under it: out at the back
       push(S, c, nx, nz, S.rad - d);
     }
+    const on = M.decks && rampAt(S.map, c.x, c.z), up = on && rise(on, c.x, c.z) <= c.y + STEP; // on a ramp the deck at its end is no wall
+    for (const k of up ? [] : M.decks || []) {
+      if (k[4] <= c.y + STEP || under(k, c.y)) continue; const px = clamp(c.x, k[0] - k[2] / 2, k[0] + k[2] / 2), pz = clamp(c.z, k[1] - k[3] / 2, k[1] + k[3] / 2); let nx = c.x - px, nz = c.z - pz; const d = Math.hypot(nx, nz); if (d >= S.rad) continue;
+      if (d < 1e-4) { c.y = k[4]; c.vy = 0; c.air = c.fly = false; continue; } // somehow squeezed into it: put it on top
+      push(S, c, nx / d, nz / d, S.rad - d);
+    }
     if (c.y > -STEP) return;
     for (const p of M.pits || []) if (Math.abs(c.x - p[0]) < p[2] / 2 + S.rad && Math.abs(c.z - p[1]) < p[3] / 2 + S.rad) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (p[5] === -nx && p[6] === -nz && (nx ? p[5] : p[6])) continue; // here a ramp leads out
@@ -83,6 +96,17 @@
   });
   const RUN = 6.5, FLOW = 7.5; // how far before the edge of a gap a bot starts its ram, and how fast it has to go by then
   // The way over a gap to X, Z: {x, z} where to drive now, jump: it is on its way up the ramp, ram: ram now. null: there is nothing in between
+  // On a map with decks: the way to X, Z at height Y. {x, z} where to drive now, or null when you can go straight, also down over an edge
+  const LEAD = 2.5; // how far before a ramp a bot turns onto it
+  function climb(S, c, X, Z, Y) {
+    const on = rampAt(S.map, c.x, c.z), end = (r, s, more) => [r[0] + r[4] * s * (r[2] / 2 + more), r[1] + r[5] * s * (r[3] / 2 + more)], side = r => r[4] ? c.z - r[1] : c.x - r[0];
+    if (on && on[7] > c.y + .05 && Y > on[7] - 1) { const [x, z] = end(on, 1, 3); return {x, z, on: true}; } if (Y - c.y < TALL - .5) return null; // on: on its way up
+    let best = null, bd = 1e9; for (const r of MAPS[S.map].ramps || []) {
+      if (Math.abs(r[7] - Y) > 1 && !rampAt(S.map, X, Z)) continue; const [bx, bz] = end(r, -1, LEAD), [tx, tz] = end(r, 1, 1), d = Math.hypot(bx - c.x, bz - c.z) + long(r) + Math.hypot(X - tx, Z - tz); if (d < bd) { bd = d; best = r; }
+    }
+    if (!best) return null; const wide = best[4] ? best[3] : best[2], low = (c.x - best[0]) * best[4] + (c.z - best[1]) * best[5] < -long(best) / 2;
+    const [x, z] = low && Math.abs(side(best)) < wide / 2 - S.rad ? end(best, 1, 3) : end(best, -1, LEAD); return {x, z, up: best};
+  }
   function way(S, c, X, Z) {
     if (!MAPS[S.map].pits) return null;
     const own = pitAt(S.map, c.x, c.z); if (own && own[4] <= DROP && c.y < -STEP) return {x: own[0] + own[5] * (own[2] / 2 + 3), z: own[1] + own[6] * (own[3] / 2 + 3), out: true}; // out of the low part first
@@ -105,7 +129,7 @@
   const slips = (S, c) => !c.air && Math.hypot(c.vx, c.vz) > 4 && !!gap(S.map, c.x, c.z, c.x + c.vx * .45, c.z + c.vz * .45);
   // A loose ramp with a cart behind it: drive up, ram, and land on that cart. Gives {x, z, ram}, or null
   function leap(S, c, T) {
-    if (c.ramCd > .4 && c.ramT <= 0 || T.air) return null;
+    if (MAPS[S.map].decks || c.ramCd > .4 && c.ramT <= 0 || T.air) return null;
     for (const r of MAPS[S.map].ramps || []) {
       const top = [r[0] + r[4] * r[2] / 2, r[1] + r[5] * r[3] / 2]; if (r[6] < 0 || deep(S.map, top[0] + r[4], top[1] + r[5])) continue;
       const at = o => [(top[0] - o.x) * r[4] + (top[1] - o.z) * r[5], r[4] ? o.z - r[1] : o.x - r[0]], [f, l] = at(c), [tf, tl] = at({x: T.x + T.vx * .5, z: T.z + T.vz * .5});
@@ -114,5 +138,5 @@
     }
     return null;
   }
-  root.CartHeight = {rest, leap, slips, DROP, STEP, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
+  root.CartHeight = {rest, leap, slips, DROP, STEP, under, roofed, deckAt, climb, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
 })(typeof window !== 'undefined' ? window : globalThis);

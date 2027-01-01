@@ -613,7 +613,7 @@ function events() {
       const t = e.team ? 1 : 0, mine = t === S.carts[0].team, own = e.by >= 0, col = SIDE[t]; for (const y of [1, 4]) burst(e.x, y, e.z, col, 60, 15); FX.ring(e.x, e.z, col, calm ? 14 : 34, 22); if (!live) continue; board(); kick(.7);
       feed(own ? `Own goal by ${NAMES[e.by]}` : `${NAMES[e.id]} scored`); say('Goal', own ? e.by ? `Own goal by ${NAMES[e.by]}` : 'In your own goal' : e.id ? `${NAMES[e.id]} scored` : `You scored +${CartModes.GOAL.pay} style`, sideCss(t), 2); sfx.run(mine ? [0, 2, 4, 6] : [4, 2, 0], mine ? 72 : 57, .1, .2, 'triangle', .22); cheer(mine ? .8 : .3);
     }
-    else if (e.k === 'splat') { const col = SIDE[e.team ? 1 : 0], big = e.r > 4; burst(e.x, 1, e.z, col, big ? 46 : 24, big ? 13 : 9); FX.ring(e.x, e.z, col, calm ? 8 : big ? 26 : 14, big ? 18 : 12); if (live) { const n = near(e.x, e.z); noise(big ? .3 : .18, 420, .5 * n); tone(big ? 210 : 280, 70, big ? .24 : .15, 'sine', .35 * n); } }
+    else if (e.k === 'splat') { const col = SIDE[e.team ? 1 : 0], big = e.r > 4; burst(e.x, 1 + (e.y || 0), e.z, col, big ? 46 : 24, big ? 13 : 9); FX.ring(e.x, e.z, col, calm ? 8 : big ? 26 : 14, big ? 18 : 12, e.y || 0); if (live) { const n = near(e.x, e.z); noise(big ? .3 : .18, 420, .5 * n); tone(big ? 210 : 280, 70, big ? .24 : .15, 'sine', .35 * n); } }
     else if (e.k === 'save') { if (live && !e.id) { small(`Saved +${CartModes.GOAL.save}`); sfx.run([2, 4], 72, .07, .12, 'triangle', .2); } }
     else if (e.k === 'kickoff') { S.carts.forEach((c, i) => { if (!c.alive) return; const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); if (live) { if (S.carts[0].alive) inp.aim = yaw = S.carts[0].head; say('Kick-off', '', '#fff', .9); sfx.run([4, 4], 79, .12, .1, 'square', .12); } }
     else if (e.k === 'extra') { if (live) { say('Extra time', 'Next goal wins', '#d9ff00', 2); sfx.run([0, 2, 4], 72, .1, .16, 'triangle', .22); } }
@@ -700,7 +700,8 @@ function frame(dt, now) {
       eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz);
     } else if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
-      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
+      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop) * (MAPS[S.map].decks ? 1 + Math.min(.15, lift * .07) : 1); // further back on a high deck, so that you see the edge
+     
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
     else if (tvFill && window.CartTv) { const q = CartTv.lobbyEye(now, S.map, MAPS[S.map], {free: tvFree() * 1.25, aspect: cam.aspect}); tvShot = ''; eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
@@ -712,7 +713,7 @@ function frame(dt, now) {
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
