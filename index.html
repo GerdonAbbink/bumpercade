@@ -360,7 +360,7 @@ const say = (t, s = '', c = '#fff', d = 1.1, still = false) => { const e = $('sa
 // little things drop out of your style and go back up, so the middle is only for the big ones
 let smallT = 0; const small = t => { $('small').textContent = t; $('small').classList.remove('off'); smallT = 1.2; };
 let shown = '';
-const showMapOf = (id, ice = false) => { if (shown !== id + ice) { shown = id + ice; D.show(id, ice); } };
+const showMapOf = (id, ice = false) => { if (shown !== id + ice) { D.show(id, ice); shown = id + ice; } };
 // what a new match needs, for the mode you picked
 const opts = () => ({n: C.MODES[kind].carts, seed: Math.random() * 1e9 | 0, skill, tune, map, mode: mapsNow().includes(map) ? kind : CartMaps.modeOf(map), side: Math.random() * 2 | 0, laps, golds}); // side: a random team, until you choose one, see cart-teams.js. Behind the menu can be the track of a room
 function place(l = []) { parade = null; dress(l); V.forEach((v, i) => { FX.reset(v); const c = S.carts[i]; v.g.visible = !!c; v.g.scale.setScalar(S.rad / C.RAD); if (!c) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; v.pitch = v.roll = v.thud = v.body.rotation.x = v.gun.rotation.x = 0; v.shade.position.y = .03; v.halo.position.y = .04; v.shade.rotation.set(0, 0, 0); v.halo.rotation.set(0, 0, 0); v.tint(hue(i)); }); lift = drop = 0; acc = slow = 0; rest = null; }

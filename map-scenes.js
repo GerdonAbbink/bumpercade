@@ -385,13 +385,13 @@
         // the boxes: crates with fish and nets
         const crates = group(); for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.3, d), F(WOOD), x, .65, z, crates); const n = Math.round(d / 1.75); for (let i = 0; i <= n; i++) mesh(box(w + .12, 1.42, .16), F(OLD), x, .7, z + (i / n - .5) * (d - .16), crates); for (const y of [.2, 1.2]) mesh(box(w + .1, .18, d + .1), F(OLD), x, y, z, crates); mesh(box(w + .14, .1, d + .14), G(0xffd98a), x, 1.42, z, crates); for (let i = 0; i < 9; i++) { const f = mesh(new THREE.OctahedronGeometry(.36), F([0x9fd4e8, 0xffb08a, 0xd8e6ee][i % 3]), x + (i % 3 - 1) * .45, 1.55, z + (i - 4) * .7, crates); f.scale.set(.5, .4, 1.3); f.rotation.y = i; } } fuse(crates);
         // the legs under it, and the beams
-        const under = group(), leg = (x, z) => { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), x, SEA / 2 - .6, z, under); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), x, SEA + .6, z, under); };
-        map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .4, under), n = Math.max(1, Math.round(long / 7)); for (let k = 0; k < n; k++) { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), (k / n - .5) * long, SEA / 2 - .6, 0, g); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), (k / n - .5) * long, SEA + .6, 0, g); } mesh(box(long, .5, .7), F(WOOD), 0, -.8, 0, g); });
-        for (const s of [1, -1]) { for (let i = -2; i <= 2; i++) leg(s * 2.9, i * gapZ / 4); for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, gapZ / 4 + 1.6), F(OLD), s * 2.9, SEA / 2 - 1, (i + .5) * gapZ / 4, under); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, gapZ + 2), F(WOOD), s * 2.8, -.75, 0, under); }
+        const piles = group(), leg = (x, z) => { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), x, SEA / 2 - .6, z, piles); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), x, SEA + .6, z, piles); };
+        map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .4, piles), n = Math.max(1, Math.round(long / 7)); for (let k = 0; k < n; k++) { mesh(cyl(.42, .5, -SEA + 1, 7), F(OLD), (k / n - .5) * long, SEA / 2 - .6, 0, g); mesh(cyl(.56, .6, 1.6, 7), F(0x3f6a4a), (k / n - .5) * long, SEA + .6, 0, g); } mesh(box(long, .5, .7), F(WOOD), 0, -.8, 0, g); });
+        for (const s of [1, -1]) { for (let i = -2; i <= 2; i++) leg(s * 2.9, i * gapZ / 4); for (let i = -2; i < 2; i++) { const b = mesh(box(.3, .3, gapZ / 4 + 1.6), F(OLD), s * 2.9, SEA / 2 - 1, (i + .5) * gapZ / 4, piles); b.rotation.x = i % 2 ? .6 : -.6; } mesh(box(1, .5, gapZ + 2), F(WOOD), s * 2.8, -.75, 0, piles); }
         // where it broke: loose ends of planks over the gap, and planks that hang down
-        for (const s of [1, -1]) for (let i = 0; i < gapZ - 1; i++) { const l = .25 + (i * 37 + s * 5) % 11 / 16; mesh(box(l, .12, .8), F([0x96653f, 0xa57048, 0x8a5b3a][i % 3]), s * (2.25 - l / 2), -.12, i + 1 - gapZ / 2, under); }
-        for (const [x, z, y, a, b] of [[1.9, -11, -1.6, .2, 1.3], [-1.9, 2, -1.7, -.1, -1.35], [1.9, 12, -1.5, .1, 1.4]]) mesh(box(3.2, .14, .8), F(0xa57048), x, y, z, under).rotation.set(0, a, b);
-        fuse(under);
+        for (const s of [1, -1]) for (let i = 0; i < gapZ - 1; i++) { const l = .25 + (i * 37 + s * 5) % 11 / 16; mesh(box(l, .12, .8), F([0x96653f, 0xa57048, 0x8a5b3a][i % 3]), s * (2.25 - l / 2), -.12, i + 1 - gapZ / 2, piles); }
+        for (const [x, z, y, a, b] of [[1.9, -11, -1.6, .2, 1.3], [-1.9, 2, -1.7, -.1, -1.35], [1.9, 12, -1.5, .1, 1.4]]) mesh(box(3.2, .14, .8), F(0xa57048), x, y, z, piles).rotation.set(0, a, b);
+        fuse(piles);
 
         // houses on their own legs in the water, joined by foot bridges
         const town = group(), house = (x, z, w, d, h, wall, roof, name) => {
