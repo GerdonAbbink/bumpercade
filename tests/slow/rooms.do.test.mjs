@@ -141,6 +141,16 @@ test('a TV room is full at the TV plus 8 phones', async () => {
   for (const g of guests) try { g.ws.close(); } catch (e) {}
 });
 
+test('a Paint room takes 10 people, and is full again when the mode changes back', async () => {
+  const host = await open('/room/PAINT1?role=host&name=Host', {ip: '5.2.0.1'}); await host.box.next(m => m.t === 'hello');
+  const guests = [], join = async i => { const g = await open('/room/PAINT1?role=guest&name=G' + i, {ip: '5.2.0.' + (i + 1)}); guests.push(g); return g.box.next(m => m.t === 'hello' || m.t === 'no'); };
+  host.ws.send(JSON.stringify({t: 'meta', pub: false, map: 'Paint Yard', mode: 'paint'})); await new Promise(r => setTimeout(r, 50));
+  for (let i = 1; i < 10; i++) { const h = await join(i); assert.equal(h.id, i); assert.equal(h.max, 10); }
+  assert.deepEqual(await join(20), {t: 'no', why: 'full'});
+  host.ws.send(JSON.stringify({t: 'meta', pub: false, map: 'Ice Rink', mode: 'last'})); guests[0].ws.close(); await host.box.next(m => m.t === 'left'); assert.deepEqual(await join(21), {t: 'no', why: 'full'});
+  host.ws.close(); for (const g of guests) try { g.ws.close(); } catch (e) {}
+});
+
 test('a room is full at 8 people', async () => {
   const host = await open('/room/FULL88?role=host&name=Host', {ip: '5.0.0.1'});
   await host.box.next(m => m.t === 'hello');

@@ -34,7 +34,7 @@ export function reward(now = Date.now()) {
 }
 
 // Mode of the day: same hash as the daily challenge, over the mode ids. Race can be it.
-export const DAY_MODES = ['last', 'ffa', 'team', 'crown', 'bomb', 'infect', 'gold', 'flag', 'ball', 'race'];
+export const DAY_MODES = ['last', 'ffa', 'team', 'crown', 'bomb', 'infect', 'gold', 'flag', 'ball', 'paint', 'race'];
 export function modeOf(day = utcDay()) {
   day = cleanDay(day) || utcDay();
   return DAY_MODES[hashDay(day) % DAY_MODES.length];

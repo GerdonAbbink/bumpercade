@@ -39,6 +39,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #carts{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));display:grid;gap:4px;font-size:15px;text-shadow:0 1px 3px #000;background:#0707128c;border-radius:12px;padding:6px 10px}
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}#carts.many{gap:0;font-size:13px;line-height:19px}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
+#paint{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);width:360px;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-radius:4px 14px;background:#070712c9;overflow:hidden;pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #070712a6}#paint[hidden]{display:none}#paint i{position:absolute;top:0;bottom:0;transition:width .25s}#paint i.blue{left:0;background:#0f8fd0}#paint i.pink{right:0;background:#d41c6c}#paint :is(b,span){position:relative;text-shadow:0 1px 3px #000}#paint b.me{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}#paint span{padding:1px 8px;border-radius:8px;background:#070712d9}#hud.paint :is(#zone,#carts){display:none}@media (max-width:1000px){#paint{width:220px}}body.tv #paint{width:560px;height:48px;font-size:28px}
+#endP{display:flex;align-items:center;gap:12px}#endP[hidden]{display:none}#endP canvas{position:static;width:132px;height:auto;flex:none;border-radius:4px 12px}#endP div{display:grid;gap:2px;font-weight:700;font-size:32px;line-height:1.05;font-variant-numeric:tabular-nums}#endP small{font-size:13px;font-weight:500;color:var(--mut);margin-left:6px}@media (max-height:480px){#endP canvas{width:96px}#endP div{font-size:24px}}
 #power{position:absolute;left:50%;top:calc(48px + var(--st));transform:translateX(-50%);display:flex;gap:6px}#power div{position:relative;display:flex;align-items:center;gap:6px;padding:3px 10px 6px 7px;border-radius:4px 12px;background:#070712b8;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}#power svg{width:17px;height:17px;fill:none;stroke:var(--k);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#power i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--k);transform-origin:0 50%}
 @media (max-width:1000px){#power{gap:8px}#power div{font-size:13px;gap:6px;padding:6px 10px 8px 8px}#power svg{width:28px;height:28px}}
 #top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:8px;pointer-events:auto}
@@ -75,6 +77,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #teams button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:112px;padding:8px;border:3px solid var(--k);border-radius:4px 20px;background:color-mix(in srgb,var(--k) 16%,#101026);touch-action:none}#teams strong{font-size:30px;line-height:1.1;color:var(--k)}#teams small{font-size:14px;font-weight:500;color:#c9cfeb}#teams .head{display:flex;align-items:baseline;justify-content:center;gap:10px}#teams .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;width:100%;text-align:left}#teams .list>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:16px;line-height:24px}#teams i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--k)}#teams em{font-style:normal;color:var(--k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#teams .wait i{background:none;box-shadow:inset 0 0 0 2px var(--k)}#teams button[aria-pressed=true]{border-width:5px;padding:6px;background:color-mix(in srgb,var(--k) 38%,#101026)}#teams button:disabled{opacity:.45}#hud.choose :is(#pad,#faces,#bars,#power,#zone,#carts){display:none}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
+<div id="paint" hidden></div>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="power"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
 <div id="teams" role="group" aria-label="Pick your team" hidden></div>
@@ -164,7 +167,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 
 <section class="page" id="stop"><div><h1 id="stopT">Paused</h1><p id="stopN" hidden>Others play on while you are here.</p><button class="b go" id="resume">Resume</button><button class="b" id="restart">Restart</button><button class="b" id="stopSet">Settings</button><button class="b" id="exit">Exit</button></div><div class="box" id="stopRoom" hidden></div></section>
 
-<section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
+<section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><div id="endP" hidden><canvas></canvas><div></div></div><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
 </div>
 
 <div id="film" hidden><b>Wreck cam</b><p id="filmT"></p><span id="filmS"></span></div>
@@ -226,7 +229,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script>
 {
 const C = CartSim, L = CartLook, ST = CartStyle, DY = CartDaily, DAY = CartDay, TM = CartTeams, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
-const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
+const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo', 'Flux', 'Jinx'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff, 0x35f0a0, 0xd08a5a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
 const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
@@ -406,14 +409,14 @@ function go(p) {
 // at the end of a match the last wreck comes back in slow motion; when you are out before the end, your own. See cart-wreck.js
 const tape = CartWreck.recorder(); let film = null; // film: what is shown now. i: which step, end: the match as it really ended
 function startFilm() {
-  if (S.mode === 'race' || S.mode === 'ball') return false; const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e; // a race is about the finish and Bumper Ball about the goals, not about the last wreck
+  if (S.mode === 'race' || S.mode === 'ball' || S.mode === 'paint') return false; const f = tape.take(!!rest); if (!f) return false; const {id, by} = f.e; // a race is about the finish and Bumper Ball about the goals and Paint about the floor, not about the last wreck
   film = {...f, i: 0, end: S, spot: CartWreck.spot(f), age: 0, rush: filmRush}; S = f.frames[0]; mode = 'film'; acc = slow = shake = 0; freeStick(); aid = null; if (hum) hum.g.gain.value = 0;
   S.carts.forEach((c, i) => { const v = V[i]; FX.reset(v); FX.trail(v, 0, false); v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; });
   $('filmT').textContent = by < 0 ? `${NAMES[id]} got wrecked` : `${NAMES[by]} wrecked ${tvOn() || id ? NAMES[id] : 'you'}`; $('filmS').textContent = tvOn() || filmRush ? '' : touch ? 'Tap to skip' : 'Click or Space to skip';
   $('hud').hidden = true; $('film').hidden = false; return true;
 }
 function startRush() {
-  if (!tvOn() || S.mode === 'race' || S.mode === 'ball' || film) return false; filmRush = true; const ok = startFilm(); filmRush = false; if (ok) { $('filmT').textContent = 'Double wreck'; $('filmS').textContent = ''; } return ok;
+  if (!tvOn() || S.mode === 'race' || S.mode === 'ball' || S.mode === 'paint' || film) return false; filmRush = true; const ok = startFilm(); filmRush = false; if (ok) { $('filmT').textContent = 'Double wreck'; $('filmS').textContent = ''; } return ok;
 }
 function endFilm() { if (!film) return; const rush = film.rush; S = film.end; film = null; acc = 0; $('film').hidden = true; if (rush) { mode = 'play'; if (!tvOn()) $('hud').hidden = false; } }
 const skip = () => { if (film.age > .4) { if (film.rush) endFilm(); else finish(); } }; // not by the last tap of the fight
@@ -435,6 +438,7 @@ function finish() {
   if (tvOn()) { mode = 'menu'; freeStick(); aid = null; fresh(false); $('menu').hidden = true; if (window.online && online.back) online.back(); return; }
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, out = c => E.mode === 'race' && !CartModes.done(E, c), pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : out(me) ? 'You did not finish' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
+  $('endP').hidden = E.mode !== 'paint'; if (E.mode === 'paint') { ML.photo($('endP').firstChild, E); $('endP').lastChild.innerHTML = [me.team, 1 - me.team].map((t, i) => `<span style="color:${sideCss(t)}">${ML.part(E, t)}<small>${i ? 'Them' : 'You'}</small></span>`).join(''); }
   const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
   const why = own ? ML.why(E, NAMES) : C.MODES[E.mode].teams ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
   $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${C.MODES[E.mode].teams ? '' : out(c) ? '-' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${ML.count(E, c)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
@@ -462,7 +466,7 @@ $('laps').onclick = e => { const n = e.target.dataset.n; if (n == null) return; 
 $('golds').innerHTML = CartPower.GOLDS.map(n => `<button data-n="${n}">${n || 'Off'}</button>`).join('');
 const showGolds = () => { $('inGolds').hidden = !CartPower.hasGold(kind); [...$('golds').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === golds)); }; showGolds();
 $('golds').onclick = e => { const n = e.target.dataset.n; if (n == null) return; golds = CartPower.golds(+n); store.golds = golds; save(); showGolds(); showTabs(); };
-$('maps').innerHTML = '<button data-m="any">Random</button>' + [...CartMaps.TRACKS, ...CartMaps.FIELDS, ...CartMaps.ids()].map(k => `<button data-m="${k}">${MAPS[k].name}</button>`).join('');
+$('maps').innerHTML = '<button data-m="any">Random</button>' + [...CartMaps.TRACKS, ...CartMaps.FIELDS, ...CartMaps.YARDS, ...CartMaps.ids()].map(k => `<button data-m="${k}">${MAPS[k].name}</button>`).join('');
 $('modes').innerHTML = Object.entries(C.MODES).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
 const showMap = () => {
   const l = mapsNow(); [...$('maps').children].forEach(b => { b.hidden = b.dataset.m !== 'any' && !l.includes(b.dataset.m); if (b.dataset.m === 'any' && l.length < 2) b.hidden = true; });
@@ -511,6 +515,7 @@ function board() { // who is in: lives, or wrecks when there is a clock
     : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(C.MODES[S.mode].pts ? ML.count(S, c) : c.kills), false, mark(c))).join('')
     : S.carts.map(c => row(css(c.id), NAMES[c.id], `<span>${[0, 1, 2].slice(0, S.lives).map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span>`, !c.lives, mark(c))).join('');
 }
+const paintBar = ML.bar($('paint'));
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 4500); }
 
 // which bumper post is here: each one has its own note
@@ -602,6 +607,7 @@ function events() {
       const t = e.team ? 1 : 0, mine = t === S.carts[0].team, own = e.by >= 0, col = SIDE[t]; for (const y of [1, 4]) burst(e.x, y, e.z, col, 60, 15); FX.ring(e.x, e.z, col, calm ? 14 : 34, 22); if (!live) continue; board(); kick(.7);
       feed(own ? `Own goal by ${NAMES[e.by]}` : `${NAMES[e.id]} scored`); say('Goal', own ? e.by ? `Own goal by ${NAMES[e.by]}` : 'In your own goal' : e.id ? `${NAMES[e.id]} scored` : `You scored +${CartModes.GOAL.pay} style`, sideCss(t), 2); sfx.run(mine ? [0, 2, 4, 6] : [4, 2, 0], mine ? 72 : 57, .1, .2, 'triangle', .22); cheer(mine ? .8 : .3);
     }
+    else if (e.k === 'splat') { const col = SIDE[e.team ? 1 : 0], big = e.r > 4; burst(e.x, 1 + (e.y || 0), e.z, col, big ? 46 : 24, big ? 13 : 9); FX.ring(e.x, e.z, col, calm ? 8 : big ? 26 : 14, big ? 18 : 12, e.y || 0); if (live) { const n = near(e.x, e.z); noise(big ? .3 : .18, 420, .5 * n); tone(big ? 210 : 280, 70, big ? .24 : .15, 'sine', .35 * n); } }
     else if (e.k === 'save') { if (live && !e.id) { small(`Saved +${CartModes.GOAL.save}`); sfx.run([2, 4], 72, .07, .12, 'triangle', .2); } }
     else if (e.k === 'kickoff') { S.carts.forEach((c, i) => { if (!c.alive) return; const v = V[i]; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; }); if (live) { if (S.carts[0].alive) inp.aim = yaw = S.carts[0].head; say('Kick-off', '', '#fff', .9); sfx.run([4, 4], 79, .12, .1, 'square', .12); } }
     else if (e.k === 'extra') { if (live) { say('Extra time', 'Next goal wins', '#d9ff00', 2); sfx.run([0, 2, 4], 72, .1, .16, 'triangle', .22); } }
@@ -688,18 +694,20 @@ function frame(dt, now) {
       eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz);
     } else if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
-      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop);
+      const e = (r) => Math.min(1, dt * r); lift += (Math.max(0, p.y) * .7 - lift) * e(7); if (S.carts[seat].alive) drop += ((p.y < -.6 && HT.deep(S.map, p.x, p.z) ? 1 : 0) - drop) * e(5); const n = b * (1 - .5 * drop) * (MAPS[S.map].decks ? 1 + Math.min(.15, lift * .07) : 1); // further back on a high deck, so that you see the edge
+     
       eye.set(p.x - s * n, y + lift + drop * 3.5, p.z - c * n); look.set(p.x + s * 6 * (1 - drop), .6 + lift + Math.min(0, p.y) * .7, p.z + c * 6 * (1 - drop)); }
     else if (film) filmEye();
     else if (tvFill && window.CartTv) { const q = CartTv.lobbyEye(now, S.map, MAPS[S.map], {free: tvFree() * 1.25, aspect: cam.aspect}); tvShot = ''; eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz); }
     else { const a = now * .09 + 3.6; eye.set(Math.sin(a) * 30, 15, Math.cos(a) * 30); look.set(0, tall ? -7 : -3, 0); }
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
+  const paints = live && mode === 'play' && S.mode === 'paint' && !choosing(); $('paint').hidden = !paints; $('hud').classList.toggle('paint', S.mode === 'paint'); if (paints) paintBar(S, clockOf(S.end - S.t), tvOn() ? -1 : me.team);
   if (live && !tvOn()) hudTick(dt, me); bandTick(live, me);
   R.render(scene, cam);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {stadium: [0, -9, .5], fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -17, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
@@ -742,7 +750,7 @@ function styleTick(me) { // the multiplier is what your next wreck pays
 function hudTick(dt, me) {
   $('hud').classList.toggle('out', !me.lives); if (locked && watching()) document.exitPointerLock(); if (!endT) bet.tick(S, dt);
   if (S.bounty !== bounty) { bounty = S.bounty; board(); }
-  if (C.MODES[S.mode].pts) { const t = S.mode === 'race' ? C.ranks(S).map(c => c.id + ':' + ML.count(S, c)).join() : S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
+  if (C.MODES[S.mode].pts && S.mode !== 'paint') { const t = S.mode === 'race' ? C.ranks(S).map(c => c.id + ':' + ML.count(S, c)).join() : S.carts.map(c => Math.floor(c.pts)).join(); if (t !== points) { points = t; board(); } }
   if (S.mode === 'bomb' && S.game.own >= 0) { const n = Math.ceil(S.game.t); if (n !== beep) { beep = n; if (n < 6 && mode === 'play') tone(n < 3 ? 1400 : 1000, n < 3 ? 1400 : 1000, .08, 'square', S.game.own ? .08 : .2); } } // the bomb ticks
   if (S.mode === 'race' && S.game.at && !S.over && !CartModes.done(S, me)) { const n = Math.ceil(S.game.at - S.t); if (n !== beep) { beep = n; if (n < 11 && mode === 'play') tone(n < 4 ? 1400 : 1000, n < 4 ? 1400 : 1000, .08, 'square', .14); } } // and so do the last seconds of a race
   styleTick(me); CartPowerLook.signs($('power'), me); if (smallT > 0 && (smallT -= dt) <= 0) $('small').classList.add('off');

@@ -28,7 +28,7 @@ test('you trade places with a bot before the start, and never in a running match
 
 test('in a room everybody gets the team they pick, 4 a team at most, and guests see the same teams', () => {
   for (const mode of KINDS) for (const side of [0, 1]) for (const wants of [[0, 0, 0, 0, 1, 1, 1, 1], [1, 1, 1, 1, 0, 0, 0, 0], [1, 0, 1, 0, 1], [1, 1, 1]]) {
-    const o = {n: 8, seed: 3, mode, side}, h = new N.Host(o, () => {}), P = T.picks(4), was = spots(h.S), guests = wants.slice(1).map((_, i) => new N.Guest(o, h.seat(i + 1), () => {})); guests.forEach(g => g.first(h.now()));
+    const o = {n: 8, seed: 3, mode, side}, h = new N.Host(o, () => {}), P = T.picks(() => 4), was = spots(h.S), guests = wants.slice(1).map((_, i) => new N.Guest(o, h.seat(i + 1), () => {})); guests.forEach(g => g.first(h.now()));
     wants.forEach((t, p) => { assert.ok(P.can(p, t)); assert.ok(h.pick(p, t, P.list().filter(([, x]) => x === t).map(([k]) => k))); P.set(p, t); guests.forEach(g => assert.ok(g.regroup(h.now()))); });
     wants.forEach((t, p) => assert.equal(h.S.carts[p ? h.seats.get(p).cart : 0].team, t)); assert.deepEqual(spots(h.S), was);
     guests.forEach(g => g.S.carts.forEach((c, k) => { const q = h.S.carts[N.swap(k, g.me)]; assert.equal(c.team, q.team); assert.ok(Math.hypot(c.x - q.x, c.z - q.z) < .01); }));
@@ -48,7 +48,7 @@ test('a TV host has no team, and a guest does not go back in time', () => {
 });
 
 test('picks from another player are checked, and all: everybody has chosen', () => {
-  const P = T.picks(4); P.read([[1, 1], [2, 5], 'x', ['3', 1], null, [4, 0]]); assert.deepEqual(P.list(), [[1, 1], [4, 0]]); assert.equal(P.all([1, 4]), true); assert.equal(P.all([1, 2]), false); assert.equal(P.all([]), false); P.read('no'); assert.equal(P.list().length, 0);
+  const P = T.picks(() => 4); P.read([[1, 1], [2, 5], 'x', ['3', 1], null, [4, 0]]); assert.deepEqual(P.list(), [[1, 1], [4, 0]]); assert.equal(P.all([1, 4]), true); assert.equal(P.all([1, 2]), false); assert.equal(P.all([]), false); P.read('no'); assert.equal(P.list().length, 0);
 });
 
 test('no team choice in the menu or in a running match', () => {

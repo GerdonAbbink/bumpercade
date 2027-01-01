@@ -14,8 +14,8 @@ import {n} from './size.mjs';
 const C = globalThis.CartSim, N = globalThis.CartNet, R = globalThis.CartRules, MAPS = CartMaps.ids();
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, last = l => l.filter(m => m instanceof ArrayBuffer).pop();
 
-test('a message with 8 carts fits in one packet, in every mode', () => {
-  for (const mode of Object.keys(C.MODES)) for (const map of CartMaps.ids(mode)) { const S = C.create({n: 8, mode, map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
+test('a message with all carts fits in one packet, in every mode', () => {
+  for (const mode of Object.keys(C.MODES)) for (const map of CartMaps.ids(mode)) { const S = C.create({n: CartModes.seats(mode), mode, map}); if (mode !== 'paint') /* no oil there */ for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `${mode} ${N.packState(S, 1).byteLength}`); }
   for (const map of CartMaps.TRACKS) { const S = C.create({n: 8, mode: 'race', map}); for (let i = 0; i < 20; i++) S.oil.push({x: 1, z: 1, end: 2}); assert.ok(N.packState(S, 1).byteLength < 1100, `race ${map} ${N.packState(S, 1).byteLength}`); }
 });
 

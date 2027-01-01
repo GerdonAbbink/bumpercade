@@ -1,10 +1,10 @@
-// The modes, and the rules that only some of them have: the crown, the bomb, the hunters, the coins, the flags, and the big ball. No drawing.
-// S.game holds all of it as plain numbers, S.coins what lies on the floor, S.flags the two flags, and S.ball the ball, so a copy or an online message can carry it. Loaded before cart-sim.js, which calls this.
+// The modes, and the rules that only some of them have: the crown, the bomb, the hunters, the coins, the flags, the big ball, and the paint. No drawing.
+// S.game holds all of it as plain numbers, S.coins what lies on the floor, S.flags the two flags, S.ball the ball, and S.paint the painted floor, so a copy or an online message can carry it. Loaded before cart-sim.js, which calls this.
 (function (root) {
   'use strict';
   // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
   // open: the ring never closes, and is so wide that nobody meets it
-  // few: lives with more than 6 carts, because each life takes a whole bomb. gold: between which seconds the gold power-ups come. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
+  // most: carts online, if that is not 8. few: lives with more than 6 carts, because each life takes a whole bomb. gold: between which seconds the gold power-ups come. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
   const LONG = {ring: 150, end: 180, gold: [20, 140]};
   const MODES = {
     last: {name: 'Last standing', carts: 5, ring: 30, gold: [12, 52], goal: 'Ram them into the red'},
@@ -16,9 +16,11 @@
     gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, gold: [15, 100], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'},
     flag: {name: 'CTF', carts: 6, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Flags', goal: 'Bring their flag to your base. 3 flags wins'},
     ball: {name: 'Bumper Ball', carts: 6, end: 180, teams: true, open: true, game: true, pts: 'Goals', goal: 'Ram the ball into their goal. 3 goals wins'},
+    paint: {name: 'Paint', carts: 10, most: 10, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Paint', goal: 'Drive to paint the floor. Most paint wins'},
     race: {name: 'Race', carts: 5, open: true, end: 240, game: true, pts: 'Finish', late: 30, goal: 'Follow the lit gates. First to finish wins'} // late: seconds that the others get after the first one finished. end: only for when nobody gets there
   };
   const TEAMS = ['Blue', 'Pink']; // the names of team 0 and 1, the same on every screen
+  const MOST = 10, seats = mode => Object.hasOwn(MODES, mode) && MODES[mode].most || 8; // carts in an online match; MOST: in any mode
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
   const BOMB = {first: 3, next: 3, fuse: 16, least: 8, quicker: 1, pass: 3, fast: 1.12, blast: 8, push: 13}; // each new bomb is a bit quicker. pass: you always get at least this long
   const HUNT = {fast: 1.1, clean: 1.08}; // how fast the first hunter is as long as it is alone, and how fast a clean cart is once there are more hunters
@@ -32,6 +34,9 @@
   // shot: a goal is only an own goal when the other team did not touch the ball for so many seconds
   // wait: seconds between a goal and the next kick-off. hold: seconds in which nobody can drive then. extra: seconds of extra time with the same score, the next goal wins. pay, save: the style for a goal, and for stopping one
   const GOAL = {win: 3, r: 2.4, mass: .9, drag: .45, e: .55, wall: .75, ram: 7, most: 32, shot: 3, wait: 2.2, hold: .7, extra: 60, pay: 300, save: 100};
+  // trail: half the width of the line you paint. ram, wreck: how far the paint flies after a ram and a wreck. back: seconds until a wrecked cart comes back
+  // every, pay, most: so much style for so many newly painted squares, and the most of it in a match. look: how far around a spot a bot counts the squares it can paint
+  const PAINT = {trail: 1.3, ram: 3, wreck: 4.5, back: 3, every: 10, pay: 5, most: 300, look: 4};
   // reach: how close to the line of a gate counts. row, lane: how far apart the carts stand at the start. slow: how much faster you are for each gate that you are behind the leader, and at most
   // draft: the slipstream. Drive close behind somebody (within far, not further beside it than side, both faster than fast) for time seconds, and you shoot forward for last seconds, at speed. tow: how much faster you are while it fills
   const RACE = {reach: 1.6, row: 3.4, lane: 3.1, slow: [.012, .08], draft: {far: 10, side: 1.9, fast: 5, time: 1, last: 1.8, speed: 1.5, tow: 1.04}};
@@ -39,12 +44,13 @@
 
   // own: who has the crown or the bomb. from: who passed the bomb. x, z: where the crown lies. at: when it can be taken, or when the next bomb comes. t: seconds left on the bomb. n: bombs so far. first: the first hunter
   function match(S) {
-    S.game = {own: -1, from: -1, first: -1, x: 0, z: 0, at: 0, t: 0, n: 0}; S.coins = []; S.flags = S.mode === 'flag' ? [0, 1].map(k => atBase(S, k)) : []; S.ball = null; for (const c of S.carts) { c.pts = 0; c.sickAt = -1; }
+    S.game = {own: -1, from: -1, first: -1, x: 0, z: 0, at: 0, t: 0, n: 0}; S.coins = []; S.flags = S.mode === 'flag' ? [0, 1].map(k => atBase(S, k)) : []; S.ball = null; S.paint = S.mode === 'paint' ? new Uint8Array(plan(S.map).n) : null; for (const c of S.carts) { c.pts = 0; c.sickAt = -1; }
     if (S.mode === 'crown') home(S);
     if (S.mode === 'bomb') S.game.at = BOMB.first;
     if (S.mode === 'race') grid(S);
     if (S.mode === 'ball') kickoff(S);
     if (S.mode === 'gold') { for (const c of S.carts) c.pts = GOLD.start; for (let i = 0; i < GOLD.floor; i++) mint(S); S.game.at = GOLD.every; }
+    if (S.mode === 'paint') Object.assign(S.game, {x: 0, z: 0});
     if (S.mode === 'infect') { const i = S.game.first = Math.min(S.carts.length - 1, root.CartSim.rand(S) * S.carts.length | 0); S.carts.forEach(c => c.team = c.id === i ? 1 : 0); S.carts[i].sickAt = 0; } // 0 is clean, 1 hunts. Two of the same kind only push each other
   }
   // the crown starts on the gold spot: near the middle, and every cart can get there
@@ -94,15 +100,16 @@
   const base = (S, team) => root.CartMaps.MAPS[S.map].bases[team], other = c => 1 - c.team, loot = (S, c) => S.flags[other(c)];
   function atBase(S, k) { const [x, z] = base(S, k); return {own: -1, out: false, x, z, at: 0, home: 0}; }
   function setFlag(S, k, f) { S.flags = S.flags.map((o, i) => i === k ? f : o); rethink(S); }
-  const holds = (S, c) => S.mode === 'ball' ? false : S.mode === 'flag' ? loot(S, c).own === c.id : S.game.own === c.id; // does this cart have what the match is about?
+  const holds = (S, c) => S.mode === 'ball' || S.mode === 'paint' ? false : S.mode === 'flag' ? loot(S, c).own === c.id : S.game.own === c.id; // does this cart have what the match is about?
   const nearFlag = (S, c, f) => c.alive && c.spinT <= 0 && far(c, f) < FLAG.reach && Math.abs(c.y - root.CartHeight.rest(S.map, f.x, f.z)) < root.CartHeight.TALL;
+  const sided = S => !!MODES[S.mode].teams && !!MODES[S.mode].open; // each team has its own side of the map
   // where the carts of a team start and come back: the half of the places nearest to their base, the nearest first
   function spawns(S, team) {
-    const all = root.CartMaps.MAPS[S.map].spawns; if (S.mode !== 'flag' && S.mode !== 'ball') return all;
+    const all = root.CartMaps.MAPS[S.map].spawns; if (!sided(S)) return all;
     const d = (p, k) => Math.hypot(p[0] - base(S, k)[0], p[1] - base(S, k)[1]), l = [...all].sort((a, b) => d(a, 0) - d(a, 1) - d(b, 0) + d(b, 1)).slice(0, all.length / 2);
     return team ? l.map(([x, z]) => [-x, -z]) : l; // every map is the same when you turn it around, so this is fair
   }
-  const start = (S, c) => S.mode === 'flag' || S.mode === 'ball' ? spawns(S, c.team)[S.carts.filter(o => o !== c && o.team === c.team).length] : spawns(S)[c.id]; // called while the carts are made, one by one
+  const start = (S, c) => sided(S) ? spawns(S, c.team)[S.carts.filter(o => o !== c && o.team === c.team).length] : spawns(S)[c.id]; // called while the carts are made, one by one
   // v loses the flag it has. Where nobody can get it, it goes home
   function fumble(S, v) {
     if (!holds(S, v)) return; const k = other(v), lost = inWall(S, v.x, v.z);
@@ -121,7 +128,7 @@
       else { c.prot = 0; setFlag(S, k, {...f, own: c.id, out: true}); S.ev.push({k: 'flagUp', flag: k, id: c.id}); } // nobody carries a flag while it can not be rammed
     }
   }
-  const score = (S, team) => S.carts.reduce((n, c) => n + (c.team === team ? c.pts : 0), 0);
+  const score = (S, team) => S.mode === 'paint' ? team ? S.game.z : S.game.x : S.carts.reduce((n, c) => n + (c.team === team ? c.pts : 0), 0);
   // Each bot of a team has a job: the last one stays home, the others go for the flag. When the own flag is gone, only the first of them still goes
   function errand(S, c) {
     const mine = S.flags[c.team], theirs = loot(S, c), side = S.carts.filter(o => o.team === c.team), n = side.indexOf(c), spot = k => { const [x, z] = base(S, k); return {x, z}; };
@@ -152,6 +159,7 @@
   }
   // the ball rolls, and carts and walls push it. A guest plays this too, because it is only movement
   function roll(S, dt) {
+    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail, c.team, c, c.y); return; }
     if (S.mode !== 'ball') return; const f = Math.exp(-GOAL.drag * dt), b = {...S.ball}, G = S.game; b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.z += b.vz * dt; S.ball = b;
     for (const c of S.carts) {
       if (!c.alive) continue; let nx = b.x - c.x, nz = b.z - c.z; const d = Math.hypot(nx, nz) || .01, o = GOAL.r + S.rad - d; if (o <= 0) continue;
@@ -200,6 +208,49 @@
   function shoots(S, c) {
     if (S.mode !== 'ball' || S.game.at) return false; const b = S.ball, d = far(c, b), hx = Math.sin(c.head), hz = Math.cos(c.head), [gx, gz] = base(S, 1 - c.team), g = Math.hypot(gx - b.x, gz - b.z) || 1;
     return d < GOAL.r + S.rad + 5 && ((b.x - c.x) * hx + (b.z - c.z) * hz) / (d || 1) > .92 && ((gx - b.x) * hx + (gz - b.z) * hz) / g > .55;
+  }
+
+  /* ---------- the paint ---------- */
+  // The floor is cut in squares of 1 by 1. S.paint has one number for each square that you can paint: 0 is clean, 1 is blue, 2 is pink. It is changed inside, so only C.copy makes a real copy
+  // S.game here: x and z are how many squares blue and pink have now. c.pts: how many squares this cart painted that were not of its team
+  const plans = new Map();
+  // the squares of a map: x0, z0 the corner, w, h how many, at: the number of each square or -1, n how many you can paint, x, z: their middles, y: how high they are
+  // at has two floors after each other: first the ground, also under a bridge, then the ramps and the decks
+  function plan(map) {
+    if (plans.has(map)) return plans.get(map); const M = root.CartMaps.MAPS[map], X = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[0])))), Z = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[1])))), w = X * 2, h = Z * 2, at = new Int16Array(w * h * 2).fill(-1), x = [], z = [], y = [], H = root.CartHeight;
+    for (let top = 0; top < 2; top++) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const a = i - X + .5, b = j - Z + .5, r = H.rampAt(map, a, b), up = r ? H.rise(r, a, b) : H.deckAt(map, a, b); if (top ? !r && !up : r || (M.decks || []).some(d => !d[5] && H.inside(d, a, b))) continue;
+      if (root.CartMaps.near(map, a, b).d <= 0 || !up && (M.boxes.some(q => Math.abs(a - q[0]) < q[2] / 2 && Math.abs(b - q[1]) < q[3] / 2) || M.posts.some(p => Math.hypot(a - p[0], b - p[1]) < p[2])) || (M.pits || []).some(q => H.inside(q, a, b))) continue;
+      at[(top * h + j) * w + i] = x.length; x.push(a); z.push(b); y.push(top ? up : 0);
+    }
+    const P = {x0: -X, z0: -Z, w, h, at, n: x.length, x, y, z}; plans.set(map, P); return P;
+  }
+  // f gets the number of every square that is nearer to x, z than r, and about as high as y
+  function squares(P, x, z, y, r, f) {
+    for (let top = 0; top < 2; top++) for (let j = Math.max(0, Math.floor(z - r - P.z0)), J = Math.min(P.h - 1, Math.floor(z + r - P.z0)); j <= J; j++) for (let i = Math.max(0, Math.floor(x - r - P.x0)), I = Math.min(P.w - 1, Math.floor(x + r - P.x0)); i <= I; i++) { const k = P.at[(top * P.h + j) * P.w + i]; if (k >= 0 && Math.abs(P.y[k] - y) < 1.2 && Math.hypot(P.x[k] - x, P.z[k] - z) < r) f(k); }
+  }
+  // paints a round spot for a team. c: who gets the squares, or null when they are already counted. t: when this happened
+  // S.dry, only on the screen of a guest: until when the truth of the host is older than what this guest painted itself
+  function dab(S, x, z, r, team, c, y = 0, t = S.t) {
+    const P = plan(S.map), G = S.game; if (S.guess && !S.dry) S.dry = new Float32Array(P.n); let n = 0;
+    squares(P, x, z, y, r, k => { if (S.guess) { if (S.dry[k] > t) return; S.dry[k] = t; } const was = S.paint[k]; if (was === team + 1) return; S.paint[k] = team + 1; if (!c) return; if (was) G[team ? 'x' : 'z']--; G[team ? 'z' : 'x']++; n++; });
+    if (!n) return; const pay = p => Math.min(PAINT.most, Math.floor(p / PAINT.every) * PAINT.pay), was = pay(c.pts); c.pts += n; if (!S.guess) c.style += pay(c.pts) - was;
+  }
+  // paint flies around v, in the color of w
+  function splat(S, w, v, r) { const y = Math.max(0, root.CartHeight.ground(S.map, v.x, v.z, v.y)); dab(S, v.x, v.z, r, w.team, w, y); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, y, r}); }
+  // which part of the floor a team has, from 0 to 1
+  const share = (S, team) => score(S, team) / plan(S.map).n;
+  // Where a bot drives to paint: of a few random spots the one with the most to paint for the way there, and rather a high one, else nobody goes up. Half of each team only hunts when somebody is near, and paints the rest of the time
+  function brush(S, c) {
+    const a = c.ai, it = S.items[a.item], T = S.carts[a.tgt]; if (it && root.CartPower.up(S, it)) return it;
+    if (S.carts.filter(o => o.team === c.team).indexOf(c) % 2 && T && T.alive && T.prot <= 0 && far(T, c) < 18 && far(T, c) > S.rad * 2.2) return null; // nose to nose there is no room to ram: paint on
+    if (a.spot && S.t < a.spot.end && far(a.spot, c) > 2) return a.spot;
+    const P = plan(S.map), side = S.carts.filter(o => o !== c && o.team === c.team && o.ai.spot); let best = null, bs = -1;
+    for (let i = 0; i < 12; i++) {
+      const k = root.CartSim.rand(S) * P.n | 0, p = {x: P.x[k], y: P.y[k], z: P.z[k]}, d = far(p, c) + Math.max(0, p.y - c.y); if (d < 5 || root.CartMaps.red(S.map, p.x, p.z).d < 3 || !root.CartSim.free(S, p.x, p.z)) continue;
+      let n = 0; squares(P, p.x, p.z, p.y, PAINT.look, q => { n += S.paint[q] === c.team + 1 ? 0 : S.paint[q] ? 1.3 : 1; }); const s = n / (d + 8) * (p.y > 1 ? 1.7 : 1) * (side.some(o => far(o.ai.spot, p) < 9) ? .4 : 1) * (sees(S, c, p) ? 1 : .6); if (s > bs) { bs = s; best = {...p, end: S.t + 1 + d / 7}; }
+    }
+    return a.spot = best;
   }
 
   /* ---------- the race ---------- */
@@ -265,8 +316,9 @@
     return best;
   }
   // the shortest way to a spot, around boxes, ramps and pits, from corner to corner. Gives where to drive now
-  function around(S, c, to) {
-    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, solid = [...S.walls, ...M.ramps || [], ...M.pits || []].filter(q => !on(q)); // what it stands on now does not count
+  // up: the ramp it wants to drive onto, that one is not in the way
+  function around(S, c, to, up) {
+    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...M.pits || [], ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
     const hits = (a, b) => solid.some(q => {
       let s = 0, e = 1; for (const [p, d, m, h] of [[a.x, b.x - a.x, q[0], q[2] / 2 + pad], [a.z, b.z - a.z, q[1], q[3] / 2 + pad]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) return false; continue; } const u = (m - h - p) / d, v = (m + h - p) / d; s = Math.max(s, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); }
       return s < e;
@@ -321,6 +373,7 @@
   function rammed(S, w, v) {
     const G = S.game; if (S.guess) return;
     if (S.mode === 'gold') spill(S, v, GOLD.ram);
+    if (S.mode === 'paint') splat(S, w, v, PAINT.ram);
     if (S.mode === 'flag') fumble(S, v);
     if (S.mode === 'crown' && G.own === v.id) drop(S, v);
     if (S.mode === 'bomb' && G.own === w.id) { Object.assign(G, {own: v.id, from: w.id, t: Math.max(G.t, BOMB.pass)}); v.ramCd = Math.min(0, v.ramCd); rethink(S); S.ev.push({k: 'pass', id: v.id, by: w.id}); } // the new one can hit back as soon as it stops spinning
@@ -328,9 +381,10 @@
   function drop(S, v) { Object.assign(S.game, {own: -1, x: v.x, z: v.z, at: S.t + CROWN.wait}); rethink(S); S.ev.push({k: 'drop', id: v.id}); }
   // does this wreck take a life? With the bomb around, only the cart that has it can lose one
   const costs = (S, v) => !S.end && (S.mode !== 'bomb' || S.game.own === v.id);
-  // v was wrecked
-  function lost(S, v) {
+  // v was wrecked, by w if that was somebody
+  function lost(S, v, w) {
     const G = S.game;
+    if (S.mode === 'paint') { v.respT = PAINT.back; if (w) splat(S, w, v, PAINT.wreck); }
     if (S.mode === 'gold') spill(S, v, GOLD.wreck);
     if (S.mode === 'flag') fumble(S, v);
     if (S.mode === 'crown' && G.own === v.id) drop(S, v);
@@ -365,12 +419,13 @@
     if (S.mode === 'crown') return prey(S, o) ? -31 - (o.prot > 0 ? 10 : 0) : 0; // about 80% of the bots go for the crown; a cart right next to them is still fair game
     if (S.mode === 'gold') return -Math.min(16, o.pts * .5);
     if (S.mode === 'flag') return holds(S, o) ? -30 : 0;
+    if (S.mode === 'paint') return -8 * o.pts / Math.max(1, ...S.carts.map(q => q.pts)); // who paints a lot
     if (S.mode === 'ball') return -Math.max(0, 14 - far(o, S.ball)); // who is near the ball
     if (S.mode === 'bomb') return S.game.own === c.id ? 0 : o.id === S.game.own ? 8 : 0;
     return 0;
   }
   // where to drive first, or null
-  const goal = (S, c) => S.mode === 'race' ? line(S, c) : S.mode === 'ball' ? chase(S, c) : S.mode === 'flag' ? errand(S, c) : S.mode === 'gold' ? pick(S, c) : S.mode === 'crown' && S.game.own < 0 ? S.game : null;
+  const goal = (S, c) => S.mode === 'race' ? line(S, c) : S.mode === 'ball' ? chase(S, c) : S.mode === 'paint' ? brush(S, c) : S.mode === 'flag' ? errand(S, c) : S.mode === 'gold' ? pick(S, c) : S.mode === 'crown' && S.game.own < 0 ? S.game : null;
   // the nearest coin, or null when there is somebody close to ram first
   function pick(S, c) {
     const T = S.carts[c.ai.tgt]; if (T && T.alive && T.pts > 0 && T.prot <= 0 && c.ramCd <= .3 && far(T, c) < 10) return null;
@@ -388,5 +443,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff};
+  root.CartModes = {TEAMS, MODES, MOST, seats, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, share};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   const G = window.bumper, N = window.CartNet, Y = window.CartLobby, RU = window.CartRules, MD = window.CartModes, PO = window.CartPower, $ = id => document.getElementById(id); if (!G) return;
-  const PEOPLE = 8, TVN = 9, NEXT = 15, KEEP = 120000; // carts, bots take the empty seats; TV + 8 phones; seconds between two rounds of an open room; how long you can go on without the host
+  const MOST = 10, TVMOST = 13, NEXT = 15, KEEP = 120000; // most people in a room, in any mode; the same with a TV; seconds between two rounds of an open room; how long you can go on without the host
   const MAPS = CartMaps.ids(), TRACKS = CartMaps.TRACKS, fits = (map, mode) => CartMaps.fit(map, mode), mapName = m => window.CartMaps && CartMaps.MAPS[m] && CartMaps.MAPS[m].name || (m === 'fair' ? 'Fairground' : String(m));
-  const TM = window.CartTeams, HALF = PEOPLE / 2; // a team is full with this many people
+  const TM = window.CartTeams, carts = () => MD.seats(info.mode), phoneMax = () => carts() === 8 ? 8 : 12; // carts in a match, bots take the empty seats; phones in a TV room, see cap in server/room.js
   const openRooms = () => Y.openRooms(MAPS, KINDS, Date.now(), TRACKS).map(r => ({...r, map: fits(r.map, r.mode)})), surprise = () => { const l = CartMaps.ids(info.mode); return l[Math.random() * l.length | 0]; };
   const MODES = CartSim.MODES, KINDS = Object.keys(MODES), modeName = k => MODES[KINDS.includes(k) ? k : 'last'].name;
   const clean = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 10), q = new URLSearchParams(location.search), base = Y.workerBase(location);
@@ -56,7 +56,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   // state: off, page, wait, room. rooms: the public list. info: what the host tells about the room
   const LK = window.CartLooks, E = window.CartEmotes, calm = E.gate(E.PAUSE * .6); // calm: a bit less strict than the buttons, because messages can bunch up on the way
   let wears = new Map(); // peer: what that player wears
-  const picks = TM.picks(HALF); let mine = 0, seats = new Map(); // picks: the team each peer chose for this match. The host keeps it. seats: cart of a player: has that player chosen a team. mine: which peer you are
+  const picks = TM.picks(() => carts() / 2); let waited = new Set(), mine = 0, seats = new Map(); // waited: who had no seat in the last match, and so gets one first. picks: the team each peer chose for this match. The host keeps it. seats: cart of a player: has that player chosen a team. mine: which peer you are
   let R = null, H = null, M = null, host = false, tv = false, people = new Map(), state = 'off', oops = '', rooms = [], busy = false, info = {rules: [], laps: MD.LAPS0, golds: PO.GOLDS0, skill: 1}, left = null, timer = 0, nextAt = 0, run = 0, pub = false, tab = 'pub', sure = 0; // sure: the player you want to remove, after the first tap
   const phones = () => [...people.keys()].filter(id => id), boss = () => tv ? (host ? info.mgr : mine === info.mgr) : host;
   let codeWant = Y.roomQuery(location.search), queryUsed = false; // query fills the room field once; after that the typed code stays
@@ -113,9 +113,9 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   }
   function hideTv() { const b = $('tvBox'), i = $('tvId'); if (b) b.hidden = true; if (i) i.hidden = true; document.body.classList.remove('tv', 'tvplay'); for (const id of ['play', 'pickB', 'now', 'links', 'bank']) if ($(id)) $(id).hidden = false; }
   function phonesIn() { return [...people].filter(([id]) => id); }
-  const PAL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff], hex = n => '#' + n.toString(16).padStart(6, '0'), SKILL = ['Easy', 'Normal', 'Hard'];
+  const PAL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff, 0x35f0a0, 0xd08a5a], hex = n => '#' + n.toString(16).padStart(6, '0'), SKILL = ['Easy', 'Normal', 'Hard'];
   function tvCols() {
-    const looks = phonesIn().map(([id]) => wears.get(id) || null), bots = Math.max(0, PEOPLE - looks.length);
+    const looks = phonesIn().map(([id]) => wears.get(id) || null), bots = Math.max(0, carts() - looks.length);
     return LK.colors([...looks, ...Array(bots).fill(null)], PAL);
   }
   function tvRow(name, color, {mgr, bot} = {}) {
@@ -126,17 +126,17 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     return li;
   }
   function fillTvLobby() {
-    const list = phonesIn(), cols = tvCols(), names = ['Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo', 'Zap'];
-    $('tvSlots').textContent = `${list.length}/8`;
+    const list = phonesIn(), cols = tvCols(), names = [...G.BOTS.slice(1), 'Zap'];
+    $('tvSlots').textContent = `${list.length}/${phoneMax()}`;
     $('tvWho').textContent = '';
-    list.forEach(([id, n], i) => $('tvWho').append(tvRow(n, hex(cols[i]), {mgr: id === info.mgr})));
+    list.forEach(([id, n], i) => $('tvWho').append(tvRow(n, hex(cols[i] || 0x9aa0b8), {mgr: id === info.mgr})));
     const used = new Set(list.map(([, n]) => n)), bots = names.filter(n => !used.has(n));
-    for (let i = 0; i < PEOPLE - list.length; i++) $('tvWho').append(tvRow(bots[i] || `Bot ${i + 1}`, hex(cols[list.length + i]), {bot: true}));
+    for (let i = 0; i < carts() - list.length; i++) $('tvWho').append(tvRow(bots[i] || `Bot ${i + 1}`, hex(cols[list.length + i]), {bot: true}));
     const rules = RU.names(rulesOn()), skill = SKILL[info.skill] || 'Normal';
     const rows = [['Mode', modeName(info.mode)], ['Map', mapName(info.map)]];
     if (info.mode === 'race') rows.push(['Laps', String(lapsOn())]);
     if (PO.hasGold(info.mode)) rows.push(['Gold power-ups', String(goldsOn() || 'Off')]);
-    rows.push(['Bots', `${PEOPLE - list.length} · ${skill}`], ['Advanced', rules.length ? rules.join(', ') : 'None']);
+    rows.push(['Bots', `${Math.max(0, carts() - list.length)} · ${skill}`], ['Advanced', rules.length ? rules.join(', ') : 'None']);
     $('tvSet').textContent = '';
     for (const [k, v] of rows) $('tvSet').append(el('div', '', {}, el('span', k), el('b', v)));
     const day = window.CartDay && CartDay.on(info.mode);
@@ -177,7 +177,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     const sh = el('button', 'Send link', {id: 'share', className: 'b'});
     sh.onclick = async () => { const url = Y.shareUrl(R.code, location); try { if (navigator.share) await navigator.share({title: 'BumperCade', url}); else { await navigator.clipboard.writeText(url); sh.textContent = 'Link copied'; } } catch (e) { if (e.name !== 'AbortError') sh.textContent = R.code; } };
     const top = el('div', '', {className: 'rm'}, el('div', '', {}, el('span', info.pub ? 'Public room' : 'Private room', {className: 'cap'}), el('div', R.code, {id: 'code'}), el('ul', '', {id: 'who'}, ...[...people].filter(([id]) => !tv || id).map(person))));
-    const why = nextAt ? el('p', '', {className: 'next'}) : can ? null : el('p', info.on ? 'A match is on. You play from the next round.' : tv ? 'The first phone starts the match.' : 'The host starts the match.');
+    const why = nextAt ? el('p', '', {className: 'next'}) : can && !(tv && info.on) ? null : el('p', info.on ? 'A match is on. You play from the next round.' : tv ? 'The first phone starts the match.' : 'The host starts the match.');
     if (!playing) top.append(why || el('button', people.size > 1 ? 'Start' : 'Start with bots', {id: 'start', className: 'b go', onclick: () => { if (host) start(); else { sendCfg(); R.send(0, {t: 'go'}); } }}));
     top.append(el('div', '', {className: 'pair'}, sh, el('button', 'Leave', {id: 'leave', className: 'b', onclick: leave})));
     if (boss() && !info.auto) sets.append(...playing ? [] : [ruleRow(), ...info.mode === 'race' ? [lapRow()] : [], ...PO.hasGold(info.mode) ? [goldRow()] : []], tv ? [] : visRow());
@@ -226,13 +226,13 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   const page = (why = '') => { if (!named()) { state = 'page'; oops = why || (G.account && G.account.user ? 'Pick a nickname to play online.' : 'Pick a guest nickname, or sign in with Google and pick a nickname.'); if (G.account) G.account.pick(); draw(); return; } state = 'page'; oops = why; draw(); refresh(); };
   // gives '' when you are in the room, else why not
   function connect(asHost, code, o = {}) {
-    G.audio(); host = asHost; tv = !!o.tv; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); picks.clear(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), laps: MD.laps(o.laps), golds: PO.golds(o.golds), skill: [0, 1, 2].includes(o.skill) ? o.skill : G.skill, tv, mgr: 0, on: false};
+    G.audio(); host = asHost; tv = !!o.tv; oops = ''; state = 'wait'; draw(); people = new Map(); wears = new Map(); picks.clear(); waited.clear(); mine = 0; H = M = null; sure = 0; info = {v: N.VERSION, pub: !!o.pub, auto: !!o.auto, map: fits(o.map, o.mode), mode: KINDS.includes(o.mode) ? o.mode : 'last', rules: RU.clean(o.rules), laps: MD.laps(o.laps), golds: PO.golds(o.golds), skill: [0, 1, 2].includes(o.skill) ? o.skill : G.skill, tv, mgr: 0, on: false};
     return new Promise(done => {
       let up = false;
       const on = {
         open(id) { mine = id; up = true; left = null; state = 'room'; if (host) { people.set(0, tv ? 'TV' : myName()); meta(); } else R.send(0, {t: 'look', look: G.look()}); draw(); if (friends) friends.load(); done(''); },
         join(id, name) { people.set(id, clean(name) || 'Player'); if (tv && host && !info.mgr) info.mgr = id; if (H && G.net === H) { enter(id, Math.ceil(G.count), true); if (G.count > 0 && MODES[info.mode].teams) tellTeams(); } tell(); },
-        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); picks.drop(id); if (H) { H.unseat(id); if (G.net === H && G.count > 0 && MODES[info.mode].teams) tellTeams(); } if (tv && host && id === info.mgr) pickMgr(); tell(); },
+        left(id) { if (sure === id) sure = 0; people.delete(id); wears.delete(id); waited.delete(id); picks.drop(id); if (H) { H.unseat(id); if (G.net === H && G.count > 0 && MODES[info.mode].teams) tellTeams(); } if (tv && host && id === info.mgr) pickMgr(); tell(); },
         data(id, m) { if (host) { if (m instanceof ArrayBuffer) { if (H) H.input(id, m); } else if (m.t === 'look') { wears.set(id, LK.clean(m.look)); if (H && G.net === H) refreshNames(); if (tv) draw(); } else if (m.t === 'face') passFace(id, m.f); else if (m.t === 'team') toTeam(id, m.team); else if (tv && id === info.mgr && m.t === 'cfg') applyCfg(m); else if (tv && id === info.mgr && m.t === 'go' && !G.net) start(); } else if (id === 0) fromHost(m); },
         close(why) {
           if (!up) return done(why);
@@ -285,7 +285,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   setInterval(meta, 20000); setInterval(() => { if (state === 'page' && !document.hidden) refresh(); }, 10000);
   function tell() { if (!R || !host) return; for (const id of people.keys()) if (id) R.send(id, {t: 'who', who: [...people], info}); draw(); }
   function cartNames() {
-    const by = tv ? G.BOTS.slice() : [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
+    const by = tv ? ['Zap', ...G.BOTS.slice(1)] : [people.get(0), ...G.BOTS.slice(1)]; for (const [p, s] of H.seats) by[s.cart] = people.get(p) || 'Player';
     return by;
   }
   function names(me) { // by cart, as seen from cart `me`
@@ -293,14 +293,14 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     return by.map((n, i) => by[N.swap(i, me)]).map((n, i) => i ? n : 'You');
   }
   function cartLooks() {
-    const by = G.BOTS.map(() => null).slice(0, PEOPLE); if (!tv) by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
+    const by = G.BOTS.map(() => null); if (!tv) by[0] = LK.clean(G.look()); for (const [p, s] of H.seats) by[s.cart] = wears.get(p) || LK.clean();
     return by;
   }
   function looks(me) { // the same, but what they wear; a bot has null
     const by = cartLooks();
     return by.map((n, i) => by[N.swap(i, me)]);
   }
-  function enter(id, wait, late) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return; if (late) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
+  function enter(id, wait, late) { const cart = H.seats.has(id) ? H.seats.get(id).cart : H.seat(id); if (cart < 0) return void waited.add(id); if (late) refreshNames(id); R.send(id, {t: 'start', me: cart, wait, names: names(cart), looks: looks(cart), opts: H.opts, now: H.now()}); }
   function refreshNames(but) { (tv ? cartNames() : names(0)).forEach((x, i) => H.names[i] = x); for (const [p, s] of H.seats) if (p !== but) R.send(p, {t: 'names', names: names(s.cart), looks: looks(s.cart)}); G.dress(tv ? cartLooks() : looks(0)); }
   // a face over a cart: the host shows it and tells the others. peer 0 is the host, who already sees it. A player who sends too many is not heard
   function passFace(peer, f) {
@@ -308,25 +308,25 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     if (peer) G.face(cart, f); for (const p of H.seats.keys()) if (p !== peer) R.send(p, {t: 'face', id: cart, f});
   }
   function start() {
-    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: PEOPLE, seed: Math.random() * 1e9 | 0, skill: tv ? info.skill : info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: Math.random() * 2 | 0, laps: lapsOn(), golds: goldsOn(), tv}, (id, m) => R && R.send(id, m));
+    stopClock(); info.map = fits(info.map, info.mode); H = new N.Host({n: carts(), seed: Math.random() * 1e9 | 0, skill: tv ? info.skill : info.auto ? 0 : G.skill, tune: {...CartSim.TUNE}, map: info.map, mode: info.mode, rules: rulesOn(), side: Math.random() * 2 | 0, laps: lapsOn(), golds: goldsOn(), tv}, (id, m) => R && R.send(id, m));
     picks.clear(); const wait = TM.wait(info.mode), l = [...people.keys()].filter(id => id); // teams: a random one for everybody until they pick, but the players spread over both
     for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; }
-    for (const id of l) H.seat(id);
+    l.sort((a, b) => waited.has(b) - waited.has(a)); waited = new Set(l.filter(id => H.seat(id) < 0)); // more people than carts: take turns
     for (const id of H.seats.keys()) enter(id, wait);
     H.names = tv ? cartNames() : names(0); info.on = true; run = 0; G.startNet(H, H.names, wait, tv ? cartLooks() : looks(0)); if (MODES[info.mode].teams) tellTeams(); meta(); tell(); if (tv) drawTv();
   }
 
   /* guest */
-  const seen = l => Array.isArray(l) ? l.slice(0, PEOPLE).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
+  const seen = l => Array.isArray(l) ? l.slice(0, MOST).map(x => x ? LK.clean(x) : null) : []; // never trust what another player sends
   function fromHost(m) {
     if (m instanceof ArrayBuffer) { if (M && G.net === M) M.state(m); return; }
-    if (m.t === 'who' && Array.isArray(m.who)) { const i = m.info || {}; tv = i.tv === true; const cap = tv ? TVN : PEOPLE; people = new Map(m.who.slice(0, cap).map(([k, n]) => [+k, clean(n) || 'Player'])); if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps), golds: PO.golds(i.golds), skill: [0, 1, 2].includes(i.skill) ? i.skill : 1, tv, mgr: i.mgr | 0}; draw(); }
-    else if (m.t === 'teams' && M && G.net === M) { if (!(G.count > 0) && M.tick > 0) return; picks.read(m.picks); seats = new Map((Array.isArray(m.seats) ? m.seats : []).slice(0, PEOPLE).filter(x => Array.isArray(x) && x[0] >= 0 && x[0] < PEOPLE).map(([c, on]) => [N.swap(+c, M.me), on === 1])); if (M.regroup(m.now)) G.regroup(); if (m.left > 0) G.hurry(+m.left); }
+    if (m.t === 'who' && Array.isArray(m.who)) { const i = m.info || {}; tv = i.tv === true; const cap = tv ? TVMOST : MOST; people = new Map(m.who.slice(0, cap).map(([k, n]) => [+k, clean(n) || 'Player'])); if (i.v !== N.VERSION) { leave(); return page(WHY.version); } info = {v: i.v, pub: i.pub === true, auto: i.auto === true, on: i.on === true, map: fits(i.map, i.mode), mode: KINDS.includes(i.mode) ? i.mode : 'last', rules: RU.clean(i.rules), laps: MD.laps(i.laps), golds: PO.golds(i.golds), skill: [0, 1, 2].includes(i.skill) ? i.skill : 1, tv, mgr: i.mgr | 0}; draw(); }
+    else if (m.t === 'teams' && M && G.net === M) { if (!(G.count > 0) && M.tick > 0) return; picks.read(m.picks); seats = new Map((Array.isArray(m.seats) ? m.seats : []).slice(0, MOST).filter(x => Array.isArray(x) && x[0] >= 0 && x[0] < M.S.carts.length).map(([c, on]) => [N.swap(+c, M.me), on === 1])); if (M.regroup(m.now)) G.regroup(); if (m.left > 0) G.hurry(+m.left); }
     else if (m.t === 'ev' && M && Array.isArray(m.ev)) M.events(m);
-    else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < PEOPLE && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
-    else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, PEOPLE).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
-    else if (m.t === 'start' && m.me >= (info.tv ? 0 : 1) && m.me < PEOPLE && Array.isArray(m.names) && m.opts) {
-      stopClock(); M = new N.Guest({n: PEOPLE, skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps, golds: m.opts.golds}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, PEOPLE).map(n => clean(n) || 'Player'); M.first(m.now);
+    else if (m.t === 'face' && M && G.net === M && E.valid(m.f) && Number.isInteger(m.id) && m.id >= 0 && m.id < M.S.carts.length && m.id !== M.me) G.face(N.swap(m.id, M.me), m.f);
+    else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, MOST).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
+    else if (m.t === 'start' && m.me >= (info.tv ? 0 : 1) && m.me < MD.seats(m.opts && m.opts.mode) && Array.isArray(m.names) && m.opts) {
+      stopClock(); M = new N.Guest({n: MD.seats(m.opts.mode), skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps, golds: m.opts.golds}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, MOST).map(n => clean(n) || 'Player'); M.first(m.now);
       run = 0; picks.clear(); seats = new Map([[0, false]]); G.startNet(M, M.names, m.wait > 0 ? Math.min(TM.WAIT, +m.wait) : 0, seen(m.looks)); draw();
     }
   }
@@ -341,7 +341,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
   // the page ends or pauses a match by itself, so look at the menu each time it opens
   new MutationObserver(() => { if (state !== 'room') return; if (tv && host) { if (!G.net && H) { ended(); draw(); } return; } if ($('menu').hidden) return; if (!G.net && (H || M)) ended(); draw(); }).observe($('menu'), {attributes: true, attributeFilter: ['hidden']});
   // for the panel at the start, see cart-teams.js
-  const team = () => ({mine: picks.get(mine), half: HALF, seats});
+  const team = () => ({mine: picks.get(mine), half: carts() / 2, seats});
   window.online = {start, join, tvHost, get team() { return team(); }, choose(t) { if (state !== 'room' || !R) return; if (host) { if (!tv) toTeam(0, t); } else R.send(0, {t: 'team', team: t}); }, wore() { if (state === 'room' && R && !host) R.send(0, {t: 'look', look: G.look()}); }, /* you put on something else in the Garage: tell the host, who knows its own look */ face(f) { if (state !== 'room' || !R) return; if (host) passFace(0, f); else if (M && G.net === M) R.send(0, {t: 'face', f}); }, get room() { return R; }, get people() { return people; }, get state() { return state; }, get info() { return info; }, get next() { return nextAt; }, get tv() { return tv && host; }, get watch() { return tv; },
     back() { if (tv && host && !G.net && H) ended(); draw(); },
     saw(e) { if (state !== 'room' || tv && host) return; const r = Y.record(G.store.mp); const was = JSON.stringify(r); run = Y.count(r, run, e, G.S.carts[0].place === 1); if (JSON.stringify(r) !== was) { G.store.mp = r; G.save(); } }};

@@ -55,5 +55,5 @@ test('it is slow around the hit and short as a whole', () => {
 
 test('Race and Bumper Ball have no wreck cam, and the film still reads who wrecked whom', () => {
   const page = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8'), fn = page.match(/function startFilm\(\) \{[\s\S]*?\n\}/)[0], code = fn.replace(/\/\/.*$/gm, '');
-  assert.match(code, /if \(S\.mode === 'race' \|\| S\.mode === 'ball'\) return false/); assert.match(code, /const \{id, by\} = f\.e/); assert.match(code, /NAMES\[id\]/);
+  assert.match(code, /if \(S\.mode === 'race' \|\| S\.mode === 'ball' \|\| S\.mode === 'paint'\) return false/); assert.match(code, /const \{id, by\} = f\.e/); assert.match(code, /NAMES\[id\]/);
 });
