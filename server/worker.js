@@ -1,6 +1,6 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day. /nick looks up a nickname.
+// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day. /nick looks up a nickname. /badges keeps the badges of an account.
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {cap, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
@@ -10,6 +10,7 @@ import {take, clientIp} from './limit.js';
 import {MOST, PROJECT, parseSa, payBody, googleToken, verifyIdToken, addStyle, readName, nameKey} from './pay.js';
 import {claim, undo} from './bank.js';
 import {utcDay, reward, boostPay} from './daily.js';
+import {cleanBadges, addBadges} from './badges.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
 const PLAY = 'https://gerdonabbink.github.io/bumpercade/';
@@ -56,7 +57,7 @@ export default {
     const url = new URL(request.url), room = url.pathname.match(/^\/room\/([^/]+)$/);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
     if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade', pay: !!saOf(env), nick: !!saOf(env)});
-    const known = room || ['/ice', '/lobbies', '/pay', '/daily', '/nick'].includes(url.pathname);
+    const known = room || ['/ice', '/lobbies', '/pay', '/daily', '/nick', '/badges'].includes(url.pathname);
     if (!known) {
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return Response.redirect(PLAY, 302);
       return json(request, {ok: false, error: 'not found'}, 404);
@@ -70,6 +71,7 @@ export default {
     if (url.pathname === '/nick') return nickLookup(request, env);
     if (url.pathname === '/pay') return award(request, env);
     if (url.pathname === '/daily') return dailyPay(request, env);
+    if (url.pathname === '/badges') return badges(request, env);
     if (!room) return json(request, {iceServers: await ice(env)});
     if (!roomsOn(env)) return noRooms(request);
     const code = cleanCode(room[1]);
@@ -131,6 +133,17 @@ async function dailyPay(request, env) {
     const style = await addStyle(token, sa.project_id || PROJECT, col, uid, n);
     return json(request, {ok: true, style, n, day});
   } catch (e) { try { await lobby(env).undaily(uid, day, tryB); } catch (x) {} return json(request, {ok: false, error: 'pay'}, 502); }
+}
+
+// {add: [ids]}: new badges for this account, or none to only ask. Gives all it has. No style here
+async function badges(request, env) {
+  if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
+  if (await limited(env, request, 'badges')) return json(request, {ok: false, error: 'slow down'}, 429);
+  if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
+  const body = await readJson(request), sa = saOf(env), project = sa.project_id || PROJECT, uid = await verifyIdToken(bearer(request), project);
+  if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+  try { return json(request, {ok: true, badges: await addBadges(await adminToken(env), project, tryBank(request) ? 'bumperTryBadges' : 'bumperBadges', uid, cleanBadges(body && body.add))}); }
+  catch (e) { return json(request, {ok: false, error: 'badges'}, 502); }
 }
 
 // One room. Who is in it lives on the sockets themselves, so the room can sleep between messages.
