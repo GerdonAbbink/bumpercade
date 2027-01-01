@@ -98,7 +98,7 @@ test('every challenge about an event counts your own events only', () => {
 test('another task on the same day starts at zero, but is not paid twice', () => {
   const day = dayFor('spin'), s = {daily: {d: day, n: 3, paid: false, hold: 2}};
   assert.equal(D.state(s, at(day)).n, 0); assert.equal(s.daily.hold, 0);
-  const p = {daily: {d: day, n: 3, paid: true, hold: 0}}; assert.equal(D.state(p, at(day)).paid, true); assert.equal(D.guestPay(p, at(day)), 0);
+  const p = {daily: {d: day, n: 3, paid: true, hold: 0}}; assert.equal(D.state(p, at(day)).paid, true); assert.equal(D.parts(p, at(day)).pay, ''); assert.match(D.line(p, at(day)), /done$/); assert.equal(D.guestPay(p, at(day)), 0);
 });
 
 test('fake lag does not count, bot matches and online guests do', () => {
@@ -127,6 +127,7 @@ test('a guest gets local style once; a signed-in claim is not this path', () => 
 test('home shows mission and mode of the day on one thin line that taps 44px tall, and fits a phone of 270px high', () => {
   const page = read('index.html');
   assert.match(page, /id="daily"/);
+  assert.match(page, /#daily\.did [^}]*line-through/); assert.match(page, /classList\.toggle\('did', DY\.done\(store\)\)/);
   assert.match(page, /<div id="now"><button id="daily"[^\n]*<button id="day"/);
   assert.match(page, /#now button\{[^}]*height:28px/); assert.match(page, /#now button::after\{content:"";position:absolute;inset:-8px 0\}/);
   assert.match(page, /src="\.\/cart-daily\.js"/);

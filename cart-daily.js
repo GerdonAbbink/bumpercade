@@ -76,9 +76,9 @@
   }
   function parts(store, now = Date.now()) {
     const t = today(now), s = state(store, now);
-    return {say: t.say, n: `${Math.min(s.n, t.need)}/${t.need}`, pay: s.paid ? 'done' : '+' + payOf(t)};
+    return {say: t.say, n: `${Math.min(s.n, t.need)}/${t.need}`, pay: s.paid ? '' : '+' + payOf(t)};
   }
-  function line(store, now = Date.now()) { const p = parts(store, now); return `${p.say}  ${p.n}  ${p.pay}`; }
+  function line(store, now = Date.now()) { const p = parts(store, now); return `${p.say}  ${p.n}  ${p.pay || 'done'}`; } // for screen readers: they can't see the strike through
   // guest: pay local style once. Signed-in players never use this: the Worker writes the bank
   function guestPay(store, now = Date.now()) {
     const t = today(now), s = state(store, now); if (s.paid || s.n < t.need) return 0;
