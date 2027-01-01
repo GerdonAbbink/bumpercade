@@ -32,6 +32,9 @@ test('GitHub Pages talks to the Worker; the Worker and localhost keep their own 
   assert.equal(Y.shareUrl('AB2C12', {...pages, href: 'https://gerdonabbink.github.io/bumpercade'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C12');
   assert.equal(Y.shareUrl('AB2C12', {...pages, href: 'https://gerdonabbink.github.io/bumpercade/index.html?lag=50'}), 'https://gerdonabbink.github.io/bumpercade/?room=AB2C12');
   assert.equal(Y.shareUrl('ZZ99YY', {href: 'https://bumpercade.gerdon262.workers.dev/'}), 'https://bumpercade.gerdon262.workers.dev/?room=ZZ99YY');
+  const own = {hostname: 'bumpercade.nl', origin: 'https://bumpercade.nl', href: 'https://bumpercade.nl/'};
+  assert.equal(Y.workerBase(own), Y.WORKER); assert.equal(Y.shareUrl('AB2C12', own), 'https://bumpercade.nl/?room=AB2C12');
+  assert.match(read('index.html'), /PAGES = \['bumpercade\.nl'/); // without it there is no sign in there
   const online = read('cart-online.js');
   assert.match(online, /Y\.workerBase\(location\)/); assert.match(online, /Y\.shareUrl\(R\.code, location\)/);
   assert.doesNotMatch(online, /base = location\.origin/); assert.doesNotMatch(online, /`\$\{base\}\/\?room=/);

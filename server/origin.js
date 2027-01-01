@@ -1,12 +1,12 @@
 // Who may call the room server from a browser. Missing Origin is not a browser, so it is out.
-export const PAGES = 'https://gerdonabbink.github.io';
+export const PAGES = ['https://bumpercade.nl', 'https://gerdonabbink.github.io']; // the second is the old address, it sends players on
 
 export function originOk(request) {
   const o = request.headers.get('Origin');
   if (!o) return false;
   try {
     const u = new URL(o);
-    return u.origin === PAGES || u.host === new URL(request.url).host || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+    return PAGES.includes(u.origin) || u.host === new URL(request.url).host || u.hostname === 'localhost' || u.hostname === '127.0.0.1';
   } catch (e) { return false; }
 }
 

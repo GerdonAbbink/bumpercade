@@ -12,6 +12,8 @@ const req = (origin, url = 'https://bumpercade.gerdon262.workers.dev/lobbies') =
 
 test('browser calls need an allowed Origin; a missing Origin is refused', () => {
   assert.equal(originOk(req('https://gerdonabbink.github.io')), true);
+  assert.equal(originOk(req('https://bumpercade.nl')), true);
+  for (const o of ['http://bumpercade.nl', 'https://bumpercade.nl.evil.example', 'https://evilbumpercade.nl']) assert.equal(originOk(req(o)), false, o);
   assert.equal(originOk(req('https://bumpercade.gerdon262.workers.dev')), true);
   assert.equal(originOk(req('http://localhost:8787')), true);
   assert.equal(originOk(req('http://127.0.0.1:8787')), true);
@@ -23,6 +25,8 @@ test('browser calls need an allowed Origin; a missing Origin is refused', () => 
   assert.equal(corsHeaders(req(null))['Access-Control-Allow-Origin'], undefined);
   assert.equal(tryBank(req('http://localhost:8787')), true);
   assert.equal(tryBank(req('https://gerdonabbink.github.io')), false);
+  assert.equal(tryBank(req('https://bumpercade.nl')), false);
+  assert.equal(corsHeaders(req('https://bumpercade.nl'))['Access-Control-Allow-Origin'], 'https://bumpercade.nl');
 });
 
 test('token buckets refill and then refuse', () => {
