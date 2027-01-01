@@ -14,7 +14,7 @@
     spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 85000], ['pixel', 'Pixel build', 175000]],
     kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000]],
     death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
-    wreck: [['pop', 'Pop', 0], ['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
+    wreck: [['pop', 'Pop', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
     horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 10000], ['clown', 'Clown horn', 10000], ['ship', 'Ship horn', 20000], ['goat', 'Goat', 35000]],
     top: [['ball', 'Ball', 0], ['dice', 'Dice', 7000], ['star', 'Star', 7000], ['flag', 'Race flag', 10000], ['heart', 'Heart', 14000], ['duck', 'Little duck', 17500], ['skull', 'Skull', 20000], ['wheel', 'Big wheel', 40000]]
   };
@@ -24,7 +24,7 @@
   const free = slot => ITEMS[slot][0];
   const seat = skin => skin === 'pixel' ? 'pixel' : 'racer'; // who sits in a cart when you did not choose anybody
   // old kill and death stay in the save, so the rules still see the same prices. wreck is the one choice you wear
-  const PAY = {pop: ['death', 'pop'], burst: ['kill', 'burst'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
+  const PAY = {pop: ['death', 'pop'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
   const fromOld = l => { const death = l && l.death, kill = l && l.kill; return death === 'parts' || death === 'over' ? death : kill === 'confetti' || kill === 'pixel' ? kill : 'pop'; };
   const putWreck = (l, id) => { l.wreck = find('wreck', id) ? id : 'pop'; if (l.wreck === 'parts' || l.wreck === 'over' || l.wreck === 'pop') { l.death = l.wreck === 'pop' ? 'pop' : l.wreck; l.kill = 'burst'; } else { l.kill = l.wreck; l.death = 'pop'; } return l; };
   // makes a good look out of anything, also out of what another player sent, or out of one from before there were drivers

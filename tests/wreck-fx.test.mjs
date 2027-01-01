@@ -14,8 +14,8 @@ test('each cart plays its own wreck, not the killer effect', () => {
   assert.equal(over.act.name, 'over'); assert.equal(over.act.kill, '');
   const boom = cart({wreck: 'confetti'}); fx.death(boom, {kill: 'pixel', id: 2});
   assert.equal(boom.act.name, 'pop'); assert.equal(boom.act.kill, 'confetti');
-  const burst = cart({wreck: 'burst'}); fx.death(burst, {kill: 'confetti', id: 1});
-  assert.equal(burst.act.kill, 'burst');
+  const old = cart({wreck: 'burst'}); fx.death(old, {kill: 'confetti', id: 1}); // from before Burst left
+  assert.equal(old.act.name, 'pop'); assert.equal(old.act.kill, '');
   const parts = cart({wreck: 'parts'}); fx.death(parts, {kill: 'pixel', id: 7});
   assert.equal(parts.act.name, 'parts'); assert.equal(parts.act.kill, '');
 });

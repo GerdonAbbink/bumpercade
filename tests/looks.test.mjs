@@ -9,7 +9,7 @@ import '../cart-sfx.js';
 const L = globalThis.CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a];
 
 test('each slot starts with one free thing, and nothing costs half a point', () => {
-  for (const s of L.SLOTS) { assert.equal(L.ITEMS[s][0].price, 0); for (const i of L.ITEMS[s].slice(1)) assert.ok((i.price > 0 || s === 'wreck' && i.id === 'burst') && Number.isInteger(i.price), i.name); }
+  for (const s of L.SLOTS) { assert.equal(L.ITEMS[s][0].price, 0); for (const i of L.ITEMS[s].slice(1)) assert.ok(i.price > 0 && Number.isInteger(i.price), i.name); }
   for (const s in L.SET) assert.ok(L.find(s, L.SET[s]));
 });
 
@@ -42,9 +42,9 @@ test('a strange look from another player becomes a normal one', () => {
 test('the 8-bit bonus needs all five parts', () => { assert.ok(L.fullSet(L.clean(L.SET))); for (const s in L.SET) assert.equal(L.fullSet({...L.clean(L.SET), [s]: 'x'}), false); });
 
 test('the wreck shelf has the six old effects, and old buys still count', () => {
-  assert.deepEqual(L.ITEMS.wreck.map(i => [i.id, i.price]), [['pop', 0], ['burst', 0], ['confetti', 17500], ['pixel', 100000], ['parts', 17500], ['over', 50000]]);
+  assert.deepEqual(L.ITEMS.wreck.map(i => [i.id, i.price]), [['pop', 0], ['confetti', 17500], ['pixel', 100000], ['parts', 17500], ['over', 50000]]);
   const st = {style: 0, own: {kill: ['confetti', 'pixel'], death: ['parts', 'over']}};
-  for (const id of ['pop', 'burst', 'confetti', 'pixel', 'parts', 'over']) assert.ok(L.owns(st, 'wreck', id), id);
+  for (const id of ['pop', 'confetti', 'pixel', 'parts', 'over']) assert.ok(L.owns(st, 'wreck', id), id);
   assert.equal(L.owns({own: {kill: ['confetti']}}, 'wreck', 'pixel'), false);
 });
 
@@ -57,6 +57,7 @@ test('an old save keeps one wreck: fancy death, else fancy kill, else pop', () =
   assert.equal(L.worn({look: {death: 'over', kill: 'pixel'}, own: {death: ['over'], kill: ['pixel']}}).wreck, 'over');
   assert.equal(L.worn({look: {death: 'pop', kill: 'confetti'}, own: {kill: ['confetti']}}).wreck, 'confetti');
   assert.equal(L.worn({look: {death: 'pop', kill: 'burst'}}).wreck, 'pop');
+  const had = {look: {wreck: 'burst', kill: 'burst', death: 'pop'}}; assert.ok(L.fitWreck(had)); assert.equal(had.look.wreck, 'pop'); // Burst left the Garage: it looked like Pop
   const st = {look: {death: 'parts', kill: 'pixel'}, own: {death: ['parts'], kill: ['pixel']}};
   assert.ok(L.fitWreck(st)); assert.equal(st.look.wreck, 'parts'); assert.equal(st.look.kill, 'burst'); assert.equal(L.fitWreck(st), false);
   const set = {own: {skin: ['pixel'], trail: ['pixel'], spawn: ['pixel'], kill: ['pixel'], horn: ['bit']}, look: {skin: 'pixel', trail: 'pixel', spawn: 'pixel', horn: 'bit'}};
