@@ -14,7 +14,7 @@ import '../cart-teams.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, T = globalThis.CartTeams, KINDS = Object.keys(C.MODES).filter(k => C.MODES[k].teams), read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const spots = S => S.carts.map(c => [c.team, c.x, c.z].join()).sort();
 
-test('modes with teams wait 10 seconds, the others 3', () => { for (const k of Object.keys(C.MODES)) assert.equal(T.wait(k), KINDS.includes(k) ? 10 : 3); });
+test('modes with teams wait 10 seconds and then count down 3, the others only count down', () => { for (const k of Object.keys(C.MODES)) assert.equal(T.wait(k), KINDS.includes(k) ? 13 : 3); });
 
 test('you trade places with a bot before the start, and never in a running match', () => {
   for (const mode of KINDS) {
@@ -53,7 +53,7 @@ test('picks from another player are checked, and all: everybody has chosen', () 
 
 test('no team choice in the menu or in a running match', () => {
   const page = read('index.html'), online = read('cart-online.js'); for (const s of [page, online]) assert.doesNotMatch(s, /toSide|inSide|sideRow/);
-  assert.match(page, /begin\(TM\.wait\(S\.mode\)\)/); assert.match(online, /!\(G\.count > 0\)/); assert.ok(page.indexOf('cart-modes.js"') < page.indexOf('cart-teams.js"'));
+  assert.match(page, /begin\(TM\.wait\(S\.mode\)\)/); assert.match(online, /!\(G\.count > TM\.SOON\)/); assert.ok(page.indexOf('cart-modes.js"') < page.indexOf('cart-teams.js"'));
 });
 
 test('the screen lists everybody under the team they are on: you first, bots last', () => {
@@ -69,4 +69,5 @@ test('Bumper Ball: the last cart of a team starts at its goal, also after a pick
 test('while you pick a team the mouse is free and does not turn the view', () => {
   const page = read('index.html'); assert.match(page, /!touch && !choosing\(\) && [^;]*turn\(e\.movementX/); assert.match(page, /if \(choosing\(\)\) \{ if \(locked\) document\.exitPointerLock\(\); \} else if \(!tvOn\(\)\) lock\(\)/);
   assert.match(page, /say\('Go'[^;]*; if \(!touch && !tvOn\(\)\) lock\(\)/); // and it is caught at the start
+  assert.match(page, /const choosing = \(\) => cd > TM\.SOON &&/); assert.match(page, /n === TM\.SOON && mode === 'play' && !touch && !tvOn\(\)\) lock\(\)/); // or already in the countdown after the pick
 });

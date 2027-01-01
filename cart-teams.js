@@ -1,10 +1,10 @@
-// Picking a team: in every mode with teams the match waits 10 seconds, and on that screen you choose blue or pink.
-// Everybody starts on a random team, so who does not choose just stays there. When all have chosen it starts sooner.
+// Picking a team: in every mode with teams you get 10 seconds to choose blue or pink. After that comes the normal countdown of 3.
+// Everybody starts on a random team, so who does not choose just stays there. When all have chosen the countdown comes at once.
 // In a room the host decides and tells the others, see cart-online.js. Needs cart-modes.js.
 (function (root) {
   'use strict';
-  const WAIT = 10, SOON = 3; // seconds before the match; seconds that are left when everybody has chosen
-  const M = root.CartModes, wait = mode => M.MODES[mode] && M.MODES[mode].teams ? WAIT : SOON;
+  const WAIT = 10, SOON = 3, ALL = WAIT + SOON; // seconds to choose; seconds of countdown after it, then the teams are fixed
+  const M = root.CartModes, wait = mode => M.MODES[mode] && M.MODES[mode].teams ? ALL : SOON;
 
   // who chose what. key: a player. half(): a team is full with this many people, it is not the same in every mode
   function picks(half) {
@@ -46,5 +46,5 @@
       show(v, left) { const now = JSON.stringify([v.mine, v.teams, v.half, v.goal]); if (now !== was) { was = now; draw(v); box.hidden = false; } const n = String(Math.max(1, Math.ceil(left))); if (num.textContent !== n) num.textContent = n; }
     };
   }
-  root.CartTeams = {WAIT, SOON, wait, picks, teams, panel};
+  root.CartTeams = {WAIT, SOON, ALL, wait, picks, teams, panel};
 })(typeof window !== 'undefined' ? window : globalThis);

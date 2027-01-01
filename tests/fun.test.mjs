@@ -115,8 +115,8 @@ test('bots go for tickets and the booth', () => {
   const g = F.goal(S, S.carts[1]); assert.equal(g, S.fun.booth);
 });
 
-test('host snapshot carries tickets and the guest reads them, VERSION 25', () => {
-  assert.equal(N.VERSION, 25);
+test('host snapshot carries tickets and the guest reads them, VERSION 26', () => {
+  assert.equal(N.VERSION, 26);
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
   for (let i = 0; i < 4; i++) h.step(REST);

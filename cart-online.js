@@ -209,10 +209,10 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     G.showMap(); clock();
   }
   const person = ([id, n]) => el('li', n, {}, ...id === 0 ? [el('small', tv ? '(TV)' : '(host)')] : (host || boss()) && !info.auto && id ? [kickB(id, n)] : []);
-  /* teams: everybody picks one in the 10 seconds before a match. After that it is fixed */
+  /* teams: everybody picks one in the 10 seconds before the countdown. After that it is fixed */
   const seated = () => [...(tv ? [] : [0]), ...H.seats.keys()];
   function toTeam(id, t) { // host
-    if (!H || G.net !== H || !(G.count > 0) || !MODES[info.mode].teams || !seated().includes(id) || !picks.can(id, t) || !H.pick(id, t, picks.list().filter(([, x]) => x === t).map(([k]) => k))) return;
+    if (!H || G.net !== H || !(G.count > TM.SOON) || !MODES[info.mode].teams || !seated().includes(id) || !picks.can(id, t) || !H.pick(id, t, picks.list().filter(([, x]) => x === t).map(([k]) => k))) return;
     picks.set(id, t); G.regroup(); tellTeams();
   }
   function tellTeams() { if (picks.all(seated())) G.hurry(TM.SOON); const l = seated().map(p => [p ? H.seats.get(p).cart : 0, picks.get(p) === undefined ? 0 : 1]); seats = new Map(l.map(([c, on]) => [c, !!on])); const m = {t: 'teams', picks: picks.list(), seats: l, left: G.count, now: H.now()}; for (const p of H.seats.keys()) R.send(p, m); }
@@ -340,7 +340,7 @@ body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;pa
     else if (m.t === 'names' && M && Array.isArray(m.names)) { m.names.slice(0, MOST).forEach((n, i) => M.names[i] = clean(n) || 'Player'); if (G.net === M) G.dress(seen(m.looks)); }
     else if (m.t === 'start' && m.me >= (info.tv ? 0 : 1) && m.me < MD.seats(m.opts && m.opts.mode) && Array.isArray(m.names) && m.opts) {
       stopClock(); M = new N.Guest({n: MD.seats(m.opts.mode), skill: 1, map: fits(String(m.opts.map || 'fair'), String(m.opts.mode)), mode: String(m.opts.mode), rules: m.opts.rules, side: m.opts.side === 1 ? 1 : 0, laps: m.opts.laps, golds: m.opts.golds}, m.me, b => R && R.send(0, b)); M.names = m.names.slice(0, MOST).map(n => clean(n) || 'Player'); M.first(m.now);
-      run = 0; picks.clear(); seats = new Map([[0, false]]); G.startNet(M, M.names, m.wait > 0 ? Math.min(TM.WAIT, +m.wait) : 0, seen(m.looks)); draw();
+      run = 0; picks.clear(); seats = new Map([[0, false]]); G.startNet(M, M.names, m.wait > 0 ? Math.min(TM.ALL, +m.wait) : 0, seen(m.looks)); draw();
     }
   }
 
