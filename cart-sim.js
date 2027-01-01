@@ -114,7 +114,7 @@
     if (k) { k.kills++; if (how === 'crash' || how === 'fall' || how === 'stomp') k.crashes++; }
     const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0; POWER.life(v);
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
-    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v, k); if (root.CartFun) root.CartFun.lost(S, v, pay.tricks); if (S.over) return; RULES.bounty(S);
+    S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v, k); if (root.CartFun) root.CartFun.lost(S, v); if (S.over) return; RULES.bounty(S);
     const left = S.carts.filter(c => c.lives > 0);
     if (left.length <= 1) { S.over = true; const w = left[0] || v; w.place = 1; S.winner = w.id; S.ev.push({k: 'over', id: w.id, pts: STYLE.win(S)}); }
   }
@@ -311,7 +311,7 @@
     const k = S.tune.knock * (v.heavyT > 0 ? HEAVY.still : 1);
     v.vx += nx * k; v.vz += nz * k; spinner.vx *= .5; spinner.vz *= .5;
     v.spinT = S.tune.spin; v.spinDir = v.vx * spinner.vz - v.vz * spinner.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, chain: 1, pts: STYLE.ram(S, w, v, false, true)}); GAME.rammed(S, w, v); if (root.CartFun) root.CartFun.rammed(S, w, v);
+    S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, chain: 1, pts: STYLE.ram(S, w, v, false, true)}); GAME.rammed(S, w, v);
   }
 
   // a comes down on b: b is wrecked at once, and a bounces on over it. A shield, or a cart that just came back, holds. A guest only sees the spin until the host says so
@@ -355,7 +355,7 @@
     const k = S.tune.knock * (w.ramUp || 1) * (w.heavyT > 0 && !ball ? HEAVY.push : 1) * (v.heavyT > 0 ? HEAVY.still : 1);
     v.vx += nx * k; v.vz += nz * k; if (ball) w.ramNo++; else { w.vx *= .5; w.vz *= .5; w.ramT = 0; }
     v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
-    const ram = STYLE.ram(S, w, v, ball), hit = !ball && w.paid[v.id] === S.t ? STYLE.flank(S, w, v) : {pts: 0, kind: ''}; S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: ram + hit.pts, flank: hit.kind}); GAME.rammed(S, w, v); if (root.CartFun) root.CartFun.rammed(S, w, v);
+    const ram = STYLE.ram(S, w, v, ball), hit = !ball && w.paid[v.id] === S.t ? STYLE.flank(S, w, v) : {pts: 0, kind: ''}; S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: ram + hit.pts, flank: hit.kind}); GAME.rammed(S, w, v);
     return true;
   }
 

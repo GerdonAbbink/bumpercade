@@ -83,7 +83,7 @@
         const lamps = bulbs.map(l => points(l, {color: 0xffd98a, size: 1.7}));
         // the stalls around it, each with its own sign
         const row = group(), roofs = ['#e8323c', '#14a3a8', '#e8842f', '#7a4fd0'].map(c => new THREE.MeshLambertMaterial({map: striped(['#fff0d2', c], 5), side: THREE.DoubleSide}));
-        ['POPCORN', 'DUCKS', 'TICKETS', 'DONUTS', 'DARTS', 'CANDY', 'LEMONADE', 'PRIZES', 'HOT DOGS', 'RING TOSS'].forEach((t, i) => {
+        ['POPCORN', 'DUCKS', 'WAFFLES', 'DONUTS', 'DARTS', 'CANDY', 'LEMONADE', 'PRIZES', 'HOT DOGS', 'RING TOSS'].forEach((t, i) => {
           const a = (i + .5) / 10 * TAU, g = group(Math.sin(a) * 53.5, -.6, Math.cos(a) * 53.5, row), c = [0xe8323c, TEAL, 0xe8842f, 0x7a4fd0][i % 4]; g.rotation.y = a + Math.PI; // the front looks at the ring
           mesh(box(9, 2, 4.4), F(c), 0, 1, 0, g); mesh(box(9.4, .3, 5), F(CREAM), 0, 2.1, 0, g); mesh(box(9, 5.5, .3), F(0x5a2f4e), 0, 3.6, -2.1, g); mesh(box(8.6, 2.8, .1), G(0xffcf85), 0, 3.8, -1.9, g); for (const s of [1, -1]) { mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, 2.1, g); mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, -2.1, g); }
           const r = mesh(new THREE.PlaneGeometry(10, 5.6), roofs[i % 4], 0, 6.6, .3, g); r.rotation.x = UP + .32; mesh(box(10, .7, .12), F(c), 0, 5.6, 3, g);

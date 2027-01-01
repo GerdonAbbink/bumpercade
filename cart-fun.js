@@ -1,75 +1,26 @@
-// Prize tickets on Fairground, and one fun idea on each other arena. Only rules, no drawing.
+// One fun idea on each arena except Fairground. Only rules, no drawing.
 // On by default. A race has none of this: the tracks have no idea in KIND. Carts stay equal: style and looks only.
 // Loaded before cart-sim.js. The host decides; guests read S.fun from the snapshot.
 (function (root) {
   'use strict';
-  const MAPS = root.CartMaps.MAPS, HIGH = root.CartHeight, C = () => root.CartSim;
-  const TIX = {drop: 3, trick: 5, lie: 12, carry: 10, most: 20, wait: .5, reach: 2, ram: [1 / 3, 1, 3], wreck: .5, booth: 2.6, stay: 1, need: 5, pay: 300, step: .02};
+  const MAPS = root.CartMaps.MAPS, C = () => root.CartSim;
   const WASH = 200, COMBO = 4, FISH = 100, FISHWAIT = 14, FISHLIE = 8;
   const PUCK = {r: .85, reach: 2.1, hit: 6, drag: .55};
-  const KIND = {fair: 'tickets', ice: 'puck', wash: 'wash', arcade: 'combo', pier: 'gull'};
-  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const g = v => Math.round(v / TIX.step) * TIX.step;
+  const KIND = {ice: 'puck', wash: 'wash', arcade: 'combo', pier: 'gull'};
+  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const on = S => S.fun && S.fun.kind;
   const idea = S => KIND[S.map] || null;
 
-  function boothOf() {
-    const s = MAPS.fair.reds[2] || MAPS.fair.reds[0], mx = s.x + s.ux * s.len / 2, mz = s.z + s.uz * s.len / 2;
-    return {x: mx + s.nx * 4.4, z: mz + s.nz * 4.4};
-  }
   const bays = () => (MAPS.wash.zones || []).map(z => z.rect);
   const inBay = (q, x, z) => q && Math.abs(x - q[0]) < q[2] / 2 && Math.abs(z - q[1]) < q[3] / 2;
   const docks = () => [[28.5, 1.2], [-28.5, -1.2]];
 
-  function life(c) { if (c.tix === undefined) Object.assign(c, {tix: 0, boothT: 0, bays: 0, washed: 0, combo: 0, comboT: -99}); }
+  function life(c) { if (c.bays === undefined) Object.assign(c, {bays: 0, washed: 0, combo: 0, comboT: -99}); }
   function match(S) {
     const kind = idea(S); S.fun = kind ? {kind} : null; if (!kind) return;
-    for (const c of S.carts) { c.tix = undefined; life(c); }
-    if (kind === 'tickets') { S.fun.tickets = []; S.fun.booth = boothOf(); }
+    for (const c of S.carts) { c.bays = undefined; life(c); }
     if (kind === 'puck') S.fun.puck = {x: 0, z: 5.2, vx: 0, vz: 0, by: -1};
     if (kind === 'gull') S.fun.fish = {x: 0, z: 0, on: 0, next: 6, side: 0};
-  }
-
-  const lies = (S, x, z) => Math.hypot(x - S.mid[0], z - S.mid[1]) < S.zone - 1.5 && C().free(S, x, z);
-  function toss(S, x, z) {
-    if (!S.fun || S.fun.tickets.length >= TIX.most) return false;
-    for (let i = 0; i < 24; i++) {
-      const a = C().rand(S) * Math.PI * 2, d = i ? 1.2 + C().rand(S) * 3 : 0, px = g(x + Math.sin(a) * d), pz = g(z + Math.cos(a) * d);
-      if (!lies(S, px, pz)) continue;
-      S.fun.tickets = [...S.fun.tickets, {x: px, z: pz, at: S.t + TIX.wait, end: S.t + TIX.lie}]; return true;
-    }
-    return false;
-  }
-  function dropN(S, v, n) {
-    n = Math.min(n, v.tix | 0, TIX.most - S.fun.tickets.length); let out = 0;
-    for (let k = 0; k < n; k++) if (toss(S, v.x, v.z)) out++;
-    v.tix -= out; if (out) S.ev.push({k: 'tixDrop', id: v.id, n: out, x: v.x, z: v.z});
-  }
-  function ramDrop(n) { return n <= 0 ? 0 : clamp(Math.ceil(n * TIX.ram[0]), TIX.ram[1], TIX.ram[2]); }
-
-  function tickets(S, dt) {
-    const F = S.fun, B = F.booth;
-    F.tickets = F.tickets.filter(q => S.t < q.end && Math.hypot(q.x - S.mid[0], q.z - S.mid[1]) < S.zone + 1);
-    const got = new Map();
-    for (const q of F.tickets) {
-      if (S.t < q.at) continue; let c = null, d = TIX.reach;
-      for (const o of S.carts) { if (!o.alive || o.spinT > 0 || (o.tix | 0) >= TIX.carry) continue; const e = far(o, q); if (e < d && Math.abs((o.y || 0) - HIGH.rest(S.map, q.x, q.z)) < HIGH.TALL) { d = e; c = o; } }
-      if (c) got.set(q, c);
-    }
-    if (got.size) {
-      F.tickets = F.tickets.filter(q => !got.has(q));
-      for (const c of new Set(got.values())) {
-        let n = [...got.values()].filter(o => o === c).length; n = Math.min(n, TIX.carry - (c.tix | 0)); if (n <= 0) continue;
-        c.tix = (c.tix | 0) + n; S.ev.push({k: 'tix', id: c.id, n});
-      }
-    }
-    for (const c of S.carts) {
-      if (!c.alive || c.spinT > 0) { c.boothT = 0; continue; }
-      if (far(c, B) < TIX.booth && (c.tix | 0) >= TIX.need) {
-        c.boothT = (c.boothT || 0) + dt;
-        if (c.boothT >= TIX.stay) { c.tix -= TIX.need; c.style += TIX.pay; c.boothT = 0; S.ev.push({k: 'trade', id: c.id, pts: TIX.pay, n: c.tix}); }
-      } else c.boothT = 0;
-    }
   }
 
   function puckStep(S, dt) {
@@ -119,26 +70,15 @@
     if (!on(S) || S.over) return;
     if (S.guess && S.fun.kind !== 'puck') return; // guests still see the puck play forward a bit
     const k = S.fun.kind;
-    if (k === 'tickets' && !S.guess) tickets(S, dt);
     if (k === 'puck') puckStep(S, dt);
     if (k === 'wash' && !S.guess) washStep(S);
     if (k === 'gull' && !S.guess) gullStep(S);
   }
 
-  function rammed(S, w, v) {
-    if (!on(S) || S.guess || S.fun.kind !== 'tickets') return;
-    dropN(S, v, ramDrop(v.tix | 0));
-  }
-  function lost(S, v, tricks) {
+  function lost(S, v) {
     if (!on(S) || S.guess) return;
-    if (S.fun.kind === 'tickets') {
-      dropN(S, v, Math.ceil((v.tix | 0) * TIX.wreck));
-      const n = tricks && tricks.length ? TIX.trick : TIX.drop; for (let i = 0; i < n; i++) toss(S, v.x, v.z);
-      S.ev.push({k: 'tixDrop', id: v.id, n, x: v.x, z: v.z, wreck: 1});
-    }
     if (S.fun.kind === 'wash') { v.bays = 0; v.washed = 0; }
     if (S.fun.kind === 'combo') { v.combo = 0; v.comboT = -99; }
-    v.tix = S.fun.kind === 'tickets' ? v.tix : 0;
   }
   function broke(S, c) {
     if (!on(S) || S.guess || S.fun.kind !== 'combo' || !c) return;
@@ -149,11 +89,6 @@
   function goal(S, c) {
     if (!on(S) || !c.alive) return null;
     const k = S.fun.kind, T = S.carts[c.ai.tgt];
-    if (k === 'tickets') {
-      if ((c.tix | 0) >= TIX.need) return S.fun.booth;
-      if (T && T.alive && T.prot <= 0 && c.ramCd <= .3 && far(T, c) < 9) return null;
-      let best = null, bd = 16; for (const q of S.fun.tickets) { if (S.t < q.at) continue; const d = far(q, c); if (d < bd) { bd = d; best = q; } } return best;
-    }
     if (k === 'gull' && S.fun.fish.on) { if (T && T.alive && far(T, c) < 8) return null; return far(c, S.fun.fish) < 22 ? S.fun.fish : null; }
     if (k === 'wash' && !c.washed) {
       const Z = bays(); for (let i = 0; i < 4; i++) if (!(c.bays & 1 << i)) return {x: Z[i][0], z: Z[i][1]};
@@ -161,26 +96,19 @@
     return null;
   }
 
-  // snapshot: kind byte, then the idea. tickets also send carry of each cart
-  const GRID = TIX.step;
+  // snapshot: kind byte, then the idea. 1 was the tickets on Fairground, now gone
   function bytes(S) {
     if (!on(S)) return 1;
     const k = S.fun.kind; let n = 1;
-    if (k === 'tickets') n += 1 + S.fun.tickets.length * 3 + S.carts.length + 4;
-    else if (k === 'puck') n += 10;
+    if (k === 'puck') n += 10;
     else if (k === 'gull') n += 6;
     else if (k === 'wash' || k === 'combo') n += S.carts.length;
     return n;
   }
   function pack(v, o, S) {
     if (!on(S)) { v.setUint8(o, 0); return o + 1; }
-    const k = S.fun.kind, id = {tickets: 1, puck: 2, wash: 3, combo: 4, gull: 5}[k]; v.setUint8(o++, id);
-    if (k === 'tickets') {
-      v.setUint8(o++, S.fun.tickets.length);
-      for (const q of S.fun.tickets) { const a = Math.round(q.x / GRID) + 2048, b = Math.round(q.z / GRID) + 2048; v.setUint8(o, a >> 4); v.setUint8(o + 1, (a & 15) << 4 | b >> 8); v.setUint8(o + 2, b & 255); o += 3; }
-      for (const c of S.carts) v.setUint8(o++, c.tix | 0);
-      v.setInt16(o, S.fun.booth.x * 50); v.setInt16(o + 2, S.fun.booth.z * 50); o += 4;
-    } else if (k === 'puck') { const p = S.fun.puck; v.setInt16(o, p.x * 50); v.setInt16(o + 2, p.z * 50); v.setInt16(o + 4, p.vx * 20); v.setInt16(o + 6, p.vz * 20); v.setInt8(o + 8, p.by); v.setUint8(o + 9, 0); o += 10; }
+    const k = S.fun.kind, id = {puck: 2, wash: 3, combo: 4, gull: 5}[k]; v.setUint8(o++, id);
+    if (k === 'puck') { const p = S.fun.puck; v.setInt16(o, p.x * 50); v.setInt16(o + 2, p.z * 50); v.setInt16(o + 4, p.vx * 20); v.setInt16(o + 6, p.vz * 20); v.setInt8(o + 8, p.by); v.setUint8(o + 9, 0); o += 10; }
     else if (k === 'gull') { const f = S.fun.fish; v.setInt16(o, f.x * 50); v.setInt16(o + 2, f.z * 50); v.setUint8(o + 4, f.on ? 1 : 0); v.setUint8(o + 5, 0); o += 6; }
     else if (k === 'wash') for (const c of S.carts) v.setUint8(o++, (c.bays | 0) | (c.washed ? 16 : 0));
     else if (k === 'combo') for (const c of S.carts) v.setUint8(o++, c.combo | 0);
@@ -188,20 +116,15 @@
   }
   function read(v, o, S, swap) {
     const id = v.getUint8(o++); if (!id) { S.fun = null; return o; }
-    const kind = [null, 'tickets', 'puck', 'wash', 'combo', 'gull'][id];
+    const kind = [null, null, 'puck', 'wash', 'combo', 'gull'][id];
     if (!S.fun || S.fun.kind !== kind) match(S);
     const sid = i => i < 0 ? i : swap(i);
-    if (kind === 'tickets') {
-      const n = v.getUint8(o++); S.fun.tickets = [];
-      for (let i = 0; i < n; i++, o += 3) { const m = v.getUint8(o + 1); S.fun.tickets.push({x: ((v.getUint8(o) << 4 | m >> 4) - 2048) * GRID, z: (((m & 15) << 8 | v.getUint8(o + 2)) - 2048) * GRID, at: 0, end: 1e9}); }
-      for (let i = 0; i < S.carts.length; i++) S.carts[swap(i)].tix = v.getUint8(o++);
-      S.fun.booth = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50}; o += 4;
-    } else if (kind === 'puck') { S.fun.puck = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, vx: v.getInt16(o + 4) / 20, vz: v.getInt16(o + 6) / 20, by: sid(v.getInt8(o + 8))}; o += 10; }
+    if (kind === 'puck') { S.fun.puck = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, vx: v.getInt16(o + 4) / 20, vz: v.getInt16(o + 6) / 20, by: sid(v.getInt8(o + 8))}; o += 10; }
     else if (kind === 'gull') { S.fun.fish = {x: v.getInt16(o) / 50, z: v.getInt16(o + 2) / 50, on: v.getUint8(o + 4) ? 1 : 0, next: 0, side: 0}; o += 6; }
     else if (kind === 'wash') for (let i = 0; i < S.carts.length; i++) { const b = v.getUint8(o++), c = S.carts[swap(i)]; c.bays = b & 15; c.washed = b & 16 ? 1 : 0; }
     else if (kind === 'combo') for (let i = 0; i < S.carts.length; i++) S.carts[swap(i)].combo = v.getUint8(o++);
     return o;
   }
 
-  root.CartFun = {TIX, WASH, FISH, KIND, boothOf, match, life, step, rammed, lost, broke, goal, bytes, pack, read};
+  root.CartFun = {WASH, FISH, KIND, match, life, step, lost, broke, goal, bytes, pack, read};
 })(typeof window !== 'undefined' ? window : globalThis);
