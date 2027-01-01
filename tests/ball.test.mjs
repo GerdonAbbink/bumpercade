@@ -36,6 +36,14 @@ test('the ball in the pink goal is a point for blue, then everybody goes back fo
   for (const c of S.carts) assert.ok(c.team ? c.x < 0 : c.x > 0);
 });
 
+test('a kick-off after a goal takes the power-ups from everybody, clears the oil and fills every pad', () => {
+  const {S, blue, pink} = quiet(), P = globalThis.CartPower; S.game.own = S.game.from = blue.id; shoot(S, -28, -25); assert.ok(S.game.at > 0);
+  for (const c of S.carts) { for (const k of P.CLOCKS) c[k] = 99; c.shield = 1; c.goldN = 2; } for (const it of S.items) it.at = S.t + 99; S.oil = [{x: 0, z: 9, end: S.t + 99}]; pink.alive = false; pink.respT = 99;
+  while (!has(S, 'kickoff')) C.step(S, still(S));
+  for (const c of S.carts) assert.ok([...P.CLOCKS, 'shield', 'goldN'].every(k => !c[k]), `cart ${c.id}`);
+  assert.equal(S.oil.length, 0); const pads = S.items.filter(it => !it.hub && !it.big); assert.ok(pads.length && pads.every(it => P.up(S, it)));
+});
+
 test('an own goal counts for the other team, but a shot that bounces off the keeper is a goal of who shot', () => {
   const {S, blue, pink} = quiet(); S.game.own = S.game.first = pink.id; shoot(S, -28, -25); const e = S.ev.find(e => e.k === 'goal'); assert.equal(e.by, pink.id); assert.equal(G.score(S, 0), 1); assert.equal(pink.pts, 0); assert.equal(S.carts[e.id].style, 0);
   const q = quiet(); Object.assign(q.S.game, {own: q.pink.id, first: q.pink.id, from: q.blue.id, x: 0}); shoot(q.S, -28, -25); const g = q.S.ev.find(e => e.k === 'goal'); assert.equal(g.by, -1); assert.equal(g.id, q.blue.id);

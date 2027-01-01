@@ -151,7 +151,7 @@
       const l = [...spawns(S, team)], side = S.carts.filter(c => c.team === team); // the nearest to the goal is first in the list
       for (const c of side) { const [x, z] = c === keeper(S, team) ? l.shift() : l.pop(); if (!c.alive) { c.respT = 0; continue; } Object.assign(c, {x, z, vx: 0, vz: 0, head: Math.atan2(-x, -z), spinT: 0, ramT: 0, ramQ: false, turn: 0, byT: 0, by: -1, slide: false, hold: S.t ? GOAL.hold : 0}); }
     }
-    rethink(S);
+    root.CartPower.fresh(S); rethink(S);
   }
   // does the ball fly into the goal of this team, if nobody touches it?
   function inbound(S, team) {

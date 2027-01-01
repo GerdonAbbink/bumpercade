@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #tip{position:fixed;right:calc(12px + var(--sr));top:calc(64px + var(--st));max-width:270px;padding:12px 14px;border-radius:12px;background:var(--panel);border:2px solid var(--c);font-size:15px}
 #say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:700;font-size:clamp(28px,6vw,52px);line-height:1.05;text-shadow:0 2px 14px #000;padding:0 16px}#say small{display:block;font-size:17px;margin-top:6px;color:var(--ink)}
 @media (max-height:480px){#say{top:42%;font-size:clamp(22px,5vw,36px)}#say small{font-size:14px;margin-top:4px}}
-#say.in{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
+#say b{display:block;font-weight:inherit}#say.in:not(.still),#say.still.in b{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.35);opacity:0}}
 #feed{position:absolute;right:calc(12px + var(--sr));top:calc(92px + var(--st));text-align:right;font-size:14px;text-shadow:0 1px 3px #000}
 #bars{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:14px;font-size:14px;font-weight:700}#bars div{width:120px}#bars span{display:block;height:9px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:3px}#bars em{display:block;height:100%;background:linear-gradient(90deg,#0000 calc(100%/3 - 2px),#101026 0 calc(100%/3 + 2px),#0000 0 calc(200%/3 - 2px),#101026 0 calc(200%/3 + 2px),#0000 0),linear-gradient(90deg,var(--k) calc(var(--n,1)*100%),color-mix(in srgb,var(--k) 45%,#101026) 0 calc(var(--v,1)*100%),#0000 0)}
 .touch :is(#bars,#feed){display:none}#carts .n{min-width:22px;text-align:right;margin-left:auto}
@@ -337,7 +337,8 @@ matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('chan
 
 /* ---------- match ---------- */
 let S, heard = {}, acc = 0, slow = 0, shake = 0, yaw = 0, stat, lastN = 0, cd = 0, cdAt = 0, sayT = 0, endT = 0, demoT = 0;
-const say = (t, s = '', c = '#fff', d = 1.1) => { const e = $('say'); e.textContent = t; e.style.color = c; if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayT = d; };
+// still: only the big word pops, the small text below it stays still
+const say = (t, s = '', c = '#fff', d = 1.1, still = false) => { const e = $('say'), b = document.createElement('b'); b.textContent = t; e.replaceChildren(b); e.style.color = c; e.classList.toggle('still', still); if (s) { const m = document.createElement('small'); m.textContent = s; e.append(m); } e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayT = d; };
 // little things drop out of your style and go back up, so the middle is only for the big ones
 let smallT = 0; const small = t => { $('small').textContent = t; $('small').classList.remove('off'); smallT = 1.2; };
 let shown = '';
@@ -658,7 +659,7 @@ function frame(dt, now) {
     if (S.carts[0].lives) turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
-    if (cd > 0) { const at = performance.now(); cd -= net ? (at - cdAt) / 1000 : dt; cdAt = at;  run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { if (C.MODES[S.mode].teams && tvOn() && n > 3) say('Pick your team', 'On your own phone', '#fff', 1.1); else if (!choosing()) say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1); if (n <= 3) sfx.count(n); } else { teamP.hide(); say('Go', C.MODES[S.mode].teams && !tvOn() ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}` : '', '#d9ff00', C.MODES[S.mode].teams ? 1.2 : .6); if (!touch && !tvOn()) lock(); if (band) band.go(); } } }
+    if (cd > 0) { const at = performance.now(); cd -= net ? (at - cdAt) / 1000 : dt; cdAt = at;  run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { if (C.MODES[S.mode].teams && tvOn() && n > 3) say('Pick your team', 'On your own phone', '#fff', 1.2, true); else if (!choosing()) say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1.2, true); if (n <= 3) sfx.count(n); } else { teamP.hide(); say('Go', C.MODES[S.mode].teams && !tvOn() ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}` : '', '#d9ff00', C.MODES[S.mode].teams ? 1.2 : .6, true); if (!touch && !tvOn()) lock(); if (band) band.go(); } } }
     if (choosing()) { const o = net ? online.team : {mine: chosen, half: 0, seats: new Map([[0, chosen !== undefined]])}; teamP.show({mine: o.mine, half: o.half, goal: C.MODES[S.mode].goal, teams: TM.teams(S, NAMES, o.seats)}, cd); }; $('hud').classList.toggle('choose', choosing());
     if (rest) ahead(100);
     if (endT && (endT -= dt) <= 0) { if (tvOn() || !startFilm()) finish(); return; }
