@@ -1,14 +1,15 @@
 // How power-ups look: the pads they lie on, the oil, and what hangs on a cart. Only drawing; the rules are in cart-power.js.
 (function (root) {
   'use strict';
-  const PUNCH = .45, P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, shock: 0xffe066, golden: 0xffa51f, glove: 0xff4a5e, turbo: 0xff5ad0, '?': 0xfff4c2}, GOLD = 0xffc93a, WAVE = .5; // GOLD: the light on the gold spot, and under who has a gold power-up. WAVE: seconds in which the ring of a shockwave grows
+  const PUNCH = .45, P = root.CartPower, COL = {boost: 0x22f0ff, charge: 0xd9ff00, shield: 0x6fa8ff, heavy: 0xff7a1a, oil: 0xb06bff, shock: 0xffe066, golden: 0xffa51f, glove: 0xff4a5e, turbo: 0xff5ad0, roller: 0x3dffa2, splash: 0xf2ecff, '?': 0xfff4c2}, GOLD = 0xffc93a, WAVE = .5; // GOLD: the light on the gold spot, and under who has a gold power-up. WAVE: seconds in which the ring of a shockwave grows
   // small pictures, for the pads and for the screen; drawn on a 24 x 24 field
   const ICON = {
     boost: 'M4 5l7 7-7 7M12 5l7 7-7 7', charge: 'M13 2L5 14h6l-1 8 9-13h-6z', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
     heavy: 'M9 7a3 3 0 1 1 6 0M7 8h10l3 13H4z', oil: 'M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', shock: 'M12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z',
     golden: 'M12 2l3 7 7 .6-5.4 4.7 1.7 7.2L12 17.6 5.7 21.5l1.7-7.2L2 9.6 9 9z',
     glove: 'M7 15V8a4 4 0 0 1 4-4h3a5 5 0 0 1 5 5v2a5 5 0 0 1-3 4zM7 11H5a2 2 0 0 0 0 4h2M8 15v5h8v-5',
-    turbo: 'M12 2c4 3 5 7 5 11H7c0-4 1-8 5-11zM7 11l-4 5h4M17 11l4 5h-4M10 16l2 6 2-6'
+    turbo: 'M12 2c4 3 5 7 5 11H7c0-4 1-8 5-11zM7 11l-4 5h4M17 11l4 5h-4M10 16l2 6 2-6',
+    roller: 'M4 4h13v6H4zM17 7h4v6h-9v3M12 16v6', splash: 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 2v1M12 21v1M2 12h1M21 12h1M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1'
   };
   const css = k => '#' + COL[k].toString(16).padStart(6, '0');
 
@@ -51,6 +52,10 @@
       const shield = mesh(new THREE.IcosahedronGeometry(2, 1), glow(COL.shield, {...add, opacity: .24}), 0, 1, 0, g), wire = mesh(new THREE.IcosahedronGeometry(2.02, 1), glow(COL.shield, {...add, opacity: .3, wireframe: true}), 0, 1, 0, g);
       const crown = mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: GOLD, ...add, opacity: .55}), 0, .05, 0, g);
       const golden = mesh(new THREE.TorusGeometry(1.43, .15, 8, 28).rotateX(Math.PI / 2), glow(COL.golden), 0, .62, 0, g), charged = mesh(new THREE.RingGeometry(1.9, 2.15, 36).rotateX(UP), glow(COL.shock, {...add, opacity: .8, side: THREE.DoubleSide}), 0, .12, 0, g);
+      // the Roller: it rolls behind the cart, as wide as the line it paints, in the color of the team. z is ahead
+      const roller = new THREE.Group(), drum = new THREE.Group(), wool = flat(0xffffff), LONG = root.CartModes.PAINT.trail * P.KINDS.roller.wide * 2 - .6; g.add(roller); roller.visible = false; drum.position.set(0, .45, -2.1); roller.add(drum);
+      mesh(new THREE.CylinderGeometry(.42, .42, LONG, 16).rotateZ(Math.PI / 2), wool, 0, 0, 0, drum); for (const a of [0, 1, 2]) mesh(new THREE.BoxGeometry(LONG, .05, .12), flat(0xffffff), 0, Math.cos(a / 3 * Math.PI * 2) * .42, Math.sin(a / 3 * Math.PI * 2) * .42, drum).rotation.x = a / 3 * Math.PI * 2;
+      for (const s of [1, -1]) { mesh(new THREE.CylinderGeometry(.2, .2, .12, 10).rotateZ(Math.PI / 2), flat(0x3a3f55), s * (LONG / 2 + .06), 0, 0, drum); mesh(new THREE.BoxGeometry(.1, .1, 1.3), flat(0x9aa3bd), s * .7, .6, -1.5, roller); }
       // the boxing glove on its spring: z is ahead. It sits on the nose, and jumps out when it hits
       const arm = new THREE.Group(), fist = new THREE.Group(); scene.add(arm); arm.add(fist); arm.visible = false; const red = flat(COL.glove), pale = flat(0xfff4e6);
       mesh(new THREE.SphereGeometry(.62, 14, 12), red, 0, 0, .35, fist).scale.set(1, .9, 1.1); mesh(new THREE.SphereGeometry(.27, 10, 8), red, .52, .12, .2, fist).scale.z = 1.5; mesh(new THREE.CylinderGeometry(.44, .5, .36, 14).rotateX(Math.PI / 2), pale, 0, 0, -.32, fist);
@@ -63,7 +68,7 @@
         mesh(new THREE.ConeGeometry(.3, 1.7, 10).rotateX(-Math.PI / 2), glow(0xff8a1e, {...add, opacity: .8}), 0, 0, -1.8, fire); mesh(new THREE.ConeGeometry(.17, 1.1, 10).rotateX(-Math.PI / 2), glow(0xfff2b0, {...add}), 0, 0, -1.5, fire);
         return {j, fire, s, t: 0, vx: 0, vy: 0, vz: 0};
       });
-      return {jets, lit: false, arm, fist, coil, hit: -1, hitT: 0, g, heavy, shield, wire, crown, golden, charged};
+      return {roller, drum, wool, jets, lit: false, arm, fist, coil, hit: -1, hitT: 0, g, heavy, shield, wire, crown, golden, charged};
     });
 
     const FALLEN = 1.5; // seconds that an empty rocket lies around
@@ -86,11 +91,12 @@
     function carts(S, k, off, now, dt, burst) {
       grow(dt);
       S.carts.forEach((c, i) => {
-        const q = gear[i], v = V[i], live = c.alive; rockets(c, q, v, live, S, now, dt, burst); q.heavy.visible = c.heavyT > 0; q.shield.visible = q.wire.visible = c.shield > 0; q.crown.visible = live && P.king(S, c); q.golden.visible = live && c.goldN > 0; q.charged.visible = live && c.shockT > 0; q.arm.visible = live && (c.gloveT > 0 || q.hitT > 0); if (!live) q.hitT = 0; if (!live) return;
+        const q = gear[i], v = V[i], live = c.alive; rockets(c, q, v, live, S, now, dt, burst); q.heavy.visible = c.heavyT > 0; q.shield.visible = q.wire.visible = c.shield > 0; q.crown.visible = live && P.king(S, c); q.golden.visible = live && c.goldN > 0; q.charged.visible = live && c.shockT > 0; q.roller.visible = false; q.arm.visible = live && (c.gloveT > 0 || q.hitT > 0); if (!live) q.hitT = 0; if (!live) return;
         const ends = t => t > 2 || t % .3 > .12; // blinks when it is nearly over
         if (c.heavyT > 0) { q.heavy.visible = ends(c.heavyT); q.heavy.rotation.copy(v.body.rotation); }
         if (c.goldN > 0) q.golden.rotation.copy(v.body.rotation);
         if (c.shockT > 0) { q.charged.visible = ends(c.shockT); q.charged.scale.setScalar(1 + (now * 1.6 % 1) * .35); }
+        if (c.rollT > 0) { q.roller.visible = ends(c.rollT); q.roller.rotation.copy(v.body.rotation); q.drum.rotation.x += (c.vx * Math.sin(c.head) + c.vz * Math.cos(c.head)) * dt / .42; q.wool.color.setHex(root.CartModeLook.COL[root.CartModeLook.SIDE[c.team ? 1 : 0]]); }
         q.wire.rotation.y = now * .8; const h = v.body.rotation.y, p = v.g.position;
         if (c.boostT > 0 && Math.random() < .7) { const s = Math.random() < .5 ? .5 : -.5; burst(p.x - Math.sin(h) * 1.4 + Math.cos(h) * s, p.y + .5, p.z - Math.cos(h) * 1.4 - Math.sin(h) * s, COL.boost, 1, 2.5); }
         if (q.arm.visible) {
@@ -104,7 +110,7 @@
       });
       for (let i = S.carts.length; i < gear.length; i++) gear[i].arm.visible = gear[i].jets[0].j.visible = gear[i].jets[1].j.visible = gear[i].lit = false;
     }
-    function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const w of waves) { w.t = 0; w.m.visible = false; } for (const q of gear) { q.golden.visible = q.charged.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = q.arm.visible = false; q.lit = false; q.hitT = 0; for (const r of q.jets) { r.t = 0; r.j.visible = false; } } }
+    function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const w of waves) { w.t = 0; w.m.visible = false; } for (const q of gear) { q.roller.visible = q.golden.visible = q.charged.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = q.arm.visible = false; q.lit = false; q.hitT = 0; for (const r of q.jets) { r.t = 0; r.j.visible = false; } } }
     function punch(a, b) { if (gear[a] && gear[b]) { gear[a].hit = b; gear[a].hitT = PUNCH; } }
     function floor(S, dt, now, calm) {
       if (list !== place(S) || shown.length !== S.items.length) lay(S);

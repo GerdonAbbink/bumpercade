@@ -133,7 +133,7 @@
     S.items.forEach((it, i) => {
       if (!POWER.up(S, it)) return;
       if (it.box) { if (Object.keys(POWER.KINDS).some(k => c[POWER.KINDS[k].key] > 0)) return; const d = Math.hypot(it.x - c.x, it.z - c.z); if (d < best) { best = d; at = i; } return; }
-      const P = POWER.KINDS[it.k]; if (c[P.key] > 0) return;
+      const P = POWER.KINDS[it.k]; if (c[P.key] > 0 || it.k === 'splash' && GAME.fresh(S, c, it, P.r) < .4) return; // no paint bomb where nearly all is yours already
       const d = Math.hypot(it.x - c.x, it.z - c.z) * (POWER.rare(it) ? .5 : 1); if (d < best) { best = d; at = i; }
     });
     return at;
@@ -395,7 +395,7 @@
   function hubHit(S, c, x, z) {
     if (S.guess || !S.hub || c.hubT > 0) return;
     c.hubT = HUBGAP; S.hub.n++; S.ev.push({k: 'hub', n: S.hub.n, x, z, id: c.id});
-    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].big && !POWER.KINDS[k].race); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
+    if (S.hub.n >= HUB) { const kinds = Object.keys(POWER.KINDS).filter(k => !POWER.KINDS[k].big && !POWER.KINDS[k].race && !POWER.KINDS[k].paint); POWER.pop(S, kinds[rand(S) * kinds.length | 0]); }
   }
   root.CartSim = {MODES, room: solidDist, rand, kill, timeUp, danger, free, ranks, pick, teamKills, mates, RAD, OUT, HOLD, LIVES, DT, TURN, TUNE, RAMS, BEAT, PERFECT, RING, HUB, rams, create, copy, setBlocks, step, bot, wrap, clamp};
 })(typeof window !== 'undefined' ? window : globalThis);
