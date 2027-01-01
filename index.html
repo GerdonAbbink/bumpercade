@@ -104,7 +104,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #pickB{display:grid;align-content:center;gap:2px;min-height:60px;width:100%}#pickB small{font-size:14px;font-weight:500;line-height:1.2;color:var(--mut);letter-spacing:0}#lead{margin:0;font-size:17px}
 /* mission left, mode of the day right, on one thin line. The line is 28px high, a tap counts 8px above and below it too */
 #now{display:flex;justify-content:space-between;gap:14px;min-width:0;font-size:15px;line-height:28px;white-space:nowrap}#now button{position:relative;display:flex;gap:6px;height:28px;padding:0 2px;border:0;background:none;font-size:inherit;line-height:inherit;letter-spacing:0;color:var(--mut)}#now button::after{content:"";position:absolute;inset:-8px 0}
-#daily{min-width:0}#daily span{min-width:0;overflow:hidden;text-overflow:ellipsis}#daily b{color:var(--ink)}#daily i{font-style:normal}#now #day{flex:none;color:var(--l)}
+#daily{min-width:0}#daily span{min-width:0;overflow:hidden;text-overflow:ellipsis}#daily b{color:var(--ink)}#daily i{font-style:normal}#daily i:empty{display:none}#daily.did :is(span,b){color:var(--mut);text-decoration:line-through}#now #day{flex:none;color:var(--l)}
 #links{display:grid;grid-template-columns:auto auto auto;gap:10px}#links .b{min-height:56px;padding:0 10px;letter-spacing:0}#goOn i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--p);color:#fff;font-size:15px;line-height:24px;font-style:normal}
 #tvB{display:none;width:100%;min-height:56px}body.desk #tvB{display:block}
 /* the game as an app, see cart-install.js */
@@ -415,7 +415,7 @@ function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; fi
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (tvOn() || mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
-const showDaily = () => { DY.state(store); const d = DY.parts(store), [say, n, pay] = $('daily').children; say.textContent = d.say; n.textContent = d.n; pay.textContent = d.pay; $('daily').setAttribute('aria-label', `Daily mission: ${DY.line(store)}`); $('day').textContent = DAY.short(); $('day').setAttribute('aria-label', `Play ${DAY.line()}`); };
+const showDaily = () => { DY.state(store); const d = DY.parts(store), [say, n, pay] = $('daily').children; say.textContent = d.say; n.textContent = d.n; pay.textContent = d.pay; $('daily').classList.toggle('did', DY.done(store)); $('daily').setAttribute('aria-label', `Daily mission: ${DY.line(store)}`); $('day').textContent = DAY.short(); $('day').setAttribute('aria-label', `Play ${DAY.line()}`); };
 let dailyBusy = false;
 async function claimDaily() {
   if (dailyBusy || !DY.done(store) || DY.state(store).paid) return;
