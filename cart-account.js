@@ -211,7 +211,7 @@
       } catch (e) {}
     }
     scrub();
-    setInterval(() => { run(); flush(); ask(); }, 2500);
+    setInterval(() => { run(); flush(); badges(); ask(); }, 2500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
     addEventListener('online', () => { payLate = 0; if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
@@ -244,6 +244,17 @@
       if (!user) return false;
       try { const d = await post('/daily', {}); if (d && (d.ok || d.error === 'already paid')) { pull(); return true; } } catch (e) {}
       return false;
+    }
+    // badges: asks once after you sign in what the account has, and sends new ones. See cart-badges.js
+    let badgeUid = '', badgeBusy = false, badgeLate = 0;
+    async function badges() {
+      if (badgeBusy || !ready() || Date.now() < badgeLate) return; const B = root.CartBadges, uid = user.uid; B.enter(store, uid);
+      const add = B.unsent(store); if (badgeUid === uid && !add.length) return; badgeBusy = true;
+      try {
+        const d = await post('/badges', {add}); if (!(d && d.ok && Array.isArray(d.badges))) badgeLate = Date.now() + 120000;
+        else if (B.state(store).uid === uid) { B.join(store, d.badges); badgeUid = uid; keep(); if (idle()) shown(); }
+      } catch (e) { badgeLate = Date.now() + 60000; }
+      badgeBusy = false;
     }
     const readyNick = () => ok(store.nick) && (!user || ready());
     return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, daily, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
