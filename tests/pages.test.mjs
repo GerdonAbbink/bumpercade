@@ -49,9 +49,9 @@ test('the Worker lets GitHub Pages call lobby and room endpoints', () => {
 
 test('play URL is GitHub Pages; Worker is the API', () => {
   const readme = read('README.md'), page = read('index.html');
-  assert.match(readme, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
+  assert.match(readme, /https:\/\/bumpercade\.nl\//);
   assert.match(readme, /https:\/\/bumpercade\.gerdon262\.workers\.dev/);
-  assert.match(page, /og:url" content="https:\/\/gerdonabbink\.github\.io\/bumpercade\/"/);
+  assert.match(page, /og:url" content="https:\/\/bumpercade\.nl\/"/);
   assert.match(readme, /Many maps/);
   for (const src of [page, readme]) {
     assert.doesNotMatch(src, /\b(?:Eight|Nine|Four|Five|Three) maps\b/i);

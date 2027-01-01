@@ -6,7 +6,7 @@ You against four bots. Ram carts into the red walls, out of the closing ring, or
 
 ## Play
 
-**Play:** https://gerdonabbink.github.io/bumpercade/
+**Play:** https://bumpercade.nl/
 
 That is the game. GitHub Pages is the only host for the game files. Multiplayer talks to the API Worker at https://bumpercade.gerdon262.workers.dev. That Worker does not serve the page.
 

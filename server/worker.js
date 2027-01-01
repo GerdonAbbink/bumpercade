@@ -13,7 +13,7 @@ import {utcDay, reward, boostPay} from './daily.js';
 import {cleanBadges, addBadges} from './badges.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
-const PLAY = 'https://gerdonabbink.github.io/bumpercade/';
+const PLAY = 'https://bumpercade.nl/';
 
 const json = (request, body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', ...corsHeaders(request)}});
 

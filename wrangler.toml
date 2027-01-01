@@ -1,4 +1,4 @@
-# The Worker is API only: rooms, lobbies, pay, nick, health. GitHub Pages hosts the game: https://gerdonabbink.github.io/bumpercade/
+# The Worker is API only: rooms, lobbies, pay, nick, health. GitHub Pages hosts the game: https://bumpercade.nl/
 # BeamCade has another Worker; this file must never use that name.
 name = "bumpercade"
 main = "server/worker.js"

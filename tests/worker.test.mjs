@@ -75,13 +75,13 @@ test('the Worker is API only; game files stay on GitHub Pages', () => {
   const toml = read('wrangler.toml'), src = read('server/worker.js'), readme = read('README.md');
   assert.doesNotMatch(toml, /\[assets\]/);
   assert.match(toml, /API only/);
-  assert.match(toml, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
+  assert.match(toml, /https:\/\/bumpercade\.nl\//);
   assert.match(src, /\/health/); assert.match(src, /\/lobbies/); assert.match(src, /\/pay/); assert.match(src, /\/daily/); assert.match(src, /\/nick/); assert.match(src, /\/room\//);
   assert.match(src, /Response\.redirect\(PLAY, 302\)/);
-  assert.match(src, /https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
+  assert.match(src, /https:\/\/bumpercade\.nl\//);
   assert.match(src, /error: 'not found'/);
   assert.doesNotMatch(src, /ASSETS/); assert.doesNotMatch(src, /env\.ASSETS/);
-  assert.match(readme, /\*\*Play:\*\* https:\/\/gerdonabbink\.github\.io\/bumpercade\//);
+  assert.match(readme, /\*\*Play:\*\* https:\/\/bumpercade\.nl\//);
   assert.match(readme, /GitHub Pages is the only host for the game files/);
   assert.match(readme, /API Worker/);
   assert.match(readme, /Worker is API only/);
