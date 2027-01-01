@@ -25,7 +25,7 @@ test('ramming over the wet: turning only turns the cart, until dry floor', () =>
   run(15, go(0));
   assert.ok(c.slide && Math.abs(c.head) < .1, 'the nose should have turned');
   assert.ok(Math.abs(travel(c) - before) < 3, `went ${(travel(c) - before).toFixed(1)} degrees off its line`);
-  assert.ok(speed(c) > v * .85, 'should keep its speed');
+  assert.ok(speed(c) > v * .8, 'should keep most of its speed');
   run(45, go(0)); // out of the bay the rubber grips again
   assert.ok(!c.slide && Math.abs(travel(c)) < 45, `still going ${travel(c).toFixed(0)} degrees`);
 });
@@ -74,10 +74,15 @@ test('every cart starts on free floor, and no start is better than its mirror', 
   }
 });
 
-test('one spot of oil makes you miss your corner, and the tires stay oily for a moment', () => {
+test('oil slips on the spot and a little after it, until it has worn off the tires', () => {
   const wide = oil => { // straight on for 6 steps, then hard to the left: how far does the cart still go straight on
-    const {S, c, run} = alone('fair', {x: 14, z: -16, vz: 11}); S.items = []; if (oil) S.oil = [{x: 14, z: -15.5, end: 99}];
-    run(6, go(0)); run(24, go(-90)); const on = c.on; run(60, go(-90)); return {far: c.z + 16, on, end: c.on};
+    const {S, c, run} = alone('fair', {x: 14, z: -16, vz: 11}); S.items = []; if (oil) S.oil = [{x: 14, z: -15.5, end: 99}]; const grip = [];
+    for (let i = 0; i < 90; i++) { run(1, go(i < 6 ? 0 : -90)); if (c.on === 'dry') grip.push(c.fGrip); } return {far: c.z + 16, grip};
   };
-  const dry = wide(false), oil = wide(true); assert.equal(oil.on, 'oil'); assert.equal(oil.end, 'dry'); assert.ok(oil.far > dry.far * 1.8, `${oil.far} against ${dry.far}`);
+  const dry = wide(false), oil = wide(true), T = globalThis.CartPower.OIL.tires * 60; assert.ok(oil.far > dry.far * 1.1 && oil.far < dry.far * 1.4, `${oil.far} against ${dry.far}`);
+  assert.ok(oil.grip[3] < 2, 'still slips just off the spot'); assert.ok(oil.grip[Math.round(T / 2)] > oil.grip[3]); assert.ok(oil.grip[Math.round(T + 12)] > 3.8, 'the oil should be gone');
+});
+
+test('water is less slippery than oil, in a ram too', () => {
+  const F = M.FLOOR; for (const [wet, oil] of [['wet', 'oil'], ['slide', 'skid']]) for (const k of ['drag', 'grip', 'ram']) assert.ok(F[wet][k] > F[oil][k] * 1.3, `${wet} ${k}`);
 });

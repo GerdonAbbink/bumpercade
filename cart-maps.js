@@ -200,10 +200,11 @@
   // slip: how far a bot has to think ahead. Dry takes its grip from the tuning.
   const FLOOR = {
     dry: {drag: 1.8, push: 1, spin: .9, slip: 0},
-    wet: {drag: 1.2, grip: 1.5, ram: 1.5, push: .67, spin: .5, slip: .5},
+    wet: {drag: 1.3, grip: 1.9, ram: 1.9, push: .75, spin: .5, slip: .5},
     oil: {drag: .6, grip: .5, ram: .8, push: .33, spin: .4, slip: .9}, // from an oil drop, as slippery as fresh ice
     fast: {drag: 1.8, push: 2.6, spin: .9, slip: 0}, // a strip that speeds you up
-    slide: {drag: .4, grip: .4, ram: .4, push: 0, spin: .5, slip: 1}, // rammed over the wet: turning only turns the cart, until dry floor
+    slide: {drag: .5, grip: .5, ram: .5, push: 0, spin: .5, slip: .8}, // rammed over the wet: turning only turns the cart, until dry floor
+    skid: {drag: .35, grip: .35, ram: .35, push: 0, spin: .4, slip: 1}, // the same over oil, and further
     ice: {drag: .9, grip: 1, ram: 1.6, push: .5, spin: .6, slip: .75},
     fresh: {drag: .6, grip: .5, ram: .8, push: .33, spin: .4, slip: .9},
     snow: {drag: 5, grip: 5, ram: 5, push: 1, spin: 4, slip: 0}

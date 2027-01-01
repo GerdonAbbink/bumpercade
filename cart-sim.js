@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   const {fit, MAPS, FLOOR, near, red, ray, circleDist, machine, walls, floorAt} = root.CartMaps, STYLE = root.CartStyle, POWER = root.CartPower, RULES = root.CartRules, GAME = root.CartModes, {MODES} = GAME, HIGH = root.CartHeight, {boost: BOOST, charge: CHARGE, heavy: HEAVY} = POWER.KINDS;
+  const under = c => c.slide ? c.on === 'oil' ? 'skid' : 'slide' : c.on || 'dry'; // the line of FLOOR that counts for a cart
   const RAD = 1.25, OUT = 3, HOLD = .5, LIVES = 3, DT = 1 / 60, TURN = 6;
   const TUNE = {ram: 14, knock: 13, spin: .9, grip: 4, ramCd: 2, speed: 11, ramTurn: 3, ramGrip: 12};
   const RAMS = 3; // ram charges of every cart. ramCd is the wait for the next ram: above 0 you have none, 0 is one charge, and each tune.ramCd below it one more
@@ -152,7 +153,7 @@
     }
     const tx = T.x + T.vx * .25 - c.x, tz = T.z + T.vz * .25 - c.z, d = Math.hypot(tx, tz) || 1, to = Math.atan2(tx, tz), D = danger(S, T), own = danger(S, c);
     // on a slippery floor the cart keeps going, so look from where it will slide to, and steer against the slide
-    const slip = FLOOR[c.slide ? 'slide' : c.on || 'dry'].slip, px = c.x + c.vx * slip * .5, pz = c.z + c.vz * slip * .5;
+    const slip = FLOOR[under(c)].slip, px = c.x + c.vx * slip * .5, pz = c.z + c.vz * slip * .5;
     const off = Math.abs(wrap(Math.atan2(D.nx, D.nz) - to)), ready = c.ramCd <= .3 && T.prot <= 0;
     // get to the inside of the target first, so that a hit sends it to the wall
     let want = to;
@@ -229,10 +230,10 @@
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
       // the floor under the cart; a ram over the wet or over oil slides on until dry floor, or until it is slow
       if (!c.air || first) c.on = floor(S, c.x, c.z); if (S.oil.length && c.y === 0 && POWER.oily(S, c.x, c.z)) { c.oilAt = S.t; c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil'; }
-      else if (!c.air && (c.on === 'dry' || c.on === 'wet') && S.t >= c.oilAt && S.t < c.oilAt + POWER.OIL.tires) c.on = 'oil'; // the tires stay oily for a moment. A moment in the match and not a clock, so that a guest who plays the same steps again gets the same
       c.slide = (c.on === 'wet' || c.on === 'oil') && Math.hypot(c.vx, c.vz) > 5 && (c.slide || c.ramT > 0);
-      const F = FLOOR[c.slide ? 'slide' : c.on], k = first ? 1 : 1 - Math.exp(-dt / EDGE);
-      for (const [n, v] of [['fDrag', F.drag], ['fGrip', F.grip || U.grip], ['fRam', F.ram || U.ramGrip], ['fPush', F.push], ['fSpin', F.spin]]) c[n] = first ? v : c[n] + (v - c[n]) * k;
+      // off the oil the tires lose it bit by bit. A moment in the match and not a clock, so that a guest who plays the same steps again gets the same
+      const F = FLOOR[under(c)], k = first ? 1 : 1 - Math.exp(-dt / EDGE), O = FLOOR.oil, old = (S.t - c.oilAt) / POWER.OIL.tires, sticky = !c.air && old > 0 && old < 1 && (c.on === 'dry' || c.on === 'wet');
+      for (const [n, v, oil] of [['fDrag', F.drag, O.drag], ['fGrip', F.grip || U.grip, O.grip], ['fRam', F.ram || U.ramGrip, O.ram], ['fPush', F.push, O.push], ['fSpin', F.spin, O.spin]]) { const to = sticky ? oil + (v - oil) * old : v; c[n] = first ? to : c[n] + (to - c[n]) * k; }
       let drag = c.fDrag, grip = c.ramT > 0 ? c.fRam : c.fGrip; if ((c.air || c.ramT > 0) && I.ram) c.ramQ = true; // a ram in the air waits until you are down, and one during a ram until that ram is done
       if (c.spinT > 0) {
         c.spinT -= dt; c.head += c.spinDir * (4 + 9 * Math.max(0, c.spinT) / U.spin) * dt; drag = grip = c.fSpin;
