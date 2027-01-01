@@ -55,3 +55,9 @@ test('no badge pays style, and the rules do not open the place of the badges', (
   assert.doesNotMatch(read('server/bumper.rules'), /Badges/);
   const page = read('index.html'); assert.match(page, /net instanceof CartNet\.Practice\) return; medals\(E\)/); // fake lag and a TV never count
 });
+
+test('the Profile page holds the badges and the sign in, the Garage and Settings do not', () => {
+  const page = read('index.html'), part = id => page.split(`<section class="page" id="${id}"`)[1].split('</section>')[0];
+  assert.match(part('me'), /id="acct"[\s\S]*id="badges"/); assert.doesNotMatch(part('set'), /acct/); assert.doesNotMatch(read('cart-garage.js'), /badges/i);
+  assert.match(part('home'), /id="meB">Profile</); assert.match(page, /<button id="setB" aria-label="Settings">/);
+});

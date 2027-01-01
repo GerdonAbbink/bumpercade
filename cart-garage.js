@@ -1,7 +1,7 @@
 // The Garage page: your cart in a window on the left, things to buy and put on at the right.
 (function (root) {
   'use strict';
-  const TABS = {cart: ['Cart', ['color', 'skin']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['wreck']], extras: ['Extras', ['horn', 'top']], badges: ['Badges', []]};
+  const TABS = {cart: ['Cart', ['color', 'skin']], driver: ['Driver', ['driver', 'shade']], trail: ['Trail', ['trail']], spawn: ['Spawn', ['spawn']], wreck: ['Wreck', ['wreck']], extras: ['Extras', ['horn', 'top']]};
   const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', wreck: 'Your wreck: everyone sees it when you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
@@ -17,10 +17,7 @@
 #garR{overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:8px;padding:2px}#garR h2{margin:0;font-size:15px;font-weight:500;color:var(--mut)}#garR h2:not(:first-child){margin-top:6px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.shelf .b{display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;min-height:92px;font-size:15px;line-height:1.15;letter-spacing:0}.shelf .b.slim{min-height:64px}.shelf .b[aria-pressed=true]{border-color:var(--c);background:#123244}
 .shelf i{width:32px;height:32px;border-radius:50%;background:var(--k)}.shelf small{font-size:14px;font-weight:500;color:var(--mut)}.shelf .on small{color:var(--c)}.shelf .have small{color:var(--ink)}
-#garage.medals #garL{visibility:hidden}.wall{display:grid;gap:8px}.wall div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 14px;padding:8px 14px;border-radius:4px 20px;background:#0d0e20e6;line-height:1.2;color:var(--mut)}.wall svg{grid-row:span 2;width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.55}.wall b{align-self:end;font-size:17px}.wall small{grid-column:2;align-self:start;font-size:14px}.wall em{grid-column:3;grid-row:1/3;font-style:normal;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wall .got{background:#123244;box-shadow:inset 0 0 0 2px var(--c)}.wall .got b{color:var(--ink)}.wall .got small{color:#c9cfeb}.wall .got svg{opacity:1;color:var(--l);filter:drop-shadow(0 0 8px #d9ff0099)}
-@media (max-height:480px),(max-width:843px){.wall{gap:6px}.wall div{gap:0 10px;padding:6px 10px}.wall svg{width:40px;height:40px}.wall b{font-size:15px}.wall :is(small,em){font-size:13px}}
-@media (max-width:843px) and (orientation:landscape){#garH{gap:4px}#garH .b{padding:0 8px;font-size:14px;letter-spacing:0}#garH .back{margin-right:0}#garBank{font-size:15px}#garBank span{display:none}}
+@media (max-width:843px) and (orientation:landscape){#garH{gap:4px}#garH .b{padding:0 8px;font-size:14px;letter-spacing:0}#garH .back{margin-right:2px}#garBank{font-size:15px}}
 @media (max-height:400px){#menu[data-page=garage]{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#garage{gap:6px 10px}#garH .b{min-height:44px;padding:0 8px;font-size:14px}#garR{gap:4px}#garR h2{font-size:13px}#garR h2:not(:first-child){margin-top:2px}.shelf{gap:4px;grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}.shelf .b{min-height:52px;padding:4px 2px;font-size:13px;gap:2px}.shelf .b.slim{min-height:44px}.shelf i{width:22px;height:22px}.shelf small{font-size:12px}#garBar{padding:6px 6px 6px 10px}#garDo{min-width:100px;min-height:44px}}
 @media (max-width:640px) and (orientation:portrait){#menu[data-page=garage]{background:linear-gradient(0deg,#070712f2 48%,#07071200 58%)}#garage{grid-template:auto minmax(0,1fr) minmax(0,1.1fr)/minmax(0,1fr)}#garH{flex-wrap:wrap}}
 </style>`);
@@ -33,9 +30,8 @@
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
-      const w = mine(), bank = ST.bank(store.style); $('#garBank').innerHTML = `${ST.show(bank)}<span> ${store.gift ? 'test style' : 'style'}</span>`;
+      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} ${store.gift ? 'test style' : 'style'}`;
       for (const b of page.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
-      page.classList.toggle('medals', tab === 'badges'); if (tab === 'badges') return medals();
       page.style.setProperty('--me', hex(LK.find('color', w.color).hex));
       right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].map(i => {
         const own = LK.owns(store, s, i.id), use = w[s] === i.id, pic = i.hex != null ? hex(i.hex) : PIC[s] && PIC[s][i.id];
@@ -45,13 +41,9 @@
       name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
       act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
     }
-    // what you earned glows, the rest is grey with how far you are
-    function medals() {
-      const B = root.CartBadges; right.innerHTML = `<div class="wall">${B.LIST.map(b => { const got = B.has(store, b.id); return `<div class="${got ? 'got' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${b.svg}</svg><b>${b.name}</b><small>${b.say}</small>${got ? '<em>Earned</em>' : b.need > 1 ? `<em>${B.at(store, b.id)} of ${b.need}</em>` : ''}</div>`; }).join('')}</div>`;
-    }
     function pick(slot, id) { on = LK.find(slot, id); delete tried[slot]; tried[slot] = id; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); const at = right.scrollTop; draw(); right.scrollTop = at; }
     function show(k) { tab = k; const s = TABS[k][1][0]; first(s); right.scrollTop = 0; }
-    const first = s => { on = s ? LK.find(s, mine()[s]) : null; tried = {}; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); draw(); };
+    const first = s => { on = LK.find(s, mine()[s]); tried = {}; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); draw(); };
 
     page.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; audio();
@@ -63,7 +55,7 @@
 
     // plays the thing you tapped, again and again. v is your cart, standing at x, z; the camera looks along a
     function demo(dt, v, x, z, a) {
-      if (open && !on) { wall.visible = false; FX.trail(v, dt, false); } if (!open || !on) return; const was = t; t += dt; const at = s => was <= s && t > s, slot = on.slot, dummy = V[1]; wall.visible = slot === 'horn';
+      if (!open || !on) return; const was = t; t += dt; const at = s => was <= s && t > s, slot = on.slot, dummy = V[1]; wall.visible = slot === 'horn';
       if (t > (slot === 'horn' ? LONG : EVERY)) { t = 0; if (['wreck', 'horn'].includes(slot)) { FX.reset(v); FX.reset(dummy); } }
       let ram = false; if (['skin', 'color', 'driver', 'shade', 'top'].includes(slot)) { eye.set(x - Math.sin(a) * 6.8, 3.2, z - Math.cos(a) * 6.8); look.y = slot === 'top' ? 2.5 : 1.85; } // the antenna is high up
       if (slot === 'trail') { // rams from left to right and back
