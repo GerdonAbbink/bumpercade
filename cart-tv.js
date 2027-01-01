@@ -29,12 +29,12 @@
     frost: {tip: 46, from: 350, sway: 16}
   }, PLAIN = {tip: 50}, FOV = 62, RAD = Math.PI / 180, FILL = .94, HIGH = 2.2; // FILL: how much of the screen the map may take. HIGH: of the walls
   const angle = (map, now, speed = .07) => { const a = ANGLE[map] || PLAIN; return {tip: a.tip * RAD, turn: a.sway ? (a.from + Math.sin(now * speed) * a.sway) * RAD : now * speed}; };
-  // the nearest spot from which all points [x, y, z] are on the screen, when you look from that side. fill: the part of the width and of the height to use
+  // the nearest spot from which all points [x, y, z] are on the screen, when you look from that side. fill: the part of the width and of the height to use, and if it is not the same, the part left of the middle
   function fit(points, {tip, turn}, aspect = 16 / 9, fill = [FILL, FILL]) {
-    const s = Math.sin(turn), c = Math.cos(turn), q = Math.sin(tip), k = Math.cos(tip), ty = Math.tan(FOV / 2 * RAD), kx = ty * aspect * fill[0], ky = ty * fill[1];
+    const s = Math.sin(turn), c = Math.cos(turn), q = Math.sin(tip), k = Math.cos(tip), ty = Math.tan(FOV / 2 * RAD), kx = ty * aspect * fill[0], kl = ty * aspect * (fill[2] === undefined ? fill[0] : fill[2]), ky = ty * fill[1];
     let r = -1e9, l = -1e9, u = -1e9, d = -1e9;
-    for (const [x, y, z] of points) { const f = -s * k * x - q * y - c * k * z, a = c * x - s * z, b = -s * q * x + k * y - c * q * z; r = Math.max(r, a - kx * f); l = Math.max(l, -a - kx * f); u = Math.max(u, b - ky * f); d = Math.max(d, -b - ky * f); }
-    const f = Math.min(-(r + l) / 2 / kx, -(u + d) / 2 / ky), a = (r - l) / 2, b = (u - d) / 2, x = c * a - s * q * b - s * k * f, y = k * b - q * f, z = -s * a - c * q * b - c * k * f, m = y / q; // m: from the camera to the floor
+    for (const [x, y, z] of points) { const f = -s * k * x - q * y - c * k * z, a = c * x - s * z, b = -s * q * x + k * y - c * q * z; r = Math.max(r, a - kx * f); l = Math.max(l, -a - kl * f); u = Math.max(u, b - ky * f); d = Math.max(d, -b - ky * f); }
+    const f = Math.min(-(r + l) / (kx + kl), -(u + d) / 2 / ky), a = (r - l + (kx - kl) * f) / 2, b = (u - d) / 2, x = c * a - s * q * b - s * k * f, y = k * b - q * f, z = -s * a - c * q * b - c * k * f, m = y / q; // m: from the camera to the floor
     return {x, y, z, lx: x - s * k * m, ly: 0, lz: z - c * k * m};
   }
   // the outline of a map, on the floor and along the top of the walls. zone: how wide the ring is, so that it comes closer when the ring closes
@@ -42,12 +42,14 @@
     const w = Math.max(18, zone + 5);
     return M.edge.flatMap(([x, z]) => { const dx = x - mid[0], dz = z - mid[1], k = Math.min(1, w / (Math.hypot(dx, dz) || 1)); return [0, HIGH].map(y => [mid[0] + dx * k, y, mid[1] + dz * k]); });
   }
+  // taken: the part of the width on the left that the minimap covers, the match stays right of it
+  const beside = taken => [FILL, FILL, Math.min(FILL, 1 - 2 * taken)];
   // TV match: the whole arena, or what the ring leaves of it
-  const arenaEye = (now, map, M, {zone, mid, aspect} = {}) => fit(outline(M, zone, mid), angle(map, now), aspect);
+  const arenaEye = (now, map, M, {zone, mid, aspect, taken = 0} = {}) => fit(outline(M, zone, mid), angle(map, now), aspect, beside(taken));
   // TV lobby: the whole arena in the free part of the screen, left of the list. free: how much of the width that is
   const lobbyEye = (now, map, M, {free = 1, aspect} = {}) => fit(outline(M), angle(map, now, .055), aspect, [FILL * free, FILL]);
   // race: all carts on the screen, from the best side of the track. peek: cart id for a short chase cam, or -1
-  function packEye(carts, now, peek, map, M, aspect) {
+  function packEye(carts, now, peek, map, M, aspect, taken = 0) {
     const live = (carts || []).filter(c => c && c.alive);
     if (peek >= 0) {
       const c = live.find(x => x.id === peek) || live[0];
@@ -58,7 +60,7 @@
     }
     if (!live.length) return arenaEye(now, map, M, {aspect});
     const xs = live.map(c => c.x), zs = live.map(c => c.z), x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2, box = (x, z, r) => [[x - r, 0, z - r], [x + r, 0, z - r], [x - r, 0, z + r], [x + r, 0, z + r]];
-    return fit([...live.flatMap(c => box(c.x, c.z, 6)), ...box(x, z, 17)], angle(map, now, .05), aspect); // 17: never nearer than this, so you see where they go
+    return fit([...live.flatMap(c => box(c.x, c.z, 6)), ...box(x, z, 17)], angle(map, now, .05), aspect, beside(taken)); // 17: never nearer than this, so you see where they go
   }
   // moves softly to the new spot, so that a wreck or a cart that comes back gives no jerk. cut: jump there now
   function ease(at, to, dt, cut) {

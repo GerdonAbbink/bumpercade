@@ -40,6 +40,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #carts div{display:flex;gap:8px;align-items:center}#carts b{min-width:46px;font-weight:700}#carts i{width:11px;height:11px;border-radius:3px;background:currentColor;display:inline-block;margin-right:3px}#carts i.off{background:none;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.4}#carts .dead{opacity:.4}#carts.many{gap:0;font-size:13px;line-height:19px}
 #zone{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:0 1px 4px #000;white-space:nowrap;background:#070712a6;border-radius:10px;padding:3px 12px}#zone.hot{color:#ff6b84}
 #paint{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);width:360px;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-radius:4px 14px;background:#070712c9;overflow:hidden;pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #070712a6}#paint[hidden]{display:none}#paint i{position:absolute;top:0;bottom:0;transition:width .25s}#paint i.blue{left:0;background:#0f8fd0}#paint i.pink{right:0;background:#d41c6c}#paint :is(b,span){position:relative;text-shadow:0 1px 3px #000}#paint b.me{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}#paint span{padding:1px 8px;border-radius:8px;background:#070712d9}#hud.paint :is(#zone,#carts){display:none}@media (max-width:1000px){#paint{width:220px}}body.tv #paint{width:560px;height:48px;font-size:28px}
+#mini{position:fixed;top:auto;width:auto;height:auto;left:calc(2.5vw + var(--sl));bottom:calc(3vh + var(--sb));z-index:5;box-sizing:content-box;padding:8px;border-radius:4px 18px;background:#070712c9;pointer-events:none}#mini[hidden]{display:none}
 #endP{display:flex;align-items:center;gap:12px}#endP[hidden]{display:none}#endP canvas{position:static;width:132px;height:auto;flex:none;border-radius:4px 12px}#endP div{display:grid;gap:2px;font-weight:700;font-size:32px;line-height:1.05;font-variant-numeric:tabular-nums}#endP small{font-size:13px;font-weight:500;color:var(--mut);margin-left:6px}@media (max-height:480px){#endP canvas{width:96px}#endP div{font-size:24px}}
 #power{position:absolute;left:50%;top:calc(48px + var(--st));transform:translateX(-50%);display:flex;gap:6px}#power div{position:relative;display:flex;align-items:center;gap:6px;padding:3px 10px 6px 7px;border-radius:4px 12px;background:#070712b8;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}#power svg{width:17px;height:17px;fill:none;stroke:var(--k);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#power i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--k);transform-origin:0 50%}
 @media (max-width:1000px){#power{gap:8px}#power div{font-size:13px;gap:6px;padding:6px 10px 8px 8px}#power svg{width:28px;height:28px}}
@@ -77,7 +78,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #teams button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:112px;padding:8px;border:3px solid var(--k);border-radius:4px 20px;background:color-mix(in srgb,var(--k) 16%,#101026);touch-action:none}#teams strong{font-size:30px;line-height:1.1;color:var(--k)}#teams small{font-size:14px;font-weight:500;color:#c9cfeb}#teams .head{display:flex;align-items:baseline;justify-content:center;gap:10px}#teams .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;width:100%;text-align:left}#teams .list>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:16px;line-height:24px}#teams i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--k)}#teams em{font-style:normal;color:var(--k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#teams .wait i{background:none;box-shadow:inset 0 0 0 2px var(--k)}#teams button[aria-pressed=true]{border-width:5px;padding:6px;background:color-mix(in srgb,var(--k) 38%,#101026)}#teams button:disabled{opacity:.45}#hud.choose :is(#pad,#faces,#bars,#power,#zone,#carts){display:none}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #ff3355;opacity:0;transition:opacity .15s}
 </style>
-<div id="paint" hidden></div>
+<div id="paint" hidden></div><canvas id="mini" aria-hidden="true" hidden></canvas>
 <div id="hud" hidden><div id="edge"></div><div id="carts"></div><div id="zone"></div><div id="power"></div><div id="feed"></div><div id="say" role="status"></div>
 <div id="bars"><div style="--k:var(--l)">Ram<span><em id="bRam"></em></span></div></div>
 <div id="teams" role="group" aria-label="Pick your team" hidden></div>
@@ -237,6 +238,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-wreck.js"></script>
 <script src="./cart-bet.js"></script>
 <script src="./cart-tv.js"></script>
+<script src="./cart-minimap.js"></script>
 <script src="./cart-parade.js"></script>
 <script src="./cart-screen.js"></script>
 <script src="./cart-install.js"></script>
@@ -550,7 +552,7 @@ function board() { // who is in: lives, or wrecks when there is a clock
     : S.end ? C.ranks(S).map(c => row(css(c.id), NAMES[c.id], num(C.MODES[S.mode].pts ? ML.count(S, c) : c.kills), false, mark(c))).join('')
     : S.carts.map(c => row(css(c.id), NAMES[c.id], `<span>${[0, 1, 2].slice(0, S.lives).map(i => `<i class="${i < c.lives ? '' : 'off'}"></i>`).join('')}</span>`, !c.lives, mark(c))).join('');
 }
-const paintBar = ML.bar($('paint'));
+const paintBar = ML.bar($('paint')), mini = CartMinimap.make($('mini'));
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 4500); }
 
 // which bumper post is here: each one has its own note
@@ -726,7 +728,7 @@ function frame(dt, now) {
   if (!stage && (mode !== 'paused' || net)) {
     if (live && tvOn() && window.CartTv) {
       const Tv = CartTv, M = MAPS[S.map], race = S.mode === 'race', at = race ? Tv.peek(now, S.carts.filter(c => c.alive).map(c => c.id)) : -1, shot = S.map + at;
-      const to = race ? Tv.packEye(S.carts, now, at, S.map, M, cam.aspect) : Tv.arenaEye(now, S.map, M, {zone: S.zone, mid: S.mid, aspect: cam.aspect}), q = tvCam = Tv.ease(tvCam, to, dt, at >= 0 || shot !== tvShot); tvShot = shot; // the chase cam is a cut, in and out
+      const to = race ? Tv.packEye(S.carts, now, at, S.map, M, cam.aspect, mini.taken) : Tv.arenaEye(now, S.map, M, {zone: S.zone, mid: S.mid, aspect: cam.aspect, taken: mini.taken}), q = tvCam = Tv.ease(tvCam, to, dt, at >= 0 || shot !== tvShot); tvShot = shot; // the chase cam is a cut, in and out
       eye.set(q.x, q.y, q.z); look.set(q.lx, q.ly, q.lz);
     } else if (live) { yaw = inp.aim; const p = V[seat].g.position, s = Math.sin(yaw), c = Math.cos(yaw), b = tall ? 9.5 : 7.6, y = tall ? 8 : 5.6;
       // it goes up softly with a jump, so that you see where you land; and when you fall into the deep it looks down after you
@@ -739,6 +741,7 @@ function frame(dt, now) {
     shake = Math.max(0, shake - dt * 2.6); cam.position.copy(eye); if (shake) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; } cam.lookAt(look);
   }
   const paints = live && mode === 'play' && S.mode === 'paint' && !choosing(); $('paint').hidden = !paints; $('hud').classList.toggle('paint', S.mode === 'paint'); if (paints) paintBar(S, clockOf(S.end - S.t), tvOn() ? -1 : me.team);
+  if (live && tvOn() && CartMinimap.shows(S.mode) && !choosing()) mini.tick(S, V, now, NAMES, css); else mini.hide();
   if (live && !tvOn()) hudTick(dt, me); bandTick(live, me);
   R.render(scene, cam);
 }
