@@ -24,8 +24,9 @@ function dayFor(id) {
   throw new Error(id);
 }
 
-test('the pool has 15 challenges, and the game and the Worker pick the same one', () => {
-  assert.equal(POOL.length, 15); assert.equal(D.POOL.length, 15);
+test('the pool has 30 challenges, and the game and the Worker pick the same one', () => {
+  assert.equal(POOL.length, 30); assert.equal(D.POOL.length, 30);
+  assert.equal(new Set(POOL.map(t => t.id)).size, 30); assert.ok(POOL.every(t => dayFor(t.id)));
   assert.deepEqual(D.POOL, POOL); assert.equal(D.MOST, MOST);
   for (const day of ['2026-01-01', '2026-12-29', '2027-06-15']) {
     assert.equal(D.today(at(day)).id, pick(day).id);
@@ -68,6 +69,36 @@ test('crown hold, a Race win, flags, power-ups and Ice Rink wins each count', ()
   D.saw(ice, {mode: 'ffa', map: 'ice', carts: [{place: 1}]}, {k: 'over'}, at(iDay));
   assert.equal(D.done(ice, at(iDay)), true);
   D.saw(ice, {mode: 'ffa', map: 'fair', carts: [{place: 1}]}, {k: 'over'}, at(iDay));
+});
+
+test('the simple ones: make carts spin, finish matches, win any match', () => {
+  const S = {mode: 'ffa', map: 'fair', carts: [{place: 2}]}, spin = storeOf(), play = storeOf(), win = storeOf(), a = at(dayFor('spin')), b = at(dayFor('play')), c = at(dayFor('win'));
+  D.saw(spin, S, {k: 'spin', id: 0, by: 1}, a); assert.equal(D.state(spin, a).n, 0);
+  for (let i = 0; i < 10; i++) D.saw(spin, S, {k: 'spin', id: 1, by: 0}, a);
+  assert.equal(D.done(spin, a), true);
+  D.saw(play, S, {k: 'over'}, b); assert.equal(D.done(play, b), false); D.saw(play, S, {k: 'over'}, b); assert.equal(D.done(play, b), true);
+  D.saw(win, S, {k: 'over'}, c); assert.equal(D.done(win, c), false);
+  D.saw(win, {...S, carts: [{place: 1}]}, {k: 'over'}, c); assert.equal(D.done(win, c), true);
+});
+
+test('every challenge about an event counts your own events only', () => {
+  const S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]}, src = ['cart-sim.js', 'cart-modes.js', 'cart-height.js'].map(read).join('');
+  for (const t of POOL.filter(t => t.kind === 'ev')) {
+    assert.ok(src.includes(`k: '${t.ev}'`), t.ev); // the game really sends it
+    const now = at(dayFor(t.id)), s = storeOf(), e = {k: t.ev, id: 2, by: 2, flank: t.flank || '', n: 4};
+    D.saw(s, S, e, now); assert.equal(D.state(s, now).n, 0, t.id);
+    if (t.flank) { D.saw(s, S, {...e, [t.who]: 0, flank: ''}, now); assert.equal(D.state(s, now).n, 0, t.id); }
+    D.saw(s, S, {...e, [t.who]: 0}, now); assert.equal(D.state(s, now).n, t.sum ? 4 : 1, t.id);
+    for (let i = 0; i < t.need; i++) D.saw(s, S, {...e, [t.who]: 0}, now); assert.equal(D.done(s, now), true, t.id); assert.equal(D.state(s, now).n, t.need);
+  }
+  const now = at(dayFor('paint')), s = storeOf(); D.saw(s, S, {k: 'over'}, now); assert.equal(D.done(s, now), false);
+  D.saw(s, {...S, mode: 'paint'}, {k: 'over'}, now); assert.equal(D.done(s, now), true);
+});
+
+test('another task on the same day starts at zero, but is not paid twice', () => {
+  const day = dayFor('spin'), s = {daily: {d: day, n: 3, paid: false, hold: 2}};
+  assert.equal(D.state(s, at(day)).n, 0); assert.equal(s.daily.hold, 0);
+  const p = {daily: {d: day, n: 3, paid: true, hold: 0}}; assert.equal(D.state(p, at(day)).paid, true); assert.equal(D.guestPay(p, at(day)), 0);
 });
 
 test('fake lag does not count, bot matches and online guests do', () => {
