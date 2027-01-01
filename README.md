@@ -117,6 +117,10 @@ Spend your style on looks: skins (each with its own cart), colors, drivers and t
 
 On a test address or your own computer you start with 3,000,000 test style, to try everything. That never counts in the real game.
 
+## Badges
+
+Ten badges for what you do in the game. They are only to look at: no style, and never a stronger cart. Garage, Badges: what you earned glows, the rest is grey with the goal and how far you are. Earn one and the end of the match says so. They count against bots and online, at the moment your style is paid, so a match you leave early does not count. A badge never goes away. Signed in, your badges are on every device; how far you are with the others stays on the device.
+
 ## On your phone as an app
 
 The home page shows an Install button on Android (Chrome, Edge, Samsung Internet), and on an iPhone how to add the game to the home screen. Close it once and it stays away on that device. Playing against bots also works without internet, once the game has been open with internet.
@@ -177,6 +181,7 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
 - `cart-looks.js`: the list of looks, prices, what you own, and who gets which color. No drawing.
+- `cart-badges.js`: the badges, what each one needs, and how far you are. `server/badges.js`: saves them for an account, in `bumperBadges`. The game can not write there itself, so no rules are needed.
 - `cart-account.js`: signing in, and how your style from two devices is added up. `server/bumper.rules`: who may read and write it.
 - `cart-model.js`: the shapes of the carts (solid low-poly bumper car, hot rod, rubber duck, coach, teacup, saucer, cloud), each made once for all carts. `cart-drivers.js`: the racer, robot, cat and cube driver. `cart-body.js`: how a cart is put together, and the cart of cubes. `cart-skins.js`: what the skins look like. `cart-fx.js`: sparks, cubes, spawn, death, kill and trail effects. `cart-garage.js`: the Garage page.
 - `map-look.js`: the parts every map is drawn with: floor, walls, ramps, light. `map-scenes.js`: what stands on and around each map.
