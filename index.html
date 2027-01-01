@@ -798,7 +798,7 @@ function show(dt, now) {
   eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, page === 'home' && !upright() ? 2.8 : 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); straight(v.g, a, b / 5.6); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
 const wall = mesh(box(.5, 1.3, 4.4), flat(0x2a1238), 0, 0, 0, scene); for (const y of [-.35, .05, .45]) mesh(box(.62, .16, 4.5), glow(0xff3355), 0, y, 0, wall); // the red wall in the show of a horn
-const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, back: () => inRoom() ? 'room' : 'home', wore() { if (window.online) online.wore(); }, calm: () => calm, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
+const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, back: () => inRoom() ? 'room' : 'home', wore() { if (window.online) online.wore(); }, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
 if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'me', 'mp'].includes(page), shown() { showBank(); if (LK.fitWreck(store)) save(); if (page === 'me') drawBadges(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});

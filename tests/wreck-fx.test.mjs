@@ -55,3 +55,16 @@ test('online looks keep the wreck field after clean', () => {
   assert.match(online, /LK\.clean\(m\.look\)/);
   assert.match(online, /LK\.clean\(G\.look\(\)\)/);
 });
+
+test('less motion still plays every wreck and every spawn that you wear', () => {
+  const calm = globalThis.CartFx(T, new T.Scene(), D, {calm: () => true, low: () => false}), L = globalThis.CartLooks;
+  for (const {id} of L.ITEMS.wreck) {
+    const v = cart({wreck: id}); calm.death(v, {kill: '', id: 0}); const big = !['pop', 'parts', 'over'].includes(id);
+    assert.equal(v.act.name, big ? 'pop' : id); assert.equal(v.act.kill, big ? id : '');
+    for (let i = 0; i < 60; i++) { calm.pose(v, 1 / 60); calm.tick(1 / 60); } assert.ok(v.act.over, id);
+  }
+  for (const {id} of L.ITEMS.spawn) {
+    const v = cart({spawn: id}); calm.spawn(v); assert.equal(v.act.name, id);
+    for (let i = 0; i < 40; i++) { calm.pose(v, 1 / 60); calm.tick(1 / 60); } assert.equal(v.act, null); assert.ok(v.all.visible, id);
+  }
+});

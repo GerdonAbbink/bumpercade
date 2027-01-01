@@ -77,10 +77,11 @@
     }
 
     /* ---------- arriving and going down ---------- */
+    // Less motion never takes these away: you chose and paid for them. It only means fewer loose bits
     // puts a cart back to normal, whatever was going on
     function reset(v) { v.act = null; v.all.visible = v.halo.visible = v.shade.visible = v.base.visible = true; v.all.position.set(0, 0, 0); v.all.rotation.set(0, 0, 0); v.all.scale.set(1, 1, 1); if (v.bits) v.bits.visible = false; if (v.hole) v.hole.visible = false; }
     function spawn(v) {
-      reset(v); if (o.calm()) return; const name = v.look.spawn, act = v.act = {k: 'spawn', name, t: 0, len: LIFE[name]};
+      reset(v); const name = v.look.spawn, act = v.act = {k: 'spawn', name, t: 0, len: LIFE[name]};
       if (name === 'pixel') {
         v.all.visible = false; const l = some(v), top = 3.4;
         for (const at of l) { const a = Math.random() * 6.28, r = 3 + Math.random() * 3; put({k: 'home', v, act, at, c: at.c, wait: at.p === 'bump' ? Math.random() * .05 : .04 + at.y / top * .15 + Math.random() * .04, len: .15, dx: Math.sin(a) * r, dz: Math.cos(a) * r, dy: 1 + Math.random() * 3}); }
@@ -93,7 +94,7 @@
     // e = {kill: kept so old calls still work, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down}
     // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets pop
     function death(v, e) {
-      reset(v); const pick = v.look.wreck || 'pop', down = pick === 'pop' || pick === 'parts' || pick === 'over', name = e.sunk ? 'sunk' : o.calm() ? 'calm' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
+      reset(v); const pick = v.look.wreck || 'pop', down = pick === 'pop' || pick === 'parts' || pick === 'over', name = e.sunk ? 'sunk' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
       if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
       else if (name === 'parts') { pieces(v); v.all.visible = false; }
@@ -101,10 +102,10 @@
       else if (name === 'over') { v.all.visible = false; for (const at of some(v)) { const g = K.set(at.c), m = (g.r * .3 + g.g * .6 + g.b * .1) * .75 + .08; put({k: 'hold', v, act, at, from: at.c, turn: Math.random() * .22, c: K.setRGB(m, m, m).getHex(), wait: act.at * (.3 + .7 * Math.random()), len: act.at + .5, vx: rnd(.6), vz: rnd(.6), vy: 0, sx: 0, sy: 0}); } }
     }
     function finish(v, name) {
-      const {x, y, z} = v.g.position, col = v.color(); if (o.calm()) return burst(x, y + 1.2, z, col, 12, 6);
+      const {x, y, z} = v.g.position, col = v.color(), few = o.calm();
       if (name === 'pixel') for (const at of some(v)) { onCart(v, at); const out = 2 + Math.random() * 6, a = Math.atan2(P.x - x, P.z - z) + rnd(.5); put({k: 'fly', x: P.x, y: P.y, z: P.z, c: at.c, vx: Math.sin(a) * out, vz: Math.cos(a) * out, vy: 2 + Math.random() * 8, sx: rnd(9), sy: rnd(9), len: .9 + Math.random() * .5}); }
-      else if (name === 'confetti') { burst(x, y + 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: y + 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
-      else burst(x, y + 1.2, z, col, 46, 13);
+      else if (name === 'confetti') { if (!few) burst(x, y + 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (few || o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: y + 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
+      else burst(x, y + 1.2, z, col, few ? 20 : 46, few ? 9 : 13);
     }
     function pose(v, dt) {
       const a = v.act; if (!a) return; const was = a.t, t = a.t += dt, A = v.all, passed = s => was < s && t >= s, {x, z} = v.g.position;
@@ -115,7 +116,6 @@
         if (t >= a.len) { reset(v); }
         return;
       }
-      if (a.name === 'calm') { const s = Math.max(.001, 1 - t / .3); A.scale.set(s, s, s); if (t > .3) A.visible = false; }
       if (a.name === 'pop') { const f = Math.max(0, t - .1); if (t < .1) A.scale.set(1.2, 1 - t * 5, 1.2); else { A.scale.set(1, 1, 1); A.position.y = .3 + 8 * f - 13 * f * f; A.rotation.x = f * 5; if (A.position.y < 0) A.position.y = 0; } }
       if (a.name === 'parts') for (const b of v.bits.children) { const u = b.userData; u.y -= 22 * dt; b.position.x += u.x * dt; b.position.z += u.z * dt; b.position.y += u.y * dt; if (b.position.y < .3) { b.position.y = .3; u.y = Math.abs(u.y) * .4; } b.rotation.x += u.z * 1.6 * dt; b.rotation.z -= u.x * 1.6 * dt; }
       if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; if (a.kill || a.name !== 'sunk') finish(v, a.kill || 'burst'); }
