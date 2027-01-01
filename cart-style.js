@@ -2,7 +2,7 @@
 // Needs nothing, but asks cart-power.js who holds a gold power-up and S.bounty from cart-rules.js. Loaded before cart-sim.js.
 (function (root) {
   'use strict';
-  const RAM = 25, WRECK = 100, HOW = {crash: 100, fall: 100, zone: 50, bomb: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
+  const RAM = 25, WRECK = 100, HOW = {crash: 100, fall: 100, zone: 50, bomb: 100, stomp: 100}, WIN = 1000, MOST = 50000; // MOST: one match never pays more than this
   const AGAIN = 3, RUSH = 3; // seconds before the same victim pays ram points again; seconds between two wrecks of a double
   const FLANK = 50, BACK = 30, SIDE0 = 50, SIDE1 = 130; // style for a side hit and a back hit; degrees from the victim nose
   const AIR = 25, FLOAT = .5; // what bumping somebody out of a jump pays, on top of a ram; seconds in the air before air time pays
@@ -50,7 +50,7 @@
     if (S.guess || c.spinT > 0 || t < FLOAT) return 0;
     const pts = Math.round(t * 6) * 5; c.style += pts; return pts;
   }
-  // k wrecked v; how is crash, fall, zone or bomb. Gives {pts, mult, tricks}, and gold when it paid three times
+  // k wrecked v; how is crash, fall, zone, bomb or stomp (landed on). Gives {pts, mult, tricks}, and gold when it paid three times
   function wreck(S, k, v, how) {
     const h = v.hit && v.hit.by === k.id ? v.hit : null, got = {};
     if (root.CartPower.king(S, v) || h && h.king) got.king = 1; // it held a gold power-up when it was hit, or still does

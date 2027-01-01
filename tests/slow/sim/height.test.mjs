@@ -45,9 +45,17 @@ test('in the air you turn the nose, but keep your direction; a ram waits until y
 });
 test('the back and the sides of a ramp are walls', () => { const {c, run} = alone({x: 4, z: 13, head: Math.PI, vz: -10}); run(60); assert.ok(c.z > 9.5 && c.y === 0); });
 
-test('Air mail: land on somebody and it counts as a ram, with a bonus when it wrecks', () => {
-  const {S, c, run} = alone({x: -2.9, y: H.ground('pier', -2.9, 7), vx: 20}), b = S.carts[1]; Object.assign(b, {x: 6.4, z: 7.2}); run(40, still, () => b.spinT > 0); const e = S.ev.find(e => e.k === 'spin'); assert.ok(e && e.air && e.id === 1 && e.by === 0);
-  assert.ok(b.vx > 5, 'pushed along the jump'); assert.ok(T.wreck(S, c, b, 'fall').tricks.includes('air'));
+test('Air mail: land on somebody and that cart is wrecked at once', () => {
+  const {S, c, run} = alone({x: -2.9, y: H.ground('pier', -2.9, 7), vx: 20}), b = S.carts[1]; Object.assign(b, {x: 6.4, z: 7.2}); run(40, still, () => !b.alive); const e = S.ev.find(e => e.k === 'spin'); assert.ok(e && e.air && e.id === 1 && e.by === 0);
+  const k = S.ev.find(e => e.k === 'kill'); assert.deepEqual([k.how, k.id, k.by, b.lives, c.kills], ['stomp', 1, 0, 2, 1]); assert.ok(k.tricks.includes('air')); assert.ok(c.alive && c.vx > 5, 'the jumper flies on');
+});
+test('landing does not wreck a cart with a shield or one that just came back, and a guest waits for the host', () => {
+  for (const [at, guess, ev] of [[{shield: 1}, false, 'block'], [{prot: 9}, false, 'bump'], [{}, true, 'spin']]) {
+    const {S, run} = alone({x: -2.9, y: H.ground('pier', -2.9, 7), vx: 20}), b = S.carts[1]; S.guess = guess; Object.assign(b, {x: 6.4, z: 7.2, ...at}); run(40, still, () => S.ev.some(e => e.k === ev)); assert.ok(S.ev.some(e => e.k === ev), ev); assert.ok(b.alive, ev); assert.ok(!S.ev.some(e => e.k === 'kill'));
+  }
+});
+test('landing on the last other cart ends the match', () => {
+  const {S, c, run} = alone({x: -2.9, y: H.ground('pier', -2.9, 7), vx: 20}); S.carts.slice(2).forEach(o => Object.assign(o, {alive: false, lives: 0})); Object.assign(S.carts[1], {x: 6.4, z: 7.2, lives: 1}); run(40, still, () => S.over); assert.ok(S.over); assert.equal(S.winner, c.id);
 });
 test('you fly over a cart that is far enough below, and do not touch it', () => { const {S, c, run} = alone({x: 6, z: 7, y: 3, vy: 2, air: true, vx: 18}), b = S.carts[1]; Object.assign(b, {x: 9, z: 7}); run(12); assert.equal(b.spinT, 0); assert.equal(b.x, 9); assert.ok(c.x > 9); });
 test('landing on a teammate only bounces', () => { const S = C.create({n: 6, mode: 'team', map: 'pier'}); S.items = []; const [a, , b] = S.carts; Object.assign(a, {x: 6, z: 7, y: 1.9, air: true, vx: 10, vz: 0, vy: -2}); Object.assign(b, {x: 7, z: 7, vx: 0, vz: 0}); for (let i = 0; i < 20; i++) C.step(S, Object.fromEntries(S.carts.map(c => [c.id, still]))); assert.equal(b.spinT, 0); assert.ok(S.ev.some(e => e.k === 'bump')); });
