@@ -127,7 +127,7 @@ test('style bank: own read, starts at 0, only spends, only Garage things', async
   await assertSucceeds(setDoc(me, bank(48000, {own: {top: ['wheel']}})));
   await put(50000, {}); await assertSucceeds(setDoc(me, bank(10000, {own: {top: ['wheel']}})));
   await put(50000, {}); await assertSucceeds(setDoc(me, bank(43000, {own: {top: ['dice']}})));
-  await put(50000, {}); await assertFails(setDoc(me, bank(30000, {own: {top: ['dice']}})));
+  await put(50000, {}); await assertFails(setDoc(me, bank(7999, {own: {top: ['dice']}})));
 
   await put(6000, {skin: ['carbon', 'chrome']});
   await assertSucceeds(setDoc(me, bank(27500, {own: {skin: ['chrome'], color: ['red']}}))); // paid back and spent in one save

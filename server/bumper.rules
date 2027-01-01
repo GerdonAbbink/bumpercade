@@ -37,17 +37,11 @@
     }
     function bumperGear(old, neu) {
       let hAdd = neu.get('horn', []).removeAll(old.get('horn', []));
-      let tAdd = neu.get('top', []).removeAll(old.get('top', []));
       return ('bit' in hAdd ? 10000 : 0) + ('clown' in hAdd ? 10000 : 0) + ('ship' in hAdd ? 20000 : 0) + ('goat' in hAdd ? 35000 : 0)
-        + ('dice' in tAdd ? 2000 : 0) + ('star' in tAdd ? 2000 : 0) + ('flag' in tAdd ? 2000 : 0) + ('heart' in tAdd ? 2000 : 0)
-        + ('duck' in tAdd ? 2000 : 0) + ('skull' in tAdd ? 2000 : 0) + ('wheel' in tAdd ? 2000 : 0);
+        + bumperTops(old, neu) * 2000;
     }
-    // what the things on the antenna cost before 2027-01-01: a page from before still pays that
-    function bumperTopOld(old, neu) {
-      let tAdd = neu.get('top', []).removeAll(old.get('top', []));
-      return ('dice' in tAdd ? 7000 : 0) + ('star' in tAdd ? 7000 : 0) + ('flag' in tAdd ? 10000 : 0) + ('heart' in tAdd ? 14000 : 0)
-        + ('duck' in tAdd ? 17500 : 0) + ('skull' in tAdd ? 20000 : 0) + ('wheel' in tAdd ? 40000 : 0);
-    }
+    // everything for the antenna costs the same. Short on purpose: a save may take 1000 steps at most, and a list of prices goes over it
+    function bumperTops(old, neu) { return neu.get('top', []).removeAll(old.get('top', [])).removeAll(['ball']).size(); }
     // prices match cart-looks.js. What you add to your things is what you pay
     function bumperSpent(old, neu) {
       return bumperSkin(old, neu) + bumperColor(old, neu) + bumperWear(old, neu) + bumperFx(old, neu) + bumperGear(old, neu);
@@ -71,13 +65,13 @@
         && neu.get('top', []).removeAll(old.get('top', [])).hasOnly(['ball', 'dice', 'star', 'flag', 'heart', 'duck', 'skull', 'wheel']);
     }
     // The game can only spend. Style is added by the Worker alone, and rules do not count for that one. A new account starts at 0.
-    // A page from before a price cut still pays the old price, so up to twice the price is fine, and the old price for the antenna. Nothing bought: the style stays the same
+    // A page from before a price cut still pays the old price, so up to twice the price is fine, and up to 40,000 for a thing on the antenna. Nothing bought: the style stays the same
     function bumperStyle(d) {
       let oldS = resource == null ? 0 : resource.data.style;
       let oldO = resource == null ? {} : resource.data.own;
       let spent = bumperSpent(oldO, d.own);
       let most = oldS + bumperRefund(oldO, d.own) - spent;
-      return bumperReal(oldO, d.own) && d.style <= most && d.style >= most - spent - bumperTopOld(oldO, d.own);
+      return bumperReal(oldO, d.own) && d.style <= most && d.style >= most - spent - bumperTops(oldO, d.own) * 38000;
     }
     // bumperTry is test style: there the game may still add
     function bumperTryStyle(d) {
