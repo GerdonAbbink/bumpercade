@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   root.MapScenes = (THREE, kit) => {
-    const {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, decks, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
+    const {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, decks, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
 
     /* ---------- parts that more maps use ---------- */
     const ground = m => mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), m, 0, -.6, 0);
@@ -158,7 +158,7 @@
         const car = group(), body = group(0, 0, 0, car), blue = F(BLUE), dark = F(0x1a2236), white = F(0xffffff), m = map.machine;
         mesh(box(m.wide, 1.1, m.long), blue, 0, 1, 0, body); mesh(box(m.wide + .05, .3, m.long + .05), F(0xffc62e), 0, .62, 0, body); mesh(box(m.wide - .2, 1.2, 2.5), white, 0, 2.1, 1, body); mesh(box(m.wide - .5, .2, 2.2), F(0xd8ecfa), 0, 2.75, 1, body); mesh(box(1.4, .7, .7), dark, 0, 1.9, -1.5, body); mesh(box(.9, 1.1, .7), F(RED), 0, 2.4, -1.4, body); mesh(ball(.42), F(0xffdcc0), 0, 3.3, -1.4, body); mesh(box(.75, .25, .75), F(RED), 0, 3.65, -1.4, body); mesh(new THREE.TorusGeometry(.35, .07, 5, 12), dark, 0, 2.4, -.75, body); mesh(box(m.wide + .5, .6, .8), F(0xb8c8dc), 0, .35, -m.long / 2, body); mesh(box(m.wide + .3, .15, 1.2), dark, 0, .12, -m.long / 2 - .3, body);
         for (const x of [1, -1]) { for (const z of [1.5, -1.3]) { mesh(cyl(.6, .6, .4, 14).rotateZ(Math.PI / 2), dark, x * (m.wide / 2), .55, z, body); mesh(cyl(.28, .28, .46, 8).rotateZ(Math.PI / 2), white, x * (m.wide / 2), .55, z, body); } mesh(ball(.22), G(0xfff1b0), x * 1, 1.1, m.long / 2, body); } fuse(body, true); const lamp = mesh(ball(.3), glow(0xff8a1e), 0, 3, 1.4, car);
-        const trail = []; for (let i = 0; i < 10; i++) trail.push(mesh(new THREE.PlaneGeometry(m.wide, m.speed * m.fresh / 10 + .05).rotateX(UP), glow(0xffffff, {transparent: true, depthWrite: false, opacity: .5 * (1 - i / 10)}), 0, .025, 0));
+        const trail = []; for (let i = 0; i < 10; i++) trail.push(under(mesh(new THREE.PlaneGeometry(m.wide, m.speed * m.fresh / 10 + .05).rotateX(UP), glow(0xffffff, {transparent: true, depthWrite: false, opacity: .5 * (1 - i / 10)}), 0, .025, 0)));
         return {posts, soft, fog: 0x14305c, light: [0xf0f8ff, 0x5f86b4, 1, 0xffffff, .5], line: [0xffffff, .7], tick(S, dt, now) {
           const p = M.machine('ice', S.t); car.position.set(p.x, 0, p.z); car.rotation.y = Math.atan2(p.dx, p.dz); lamp.visible = now * 2 % 1 < .5;
           trail.forEach((q, i) => { const b = (i + .5) * m.fresh / 10, o = M.machine('ice', S.t - b); q.visible = S.t > b; q.position.x = o.x; q.position.z = o.z; q.rotation.y = Math.atan2(o.dx, o.dz); });
@@ -208,7 +208,7 @@
             const L = 2 * (w + d); for (let i = 0; i < 74; i++) { let s = i / 74 * L, q; q = s < w ? [s, 0] : (s -= w) < d ? [w, s] : (s -= d) < w ? [w - s, d] : [0, d - s + w]; blob(g, Math.max(.25, Math.min(w - .25, q[0])), Math.max(.25, Math.min(d - .25, q[1])), .2 + (i * 7 + n) % 5 * .09); }
             for (let i = 0; i < 9; i++) { const a = 1.6 + i * 4.7 % (w - 3), b = 1.5 + i * 2.9 % (d - 3); for (let j = 0; j < 4; j++) blob(g, a + j * .42, b + j % 2 * .3, .22 + (i + j) % 3 * .1); }
           });
-          return {o: mesh(new THREE.PlaneGeometry(w + pad * 2, d + pad * 2).rotateX(UP), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}), x, .02, z, soft), w, d};
+          return {o: under(mesh(new THREE.PlaneGeometry(w + pad * 2, d + pad * 2).rotateX(UP), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}), x, .02, z, soft)), w, d};
         });
 
         // a roller of bristles, in layers of colors. The middle of it is on 0, 0
@@ -289,7 +289,7 @@
         const drip = Array.from({length: 96}, (_, i) => ({k: i % 4, x: ((i / 4 | 0) % 11 - 5) * 2.25 + (Math.random() - .5) * .5, s: Math.random(), v: .5 + Math.random() * .3})), foamP = [0, 1, 2, 3].map(k => points(drip.filter(d => d.k === k).flatMap(d => [0, 0, 0]), {color: [0xffb8de, 0xc9efff, 0xffecae, 0xc4ffdc][k], size: 1, blending: THREE.NormalBlending, opacity: .95}));
         const drops4 = [0, 1, 2, 3].map(k => drip.filter(d => d.k === k)), way4 = [0, 1, 2, 3].map(k => [Math.sin(k * Math.PI / 2), Math.cos(k * Math.PI / 2)]);
         const bub = Array.from({length: 46}, () => ({x: (Math.random() - .5) * 70, z: (Math.random() - .5) * 70, s: Math.random() * 14, v: .5 + Math.random()})), ringT = paint(64, 64, g => { g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.fillStyle = '#c8f0ff40'; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#ff9ad8'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 21, .3, 1.5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(23, 22, 5, 0, 7); g.fill(); }), bubbles = points(bub.flatMap(b => [b.x, b.s, b.z]), {map: ringT, blending: THREE.NormalBlending, size: .8, opacity: .85});
-        const foamM = new THREE.MeshBasicMaterial({map: disc, color: 0xffffff, transparent: true, opacity: .6, depthWrite: false}), foam = wet.flatMap((q, n) => [0, 1, 2].map(i => ({o: mesh(new THREE.PlaneGeometry(2.4 + i * .7, 1.8 + i * .5).rotateX(UP), foamM, 0, .04, 0, soft), q, a: n * 1.7 + i * 2.1})));
+        const foamM = new THREE.MeshBasicMaterial({map: disc, color: 0xffffff, transparent: true, opacity: .6, depthWrite: false}), foam = wet.flatMap((q, n) => [0, 1, 2].map(i => ({o: under(mesh(new THREE.PlaneGeometry(2.4 + i * .7, 1.8 + i * .5).rotateX(UP), foamM, 0, .04, 0, soft)), q, a: n * 1.7 + i * 2.1})));
         const drops = [], RN = 260; for (let i = 0; i < RN; i++) { const [x, z, w, d] = map.zones[i % 4].rect, px = x + (Math.random() - .5) * (w + 2), pz = z + (Math.random() - .5) * (d + 2), y = Math.random() * 9; drops.push(px, y, pz, px, y + .9, pz); }
         const rainG = new THREE.BufferGeometry(); rainG.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, depthWrite: false, opacity: .75})); rain.frustumCulled = false; soft.add(rain);
         return {posts, soft, fog: 0xbfe2f5, light: [0xffffff, 0xc4d4e4, .82, 0xfff4dc, .5], line: [0x7fd0ff, .5], tick(S, dt, now) {
@@ -425,7 +425,7 @@
         }); fuse(masts); points(lamps, {color: 0xffd98a, size: 1.7});
         const wing = new THREE.MeshBasicMaterial({color: 0xffffff, side: THREE.DoubleSide}), wingG = new THREE.PlaneGeometry(1.5, .5).rotateX(UP).translate(.75, 0, 0), gulls = [0, 1, 2, 3, 4, 5, 6].map(i => { const g = group(), l = mesh(wingG, wing, 0, 0, 0, g), r = mesh(wingG, wing, 0, 0, 0, g); r.rotation.y = Math.PI; mesh(box(.3, .28, 1), F(0xffffff), 0, 0, 0, g); return {g, l, r, i}; });
         // where the ring will close
-        const goal = mesh(new THREE.RingGeometry(8.5, 9, 56).rotateX(UP), glow(0xff2244, {transparent: true, depthWrite: false, opacity: .6}), 0, .03, 0);
+        const goal = under(mesh(new THREE.RingGeometry(8.5, 9, 56).rotateX(UP), glow(0xff2244, {transparent: true, depthWrite: false, opacity: .6}), 0, .03, 0));
         return {posts, fog: 0xe0a080, light: [0xffe6cc, 0x7a5a54, .92, 0xffc27a, .6], tick(S, dt, now) {
           roll(now); waves.offset.set(now * .008, Math.sin(now * .5) * .015); glint.material.opacity = .5 + .1 * Math.sin(now * 2); ray.rotation.y = now * .5; foamM.opacity = .4 + .15 * Math.sin(now * 1.6);
           gulls.forEach(({g, l, r, i}) => { const a = now * (.16 + i * .02) + i * 1.9, R = 42 + i * 6; g.position.set(Math.sin(a) * R, 11 + i * 1.6 + Math.sin(now + i), Math.cos(a) * R); g.rotation.y = a + Math.PI / 2; l.rotation.z = .25 + Math.sin(now * 7 + i) * .4; r.rotation.z = -l.rotation.z; });
@@ -605,7 +605,7 @@
             if (on === 'ice') { const [x, z, w, d, c] = r; g.save(); g.beginPath(); g.roundRect(x - w / 2, z - d / 2, w, d, c); g.fillStyle = '#a8dcf6'; g.fill(); g.lineWidth = .5; g.strokeStyle = '#f0fbff'; g.stroke(); g.clip(); for (let i = 0; i < 34; i++) { const a = x + (i * .618 % 1 - .5) * w, b = z + (i * .381 % 1 - .5) * d; g.strokeStyle = i % 3 ? '#ffffffb0' : '#6fb4dc'; g.lineWidth = .12; g.beginPath(); g.moveTo(a, b); g.lineTo(a + 2 + i % 3, b + i % 5 - 2); g.stroke(); } g.restore(); }
             if (on === 'snow') for (const [k, c] of [[1, '#b8d4ee'], [.86, '#f4faff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.arc(q[0] + Math.cos(a) * q[2] * .8 * k, q[1] + Math.sin(a) * q[2] * .8 * k, q[2] * .22 * k, 0, 7); g.arc(q[0], q[1], q[2] * .85 * k, 0, 7); } g.fill(); }
           }
-        }); mesh(geo, new THREE.MeshBasicMaterial({map: pic, transparent: true, depthWrite: false}), 0, .015, 0, soft);
+        }); under(mesh(geo, new THREE.MeshBasicMaterial({map: pic, transparent: true, depthWrite: false}), 0, .015, 0, soft));
         const posts = map.posts.map(p => post(p, 0x5fd8ff, 0x3f6fd0, SNOW));
         walls(map, {paints: [SNOW, 0xcfe2f6], foot: STONE, top: 0x8fe8ff, post: STONE, high: 1.1, more(g, long, i) { const n = Math.max(1, Math.round(long / 2.4)); for (let k = 0; k < n; k++) mesh(ball(.5 + (i + k) % 3 * .1, 6), F(0xffffff), ((k + .5) / n - .5) * long, 1.15, .1, g).scale.set(1.7, .6, 1); }});
         const wood = group(), pine = (x, z, s) => { mesh(cyl(.4 * s, .5 * s, 2 * s, 6), F(0x5a4034), x, .5 * s, z, wood); for (let k = 0; k < 3; k++) { mesh(new THREE.ConeGeometry((2.5 - k * .6) * s, 2.8 * s, 7), F(0x2a6a6a), x, (2.4 + k * 1.6) * s, z, wood); mesh(new THREE.ConeGeometry((1.7 - k * .45) * s, 1.5 * s, 7), F(SNOW), x, (3.1 + k * 1.6) * s, z, wood); } };

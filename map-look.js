@@ -7,6 +7,7 @@
     let into = scene, W = 0; // into: the group that new things land in. W: how far the map that is being made reaches
     const flat = (c, o) => new THREE.MeshLambertMaterial({color: c, flatShading: true, ...o}), glow = (c, o) => new THREE.MeshBasicMaterial({color: c, fog: false, ...o}), add = {transparent: true, blending: THREE.AdditiveBlending, depthWrite: false};
     const mesh = (g, m, x = 0, y = 0, z = 0, p = into) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
+    const under = o => { o.renderOrder = -.6; return o; }; // a see-through layer of the floor: drawn after paint and bridges, before the oil that lies on it, see cart-power-look.js
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, n = 8) => new THREE.SphereGeometry(r, n, n - 2);
     function paint(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
     const disc = paint(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.35, '#ffffff88'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
@@ -105,11 +106,11 @@
     const pops = (posts, dt) => posts.forEach(p => { p.t = Math.max(0, p.t - dt * 4); p.g.scale.set(1 + p.t * .18, 1 - p.t * .1, 1 + p.t * .18); });
 
     /* ---------- the maps themselves: map-scenes.js ---------- */
-    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, decks, sky, span: () => W, land: o => into.add(o)});
+    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, decks, sky, span: () => W, land: o => into.add(o)});
 
     /* ---------- lines that carts leave: scratches on ice, wet streaks on dry floor ---------- */
     const N = 480, lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, 1).rotateX(UP), glow(0xffffff, add), N), line = Array.from({length: N}, () => ({t: 0})), O = new THREE.Object3D(), K = new THREE.Color(); let li = 0;
-    lines.frustumCulled = false; scene.add(lines); for (let i = 0; i < N; i++) lines.setColorAt(i, K.set(0));
+    lines.frustumCulled = false; scene.add(under(lines)); for (let i = 0; i < N; i++) lines.setColorAt(i, K.set(0));
     O.scale.setScalar(0); O.updateMatrix(); for (let i = 0; i < N; i++) lines.setMatrixAt(i, O.matrix);
     function draw(x, z, px, pz, life) { const i = li = (li + 1) % N; line[i].t = line[i].life = life; O.position.set((x + px) / 2, .035, (z + pz) / 2); O.rotation.y = Math.atan2(x - px, z - pz); O.scale.set(1, 1, Math.hypot(x - px, z - pz) + .05); O.updateMatrix(); lines.setMatrixAt(i, O.matrix); lines.instanceMatrix.needsUpdate = true; }
     const clear = () => { for (const l of line) l.t = Math.min(l.t, .001); };
@@ -138,7 +139,7 @@
           for (let i = 0; i < 300; i++) { const x = (Math.random() - .5) * W * 2, y = (Math.random() - .5) * W * 2, a = Math.random() * 6.3, l = 1 + Math.random() * 5; g.strokeStyle = i % 3 ? '#ffffff50' : '#2f6f9f60'; g.lineWidth = .08 + Math.random() * .12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .5) * l * 2, y + Math.sin(a + .5) * l * 2); g.stroke(); }
           zones(map, g, L => g.clearRect(-1, -1, L + 2, DEEP + 2)); // the striped danger zones stay easy to see
         });
-        now.sheet = mesh(geo, new THREE.MeshBasicMaterial({transparent: true, opacity: .72, depthWrite: false, map: pic}), 0, .012, 0, now.g);
+        now.sheet = under(mesh(geo, new THREE.MeshBasicMaterial({transparent: true, opacity: .72, depthWrite: false, map: pic}), 0, .012, 0, now.g));
       }
       if (now.sheet) now.sheet.visible = ice; if (now.soft) now.soft.visible = !ice; marks = ice ? [0xffffff, .55] : now.line;
     }
