@@ -88,7 +88,7 @@
         const p = thin ? bridges : all, [a, b, c] = thin ? roof : [F(side), F(top), G(rim)]; mesh(box(w - .1, thin ? .5 : h, d - .1), a, x, thin ? h - .3 : h / 2 - .05, z, p); mesh(box(w, .1, d), b, x, h - .05, z, p);
         for (const s of [1, -1]) { if (!same(x + s * (w / 2 + .5), z, h)) mesh(box(.18, .22, d), c, x + s * w / 2, h - .06, z, p); if (!same(x, z + s * (d / 2 + .5), h)) mesh(box(w, .22, .18), c, x, h - .06, z + s * d / 2, p); }
       }
-      fuse(all); let on = 1;
+      fuse(all); for (const o of bridges.children) o.renderOrder = -2; /* before their paint, see cart-mode-look.js */ let on = 1;
       return (S, dt) => { const c = S.carts && S.carts[0], low = c && c.alive && !document.body.classList.contains('tv') && root.CartHeight.roofed(S.map, c.x, c.y, c.z); on += ((low ? .22 : 1) - on) * Math.min(1, dt * 8); for (const m of roof) { m.opacity = on; m.depthWrite = on > .95; } };
     }
     // the wall of each pit, and a line around its edge: red when falling in costs you, blue when you just land
