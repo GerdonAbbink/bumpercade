@@ -2,7 +2,7 @@
 // Each effect is only a name (see cart-looks.js), so other players online see the same one.
 (function (root) {
   'use strict';
-  const HIT = .35, ALONE = .9, LIFE = {drop: .5, portal: .5, pixel: .5}, SHOW = .38; // seconds: when the kill effect takes over, how a cart goes down when nobody rammed it, how long arriving takes, the same as HOLD in cart-sim.js, when the real cart shows between the cubes that built it
+  const HIT = .35, ALONE = .9, ROLL = 1.3, LIFE = {drop: .5, portal: .5, pixel: .5}, SHOW = .38; // seconds: when the kill effect takes over, how long going down takes, how long the pieces of Falling apart roll, how long arriving takes, the same as HOLD in cart-sim.js, when the real cart shows between the cubes that built it
   const PARTY = [0xff2a85, 0x22f0ff, 0xffd166, 0xc6ff3d, 0x9b6bff, 0xffffff];
   // o.calm(): less motion. o.low(): simple graphics. o.floor(x, z, y): how high the floor is there
   root.CartFx = (THREE, scene, {glow, add, mesh, box, flat, disc}, o) => {
@@ -72,8 +72,8 @@
       let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.shell, 2)); // every skin has its own hull, and every driver its own head
       let head = heads.get(v.head); if (!head) heads.set(v.head, head = at(v.head, 3));
       if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(q => q ? mesh(q[0] || head, q[1], 0, 0, 0, p) : mesh(h, insideM, 0, 0, 0, mesh(h, v.paint(), 0, 0, 0, p))); }
-      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.visible = true; v.bits.scale.setScalar(1); v.bits.rotation.y = v.body.rotation.y;
-      v.bits.children.forEach((b, i) => { b.visible = true; b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
+      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.visible = true; v.bits.rotation.y = v.body.rotation.y;
+      v.bits.children.forEach((b, i) => { b.visible = true; b.scale.setScalar(1); b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
     }
 
     /* ---------- arriving and going down ---------- */
@@ -92,9 +92,9 @@
       pose(v, 0);
     }
     // e = {kill: kept so old calls still work, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down}
-    // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets pop
+    // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets burst. Falling apart and Game over are the whole show: nothing bursts after them (G)
     function death(v, e) {
-      reset(v); const pick = v.look.wreck || 'pop', down = pick === 'pop' || pick === 'parts' || pick === 'over', name = e.sunk ? 'sunk' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : ALONE, len: ALONE, done: false};
+      reset(v); const pick = v.look.wreck || 'burst', down = pick === 'parts' || pick === 'over', long = pick === 'parts' && !e.sunk ? ROLL : ALONE, name = e.sunk ? 'sunk' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : long, len: long, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
       if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
       else if (name === 'parts') { pieces(v); v.all.visible = false; }
@@ -117,9 +117,9 @@
         return;
       }
       if (a.name === 'pop') { const f = Math.max(0, t - .1); if (t < .1) A.scale.set(1.2, 1 - t * 5, 1.2); else { A.scale.set(1, 1, 1); A.position.y = .3 + 8 * f - 13 * f * f; A.rotation.x = f * 5; if (A.position.y < 0) A.position.y = 0; } }
-      if (a.name === 'parts') for (const b of v.bits.children) { const u = b.userData; u.y -= 22 * dt; b.position.x += u.x * dt; b.position.z += u.z * dt; b.position.y += u.y * dt; if (b.position.y < .3) { b.position.y = .3; u.y = Math.abs(u.y) * .4; } b.rotation.x += u.z * 1.6 * dt; b.rotation.z -= u.x * 1.6 * dt; }
-      if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; if (a.kill || a.name !== 'sunk') finish(v, a.kill || 'burst'); }
-      if (v.bits && v.bits.visible && t > a.len - .2) v.bits.scale.setScalar(Math.max(.001, (a.len - t) / .2));
+      if (a.name === 'parts') for (const b of v.bits.children) { const u = b.userData; u.y -= 22 * dt; b.position.x += u.x * dt; b.position.z += u.z * dt; b.position.y += u.y * dt; if (b.position.y < .3) { b.position.y = .3; u.y = Math.abs(u.y) * .4; u.x *= .8; u.z *= .8; } b.rotation.x += u.z * 1.6 * dt; b.rotation.z -= u.x * 1.6 * dt; }
+      if (!a.done && t >= a.at) { a.done = true; v.all.visible = v.shade.visible = false; if (a.name === 'pop') v.bits.visible = false; if (a.kill && !(a.name === 'sunk' && a.kill === 'burst')) finish(v, a.kill); } // in the sea the splash is enough
+      if (a.name === 'parts' && t > a.len - .2) for (const b of v.bits.children) b.scale.setScalar(Math.max(.001, (a.len - t) / .2)); // each piece melts where it lies
       if (t >= a.len) { if (v.bits) v.bits.visible = false; a.over = true; }
     }
 

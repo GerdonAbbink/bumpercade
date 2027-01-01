@@ -14,7 +14,7 @@
     spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 85000], ['pixel', 'Pixel build', 175000]],
     kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000]],
     death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
-    wreck: [['pop', 'Pop', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
+    wreck: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
     horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 10000], ['clown', 'Clown horn', 10000], ['ship', 'Ship horn', 20000], ['goat', 'Goat', 35000]],
     top: [['ball', 'Ball', 0], ['dice', 'Dice', 7000], ['star', 'Star', 7000], ['flag', 'Race flag', 10000], ['heart', 'Heart', 14000], ['duck', 'Little duck', 17500], ['skull', 'Skull', 20000], ['wheel', 'Big wheel', 40000]]
   };
@@ -24,19 +24,19 @@
   const free = slot => ITEMS[slot][0];
   const seat = skin => skin === 'pixel' ? 'pixel' : 'racer'; // who sits in a cart when you did not choose anybody
   // old kill and death stay in the save, so the rules still see the same prices. wreck is the one choice you wear
-  const PAY = {pop: ['death', 'pop'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
-  const fromOld = l => { const death = l && l.death, kill = l && l.kill; return death === 'parts' || death === 'over' ? death : kill === 'confetti' || kill === 'pixel' ? kill : 'pop'; };
-  const putWreck = (l, id) => { l.wreck = find('wreck', id) ? id : 'pop'; if (l.wreck === 'parts' || l.wreck === 'over' || l.wreck === 'pop') { l.death = l.wreck === 'pop' ? 'pop' : l.wreck; l.kill = 'burst'; } else { l.kill = l.wreck; l.death = 'pop'; } return l; };
+  const PAY = {burst: ['kill', 'burst'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
+  const fromOld = l => { const death = l && l.death, kill = l && l.kill; return death === 'parts' || death === 'over' ? death : kill === 'confetti' || kill === 'pixel' ? kill : 'burst'; };
+  const putWreck = (l, id) => { l.wreck = find('wreck', id) ? id : 'burst'; if (l.wreck === 'parts' || l.wreck === 'over') { l.death = l.wreck; l.kill = 'burst'; } else { l.kill = l.wreck; l.death = 'pop'; } return l; };
   // makes a good look out of anything, also out of what another player sent, or out of one from before there were drivers
   const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; if (!(l && typeof l === 'object' && find('wreck', l.wreck))) o.wreck = fromOld(o); return putWreck(o, o.wreck); };
 
   // store.own = {slot: [ids]}, store.look = {slot: id}, store.style = the bank
-  const paid = id => PAY[id] || PAY.pop;
+  const paid = id => PAY[id] || PAY.burst;
   const owns = (store, slot, id) => {
     if (slot === 'wreck') { const i = find('wreck', id); if (!i) return false; if (!i.price) return true; const [s, k] = paid(id); return owns(store, s, k); }
     const i = find(slot, id), l = store.own && store.own[slot]; return !!i && (!i.price || Array.isArray(l) && l.includes(id) || slot === 'driver' && id === 'pixel' && owns(store, 'skin', 'pixel'));
   }; // the pixel driver comes with the pixel cart
-  const worn = store => { const l = clean(store.look); for (const s of SLOTS) if (s !== 'wreck' && s !== 'kill' && s !== 'death' && !owns(store, s, l[s])) l[s] = free(s).id; if (!owns(store, 'wreck', l.wreck)) l.wreck = 'pop'; return putWreck(l, l.wreck); };
+  const worn = store => { const l = clean(store.look); for (const s of SLOTS) if (s !== 'wreck' && s !== 'kill' && s !== 'death' && !owns(store, s, l[s])) l[s] = free(s).id; if (!owns(store, 'wreck', l.wreck)) l.wreck = 'burst'; return putWreck(l, l.wreck); };
   // what you wear with this on, bought or not. The usual driver of a cart stays with that cart, one that you chose comes along
   const tryOn = (store, slot, id, w = worn(store)) => {
     const l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id);
@@ -55,7 +55,7 @@
     let back = 0; for (const s in GONE) { const l = store.own && store.own[s]; if (!Array.isArray(l)) continue; const gone = Object.keys(GONE[s]).filter(id => l.includes(id)); if (!gone.length) continue; for (const id of gone) back += GONE[s][id]; store.own = {...store.own, [s]: l.filter(id => !gone.includes(id))}; }
     if (back) store.style = root.CartStyle.bank(store.style) + back; return back > 0;
   }
-  // old saves still have kill and death apart. Keep what you bought, and pick one wreck: a fancy death, else a fancy kill, else pop
+  // old saves still have kill and death apart. Keep what you bought, and pick one wreck: a fancy death, else a fancy kill, else burst
   function fitWreck(store) {
     const w = worn(store), look = store.look && typeof store.look === 'object' ? store.look : {};
     if (look.wreck === w.wreck && look.kill === w.kill && look.death === w.death) return false;
