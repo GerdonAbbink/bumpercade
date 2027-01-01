@@ -40,7 +40,7 @@ test('two devices earn and spend at the same time, and nothing counts twice', ()
   const c = cloud(), a = {style: 100000}, b = {}; sync(a, c); sync(b, c); assert.equal(b.style, 100000);
   earn(a, 700); earn(b, 40); assert.ok(L.buy(b, 'horn', 'bit')); assert.ok(L.buy(a, 'color', 'red'));
   for (let i = 0; i < 3; i++) { sync(a, c); sync(b, c); }
-  assert.equal(a.style, 100000 + 740 - 20000); assert.equal(b.style, a.style); assert.deepEqual(a.own, {color: ['red'], horn: ['bit']}); assert.deepEqual(b.own, a.own); assert.equal(L.worn(b).color, 'red'); assert.equal(L.worn(a).horn, 'bit', 'two different slots');
+  assert.equal(a.style, 100000 + 740 - 13500); assert.equal(b.style, a.style); assert.deepEqual(a.own, {color: ['red'], horn: ['bit']}); assert.deepEqual(b.own, a.own); assert.equal(L.worn(b).color, 'red'); assert.equal(L.worn(a).horn, 'bit', 'two different slots');
 });
 
 test('a save whose answer got lost does not count twice, also when somebody saved after it', () => {
@@ -104,18 +104,18 @@ test('an invalid saved nickname is dropped from the account save', () => {
 
 test('a hacked bank gives nothing: the account takes the guest limit once, and what it can not pay goes back', () => {
   const c = cloud(), s = {style: 9e7, own: {skin: ['rainbow', 'galaxy', 'nope'], color: ['lime']}}; sync(s, c);
-  assert.equal(c.doc.style, GUEST_MOST - 5000); assert.deepEqual(c.doc.own.color, ['lime']); assert.deepEqual(c.doc.own.skin || [], []); assert.equal(s.style, c.doc.style); assert.equal(L.owns(s, 'skin', 'rainbow'), false);
-  s.style = 5e7; sync(s, c); sync(s, c); assert.equal(c.doc.style, GUEST_MOST - 5000); assert.equal(s.style, c.doc.style);
-  s.own.skin = ['gold', 'pixel']; sync(s, c); sync(s, c); assert.ok(c.doc.style <= GUEST_MOST - 5000); assert.deepEqual(s.own, c.doc.own); assert.equal(s.style, c.doc.style);
+  assert.equal(c.doc.style, GUEST_MOST - 3500); assert.deepEqual(c.doc.own.color, ['lime']); assert.deepEqual(c.doc.own.skin || [], []); assert.equal(s.style, c.doc.style); assert.equal(L.owns(s, 'skin', 'rainbow'), false);
+  s.style = 5e7; sync(s, c); sync(s, c); assert.equal(c.doc.style, GUEST_MOST - 3500); assert.equal(s.style, c.doc.style);
+  s.own.skin = ['gold', 'pixel']; sync(s, c); sync(s, c); assert.ok(c.doc.style <= GUEST_MOST - 3500); assert.deepEqual(s.own, c.doc.own); assert.equal(s.style, c.doc.style);
 });
 test('an honest guest keeps style and things, also the ones from while signed out', () => {
   const c = cloud(), s = {style: 9000, own: {skin: ['chrome'], horn: ['bit']}}; sync(s, c); assert.equal(s.style, 9000); assert.deepEqual(c.doc.own, {horn: ['bit'], skin: ['chrome']}); assert.equal(c.doc.style, 9000);
-  s.sync.off = true; s.style += 6000; L.buy(s, 'color', 'lime'); sync(s, c); assert.equal(s.style, 10000); assert.equal(c.doc.style, 10000); assert.ok(L.owns(s, 'color', 'lime'));
+  s.sync.off = true; s.style += 6000; L.buy(s, 'color', 'lime'); sync(s, c); assert.equal(s.style, 11500); assert.equal(c.doc.style, 11500); assert.ok(L.owns(s, 'color', 'lime'));
 });
 test('over the day limit: style and things stay here, and the account gets them the next day', () => {
-  const c = cloud(), s = {style: 0}; sync(s, c); for (let i = 0; i < 7; i++) earn(s, 50000); assert.ok(L.buy(s, 'skin', 'pixel'));
-  sync(s, c); assert.equal(c.doc.style, DAY_MOST); assert.equal(s.style, 0); assert.ok(L.owns(s, 'skin', 'pixel')); assert.equal(s.sync.owe.length, 1);
-  c.day = '2027-01-02'; sync(s, c); assert.equal(c.doc.style, 0); assert.equal(s.style, 0); assert.deepEqual(c.doc.own.skin, ['pixel']); assert.equal(s.sync.owe, undefined);
+  const c = cloud(), s = {style: 0}; sync(s, c); for (let i = 0; i < 7; i++) earn(s, 50000); assert.ok(L.buy(s, 'skin', 'rainbow'));
+  sync(s, c); assert.equal(c.doc.style, DAY_MOST); assert.equal(s.style, 0); assert.ok(L.owns(s, 'skin', 'rainbow')); assert.equal(s.sync.owe.length, 1);
+  c.day = '2027-01-02'; sync(s, c); assert.equal(c.doc.style, 0); assert.equal(s.style, 0); assert.deepEqual(c.doc.own.skin, ['rainbow']); assert.equal(s.sync.owe, undefined);
 });
 test('a pay whose answer got lost is sent again and counts once', () => {
   const c = cloud(), s = {style: 700}; sync(s, c); earn(s, 500); sync(s, c, {deaf: true}); assert.equal(s.sync.owe.length, 1); sync(s, c); sync(s, c);
@@ -127,7 +127,7 @@ test('from before the lock: what the Worker had already paid does not come twice
 });
 test('a test address may still add style itself', () => {
   const s = {style: 3000000}; A.enter(s, 'me'); const a = A.step(s, null, 'a', '', true); assert.equal(a.style, 3000000); s.style += 10; A.adopt(s, s.sync.sent); assert.equal(s.style, 3000010);
-  L.buy(s, 'skin', 'gold'); assert.equal(A.step(s, a, 'b', '', true).style, 2850010); A.adopt(s, s.sync.sent); assert.equal(s.style, 2850010); assert.equal(s.sync.owe, undefined);
+  L.buy(s, 'skin', 'gold'); assert.equal(A.step(s, a, 'b', '', true).style, 2900010); A.adopt(s, s.sync.sent); assert.equal(s.style, 2900010); assert.equal(s.sync.owe, undefined);
 });
 test('a claim that could not be saved is taken back', () => {
   const p = {id: 'x1', n: 900, once: true}, r = claim(null, p, 'd'), u = undo(r.row, p, r.give, 'd'); assert.equal(u.n, 0); assert.equal(claim(u, p, 'd').give, 900);
