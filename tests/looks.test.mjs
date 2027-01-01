@@ -16,7 +16,7 @@ test('each slot starts with one free thing, and nothing costs half a point', () 
 test('a color costs one price, skins cost more, and the big prizes take long', () => {
   const p = id => L.find('skin', id).price, GOOD = 7500, all = L.SLOTS.flatMap(s => L.ITEMS[s]).filter(i => i.price), colors = new Set(L.ITEMS.color.slice(1).map(c => c.price)); // GOOD: a good match of a good player
   assert.equal(colors.size, 1); const [color] = colors; assert.ok(color <= GOOD); assert.ok(L.ITEMS.skin.slice(1).every(i => i.price > color));
-  assert.ok(p('pixel') / GOOD > 40 && p('pixel') / GOOD < 60); assert.ok(p('galaxy') > p('pixel') && p('rainbow') > p('galaxy')); assert.equal(p('rainbow'), Math.max(...all.map(i => i.price)));
+  assert.ok(p('pixel') / GOOD > 25 && p('pixel') / GOOD < 45); assert.ok(p('galaxy') > p('pixel') && p('rainbow') > p('galaxy')); assert.equal(p('rainbow'), Math.max(...all.map(i => i.price)));
 });
 
 test('buying takes the price once, puts it on, and is kept after a reload', () => {
@@ -42,15 +42,15 @@ test('a strange look from another player becomes a normal one', () => {
 test('the 8-bit bonus needs all five parts', () => { assert.ok(L.fullSet(L.clean(L.SET))); for (const s in L.SET) assert.equal(L.fullSet({...L.clean(L.SET), [s]: 'x'}), false); });
 
 test('the wreck shelf has the six old effects, and old buys still count', () => {
-  assert.deepEqual(L.ITEMS.wreck.map(i => [i.id, i.price]), [['pop', 0], ['burst', 0], ['confetti', 25000], ['pixel', 150000], ['parts', 25000], ['over', 75000]]);
+  assert.deepEqual(L.ITEMS.wreck.map(i => [i.id, i.price]), [['pop', 0], ['burst', 0], ['confetti', 17500], ['pixel', 100000], ['parts', 17500], ['over', 50000]]);
   const st = {style: 0, own: {kill: ['confetti', 'pixel'], death: ['parts', 'over']}};
   for (const id of ['pop', 'burst', 'confetti', 'pixel', 'parts', 'over']) assert.ok(L.owns(st, 'wreck', id), id);
   assert.equal(L.owns({own: {kill: ['confetti']}}, 'wreck', 'pixel'), false);
 });
 
 test('buying a wreck writes the old kill or death slot, so the rules still see the price', () => {
-  const st = {style: 25000}; assert.ok(L.buy(st, 'wreck', 'confetti')); assert.equal(st.style, 0); assert.deepEqual(st.own, {kill: ['confetti']}); assert.equal(L.worn(st).wreck, 'confetti'); assert.equal(L.worn(st).kill, 'confetti');
-  const d = {style: 25000}; assert.ok(L.buy(d, 'wreck', 'parts')); assert.deepEqual(d.own, {death: ['parts']}); assert.equal(L.worn(d).wreck, 'parts');
+  const st = {style: 17500}; assert.ok(L.buy(st, 'wreck', 'confetti')); assert.equal(st.style, 0); assert.deepEqual(st.own, {kill: ['confetti']}); assert.equal(L.worn(st).wreck, 'confetti'); assert.equal(L.worn(st).kill, 'confetti');
+  const d = {style: 17500}; assert.ok(L.buy(d, 'wreck', 'parts')); assert.deepEqual(d.own, {death: ['parts']}); assert.equal(L.worn(d).wreck, 'parts');
 });
 
 test('an old save keeps one wreck: fancy death, else fancy kill, else pop', () => {
@@ -116,4 +116,17 @@ test('a shade colors the driver, the usual one leaves it as it is', () => {
   const T = globalThis.CartDrivers.tones; assert.equal(L.ITEMS.shade[0].hex, undefined);
   for (const id of globalThis.CartDrivers.IDS) { assert.ok(T(id).coat !== T(id).suit); for (const s of L.ITEMS.shade.slice(1)) { assert.equal(T(id, s.hex).coat, s.hex); assert.ok(T(id, s.hex).suit < s.hex && T(id, s.hex).suit > 0); } }
   assert.equal(new Set(L.ITEMS.shade.slice(1).map(s => s.price)).size, 1);
+});
+
+test('the cat can not wear mint, sky or rose, the other drivers can, and a bought one is kept', () => {
+  const OFF = ['mint', 'sky', 'rose'], ids = L.ITEMS.shade.map(i => i.id);
+  assert.deepEqual(ids.filter(s => !L.fits('cat', s)), OFF); for (const d of ['racer', 'robot', 'pixel']) assert.ok(ids.every(s => L.fits(d, s)));
+  for (const s of OFF) {
+    assert.equal(L.clean({driver: 'cat', shade: s}).shade, 'own'); assert.equal(L.clean({driver: 'robot', shade: s}).shade, s);
+    const st = {own: {driver: ['cat', 'robot'], shade: [s]}, look: {driver: 'cat', shade: s}};
+    assert.equal(L.worn(st).driver, 'cat'); assert.equal(L.worn(st).shade, 'own'); assert.equal(L.wear(st, 'shade', s), false);
+    assert.ok(L.owns(st, 'shade', s)); assert.ok(L.wear(st, 'driver', 'robot')); assert.ok(L.wear(st, 'shade', s)); assert.equal(L.worn(st).shade, s);
+    assert.ok(L.wear(st, 'driver', 'cat')); assert.equal(L.worn(st).shade, 'own'); assert.ok(L.wear(st, 'shade', 'own'));
+    const poor = {style: 1e5, own: {driver: ['cat']}, look: {driver: 'cat'}}; assert.equal(L.buy(poor, 'shade', s), false); assert.equal(poor.style, 1e5);
+  }
 });

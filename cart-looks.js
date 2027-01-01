@@ -2,21 +2,21 @@
 (function (root) {
   'use strict';
   // Prices: a good player makes about 4,500 style in Last standing and 7,500 in Free-for-all, a bot 1,500 to 3,000.
-  // So a color comes after a match, the pixel cart after about 50 good ones, and galaxy and rainbow last.
+  // So a color comes after a match, the pixel cart after about 33 good ones, and galaxy and rainbow last.
   // All colors cost the same (G)
   // each slot: id, name, price; the first one is free
   const LIST = {
-    skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 75000], ['duck', 'Rubber duck', 100000], ['gold', 'Gold', 150000], ['teacup', 'Teacup', 200000], ['pixel', 'Pixel cart', 350000], ['galaxy', 'Galaxy', 450000], ['rainbow', 'Rainbow', 500000]],
-    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 5000, 0xc6ff3d], ['orange', 'Orange', 5000, 0xff9a2e], ['red', 'Red', 5000, 0xff3b4e], ['pink', 'Pink', 5000, 0xff2bd6], ['violet', 'Violet', 5000, 0x9b6bff]],
-    driver: [['racer', 'Racer', 0], ['robot', 'Robot', 30000], ['cat', 'Cat', 50000], ['pixel', 'Pixel', 60000]],
-    shade: [['own', 'Usual', 0], ['snow', 'Snow', 5000, 0xf4f0ff], ['coal', 'Coal', 5000, 0x34303f], ['ginger', 'Ginger', 5000, 0xff9a45], ['cocoa', 'Cocoa', 5000, 0x9a5f3c], ['sun', 'Sun', 5000, 0xffd23d], ['mint', 'Mint', 5000, 0x5fe8b0], ['sky', 'Sky', 5000, 0x64aaff], ['rose', 'Rose', 5000, 0xff7fb5]], // the color of the driver
-    trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 40000], ['wall', 'Light wall', 60000]],
-    spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 120000], ['pixel', 'Pixel build', 250000]],
-    kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000]],
-    death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 25000], ['over', 'Game over', 75000]],
-    wreck: [['pop', 'Pop', 0], ['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 25000], ['pixel', 'Pixel explosion', 150000], ['parts', 'Falling apart', 25000], ['over', 'Game over', 75000]],
-    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 15000], ['clown', 'Clown horn', 15000], ['ship', 'Ship horn', 30000], ['goat', 'Goat', 50000]],
-    top: [['ball', 'Ball', 0], ['dice', 'Dice', 10000], ['star', 'Star', 10000], ['flag', 'Race flag', 15000], ['heart', 'Heart', 20000], ['duck', 'Little duck', 25000], ['skull', 'Skull', 30000], ['wheel', 'Big wheel', 60000]]
+    skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 50000], ['duck', 'Rubber duck', 70000], ['gold', 'Gold', 100000], ['teacup', 'Teacup', 140000], ['pixel', 'Pixel cart', 250000], ['galaxy', 'Galaxy', 315000], ['rainbow', 'Rainbow', 350000]],
+    color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 3500, 0xc6ff3d], ['orange', 'Orange', 3500, 0xff9a2e], ['red', 'Red', 3500, 0xff3b4e], ['pink', 'Pink', 3500, 0xff2bd6], ['violet', 'Violet', 3500, 0x9b6bff]],
+    driver: [['racer', 'Racer', 0], ['robot', 'Robot', 20000], ['cat', 'Cat', 35000], ['pixel', 'Pixel', 40000]],
+    shade: [['own', 'Usual', 0], ['snow', 'Snow', 3500, 0xf4f0ff], ['coal', 'Coal', 3500, 0x34303f], ['ginger', 'Ginger', 3500, 0xff9a45], ['cocoa', 'Cocoa', 3500, 0x9a5f3c], ['sun', 'Sun', 3500, 0xffd23d], ['mint', 'Mint', 3500, 0x5fe8b0], ['sky', 'Sky', 3500, 0x64aaff], ['rose', 'Rose', 3500, 0xff7fb5]], // the color of the driver
+    trail: [['sparks', 'Sparks', 0], ['pixel', 'Pixel blocks', 28000], ['wall', 'Light wall', 40000]],
+    spawn: [['drop', 'Drop', 0], ['portal', 'Portal', 85000], ['pixel', 'Pixel build', 175000]],
+    kill: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000]],
+    death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
+    wreck: [['pop', 'Pop', 0], ['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
+    horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 10000], ['clown', 'Clown horn', 10000], ['ship', 'Ship horn', 20000], ['goat', 'Goat', 35000]],
+    top: [['ball', 'Ball', 0], ['dice', 'Dice', 7000], ['star', 'Star', 7000], ['flag', 'Race flag', 10000], ['heart', 'Heart', 14000], ['duck', 'Little duck', 17500], ['skull', 'Skull', 20000], ['wheel', 'Big wheel', 40000]]
   };
   const SLOTS = Object.keys(LIST), SET = {skin: 'pixel', trail: 'pixel', spawn: 'pixel', kill: 'pixel', horn: 'bit'}; // SET: wear all five for 8-bit sounds
   const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, price, hex]) => ({slot: s, id, name, price, hex}));
@@ -27,8 +27,12 @@
   const PAY = {pop: ['death', 'pop'], burst: ['kill', 'burst'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
   const fromOld = l => { const death = l && l.death, kill = l && l.kill; return death === 'parts' || death === 'over' ? death : kill === 'confetti' || kill === 'pixel' ? kill : 'pop'; };
   const putWreck = (l, id) => { l.wreck = find('wreck', id) ? id : 'pop'; if (l.wreck === 'parts' || l.wreck === 'over' || l.wreck === 'pop') { l.death = l.wreck === 'pop' ? 'pop' : l.wreck; l.kill = 'burst'; } else { l.kill = l.wreck; l.death = 'pop'; } return l; };
+  // colors that a driver can not wear (G). Who bought one keeps it for the other drivers; this driver gets its usual color
+  const NOT = {cat: ['mint', 'sky', 'rose']};
+  const fits = (driver, shade) => !(NOT[driver] || []).includes(shade);
+  const fitShade = l => { if (!fits(l.driver, l.shade)) l.shade = free('shade').id; return l; };
   // makes a good look out of anything, also out of what another player sent, or out of one from before there were drivers
-  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; if (!(l && typeof l === 'object' && find('wreck', l.wreck))) o.wreck = fromOld(o); return putWreck(o, o.wreck); };
+  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; if (!(l && typeof l === 'object' && find('wreck', l.wreck))) o.wreck = fromOld(o); return putWreck(fitShade(o), o.wreck); };
 
   // store.own = {slot: [ids]}, store.look = {slot: id}, store.style = the bank
   const paid = id => PAY[id] || PAY.pop;
@@ -41,12 +45,13 @@
   const tryOn = (store, slot, id, w = worn(store)) => {
     const l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id);
     if (slot === 'wreck') putWreck(l, id); else if (slot === 'kill' || slot === 'death') putWreck(l, fromOld(l));
-    return l;
+    return fitShade(l);
   };
-  function wear(store, slot, id) { if (!owns(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
+  const canWear = (store, slot, id) => slot !== 'shade' || fits(worn(store).driver, id);
+  function wear(store, slot, id) { if (!owns(store, slot, id) || !canWear(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
   // pays, and puts it on
   function buy(store, slot, id) {
-    const i = find(slot, id), have = root.CartStyle.bank(store.style); if (!i || owns(store, slot, id) || have < i.price) return false;
+    const i = find(slot, id), have = root.CartStyle.bank(store.style); if (!i || owns(store, slot, id) || have < i.price || !canWear(store, slot, id)) return false;
     store.style = have - i.price; const [s, k] = slot === 'wreck' ? paid(id) : [slot, id], old = store.own && Array.isArray(store.own[s]) ? store.own[s] : []; store.own = {...store.own, [s]: [...old, k]}; return wear(store, slot, id);
   }
   // skins that left the shop: who bought one gets the price back, once. True when something changed
@@ -71,5 +76,5 @@
     usual.forEach((c, i) => { if (!out[i]) take(i, used.has(c) ? all.find(x => !used.has(x)) : c); });
     return out;
   }
-  root.CartLooks = {ITEMS, SLOTS, SET, GONE, find, clean, owns, worn, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
+  root.CartLooks = {ITEMS, SLOTS, SET, GONE, find, clean, owns, worn, fits, canWear, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
 })(typeof window !== 'undefined' ? window : globalThis);

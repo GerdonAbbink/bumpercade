@@ -116,17 +116,19 @@ test('style bank: own read, starts at 0, only spends, only Garage things', async
   await assertFails(setDoc(me, bank(10000, {own: {skin: ['carbon']}}))); // or it could be sold again and again
   await assertFails(setDoc(me, bank(10000, {own: {hat: ['new']}})));
   await assertFails(setDoc(me, bank(10000, {own: {skin: ['future']}})));
-  await assertSucceeds(setDoc(me, bank(5000, {own: {color: ['lime']}, look: {color: 'lime'}})));
-  await assertSucceeds(setDoc(me, bank(0, {own: {color: ['lime', 'pink']}})));
-  await assertFails(setDoc(me, bank(5000, {own: {color: ['lime']}}))); // no money back
+  await assertSucceeds(setDoc(me, bank(6500, {own: {color: ['lime']}, look: {color: 'lime'}})));
+  await assertSucceeds(setDoc(me, bank(3000, {own: {color: ['lime', 'pink']}})));
+  await assertFails(setDoc(me, bank(6500, {own: {color: ['lime']}}))); // no money back
+  await put(10000, {}); await assertFails(setDoc(me, bank(6501, {own: {color: ['lime']}}))); await assertFails(setDoc(me, bank(2999, {own: {color: ['lime']}})));
+  await assertSucceeds(setDoc(me, bank(5000, {own: {color: ['lime']}}))); // a page from before the price cut pays 5,000
 
   await put(6000, {skin: ['carbon', 'chrome']});
-  await assertSucceeds(setDoc(me, bank(26000, {own: {skin: ['chrome'], color: ['red']}}))); // paid back and spent in one save
+  await assertSucceeds(setDoc(me, bank(27500, {own: {skin: ['chrome'], color: ['red']}}))); // paid back and spent in one save
   await assertFails(setDoc(me, bank(51000, {own: {skin: ['chrome'], color: ['red']}})));
 
   const all = {skin: ['chrome', 'duck', 'gold', 'teacup', 'pixel', 'galaxy', 'rainbow'], color: ['lime'], driver: ['robot'], shade: ['snow'], trail: ['wall'], spawn: ['portal'], kill: ['confetti'], death: ['parts'], horn: ['bit'], top: ['dice']};
   await put(3000000, {});
-  await assertSucceeds(setDoc(me, bank(3000000 - 1825000 - 5000 - 30000 - 5000 - 60000 - 120000 - 25000 - 25000 - 15000 - 10000, {own: all})));
+  await assertSucceeds(setDoc(me, bank(3000000 - 1275000 - 3500 - 20000 - 3500 - 40000 - 85000 - 17500 - 17500 - 10000 - 7000, {own: all})));
 });
 
 test('the test bank is apart, and there the game may still add style', async () => {
