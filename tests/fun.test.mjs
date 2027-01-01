@@ -1,4 +1,4 @@
-// Prize tickets and one fun idea per existing map.
+// One fun idea per arena, except Fairground.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../cart-maps.js';
@@ -16,68 +16,15 @@ const REST = N.REST, still = S => Object.fromEntries(S.carts.map(c => [c.id, RES
 const make = (o = {}) => { const S = C.create({n: 5, seed: 1, human: -1, ...o}); S.items = []; S.carts.forEach(c => { c.prot = 0; c.hold = 0; }); return S; };
 const go = (S, n, I) => { for (let i = 0; i < n; i++) C.step(S, I || still(S)); };
 
-test('each arena has its own idea, on by default; a race has none', () => {
-  assert.equal(make({map: 'fair'}).fun.kind, 'tickets');
+test('each arena but Fairground has its own idea, on by default; a race has none', () => {
+  assert.equal(make({map: 'fair'}).fun, null);
   assert.equal(make({map: 'ice'}).fun.kind, 'puck');
   assert.equal(make({map: 'wash'}).fun.kind, 'wash');
   assert.equal(make({map: 'arcade'}).fun.kind, 'combo');
   assert.equal(make({map: 'pier'}).fun.kind, 'gull');
   for (const map of M.TRACKS) assert.equal(make({map, mode: 'race'}).fun, null);
   assert.equal(C.create({map: 'fair', mode: 'race'}).map, 'toys');
-  assert.equal(C.create({map: 'fair', mode: 'team'}).fun.kind, 'tickets');
-});
-
-test('booth sits near a red wall, inside Fairground', () => {
-  const b = F.boothOf(), w = M.near('fair', b.x, b.z), r = M.red('fair', b.x, b.z);
-  assert.ok(w.d > 2, 'booth inside the tent');
-  assert.ok(r.d < 8, `booth ${r.d.toFixed(1)} from red`);
-});
-
-test('a wreck drops 3 tickets, a trick wreck 5; they lie 12 s; carry max 10', () => {
-  const S = make({map: 'fair', mode: 'ffa'}), [a, b] = S.carts;
-  C.kill(S, b, a.id, 'crash');
-  assert.equal(S.fun.tickets.length, 3);
-  const T = make({map: 'fair', mode: 'ffa'}); T.carts[1].hit = {by: 0, ram: 1, king: 1, air: 0, slip: 0, side: 0, chain: 0}; T.carts[1].shockT = 4;
-  C.kill(T, T.carts[1], 0, 'crash');
-  assert.ok(T.ev.some(e => e.k === 'kill' && e.tricks && e.tricks.includes('king')));
-  assert.equal(T.fun.tickets.length, 5);
-  S.t = 12.1; go(S, 2); assert.equal(S.fun.tickets.length, 0);
-  const U = make({map: 'fair'}); U.carts[0].tix = 10; U.fun.tickets = [{x: U.carts[0].x, z: U.carts[0].z, at: 0, end: 99}];
-  go(U, 2); assert.equal(U.carts[0].tix, 10); assert.equal(U.fun.tickets.length, 1);
-});
-
-test('rammed drops a third, wrecked drops half; pickup after half a second', () => {
-  const S = make({map: 'fair', mode: 'ffa'}), [a, b] = S.carts;
-  b.tix = 9; S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 4, z: 18, vx: 0, vz: 0}));
-  Object.assign(a, {x: 5, z: -20, head: 0, vx: 0, vz: 18, ramT: .4}); Object.assign(b, {x: 5, z: -17.6, head: 0, tix: 9});
-  C.step(S, still(S));
-  assert.equal(b.tix, 6); assert.equal(S.fun.tickets.length, 3); // ceil(9/3)=3
-  const n = S.fun.tickets.length; C.kill(S, b, a.id, 'crash');
-  assert.equal(b.tix, 3); assert.ok(S.fun.tickets.length >= n + 3); // half of 6, plus 3 from the wreck
-  const q = S.fun.tickets[0]; Object.assign(a, {x: q.x, z: q.z, vx: 0, vz: 0, alive: true, spinT: 0, tix: 0});
-  C.step(S, still(S)); assert.equal(a.tix, 0); // wait 0.5 s
-  S.t = q.at + .01; go(S, 2); assert.ok(a.tix >= 1);
-});
-
-test('stay 1 s at the booth: 5 tickets become +300 style; leftover tickets stay until the end and are not banked as tickets', () => {
-  const S = make({map: 'fair', mode: 'ffa'}), c = S.carts[0], B = S.fun.booth;
-  Object.assign(c, {x: B.x, z: B.z, tix: 7, vx: 0, vz: 0, style: 0});
-  go(S, 30); assert.equal(c.tix, 7); // under 1 s
-  go(S, 40); assert.equal(c.tix, 2); assert.equal(c.style, 300);
-  assert.ok(S.ev.some(e => e.k === 'trade' && e.pts === 300));
-});
-
-test('tickets work in Teams too', () => {
-  const S = make({map: 'fair', mode: 'team', n: 6});
-  assert.equal(S.fun.kind, 'tickets');
-  C.kill(S, S.carts[1], 0, 'crash');
-  assert.equal(S.fun.tickets.length, 3);
-});
-
-test('at most 20 tickets on the floor', () => {
-  const S = make({map: 'fair', mode: 'ffa'});
-  for (let i = 0; i < 8; i++) C.kill(S, S.carts[i % 5], (i + 1) % 5, 'crash');
-  assert.ok(S.fun.tickets.length <= 20);
+  assert.equal(C.create({map: 'fair', mode: 'team'}).fun, null);
 });
 
 test('full wash: all four bays in one life pays 200, once', () => {
@@ -110,23 +57,16 @@ test('puck starts near the middle; a hit sends it sliding', () => {
   assert.ok(Math.hypot(S.fun.puck.vx, S.fun.puck.vz) > 2);
 });
 
-test('bots go for tickets and the booth', () => {
-  const S = make({map: 'fair', human: -1}); S.carts[1].tix = 5; S.carts[1].ai.tgt = 2;
-  const g = F.goal(S, S.carts[1]); assert.equal(g, S.fun.booth);
-});
-
-test('host snapshot carries tickets and the guest reads them, VERSION 27', () => {
-  assert.equal(N.VERSION, 27);
-  const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
-  h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
-  for (let i = 0; i < 4; i++) h.step(REST);
-  g.state(sent.filter(m => m instanceof ArrayBuffer).pop()); const S = g.pull();
-  assert.equal(S.fun.kind, 'tickets'); assert.equal(S.carts[0].tix, 4); assert.equal(S.fun.tickets.length, 1);
-  assert.ok(Math.abs(S.fun.tickets[0].x - 3) < .05);
+test('a guest on Fairground gets no idea, on the rink the puck', () => {
+  for (const [map, kind] of [['fair', undefined], ['ice', 'puck']]) {
+    const sent = [], h = new N.Host({n: 5, seed: 3, map, mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
+    for (let i = 0; i < 4; i++) h.step(REST);
+    g.state(sent.filter(m => m instanceof ArrayBuffer).pop()); assert.equal(g.pull().fun?.kind, kind);
+  }
 });
 
 test('same seed still same match with fun on', () => {
-  const play = () => { const S = C.create({n: 5, seed: 9, skill: 1, human: -1, map: 'fair'}); for (let i = 0; i < 400; i++) C.step(S); return S.carts.map(c => [c.x, c.z, c.tix, c.style]); };
+  const play = () => { const S = C.create({n: 5, seed: 9, skill: 1, human: -1, map: 'ice'}); for (let i = 0; i < 400; i++) C.step(S); return S.carts.map(c => [c.x, c.z, c.style]); };
   assert.deepEqual(play(), play());
 });
 
