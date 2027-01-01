@@ -2,7 +2,7 @@
 // There is no extra button: touch one and it starts. You lose it all when you get wrecked. Loaded before cart-sim.js.
 (function (root) {
   'use strict';
-  const BACK = 20, REACH = 2.1, OIL = {r: 1.5, stay: 10, gap: 1.3, most: 48}, HALFWAY = 20; // HALFWAY: no gold power-ups in a ring smaller than this
+  const BACK = 20, REACH = 2.1, OIL = {r: 1.5, stay: 10, gap: 1.3, most: 48, tires: .7}, HALFWAY = 20; // tires: seconds that a cart still slips after it left the oil. HALFWAY: no gold power-ups in a ring smaller than this
   // key: the clock on the cart. A shield has no clock, it lasts until it blocks a ram; goldN counts wrecks. big: lies on the gold spot of an arena, one kind at a time
   const KINDS = {
     boost: {name: 'Speed boost', key: 'boostT', time: 8, speed: 1.3},

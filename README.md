@@ -70,7 +70,7 @@ Drive over one and it starts, there is no extra button. It is back after 20 seco
 - **Overcharge:** your ram charges fill twice as fast for 10 seconds.
 - **Shield:** blocks one ram.
 - **Heavy bumper:** 8 seconds. You push harder and hardly move when hit, but turn slower.
-- **Oil drop:** for 3 seconds you leave slippery oil behind you.
+- **Oil drop:** for 3 seconds you leave slippery oil behind you. It is as slippery as fresh ice, and a cart that drove through it keeps sliding for a moment after.
 
 Under the gold light near the middle lies a gold one: four times a match at most, and each time it is another kind than the last. You can set that to Off, 2, 4 or 6: alone in Customize, online by the host in the room, on a TV by the first phone. Everybody sees who has it. Wreck that cart for the Kingslayer bonus. Bumper Ball has no gold one.
 

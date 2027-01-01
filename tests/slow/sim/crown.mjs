@@ -23,7 +23,7 @@ export const checkMap = map => {
     assert.ok(taken / seeds > 8, `taken ${taken} times`); assert.ok(goal / seeds > 30, `the best holds it for ${goal / seeds} s`);
   });
   test(`Tag Bomb on ${map}: only the bomb takes lives, and the match ends`, () => {
-    let pass = 0, time = 0; const seeds = n(6, 2); for (let seed = 1; seed <= seeds; seed++) {
+    let pass = 0, time = 0; const seeds = 12; /* one match takes 130 to 245 s, so a few say little */ for (let seed = 1; seed <= seeds; seed++) {
       const S = make('bomb', {seed, map}); while (!S.over && S.t < 400) C.step(S); assert.ok(S.over, `seed ${seed} never ended`);
       const gone = S.carts.reduce((n, c) => n + C.LIVES - c.lives, 0); assert.equal(gone, count(S, 'boom')); assert.equal(gone, S.ev.filter(e => e.k === 'kill' && e.cost).length);
       assert.deepEqual(S.carts.filter(c => c.lives > 0).map(c => c.id), [S.winner]); assert.deepEqual(S.carts.map(c => c.place).sort(), [1, 2, 3, 4, 5]); pass += count(S, 'pass'); time += S.t;
