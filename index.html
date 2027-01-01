@@ -338,12 +338,12 @@ view.addEventListener('pointerdown', e => {
   if ((lefty ? e.clientX > innerWidth * .55 : e.clientX < innerWidth * .45) && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; $('stick').style.left = sx + 'px'; $('stick').style.top = sy + 'px'; stick(sx, sy); } else if (aid === null) { aid = e.pointerId; ax = e.clientX; }
 });
 view.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (!touch && (!watching() || e.buttons)) turn(e.movementX * .0032); return; } if (e.pointerId === sid) stick(e.clientX, e.clientY); else if (e.pointerId === aid) { turn((e.clientX - ax) * .0085); ax = e.clientX; } });
+addEventListener('pointermove', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (!touch && !choosing() && (!watching() || e.buttons)) turn(e.movementX * .0032); return; } if (e.pointerId === sid) stick(e.clientX, e.clientY); else if (e.pointerId === aid) { turn((e.clientX - ax) * .0085); ax = e.clientX; } });
 const up = e => { if (e.pointerId === sid) freeStick(); if (e.pointerId === aid) aid = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 for (const id of ['ram']) $(id).addEventListener('pointerdown', e => { e.preventDefault(); inp[id] = true; try { $(id).setPointerCapture(e.pointerId); } catch (x) {} if (aid === null) { aid = e.pointerId; ax = e.clientX; } }); // a thumb on the button can keep looking
 const watching = () => !S.carts[0].lives; // out for good: the mouse is free for the buttons, drag to look around
 const lock = () => { if (touch || locked) return; try { const p = view.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && mode === 'play' && !watching() && !tvOn()) pause(); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (locked && mode === 'play' && choosing()) { document.exitPointerLock(); return; } if (was && !locked && mode === 'play' && !choosing() && !watching() && !tvOn()) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !tvOn()) pause(); });
 matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change', e => { if (e.matches && mode === 'play') pause(); }); // the turn-your-phone picture is showing
 
@@ -393,7 +393,7 @@ function face(i, f) { if (!S || !S.carts[i] || !V[i]) return; mood.show(i, f); c
 const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].lives > 0, pick(f) { face(0, f); if (net && window.online) window.online.face(f); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
 function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
-function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (!tvOn() && !choosing()) lock(); inp.ram = false; mode = 'play'; }
+function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (choosing()) { if (locked) document.exitPointerLock(); } else if (!tvOn()) lock(); inp.ram = false; mode = 'play'; } // while you pick a team the mouse is free, also when you come from a practice round
 /* ---------- picking a team, before a match starts ---------- */
 // cd: seconds until the start. In a room it is real time, so that a slow phone starts together with the others
 const choosing = () => cd > 0 && !!C.MODES[S.mode].teams && !tvOn() && !(net instanceof CartNet.Practice); let chosen; // chosen: your team against bots; in a room online.team knows it
