@@ -22,7 +22,7 @@ test('only floor where a cart can drive is a square, and both halves are the sam
 });
 
 test('both teams start the same, on their own side, and every cart on a free spot', () => {
-  for (const n of [6, 8]) for (const side of [0, 1]) { const S = make({n, side}), l = t => S.carts.filter(c => c.team === t).map(c => [c.x, c.z]); assert.deepEqual(l(0), l(1).map(p => p.map(v => 0 - v))); assert.ok(l(0).every(p => p[0] > 20)); assert.ok(S.carts.every(c => C.free(S, c.x, c.z))); assert.equal(S.zone, 99); }
+  for (const n of [6, 8, 10]) for (const side of [0, 1]) { const S = make({n, side}), l = t => S.carts.filter(c => c.team === t).map(c => [c.x, c.z]); assert.deepEqual(l(0), l(1).map(p => p.map(v => 0 - v))); assert.ok(l(0).every(p => p[0] > 20)); assert.ok(S.carts.every(c => C.free(S, c.x, c.z))); assert.equal(S.zone, 99); }
 });
 
 test('a cart paints where it drives, and new paint goes over old paint', () => {
@@ -74,7 +74,7 @@ const at = (map, x, z, y = 0, o = {}) => { const S = make({map}), c = S.carts[0]
 
 test('every paint map is fair, and starts, items and squares are where a cart can be', () => {
   assert.equal(YARDS.length, 3); for (const map of YARDS) {
-    const M = MAPS[map], Q = G.plan(map); for (const side of [0, 1]) { const S = C.create({n: 8, mode: 'paint', map, side}); for (const c of S.carts) { assert.ok(C.free(S, c.x, c.z), `${map} ${c.x} ${c.z}`); assert.equal(c.y, H.ground(map, c.x, c.z)); } assert.ok(S.carts.every(c => c.x > 0 === !c.team)); }
+    const M = MAPS[map], Q = G.plan(map); for (const side of [0, 1]) { const S = C.create({n: 10, mode: 'paint', map, side}); for (const c of S.carts) { assert.ok(C.free(S, c.x, c.z), `${map} ${c.x} ${c.z}`); assert.equal(c.y, H.ground(map, c.x, c.z)); } assert.ok(S.carts.every(c => c.x > 0 === !c.team)); }
     const S = C.create({mode: 'paint', map}); for (const [k, x, z] of M.items) assert.ok(C.free(S, x, z), `${map} ${k}`);
     const all = new Set(Q.x.map((x, i) => [x, Q.y[i].toFixed(2), Q.z[i]].join())); Q.x.forEach((x, i) => assert.ok(all.has([0 - x, Q.y[i].toFixed(2), 0 - Q.z[i]].join()), map)); assert.ok(Q.y.some(y => y > 2)); assert.ok(M.decks.every(d => d[4] < H.DROP));
   }
@@ -97,7 +97,7 @@ test('you drive over and under a bridge, and the paint of both floors stays apar
 
 test('bots use the high floors on every map, and never stay stuck', () => {
   for (const map of YARDS) {
-    const S = C.create({n: 8, seed: 2, human: -1, mode: 'paint', map}), Q = G.plan(map), spot = S.carts.map(c => ({x: c.x, z: c.z, t: 0})); while (!S.over) { C.step(S); S.carts.forEach((c, i) => { const q = spot[i]; if (!c.alive || Math.hypot(c.x - q.x, c.z - q.z) > 3) spot[i] = {x: c.x, z: c.z, t: S.t}; else assert.ok(S.t - q.t < 12, `${map}: stuck at ${c.x} ${c.y} ${c.z}`); }); }
+    const S = C.create({n: 10, seed: 2, human: -1, mode: 'paint', map}), Q = G.plan(map), spot = S.carts.map(c => ({x: c.x, z: c.z, t: 0})); while (!S.over) { C.step(S); S.carts.forEach((c, i) => { const q = spot[i]; if (!c.alive || Math.hypot(c.x - q.x, c.z - q.z) > 3) spot[i] = {x: c.x, z: c.z, t: S.t}; else assert.ok(S.t - q.t < 12, `${map}: stuck at ${c.x} ${c.y} ${c.z}`); }); }
     const hi = Q.y.map((y, i) => y > 2 ? i : -1).filter(i => i >= 0); assert.ok(hi.filter(i => S.paint[i]).length > hi.length * .25, map); assert.ok(G.share(S, 0) + G.share(S, 1) > .6, map);
   }
 });

@@ -4,7 +4,7 @@
   'use strict';
   // carts: how many drive. end: seconds a match takes, with endless lives; without it you have lives. ring: when it starts to close, shut: when it stops at 14 wide (else at the end of the match).
   // open: the ring never closes, and is so wide that nobody meets it
-  // few: lives with more than 6 carts, because each life takes a whole bomb. gold: between which seconds the gold power-ups come. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
+  // most: carts online, if that is not 8. few: lives with more than 6 carts, because each life takes a whole bomb. gold: between which seconds the gold power-ups come. goal: what you read before the start. game: has rules in this file. teams: blue against pink, and you can pick your side. pts: what c.pts counts, if you see it on the board.
   const LONG = {ring: 150, end: 180, gold: [20, 140]};
   const MODES = {
     last: {name: 'Last standing', carts: 5, ring: 30, gold: [12, 52], goal: 'Ram them into the red'},
@@ -16,10 +16,11 @@
     gold: {name: 'Gold Rush', carts: 5, ring: 90, end: 120, gold: [15, 100], game: true, pts: 'Coins', goal: 'Most coins wins. Ram them for more'},
     flag: {name: 'CTF', carts: 6, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Flags', goal: 'Bring their flag to your base. 3 flags wins'},
     ball: {name: 'Bumper Ball', carts: 6, end: 180, teams: true, open: true, game: true, pts: 'Goals', goal: 'Ram the ball into their goal. 3 goals wins'},
-    paint: {name: 'Paint', carts: 6, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Paint', goal: 'Drive to paint the floor. Most paint wins'},
+    paint: {name: 'Paint', carts: 10, most: 10, end: 180, gold: [20, 150], teams: true, open: true, game: true, pts: 'Paint', goal: 'Drive to paint the floor. Most paint wins'},
     race: {name: 'Race', carts: 5, open: true, end: 240, game: true, pts: 'Finish', late: 30, goal: 'Follow the lit gates. First to finish wins'} // late: seconds that the others get after the first one finished. end: only for when nobody gets there
   };
   const TEAMS = ['Blue', 'Pink']; // the names of team 0 and 1, the same on every screen
+  const MOST = 10, seats = mode => Object.hasOwn(MODES, mode) && MODES[mode].most || 8; // carts in an online match; MOST: in any mode
   const CROWN = {win: 45, reach: 2.3, wait: .6, safe: 1}; // wait: seconds in which nobody can take a crown that just fell. safe: seconds in which nobody can ram you right after you took it
   const BOMB = {first: 3, next: 3, fuse: 16, least: 8, quicker: 1, pass: 3, fast: 1.12, blast: 8, push: 13}; // each new bomb is a bit quicker. pass: you always get at least this long
   const HUNT = {fast: 1.1, clean: 1.08}; // how fast the first hunter is as long as it is alone, and how fast a clean cart is once there are more hunters
@@ -242,7 +243,7 @@
   // Where a bot drives to paint: of a few random spots the one with the most to paint for the way there, and rather a high one, else nobody goes up. Half of each team only hunts when somebody is near, and paints the rest of the time
   function brush(S, c) {
     const a = c.ai, it = S.items[a.item], T = S.carts[a.tgt]; if (it && root.CartPower.up(S, it)) return it;
-    if (S.carts.filter(o => o.team === c.team).indexOf(c) % 2 && T && T.alive && T.prot <= 0 && far(T, c) < 18) return null;
+    if (S.carts.filter(o => o.team === c.team).indexOf(c) % 2 && T && T.alive && T.prot <= 0 && far(T, c) < 18 && far(T, c) > S.rad * 2.2) return null; // nose to nose there is no room to ram: paint on
     if (a.spot && S.t < a.spot.end && far(a.spot, c) > 2) return a.spot;
     const P = plan(S.map), side = S.carts.filter(o => o !== c && o.team === c.team && o.ai.spot); let best = null, bs = -1;
     for (let i = 0; i < 12; i++) {
@@ -442,5 +443,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, share};
+  root.CartModes = {TEAMS, MODES, MOST, seats, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, share};
 })(typeof window !== 'undefined' ? window : globalThis);

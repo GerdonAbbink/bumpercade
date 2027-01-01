@@ -16,7 +16,7 @@ const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 
 export const checkMode = mode => test(`${mode} online with 8 carts and 100 ms of lag: ends the same for the guest, and carts hardly jump`, () => {
   const err = []; for (let seed = 1; seed <= n(3, 1); seed++) {
-    const pool = CartMaps.ids(mode), o = {n: 8, seed, mode, map: pool[seed % pool.length]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
+    const pool = CartMaps.ids(mode), o = {n: CartModes.seats(mode), seed, mode, map: pool[seed % pool.length]}, p = new N.Practice(o, 100, {rnd: dice(5)}), brain = C.create(o); p.log = {err: [], hits: [], real: []};
     assert.deepEqual(p.S.carts.map(c => c.team), p.host.S.carts.map((_, i) => p.host.S.carts[N.swap(i, 1)].team)); assert.equal(p.S.game.first, N.swap(p.host.S.game.first, 1)); // known before the first step
     for (let i = 0; !p.S.over && i < 24000; i++) {
       const S = p.pull(); Object.assign(brain, {t: S.t, zone: S.zone, items: S.items, game: S.game, coins: S.coins, flags: S.flags, ball: S.ball, paint: S.paint}); S.carts.forEach((c, k) => brain.carts[k] = {...c, ai: brain.carts[k].ai});

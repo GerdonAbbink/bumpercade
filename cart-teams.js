@@ -6,15 +6,15 @@
   const WAIT = 10, SOON = 3; // seconds before the match; seconds that are left when everybody has chosen
   const M = root.CartModes, wait = mode => M.MODES[mode] && M.MODES[mode].teams ? WAIT : SOON;
 
-  // who chose what. key: a player. half: a team is full with this many people
+  // who chose what. key: a player. half(): a team is full with this many people, it is not the same in every mode
   function picks(half) {
     const l = new Map(), on = (t, but) => [...l].filter(([k, x]) => x === t && k !== but).length;
     return {
-      can: (key, t) => (t === 0 || t === 1) && l.get(key) !== t && on(t, key) < half,
+      can: (key, t) => (t === 0 || t === 1) && l.get(key) !== t && on(t, key) < half(),
       set: (key, t) => l.set(key, t), get: key => l.get(key), drop: key => l.delete(key), clear: () => l.clear(), count: t => on(t),
       all: keys => keys.length > 0 && keys.every(k => l.has(k)), list: () => [...l],
       // from the host: never trust what another player sends
-      read(a) { l.clear(); for (const x of Array.isArray(a) ? a.slice(0, half * 2) : []) if (Array.isArray(x) && Number.isInteger(x[0]) && (x[1] === 0 || x[1] === 1)) l.set(x[0], x[1]); }
+      read(a) { l.clear(); for (const x of Array.isArray(a) ? a.slice(0, half() * 2) : []) if (Array.isArray(x) && Number.isInteger(x[0]) && (x[1] === 0 || x[1] === 1)) l.set(x[0], x[1]); }
     };
   }
 

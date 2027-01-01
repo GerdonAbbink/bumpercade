@@ -175,8 +175,8 @@
       if (c.ramT <= 0) a.leap = null;
     }
     if (MAPS[S.map].decks && c.ramT <= 0) { // up a ramp, or around what is in the way. It looks again a few times a second
-      const aim = go || (chase ? it : T), Y = aim.y ?? HIGH.rest(S.map, aim.x, aim.z); if (!a.via || S.t >= a.via.end) { const W = HIGH.climb(S, c, aim.x, aim.z, Y); a.via = {...(W ? W.up ? GAME.around(S, c, W, W.up) : W : GAME.around(S, c, aim)), up: !!W && !!W.on, end: S.t + .2, go: !!W || !!go || chase}; }
-      if (a.via.go) want = Math.atan2(a.via.x - c.x, a.via.z - c.z); if (a.via.up) { I.mx = Math.sin(want); I.mz = Math.cos(want); return I; } // never off the side of a ramp on the way up
+      const aim = go || (chase ? it : T), Y = aim.y ?? HIGH.rest(S.map, aim.x, aim.z); if (!a.via || S.t >= a.via.end) { const W = HIGH.climb(S, c, aim.x, aim.z, Y); const q = W ? W.up ? GAME.around(S, c, W, W.up) : W : GAME.around(S, c, aim); a.via = {x: q.x, z: q.z, up: !!W && !!W.on, end: S.t + .2, go: !!W || !!go || chase || q !== aim}; }
+      if (a.via.go) want = Math.atan2(a.via.x - c.x, a.via.z - c.z); if (a.via.up) { I.mx = Math.sin(want); I.mz = Math.cos(want); I.ram = c.ramCd <= 0 && c.spinT <= 0 && foes.some(o => o.prot <= 0 && Math.hypot(o.x - c.x, o.z - c.z) < 4 && Math.abs(wrap(Math.atan2(o.x - c.x, o.z - c.z) - c.head)) < .4) && r() < K.ram * dt * 3; return I; } // never off the side of a ramp on the way up, and ram who stands in the way
     }
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
     let best = -1e9, bw = want;

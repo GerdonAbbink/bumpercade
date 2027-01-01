@@ -25,7 +25,7 @@ test('invite Join calls join at once, and does not wait for a second click', () 
 
 test('a guest always uses CartSim.TUNE and never the tune the host sent', () => {
   assert.doesNotMatch(online, /m\.opts\.tune/);
-  assert.match(online, /new N\.Guest\(\{n: PEOPLE, skill: 1, map:/);
+  assert.match(online, /new N\.Guest\(\{n: MD\.seats\(m\.opts\.mode\), skill: 1, map:/);
 });
 
 test('short landscape toasts sit below Pause and the style meter', () => {
