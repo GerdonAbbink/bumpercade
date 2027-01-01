@@ -81,7 +81,7 @@ test('every paint map is fair, and starts, items and squares are where a cart ca
 });
 
 test('you drive up every ramp without a ram, and paint the deck there', () => {
-  for (const map of YARDS) for (const r of MAPS[map].ramps) { const {S, c} = at(map, r[0] - r[4] * (r[2] / 2 + 1.5), r[1] - r[5] * (r[3] / 2 + 1.5), 0, {head: Math.atan2(r[4], r[5])}); drive(S, r[4], r[5], 2.2); assert.equal(c.y, r[7], `${map} ${r}`); assert.ok(!c.air); const Q = G.plan(map); assert.ok(Q.y.some((y, i) => y === r[7] && S.paint[i] === c.team + 1)); }
+  for (const map of YARDS) for (const r of MAPS[map].ramps) { const {S, c} = at(map, r[0] - r[4] * (r[2] / 2 + 1.5), r[1] - r[5] * (r[3] / 2 + 1.5), 0, {head: Math.atan2(r[4], r[5])}); if (H.shut(map, 0).includes(MAPS[map].ramps.indexOf(r))) S.t = MAPS[map].locks.every + 1; drive(S, r[4], r[5], 2.2); assert.equal(c.y, r[7], `${map} ${r}`); assert.ok(!c.air); const Q = G.plan(map); assert.ok(Q.y.some((y, i) => y === r[7] && S.paint[i] === c.team + 1)); }
 });
 
 test('from the floor a deck is a wall, and going over its edge is a landing, never a wreck', () => {
@@ -100,4 +100,18 @@ test('bots use the high floors on every map, and never stay stuck', () => {
     const S = C.create({n: 10, seed: 2, human: -1, mode: 'paint', map}), Q = G.plan(map), spot = S.carts.map(c => ({x: c.x, z: c.z, t: 0})); while (!S.over) { C.step(S); S.carts.forEach((c, i) => { const q = spot[i]; if (!c.alive || Math.hypot(c.x - q.x, c.z - q.z) > 3) spot[i] = {x: c.x, z: c.z, t: S.t}; else assert.ok(S.t - q.t < 12, `${map}: stuck at ${c.x} ${c.y} ${c.z}`); }); }
     const hi = Q.y.map((y, i) => y > 2 ? i : -1).filter(i => i >= 0); assert.ok(hi.filter(i => S.paint[i]).length > hi.length * .25, map); assert.ok(G.share(S, 0) + G.share(S, 1) > .6, map);
   }
+});
+
+test('the lock gates of Canal Works shut two ramps in turn, and never lock a bank', () => {
+  const M = MAPS.canal, {every, bell, sets} = M.locks, side = i => M.ramps[i][4];
+  assert.deepEqual(sets.flat().sort(), [0, 1, 2, 3]);
+  for (const t of [0, every + 1, every * 2 + 1]) { const no = H.shut('canal', t), open = [0, 1, 2, 3].filter(i => !no.includes(i)); assert.equal(no.length, 2); assert.deepEqual(open.map(side).sort(), [-1, 1]); } // one way up to each bank, always
+  assert.deepEqual(H.shut('canal', 1), H.shut('canal', every * 2 + 1)); assert.notDeepEqual(H.shut('canal', 1), H.shut('canal', every + 1)); assert.deepEqual(H.shut('yard', 50), []);
+  // up the middle ramp while it is open, and not while it is shut; the corner ramps the other way around
+  for (const [z, first] of [[0, true], [26.5, false]]) for (const late of [false, true]) { const {S, c} = at('canal', 0, z, 0, {head: Math.PI / 2}); S.t = late ? every + 1 : 1; drive(S, 1, 0, 3); assert.equal(c.y === 3, first !== late, `${z} ${late} ${c.y}`); }
+  // over the bridge at any time
+  for (const t of [1, every + 1]) { const {S, c} = at('canal', 17, 12, 3, {head: -Math.PI / 2}); S.t = t; drive(S, -1, 0, 4); assert.equal(c.y, 3); assert.ok(c.x < -10); }
+  // it closes on a cart: out to the canal, not stuck
+  const {S, c} = at('canal', 3.9, 0, 0, {head: 0}); S.t = every; S.ev.length = 0; C.step(S, still(S)); for (let i = 0; i < 30; i++) C.step(S, still(S)); assert.ok(c.alive); assert.ok(Math.abs(c.x - 3.9) > .4 + S.rad - .05);
+  const B = make({map: 'canal'}), heard = []; B.t = every - bell - .5; for (let i = 0; i < 300; i++) { B.ev.length = 0; C.step(B, still(B)); heard.push(...B.ev.filter(e => e.k === 'bell' || e.k === 'lock').map(e => e.k)); } assert.deepEqual(heard, ['bell', 'lock']);
 });
