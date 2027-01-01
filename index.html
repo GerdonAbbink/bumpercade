@@ -722,14 +722,16 @@ $('menu').addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
 let tvCam = null, tvShot = ''; const tvFree = () => Math.max(.2, (1 - Math.min(460 / innerWidth, .48)) / 2); // the part of the TV lobby left of the list, which is #tvBox in cart-online.js. The map takes a bit more than that, else it is small
+// at home the map sits further left than the cart: AWAY is how far the picture moves, BACK how much of that the cart gets back (both in parts of the screen width)
+const AWAY = .40, BACK = .17, upright = () => innerWidth <= 640 && innerHeight > innerWidth, back = () => page !== 'home' || upright() ? 0 : 2 * BACK * Math.hypot(5.6, 1.35) * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; // in units, at the distance of the cart
 function aside(p) {
-  if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = w <= 640 && h > w;
-  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'tv' ? .5 - tvFree() / 2 : p === 'home' ? .40 : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+  if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = upright();
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'tv' ? .5 - tvFree() / 2 : p === 'home' ? AWAY : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
 }
 function show(dt, now) {
-  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0]; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
+  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0], b = back(), cx = x - Math.cos(a) * b, cz = z + Math.sin(a) * b; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
   if (!turns()) grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
-  v.g.position.set(x, 0, z); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
+  v.g.position.set(cx, 0, cz); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
   v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; wave(v, now, 0, false, 2);
   eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
