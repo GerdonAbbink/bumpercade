@@ -804,7 +804,7 @@ const wall = mesh(box(.5, 1.3, 4.4), flat(0x2a1238), 0, 0, 0, scene); for (const
 const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, back: () => inRoom() ? 'room' : 'home', wore() { if (window.online) online.wore(); }, audio, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
 $('garB').onclick = () => { audio(); garage.open(); };
 // not in the Garage or a match: your style and looks may only change there when you do it
-if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'me', 'mp'].includes(page), shown() { showBank(); if (LK.fitWreck(store)) save(); if (page === 'me') drawBadges(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
+if (TEST || PAGES || location.hostname === LIVE) account = CartAccount({store, keep, test: TEST, el: $('acct'), idle: () => mode === 'menu' && page !== 'garage', bots: BOTS, calm: () => mode === 'menu' && ['home', 'set', 'me', 'mp'].includes(page), shown() { showBank(); showDaily(); if (LK.fitWreck(store)) save(); if (page === 'me') drawBadges(); if (page === 'garage') garage.again(); else if (mode === 'menu') dress(); }});
 // tells the band what the fight looks like
 function bandTick(live, me) {
   if (!band) return; const scene = live ? mode === 'paused' && !net ? 'pause' : 'play' : mode === 'paused' ? 'pause' : 'menu', on = scene !== 'menu', left = S.end ? 9 : S.carts.filter(c => c.lives > 0).length;

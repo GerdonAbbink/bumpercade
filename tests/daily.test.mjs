@@ -107,6 +107,14 @@ test('another task on the same day starts at zero, but is not paid twice', () =>
   const p = {daily: {d: day, n: 3, paid: true, hold: 0}}; assert.equal(D.state(p, at(day)).paid, true); assert.equal(D.parts(p, at(day)).pay, ''); assert.match(D.line(p, at(day)), /done$/); assert.equal(D.guestPay(p, at(day)), 0);
 });
 
+test('finished on another device or address: finished here too, and not to do again', () => {
+  const day = dayFor('spin'), now = at(day), s = storeOf(); D.saw(s, {carts: [{}]}, {k: 'spin', by: 0}, now);
+  assert.equal(D.finish(s, '2020-01-01', now), false, 'an answer about another day'); assert.equal(D.done(s, now), false);
+  assert.equal(D.finish(s, day, now), true); assert.equal(D.done(s, now), true); assert.equal(D.state(s, now).paid, true); assert.equal(D.guestPay(s, now), 0); assert.equal(s.style, 10);
+  assert.equal(D.finish(s, day, now), false);
+  const open = storeOf(); open.daily = {d: day, id: 'spin', n: 10, paid: false, hold: 0}; assert.equal(D.finish(open, day, now), false, 'finished here but not paid: the claim does that'); assert.equal(D.state(open, now).paid, false);
+});
+
 test('fake lag does not count, bot matches and online guests do', () => {
   assert.equal(D.counts(null, 0), true);
   assert.equal(D.counts(null, 100), false);

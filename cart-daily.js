@@ -1,4 +1,4 @@
-// Daily challenge: one task a day, the same for everybody. Progress stays on this device. Only numbers, no drawing.
+// Daily challenge: one task a day, the same for everybody. Progress stays on this device, but that you finished it is known by your account. Only numbers, no drawing.
 // Needs nothing. Loaded after cart-style.js. The Worker uses the same pool in server/daily.js.
 (function (root) {
   'use strict';
@@ -85,5 +85,10 @@
     s.paid = true; return payOf(t);
   }
   function mark(store, now = Date.now()) { state(store, now).paid = true; }
-  root.CartDaily = {MOST, POOL, utc, today, state, done, bump, counts, saw, hold, parts, line, guestPay, mark, payOf};
+  // your account says it is finished already, on another device or address: then it is finished here too. day: the day the Worker meant. True when that is new here
+  function finish(store, day, now = Date.now()) {
+    if (day !== utc(now) || done(store, now)) return false;
+    const s = state(store, now); s.n = today(now).need; s.paid = true; return true;
+  }
+  root.CartDaily = {MOST, POOL, utc, today, state, done, bump, counts, saw, hold, parts, line, guestPay, mark, finish, payOf};
 })(typeof window !== 'undefined' ? window : globalThis);
