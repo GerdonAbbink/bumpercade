@@ -205,14 +205,24 @@ test('LobbyDO keeps what each player got: a day limit, a guest limit, and no pay
   assert.equal((await l.claim('payuid0002', pay('aaaa', 700), false)).again, undefined);
 });
 
-test('daily pay needs POST, Origin, and the service account; preview without Lobby is 503', async () => {
+test('daily needs POST or GET, Origin, and the service account; preview without Lobby is 503', async () => {
   const miss = await mf.dispatchFetch(HOST + '/daily', {method: 'POST', headers: {'CF-Connecting-IP': '8.0.0.1'}});
   assert.equal(miss.status, 403);
-  const get = await mf.dispatchFetch(HOST + '/daily', {headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.2'}});
-  assert.equal(get.status, 405);
+  const put = await mf.dispatchFetch(HOST + '/daily', {method: 'PUT', headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.2'}});
+  assert.equal(put.status, 405);
+  const get = await mf.dispatchFetch(HOST + '/daily', {headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.4'}});
+  assert.equal(get.status, 503);
   const off = await mf.dispatchFetch(HOST + '/daily', {method: 'POST', headers: {Origin: PAGES, 'CF-Connecting-IP': '8.0.0.3', 'Content-Type': 'application/json'}, body: '{}'});
   assert.equal(off.status, 503);
   assert.equal((await off.json()).error, 'off');
+});
+
+test('LobbyDO knows if an account had the daily today, and asking does not use it up', async () => {
+  const ns = await mf.getDurableObjectNamespace('LOBBY'), l = ns.get(ns.idFromName('daily-test')), uid = 'dayuid0001', day = '2027-01-01';
+  assert.equal(await l.dailyDone(uid, day, false), false); assert.equal(await l.daily(uid, day, false), true);
+  assert.equal(await l.dailyDone(uid, day, false), true); assert.equal(await l.daily(uid, day, false), false);
+  assert.equal(await l.dailyDone(uid, '2027-01-02', false), false); assert.equal(await l.dailyDone(uid, day, true), false); assert.equal(await l.dailyDone('dayuid0002', day, false), false);
+  await l.undaily(uid, day, false); assert.equal(await l.dailyDone(uid, day, false), false);
 });
 
 test('LobbyDO rate limits host, join, and lobby calls per IP', async () => {

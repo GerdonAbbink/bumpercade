@@ -211,8 +211,8 @@
       } catch (e) {}
     }
     scrub();
-    setInterval(() => { run(); flush(); badges(); ask(); }, 2500);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && user) pull(); });
+    setInterval(() => { run(); flush(); badges(); askDay(); ask(); }, 2500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { dayFor = ''; pull(); } });
     addEventListener('online', () => { payLate = 0; if (user) pull(); });
     draw(); if (store.sync && !store.sync.off) load();
     // what the friends list needs. why: out (not signed in), nick (no nickname yet) or wait
@@ -244,6 +244,18 @@
       if (!user) return false;
       try { const d = await post('/daily', {}); if (d && (d.ok || d.error === 'already paid')) { pull(); return true; } } catch (e) {}
       return false;
+    }
+    // Did you finish today's challenge already, on another device or address? Asks after you sign in, on a new day, and when you come back to the page. Never pays
+    let dayFor = '', dayBusy = false, dayLate = 0;
+    async function askDay() {
+      const DY = root.CartDaily; if (dayBusy || !ready() || Date.now() < dayLate || DY.done(store)) return; // finished here: the claim does the rest
+      const uid = user.uid, key = uid + DY.utc(); if (dayFor === key) return; dayBusy = true;
+      try {
+        const d = await (await fetch(worker() + '/daily', {headers: {Authorization: 'Bearer ' + await user.getIdToken()}})).json();
+        if (!(d && d.ok)) dayLate = Date.now() + 120000;
+        else if (ready() && user.uid === uid) { dayFor = key; if (d.done && DY.finish(store, d.day)) { root.CartBadges.enter(store, uid); root.CartBadges.day(store, d.day); keep(); if (idle()) shown(); } }
+      } catch (e) { dayLate = Date.now() + 60000; }
+      dayBusy = false;
     }
     // badges: asks once after you sign in what the account has, and sends new ones. See cart-badges.js
     let badgeUid = '', badgeBusy = false, badgeLate = 0;

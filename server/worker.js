@@ -1,6 +1,6 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day. /nick looks up a nickname. /badges keeps the badges of an account.
+// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day (POST), or only says if you had it today (GET). /nick looks up a nickname. /badges keeps the badges of an account.
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {cap, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
@@ -118,15 +118,17 @@ async function award(request, env) {
 }
 
 // Signed-in daily reward. Date is the Worker's UTC day. Amount is today's pool pay, never what the client sent. Once per uid per day.
+// GET only asks: {done, day}. It never pays.
 async function dailyPay(request, env) {
-  if (request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
+  const ask = request.method === 'GET'; if (!ask && request.method !== 'POST') return json(request, {ok: false, error: 'method'}, 405);
   if (await limited(env, request, 'daily')) return json(request, {ok: false, error: 'slow down'}, 429);
   if (!saOf(env)) return json(request, {ok: false, off: true, error: 'off'}, 503);
   if (!lobbyOn(env)) return noRooms(request);
   const sa = saOf(env), uid = await verifyIdToken(bearer(request), sa.project_id || PROJECT);
   if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
-  const day = utcDay(), n = reward(); if (!n) return json(request, {ok: false, error: 'bad pay'}, 400);
-  const tryB = tryBank(request);
+  const day = utcDay(), tryB = tryBank(request);
+  if (ask) try { return json(request, {ok: true, done: await lobby(env).dailyDone(uid, day, tryB), day}); } catch (e) { return json(request, {ok: false, error: 'daily'}, 502); }
+  const n = reward(); if (!n) return json(request, {ok: false, error: 'bad pay'}, 400);
   try {
     const got = await lobby(env).daily(uid, day, tryB); if (!got) return json(request, {ok: false, error: 'already paid'}, 409);
     const token = await adminToken(env), col = tryB ? 'bumperTry' : 'bumper';
@@ -248,6 +250,7 @@ export class LobbyDO extends DurableObject {
     const k = 'd:' + (tryB ? 't:' : '') + uid + ':' + day; if (await this.ctx.storage.get(k)) return false;
     await this.ctx.storage.put(k, 1); return true;
   }
+  async dailyDone(uid, day, tryB) { return !!await this.ctx.storage.get('d:' + (tryB ? 't:' : '') + cleanUid(uid) + ':' + day); }
   async undaily(uid, day, tryB) {
     uid = cleanUid(uid); day = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''; if (!uid || !day) return;
     await this.ctx.storage.delete('d:' + (tryB ? 't:' : '') + uid + ':' + day);
