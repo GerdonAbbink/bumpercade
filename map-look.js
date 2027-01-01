@@ -168,9 +168,9 @@
       flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       // makes a map the first time it is shown, then keeps it
       show(id, ice = false) {
-        if (now) now.g.visible = false;
-        W = M.MAPS[id].span; if (!made[id]) { const g = new THREE.Group(); scene.add(g); into = g; made[id] = build[id](M.MAPS[id]); made[id].g = g; into = scene; }
-        now = made[id]; now.g.visible = true; freeze(id, ice); const [a, b, c, d, e] = now.light; air.color.set(a); air.groundColor.set(b); air.intensity = c; sun.color.set(d); sun.intensity = e; scene.fog.color.set(now.fog); lines.visible = !!marks; clear(); pen.length = 0;
+        W = M.MAPS[id].span;
+        if (!made[id]) { const g = new THREE.Group(); into = g; try { made[id] = build[id](M.MAPS[id]); } finally { into = scene; } made[id].g = g; scene.add(g); } // only a finished map goes in the scene: one that breaks halfway must not stay in the next one
+        if (now) now.g.visible = false; now = made[id]; now.g.visible = true; freeze(id, ice); const [a, b, c, d, e] = now.light; air.color.set(a); air.groundColor.set(b); air.intensity = c; sun.color.set(d); sun.intensity = e; scene.fog.color.set(now.fog); lines.visible = !!marks; clear(); pen.length = 0;
       },
       tick(S, dt, t, on) { pops(now.posts, dt); now.tick(S, dt, t); track(S, dt); hazF.opacity = .22 + .12 * Math.sin(t * 7); hubTick(S, dt, t, on); },
       // the post or brush at a spot was hit: pops it, and gives its color
