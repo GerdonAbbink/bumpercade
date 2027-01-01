@@ -11,13 +11,13 @@ const kill = (...tricks) => ({k: 'kill', id: 1, by: 0, tricks}), play = (store, 
 test('the game and the Worker know the same badges', () => { assert.deepEqual(B.IDS, IDS); assert.deepEqual(cleanBadges(['air', 'nope', 'air', 3, 'wreck']), ['wreck', 'air']); assert.deepEqual(cleanBadges('air'), []); });
 
 test('wrecks, tricks and side hits count, only your own', () => {
-  const s = {}; assert.deepEqual(play(s, [{k: 'kill', id: 0, by: 1, tricks: ['air']}, {k: 'kill', id: 2, by: 1, tricks: ['pin']}, {k: 'kill', id: 1, by: -1}]), []);
+  const s = {}; assert.deepEqual(play(s, [{k: 'kill', id: 0, by: 1, tricks: ['air']}, {k: 'kill', id: 2, by: 1, tricks: ['air']}, {k: 'kill', id: 1, by: -1}]), []);
   assert.deepEqual(play(s, [kill('air')]), ['wreck', 'air']); assert.deepEqual(play(s, [kill('air')]), []); // once
-  for (let i = 0; i < 9; i++) play(s, [kill('pin')]); assert.equal(B.at(s, 'pin'), 9); assert.deepEqual(play(s, [kill('pin')]), ['pin']);
+  const goal = id => ({k: 'goal', id, by: -1}); play(s, Array(9).fill(goal(1))); assert.equal(B.at(s, 'goal'), 0); play(s, Array(4).fill(goal(0))); assert.equal(B.at(s, 'goal'), 4); assert.deepEqual(play(s, [goal(0)]), ['goal']);
   const hit = flank => ({k: 'spin', id: 1, by: 0, flank}); play(s, Array(20).fill(hit('back'))); assert.equal(B.at(s, 'side'), 0); assert.deepEqual(play(s, Array(10).fill(hit('side'))), ['side']);
 });
 
-test('a tally that is paid twice in a match counts once', () => { const s = {}, t = B.tally(); B.saw(t, kill('pin')); B.commit(s, t); B.commit(s, t); assert.equal(B.at(s, 'pin'), 1); });
+test('a tally that is paid twice in a match counts once', () => { const s = {}, t = B.tally(); B.saw(t, {k: 'goal', id: 0, by: -1}); B.commit(s, t); B.commit(s, t); assert.equal(B.at(s, 'goal'), 1); });
 
 test('On fire needs 5 wrecks in one life, where a wreck pays x3', async () => {
   await import('../cart-style.js'); const S = globalThis.CartStyle; assert.equal(S.mult(B.LIFE), 3); assert.ok(S.mult(B.LIFE - 1) < 3);

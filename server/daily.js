@@ -1,7 +1,7 @@
 // Daily challenge: same pick for everybody on a UTC day, and the style it pays. No Cloudflare in here, so the tests can use it.
 export const MOST = 2000; // one daily never pays more than this
 export const POOL = [
-  {id: 'pin', say: 'Get 3 Pinball wrecks', need: 3, pay: 800, kind: 'trick', trick: 'pin'},
+  {id: 'even', say: 'Wreck a cart that wrecked you', need: 1, pay: 600, kind: 'trick', trick: 'back'},
   {id: 'king', say: 'Get 2 Kingslayer wrecks', need: 2, pay: 1000, kind: 'trick', trick: 'king'},
   {id: 'air', say: 'Get 3 Air mail wrecks', need: 3, pay: 800, kind: 'trick', trick: 'air'},
   {id: 'play', say: 'Finish 2 matches', need: 2, pay: 600, kind: 'play'},

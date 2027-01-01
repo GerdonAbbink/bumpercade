@@ -5,7 +5,7 @@
   const MOST = 2000;
   // kind ev: an event from the match, where who is the field that has to be you. flank: only from that side. sum: counts the n of the event
   const POOL = [
-    {id: 'pin', say: 'Get 3 Pinball wrecks', need: 3, pay: 800, kind: 'trick', trick: 'pin'},
+    {id: 'even', say: 'Wreck a cart that wrecked you', need: 1, pay: 600, kind: 'trick', trick: 'back'},
     {id: 'king', say: 'Get 2 Kingslayer wrecks', need: 2, pay: 1000, kind: 'trick', trick: 'king'},
     {id: 'air', say: 'Get 3 Air mail wrecks', need: 3, pay: 800, kind: 'trick', trick: 'air'},
     {id: 'play', say: 'Finish 2 matches', need: 2, pay: 600, kind: 'play'},
