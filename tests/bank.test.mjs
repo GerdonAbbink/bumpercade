@@ -8,7 +8,7 @@ const L = globalThis.CartLooks;
 const r = readFileSync(new URL('../server/bumper.rules', import.meta.url), 'utf8');
 
 test('the rules only let the game spend, with the things and prices of the Garage', () => {
-  assert.ok(r.includes('d.style == oldS - bumperSpent(oldO, d.own) + bumperRefund(oldO, d.own)'));
+  assert.ok(r.includes('d.style <= most && d.style >= most - spent') && r.includes('let most = oldS + bumperRefund(oldO, d.own) - spent'));
   const at = r.indexOf('function bumperReal'), real = r.slice(at, r.indexOf('// The game can only spend', at)), sums = r.slice(0, r.indexOf('function bumperSpent'));
   for (const s of L.SLOTS) if (s !== 'wreck') {
     assert.ok(real.includes(`neu.get('${s}', []).removeAll(old.get('${s}', [])).hasOnly([${L.ITEMS[s].map(i => `'${i.id}'`).join(', ')}])`), s);
