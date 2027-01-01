@@ -133,6 +133,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 /* match end */
 #menu[data-page=end]{background:#070712c4}#end{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:stretch}
 #endL{display:flex;flex-direction:column;gap:8px}#endL p{margin:0;font-size:17px;color:#c9cfeb}#endPay{color:var(--l)!important;font-weight:700;font-size:30px!important;line-height:1.1}
+#endX{display:grid;gap:2px;font-size:17px;line-height:1.25;font-weight:700}#endX[hidden]{display:none}#endX div{display:flex;justify-content:space-between;gap:12px;max-width:400px}#endX b{color:var(--l);white-space:nowrap}
 #endNew{display:grid;justify-items:start;gap:2px;color:var(--ink)!important;font-weight:700}#endNew span{display:inline-flex;align-items:center;gap:5px;color:var(--l)}#endNew svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #endB{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding-top:12px}#endB #endNote{grid-column:1/-1}#endB .b{min-height:68px}#again{font-size:22px}
 #tab{border-collapse:collapse;width:100%;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#tab td,#tab th{padding:0 12px;height:46px;text-align:right;border-bottom:1px solid #ffffff17}#tab tr:last-child td{border:0}#tab th{height:34px;font-weight:500;font-size:14px;color:var(--mut)}#tab :is(td,th):first-child{width:36px;text-align:left}#tab :is(td,th):nth-child(2){text-align:left}#tab .me td{background:#123244}#tab.many{font-size:16px}#tab.many td{height:34px}#tab.many th{height:26px}
@@ -152,7 +153,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 #pick .two{display:block;overflow:auto}#pick .two>div{overflow:visible}#pick .two .cap{display:none}#pick:not([data-tab=more]) .two .cap,#pick:not([data-tab=mode]) #inModes,#pick:not([data-tab=map]) #inMaps,#pick:not([data-tab=more]) :is(#inSkill,#inLaps,#inGolds){display:none}#pick[data-tab=more] .two .cap{display:block}#pick :is(#inLaps,#inGolds){margin-top:6px}#pick #inSkill{margin-top:0}#pick #modes button{flex:1 0 18%}#pick #maps button{flex:1 0 30%}
 #set{gap:4px}.opt{min-height:44px}
 #stop>div{grid-template-columns:1fr 1fr;gap:8px}#stop>div>:is(h1,p,#resume){grid-column:1/-1}#stop #exit{grid-column:1/-1}#stop h1{font-size:26px}
-#menu[data-page=end]{grid-template-rows:minmax(0,1fr);overflow:hidden}#end{height:100%;grid-template-rows:minmax(0,1fr);gap:16px}#end>*{min-height:0;overflow:auto}#end .box{padding:2px 12px}#endL{gap:4px}#endL h1{font-size:28px}#endL p{font-size:14px;line-height:1.25}#endPay{font-size:24px!important}#endNew svg{width:20px;height:20px}#endB{padding-top:4px;gap:8px}#endB .b{min-height:48px}#again{font-size:18px}#tab,#tab.many{font-size:14px}#tab :is(td,th),#tab.many :is(td,th){height:min(38px,calc((100dvh - 42px - var(--st) - var(--sb)) / 9));padding:0 6px}#tab td:nth-child(2){width:99%;max-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#menu[data-page=end]{grid-template-rows:minmax(0,1fr);overflow:hidden}#end{height:100%;grid-template-rows:minmax(0,1fr);gap:16px}#end>*{min-height:0;overflow:auto}#end .box{padding:2px 12px}#endL{gap:4px}#endL h1{font-size:28px}#endL p{font-size:14px;line-height:1.25}#endPay{font-size:24px!important}#endX{font-size:14px;gap:0}#endNew svg{width:20px;height:20px}#endB{padding-top:4px;gap:8px}#endB .b{min-height:48px}#again{font-size:18px}#tab,#tab.many{font-size:14px}#tab :is(td,th),#tab.many :is(td,th){height:min(38px,calc((100dvh - 42px - var(--st) - var(--sb)) / 9));padding:0 6px}#tab td:nth-child(2){width:99%;max-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 <div id="menu" data-page="home">
 <section class="page" id="home"><div id="bank"></div><h1>Bumper<em>Cade</em></h1><p id="lead" role="alert" hidden></p>
@@ -178,7 +179,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 
 <section class="page" id="stop"><div><h1 id="stopT">Paused</h1><p id="stopN" hidden>Others play on while you are here.</p><button class="b go" id="resume">Resume</button><button class="b" id="restart">Restart</button><button class="b" id="stopSet">Settings</button><button class="b" id="exit">Exit</button></div><div class="box" id="stopRoom" hidden></div></section>
 
-<section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><p id="endNew" hidden></p><div id="endP" hidden><canvas></canvas><div></div></div><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
+<section class="page" id="end"><div id="endL"><h1 id="endT"></h1><p id="endPay" hidden></p><div id="endX" hidden></div><p id="endNew" hidden></p><div id="endP" hidden><canvas></canvas><div></div></div><p id="endS"></p><div id="endB"><p id="endNote" hidden></p><button class="b go" id="again">One more round</button><button class="b" id="endM">Menu</button></div></div><div class="box"><table id="tab"></table></div></section>
 </div>
 
 <div id="film" hidden><b>Wreck cam</b><p id="filmT"></p><span id="filmS"></span></div>
@@ -408,7 +409,7 @@ function regroup() {
   if (net) S = net.S; S.carts.forEach((c, i) => { const v = V[i]; if (v.px === c.x && v.pz === c.z) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; if (!i) inp.aim = yaw = c.head; FX.spawn(v); }); board(); sfx.run([0, 2], 72, .07, .1, 'triangle', .16);
 }
 const teamP = TM.panel($('teams'), {css: sideCss, live: () => mode === 'play' && choosing(), choose});
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, won: false, did: BG.tally()}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; cdAt = performance.now(); chosen = undefined; teamP.hide(); lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, won: false, daily: null, did: BG.tally()}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; cdAt = performance.now(); chosen = undefined; teamP.hide(); lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (tvOn() || mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
@@ -423,7 +424,7 @@ async function claimDaily() {
     else { const n = DY.guestPay(store); if (n) { store.style = ST.bank(store.style) + n; save(); showBank(); showDaily(); small(`Daily +${n}`); } }
   } finally { dailyBusy = false; }
 }
-function noteDaily() { if (DY.done(store)) BG.day(store, DY.state(store).d); save(); showDaily(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); }
+function noteDaily() { if (DY.done(store)) { const t = DY.today(); stat.daily = {say: t.say, pay: DY.payOf(t)}; BG.day(store, DY.state(store).d); } save(); showDaily(); if (DY.done(store) && !DY.state(store).paid) claimDaily(); }
 // open a page of the menu: home, pick (customize), set, me (profile), stop (match menu), end, mp and room (both in cart-online.js)
 function go(p) {
   if (page === 'garage' && p !== page) garage.close();
@@ -466,7 +467,8 @@ function finish() {
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, out = c => E.mode === 'race' && !CartModes.done(E, c), pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : out(me) ? 'You did not finish' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
   $('endP').hidden = E.mode !== 'paint'; if (E.mode === 'paint') { ML.photo($('endP').firstChild, E); $('endP').lastChild.innerHTML = [me.team, 1 - me.team].map((t, i) => `<span style="color:${sideCss(t)}">${ML.part(E, t)}<small>${i ? 'Them' : 'You'}</small></span>`).join(''); }
-  const got = stat.paid + stat.bet; $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
+  const more = DAY.extras(stat.paid, Math.min(ST.MOST, Math.floor(me.style) || 0), stat.daily); $('endX').hidden = !more.length; $('endX').innerHTML = more.map(x => `<div><span>${x.say}</span><b>+${ST.show(x.n)}</b></div>`).join(''); // where extra style came from
+  const got = stat.paid + stat.bet + (stat.daily ? stat.daily.pay : 0); $('endPay').hidden = !got; $('endPay').textContent = `+${ST.show(got)} style`;
   const badges = BG.news(store); $('endNew').hidden = !badges.length; if (badges.length) { $('endNew').innerHTML = `New ${badges.length > 1 ? 'badges' : 'badge'}:` + badges.map(BG.find).map(b => `<span><svg viewBox="0 0 24 24" aria-hidden="true">${b.svg}</svg>${b.name}</span>`).join(''); save(); }
   const why = own ? ML.why(E, NAMES) : C.MODES[E.mode].teams ? `${C.teamKills(E, me.team)} against ${C.teamKills(E, 1 - me.team)} wrecks.` : win ? E.end ? 'Most wrecks of all.' : 'Last cart standing.' : E.over ? `${top} won.` : '';
   $('endS').textContent = [why, me.best ? `Best life: ${me.best} ${me.best > 1 ? 'wrecks' : 'wreck'}, x${ST.mult(me.best)}.` : '', bet.slip.words(NAMES)].filter(Boolean).join(' '); $('tab').innerHTML = `<tr><th></th><th>Cart</th>${pts ? `<th>${pts}</th>` : ''}<th>Wrecks</th><th>Style</th></tr>` + l.map((c, i) => `<tr class="${c.id ? '' : 'me'}"><td>${C.MODES[E.mode].teams ? '' : out(c) ? '-' : c.place || i + 1}</td><td style="color:${css(c.id)}"></td>${pts ? `<td>${ML.count(E, c)}${E.mode === 'crown' ? ' s' : ''}</td>` : ''}<td>${c.kills}</td><td>${ST.show(c.style)}</td></tr>`).join('');
