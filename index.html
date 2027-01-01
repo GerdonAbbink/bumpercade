@@ -396,7 +396,7 @@ function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (choosing()) { if (locked) document.exitPointerLock(); } else if (!tvOn()) lock(); inp.ram = false; mode = 'play'; } // while you pick a team the mouse is free, also when you come from a practice round
 /* ---------- picking a team, before a match starts ---------- */
 // cd: seconds until the start. In a room it is real time, so that a slow phone starts together with the others
-const choosing = () => cd > 0 && !!C.MODES[S.mode].teams && !tvOn() && !(net instanceof CartNet.Practice); let chosen; // chosen: your team against bots; in a room online.team knows it
+const choosing = () => cd > TM.SOON && !!C.MODES[S.mode].teams && !tvOn() && !(net instanceof CartNet.Practice); let chosen; // chosen: your team against bots; in a room online.team knows it
 function choose(t) {
   if (mode !== 'play' || !choosing()) return; if (net) { online.choose(t); return; }
   if (chosen === t || !C.pick(S, 0, t)) return; chosen = t; regroup(); hurry(TM.SOON);
@@ -686,11 +686,11 @@ const eye = new THREE.Vector3(), look = new THREE.Vector3();
 function frame(dt, now) {
   const live = mode === 'play' || !!net && mode === 'paused'; let run = live || !!film || mode === 'menu' && page === 'end';
   if (live) {
-    if (S.carts[0].lives) turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
+    if (S.carts[0].lives && !choosing()) turn(((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0)) * 2.6 * dt);
     // the camera drifts in behind the cart when nobody is moving it
     inp.look = Math.max(0, inp.look - dt); const at = S.carts[0].lives || rest ? 0 : bet.slip.watch(S); if (at !== seat) { seat = at; inp.aim = S.carts[at].head; } const m = S.carts[seat], q = C.wrap(m.head - inp.aim); if (!inp.look && m.alive && m.spinT <= 0 && Math.hypot(m.vx, m.vz) > 3 && Math.abs(q) < 2.4) inp.aim += q * Math.min(1, dt * 1.5);
-    if (cd > 0) { const at = performance.now(); cd -= net ? (at - cdAt) / 1000 : dt; cdAt = at;  run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { if (C.MODES[S.mode].teams && tvOn() && n > 3) say('Pick your team', 'On your own phone', '#fff', 1.2, true); else if (!choosing()) say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1.2, true); if (n <= 3) sfx.count(n); } else { teamP.hide(); say('Go', C.MODES[S.mode].teams && !tvOn() ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}` : '', '#d9ff00', C.MODES[S.mode].teams ? 1.2 : .6, true); if (!touch && !tvOn()) lock(); if (band) band.go(); } } }
-    if (choosing()) { const o = net ? online.team : {mine: chosen, half: 0, seats: new Map([[0, chosen !== undefined]])}; teamP.show({mine: o.mine, half: o.half, goal: C.MODES[S.mode].goal, teams: TM.teams(S, NAMES, o.seats)}, cd); }; $('hud').classList.toggle('choose', choosing());
+    if (cd > 0) { const at = performance.now(); cd -= net ? (at - cdAt) / 1000 : dt; cdAt = at;  run = false; inp.ram = false; const n = Math.ceil(cd); if (n !== lastN) { lastN = n; if (n > 0) { if (C.MODES[S.mode].teams && tvOn() && n > 3) say('Pick your team', 'On your own phone', '#fff', 1.2, true); else if (!choosing()) say(n, S.mode === 'infect' && S.carts[0].team ? 'You hunt. Leave only one clean' : (C.MODES[S.mode].teams ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}. ` : '') + C.MODES[S.mode].goal, '#fff', 1.2, true); if (n <= 3) sfx.count(n); if (n === TM.SOON && mode === 'play' && !touch && !tvOn()) lock(); } else { say('Go', C.MODES[S.mode].teams && !tvOn() ? `You are ${CartModes.TEAMS[S.carts[0].team].toLowerCase()}` : '', '#d9ff00', C.MODES[S.mode].teams ? 1.2 : .6, true); if (!touch && !tvOn()) lock(); if (band) band.go(); } } }
+    if (choosing()) { const o = net ? online.team : {mine: chosen, half: 0, seats: new Map([[0, chosen !== undefined]])}; teamP.show({mine: o.mine, half: o.half, goal: C.MODES[S.mode].goal, teams: TM.teams(S, NAMES, o.seats)}, cd - TM.SOON); } else teamP.hide(); $('hud').classList.toggle('choose', choosing());
     if (rest) ahead(100);
     if (endT && (endT -= dt) <= 0) { if (tvOn() || !startFilm()) finish(); return; }
   } else if (film) { film.age += dt; dt *= CartWreck.speed((film.i - film.at) * C.DT); } // effects slow down too

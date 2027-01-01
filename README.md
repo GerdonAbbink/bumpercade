@@ -23,7 +23,7 @@ You always have 3 ram charges. Fire them right after each other, or save them. A
 
 - **Last standing:** 3 lives, the ring closes, last cart wins. Outside the ring you have 3 seconds to get back.
 - **Free-for-all:** 3 minutes, endless lives, most wrecks wins. The ring closes in the last 30 seconds.
-- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Pick your team, blue or pink, when the match starts: you have 10 seconds. No pick gives you a random team. When everybody has picked, it starts after 3 seconds. Once the match runs, teams are fixed. Bots fill the empty seats.
+- **Teams:** the same, 3 against 3. Ramming a teammate pushes, but does not spin. Pick your team, blue or pink, before the match: you have 10 seconds, or less when everybody has picked. Then it counts down from 3. No pick gives you a random team. When everybody has picked, it starts after 3 seconds. Once the match runs, teams are fixed. Bots fill the empty seats.
 - **Crown:** hold the crown for 45 seconds. Get rammed and it falls, for anyone to take. After 3 minutes the longest holder wins.
 - **Tag Bomb:** one cart has a ticking bomb and drives a bit faster. Ram someone to pass it. When it goes off, or the cart that has it gets wrecked, that cart loses one of its 3 lives. Any other wreck costs nothing. Last cart wins.
 - **Infected:** one minute, one green hunter. Every cart that gets wrecked becomes a hunter too. Stay clean until the end, or be the last clean one, and you win. The first hunter wins too if only one is left clean.
@@ -176,7 +176,7 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 - `cart-fun.js`: prize tickets and the other map ideas. `cart-fun-look.js`: how they look.
 - `cart-power.js`: the power-ups. `cart-power-look.js`: how they are drawn.
 - `cart-rules.js`: the bounty, and the extra rules of a room. `cart-bounty-look.js`: the pink crown.
-- `cart-teams.js`: picking a team in the 10 seconds before a match.
+- `cart-teams.js`: picking a team in the 10 seconds before the countdown.
 - `cart-modes.js`: the list of modes, and the rules of Crown, Tag Bomb, Infected, Gold Rush, Capture the Flag and Bumper Ball. `cart-mode-look.js`: the crown, the bomb, the coins, the flags, the big ball, the arrow, and their words on the screen.
 - `cart-style.js`: what you earn by ramming, and the tricks. The host counts it in online matches.
 - `cart-look.js`: how a cart leans in corners. Only a look, the rules never read it.
