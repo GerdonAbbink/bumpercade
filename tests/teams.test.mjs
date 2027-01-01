@@ -65,3 +65,8 @@ test('Bumper Ball: the last cart of a team starts at its goal, also after a pick
   const M = globalThis.CartModes, h = new N.Host({n: 8, mode: 'ball', side: 0}, () => {}); for (let p = 1; p < 8; p++) h.seat(p); const S = h.S, last = p => h.seats.get(p).cart === 7, who = [1, 2, 3, 4, 5, 6, 7].find(last);
   assert.ok(h.pick(who, 1 - S.carts[7].team)); for (const t of [0, 1]) { const l = S.carts.filter(c => c.team === t), k = M.keeper(S, t), [x, z] = globalThis.CartMaps.MAPS[S.map].bases[t], d = c => Math.hypot(c.x - x, c.z - z); assert.equal(l.length, 4); assert.ok(l.every(c => d(k) <= d(c) + 1e-6)); }
 });
+
+test('while you pick a team the mouse is free and does not turn the view', () => {
+  const page = read('index.html'); assert.match(page, /!touch && !choosing\(\) && [^;]*turn\(e\.movementX/); assert.match(page, /if \(choosing\(\)\) \{ if \(locked\) document\.exitPointerLock\(\); \} else if \(!tvOn\(\)\) lock\(\)/);
+  assert.match(page, /say\('Go'[^;]*; if \(!touch && !tvOn\(\)\) lock\(\)/); // and it is caught at the start
+});
