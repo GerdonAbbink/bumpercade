@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const C = root.CartSim, REST = {mx: 0, mz: 0, ram: false};
-  const VERSION = 26; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 18: Bumper Ball (17 is for the race with slipstream). 19: you pick your team at the start. 20: wider race tracks, the slipstream, the boxing glove and turbo. 21: the gold spot with glove, shockwave and golden ram, no wrecking ball. 22: no train, clean jumps or snowball in a race. 23: Paint, with 10 carts. 24: lock gates on Canal Works. 25: the Roller and the Paint bomb
+  const VERSION = 27; // goes up when the messages change; a host and a guest need the same one. 14: TV rooms (TV is not a cart, manager phone, 9 connections). 16: four bigger maps. 18: Bumper Ball (17 is for the race with slipstream). 19: you pick your team at the start. 20: wider race tracks, the slipstream, the boxing glove and turbo. 21: the gold spot with glove, shockwave and golden ram, no wrecking ball. 22: no train, clean jumps or snowball in a race. 23: Paint, with 10 carts. 24: lock gates on Canal Works. 25: the Roller and the Paint bomb. 27: the turbo drives by itself
   const F = ['x', 'z', 'vx', 'vz', 'head']; // sent as they are
   // sent in two bytes, as whole steps of 1/n, so that 8 carts fit in one packet of the internet: a lost packet is then a lost message, never two
   const W = Object.entries({1000: ['spinT', 'spinDir', 'immT', 'ramT', 'ramCd', 'prot', 'out', 'byT', 'respT', 'turn', 'boostT', 'chargeT', 'heavyT', 'oilT', 'gloveT', 'shockT', 'hold', 'jumpT', 'beatT'], 30000: ['mx', 'mz'], 500: ['y', 'vy']}).flatMap(([n, l]) => l.map(k => [k, +n]));

@@ -344,7 +344,7 @@
     const t = Math.max(2.4, Math.min(g.len - 2.6, l(c) + (l(n) - l(c)) * a / (a + b) + (c.id % 3 - 1) * 1.2)), to = {x: g.ax + ux * t, z: g.az + uz * t}, d = far(to, c);
     for (const it of S.items) { const e = far(it, c); if (e < d && e > .5 && root.CartPower.up(S, it) && ((it.x - c.x) * (to.x - c.x) + (it.z - c.z) * (to.z - c.z)) / e / d > .85) return it; }
     const o = no === c.pts && !c.air && lead(S, c); // somebody just ahead: stay behind it until the slipstream is full, then go past on the side with the most room
-    if (o && d > 4) { const at = l(o), side = c.slingT > 0 ? at > g.len / 2 ? -3.4 : 3.4 : 0, q = Math.max(2, Math.min(g.len - 2, at + side)) - at; return {x: o.x + ux * q, z: o.z + uz * q}; }
+    if (o && d > 4) { const at = l(o), side = c.slingT > 0 || c.turboT > 0 ? at > g.len / 2 ? -3.4 : 3.4 : 0, q = Math.max(2, Math.min(g.len - 2, at + side)) - at; return {x: o.x + ux * q, z: o.z + uz * q}; }
     return root.CartMaps.MAPS[S.map].road ? to : around(S, c, to);
   }
 

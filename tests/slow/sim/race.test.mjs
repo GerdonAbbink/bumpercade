@@ -229,6 +229,16 @@ test('turbo is much faster than gas alone, ends by itself, and reaches a guest',
   const run = t => { const {a, go} = chase(30); a.turboT = t; go(150); return a; }, x = run(0), y = run(2); assert.ok(y.x > x.x + 9, `${y.x} ${x.x}`); assert.equal(y.turboT, 0);
   const H = make({map: 'toys'}), T = make({map: 'toys'}); H.carts[1].turboT = 3.5; N.readState(new DataView(N.packState(H, 1)), T, 0); assert.equal(T.carts[1].turboT, 3.5);
 });
+test('with turbo the cart drives itself around every track, whatever the player does, and then the player has the wheel again', () => {
+  for (const map of TRACKS) { const L = CartMaps.MAPS[map].track.gates.length; for (let g = 0; g < L; g++) for (const I of [N.REST, {mx: -1, mz: 0, ram: false}]) {
+    const S = make({map, n: 2, seed: g + 1}), [c, o] = S.carts, q = G.gate(S, g); o.alive = false; o.respT = 1e9; Object.assign(c, {pts: L + g, x: q.x - q.dx * 3, z: q.z - q.dz * 3, vx: q.dx * 9, vz: q.dz * 9, head: Math.atan2(q.dx, q.dz), turboT: 3.5});
+    for (let i = 0; i < 212; i++) C.step(S, {0: I}); assert.ok(c.alive && c.pts >= L + g + 2, `${map} gate ${g}: ${c.pts - L - g}`); assert.equal(c.turboT, 0); C.step(S, {0: I}); assert.equal(c.mx, I.mx); assert.equal(c.mz, I.mz);
+  } }
+});
+test('a guest drives its turbo the same way as the host', () => {
+  const p = new N.Practice({n: 5, mode: 'race', map: 'toys', seed: 3}, 100, {loss: 0, jitter: 0}), h = p.host.S.carts[1]; for (let i = 0; i < 60; i++) { p.pull(); p.step(N.REST); }
+  h.turboT = 3.5; p.log = {err: [], hits: [], real: []}; for (let i = 0; i < 180; i++) { p.pull(); if (i === 20) p.log.err.length = 0; p.step(N.REST); } const own = p.log.err.filter((_, i) => i % 5 === 0).sort((a, b) => a - b); assert.ok(own[own.length * .9 | 0] < .5, `${own[own.length * .9 | 0]}`);
+});
 test('everybody but the first can get turbo, and it is less likely the more you are in front', () => {
   const S = make({map: 'toys', n: 5}); S.carts.forEach((c, i) => Object.assign(c, {pts: 12 - i, x: i * 5 - 10, z: 34})); const l = S.carts.map(c => { let n = 0; for (let i = 0; i < 4000; i++) if (P.roll(S, c) === 'turbo') n++; return n; });
   assert.equal(l[0], 0); for (let i = 1; i < 5; i++) assert.ok(l[i] > l[i - 1], l.join());
