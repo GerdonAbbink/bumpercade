@@ -1,7 +1,7 @@
 // Badges of an account: bumperBadges/<uid>, and bumperTryBadges/<uid> for test addresses. Only the Worker writes there: no rule names
 // these places, so the game itself can not reach them. The Worker does not see the match, so it can not know if a badge was really earned.
 // A badge pays nothing, so a fake one only fools its owner.
-export const IDS = ['wreck', 'win', 'fire', 'air', 'pin', 'all', 'team', 'daily', 'side', 'paint']; // the same as in cart-badges.js
+export const IDS = ['wreck', 'win', 'fire', 'air', 'goal', 'all', 'team', 'daily', 'side', 'paint']; // the same as in cart-badges.js
 export const cleanBadges = l => IDS.filter(id => Array.isArray(l) && l.includes(id));
 
 // Adds badges, each one once, also when two devices do it at the same moment. Nothing ever takes one away. Gives all the account has

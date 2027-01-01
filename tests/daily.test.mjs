@@ -38,17 +38,23 @@ test('the pool has 30 challenges, and the game and the Worker pick the same one'
   assert.equal(cleanDay('2026-12-29'), '2026-12-29'); assert.equal(cleanDay('29-12-2026'), '');
 });
 
-test('progress counts Pinball wrecks, and a new UTC day starts again', () => {
-  const day = dayFor('pin'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
-  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
-  D.saw(s, S, {k: 'kill', by: 1, tricks: ['pin']}, at(day));
+test('progress counts wrecks with a trick, and a new UTC day starts again', () => {
+  const day = dayFor('air'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['air']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 1, tricks: ['air']}, at(day));
   D.saw(s, S, {k: 'kill', by: 0, tricks: []}, at(day));
   assert.equal(D.state(s, at(day)).n, 1); assert.match(D.line(s, at(day)), /1\/3/);
-  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
-  D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['air']}, at(day));
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['air']}, at(day));
   assert.equal(D.done(s, at(day)), true);
   const next = utcDay(at(day) + 86400000);
   assert.equal(D.state(s, at(next)).n, 0); assert.equal(D.state(s, at(next)).paid, false);
+});
+
+test('getting even counts a wreck on the cart that wrecked you', () => {
+  const now = at(dayFor('even')), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
+  D.saw(s, S, {k: 'kill', by: 0, tricks: []}, now); D.saw(s, S, {k: 'kill', by: 1, tricks: ['back']}, now); assert.equal(D.done(s, now), false);
+  D.saw(s, S, {k: 'kill', by: 0, tricks: ['back']}, now); assert.equal(D.done(s, now), true);
 });
 
 test('crown hold, a Race win, flags, power-ups and Ice Rink wins each count', () => {
@@ -111,8 +117,8 @@ test('fake lag does not count, bot matches and online guests do', () => {
 });
 
 test('a guest gets local style once; a signed-in claim is not this path', () => {
-  const day = dayFor('pin'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
-  for (let i = 0; i < 3; i++) D.saw(s, S, {k: 'kill', by: 0, tricks: ['pin']}, at(day));
+  const day = dayFor('air'), s = storeOf(), S = {mode: 'ffa', map: 'fair', carts: [{place: 0}]};
+  for (let i = 0; i < 3; i++) D.saw(s, S, {k: 'kill', by: 0, tricks: ['air']}, at(day));
   const n = D.guestPay(s, at(day)); assert.equal(n, pick(day).pay); assert.equal(D.state(s, at(day)).paid, true);
   assert.equal(D.guestPay(s, at(day)), 0);
   const page = read('index.html'), acct = read('cart-account.js'), wrk = read('server/worker.js');
