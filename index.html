@@ -721,7 +721,7 @@ function frame(dt, now) {
 const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -18.1, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
-const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => calm ? 0 : .45; // radians per pixel, fastest spin, how quick it slows down
+const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => .45; // radians per pixel, fastest spin, how quick it slows down. It is slow, so it also turns with less motion (Windows with its animations off asks for that by itself)
 let spinA = 0, spinV = idle(), grab = null; const turns = () => page === 'home' || page === 'garage';
 $('menu').addEventListener('pointerdown', e => { if (!turns() || grab || e.button || e.target.closest('button,#garR,#garBar')) return; grab = {id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0}; try { $('menu').setPointerCapture(e.pointerId); } catch (x) {} });
 $('menu').addEventListener('pointermove', e => {
@@ -731,18 +731,26 @@ $('menu').addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) $('menu').addEventListener(n, e => { if (!grab || e.pointerId !== grab.id) return; spinV = e.timeStamp - grab.t > 80 ? 0 : C.clamp(grab.v, -SWIPE.most, SWIPE.most); grab = null; }); // held still first: no spin
 // moves the picture so that the cart stands free of what is on the page: beside the buttons at home, in the window of the garage
 let tvCam = null, tvShot = ''; const tvFree = () => Math.max(.2, (1 - Math.min(460 / innerWidth, .48)) / 2); // the part of the TV lobby left of the list, which is #tvBox in cart-online.js. The map takes a bit more than that, else it is small
-// at home the map sits further left than the cart: AWAY is how far the picture moves, BACK how much of that the cart gets back (both in parts of the screen width)
-const AWAY = .40, BACK = .17, upright = () => innerWidth <= 640 && innerHeight > innerWidth, back = () => page !== 'home' || upright() ? 0 : 2 * BACK * Math.hypot(5.6, 1.35) * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; // in units, at the distance of the cart
+// at home the map sits further left than the cart: AWAY is how far the picture moves, BACK how much of that the cart gets back (both in parts of the screen width).
+// the camera there looks level, not down, so that nothing leans: DOWN moves the picture up instead
+const AWAY = .40, BACK = .17, DOWN = 1.35 / 5.6, upright = () => innerWidth <= 640 && innerHeight > innerWidth, half = () => Math.tan(cam.fov * Math.PI / 360), back = () => page !== 'home' || upright() ? 0 : 2 * BACK * 5.6 * half() * cam.aspect; // in units, at the distance of the cart
 function aside(p) {
+  if (p !== 'home') V[0].g.matrixAutoUpdate = true; // see straight()
   if (beside === p) return; beside = p; const w = innerWidth, h = innerHeight, slim = upright();
-  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'tv' ? .5 - tvFree() / 2 : p === 'home' ? AWAY : .27), p === 'home' || p === 'tv' ? 0 : h * .03, w, h); cam.updateProjectionMatrix();
+  if (!p) cam.clearViewOffset(); else if (slim) cam.setViewOffset(w, h, 0, h * .22, w, h); else cam.setViewOffset(w, h, w * (p === 'tv' ? .5 - tvFree() / 2 : p === 'home' ? AWAY : .27), p === 'tv' ? 0 : p === 'home' ? h * DOWN / 2 / half() : h * .03, w, h); cam.updateProjectionMatrix();
+}
+// a thing beside the middle of the lens looks pulled askew. This leans the cart the other way, so that you see it as if the camera stood right before it, without turning the camera or the map
+const lean = new THREE.Matrix4();
+function straight(g, a, b) {
+  g.matrixAutoUpdate = !b; if (!b) return; const k = b / 5.6, s = Math.sin(a), c = Math.cos(a), {x, y, z} = g.position;
+  lean.set(1 - k * c * s, 0, -k * c * c, 0, 0, 1, 0, 0, k * s * s, 0, 1 + k * s * c, 0, 0, 0, 0, 1); g.updateMatrix(); g.matrix.setPosition(0, 0, 0).premultiply(lean).setPosition(x, y, z); g.matrixWorldNeedsUpdate = true;
 }
 function show(dt, now) {
-  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0], b = back(), cx = x - Math.cos(a) * b, cz = z + Math.sin(a) * b; V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
+  S.t += dt; const [x, z, a] = SPOT[S.map], v = V[0], b = back(); V.forEach((o, i) => { o.g.visible = !i; if (i) FX.trail(o, dt, false); }); v.tint(LK.find('color', v.look.color).hex); // the clock runs, so the map moves behind it
   if (!turns()) grab = null; if (!grab) { spinV += (idle() - spinV) * (1 - Math.exp(-dt * SWIPE.calm)); spinA += spinV * dt; }
-  v.g.position.set(cx, 0, cz); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
+  v.g.position.set(x - Math.cos(a) * b, 0, z + Math.sin(a) * b); v.body.rotation.set(0, a + Math.PI + .6 + spinA, 0); v.gun.rotation.set(0, v.body.rotation.y, 0); v.body.scale.set(1, 1, 1); v.body.position.y = v.gun.position.y = 0; v.lean.a = v.lean.v = 0;
   v.sh.visible = true; v.shM.color.set(0xffffff); v.halo.material.opacity = .3; v.halo.scale.setScalar(1); v.stars.visible = v.guard.visible = false; wave(v, now, 0, false, 2);
-  eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); cam.position.copy(eye); cam.lookAt(look); shake = 0;
+  eye.set(x - Math.sin(a) * 5.6, 2.8, z - Math.cos(a) * 5.6); look.set(x, page === 'home' && !upright() ? 2.8 : 1.45, z); if (page === 'garage') garage.demo(dt, v, x, z, a); FX.pose(v, dt); if (page !== 'garage') FX.trail(v, dt, false); straight(v.g, a, b); cam.position.copy(eye); cam.lookAt(look); shake = 0;
 }
 const wall = mesh(box(.5, 1.3, 4.4), flat(0x2a1238), 0, 0, 0, scene); for (const y of [-.35, .05, .45]) mesh(box(.62, .16, 4.5), glow(0xff3355), 0, y, 0, wall); // the red wall in the show of a horn
 const garage = CartGarage({menu: $('menu'), store, save, go, dress, FX, V, eye, look, back: () => inRoom() ? 'room' : 'home', wore() { if (window.online) online.wore(); }, calm: () => calm, audio, cheer, tone, wall, hit: () => sfx.hit(0, .6), wreck(l) { if (LK.fullSet(l)) BIT.wreck(.6); else sfx.wreck(.6); HORN[l.horn](1); }});
