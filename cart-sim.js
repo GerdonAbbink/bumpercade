@@ -62,7 +62,7 @@
     S.ev.push({k: 'over', id: S.winner, pts: STYLE.win(S)});
   }
   function put(S, c, p) {
-    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0, draftT: 0, slingT: 0});
+    Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', oilAt: -9, slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0, draftT: 0, slingT: 0});
     STYLE.life(c); POWER.life(c); HIGH.life(c); if (MAPS[S.map].decks) c.y = HIGH.ground(S.map, c.x, c.z); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], -p[1]);
   }
   function respawn(S, c) {
@@ -228,7 +228,8 @@
       if ([0, -U.ramCd, -2 * U.ramCd].some(m => wasCd > m && c.ramCd <= m)) { c.beatT = BEAT; S.ev.push({k: 'beat', id: c.id}); } // a charge just filled: short window for a perfect ram
       let fx = Math.sin(c.head), fz = Math.cos(c.head), first = !c.on; c.turn = 0;
       // the floor under the cart; a ram over the wet or over oil slides on until dry floor, or until it is slow
-      if (!c.air || first) c.on = floor(S, c.x, c.z); if (S.oil.length && c.y === 0 && POWER.oily(S, c.x, c.z)) c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil';
+      if (!c.air || first) c.on = floor(S, c.x, c.z); if (S.oil.length && c.y === 0 && POWER.oily(S, c.x, c.z)) { c.oilAt = S.t; c.on = c.on === 'ice' || c.on === 'fresh' ? 'fresh' : 'oil'; }
+      else if (!c.air && (c.on === 'dry' || c.on === 'wet') && S.t >= c.oilAt && S.t < c.oilAt + POWER.OIL.tires) c.on = 'oil'; // the tires stay oily for a moment. A moment in the match and not a clock, so that a guest who plays the same steps again gets the same
       c.slide = (c.on === 'wet' || c.on === 'oil') && Math.hypot(c.vx, c.vz) > 5 && (c.slide || c.ramT > 0);
       const F = FLOOR[c.slide ? 'slide' : c.on], k = first ? 1 : 1 - Math.exp(-dt / EDGE);
       for (const [n, v] of [['fDrag', F.drag], ['fGrip', F.grip || U.grip], ['fRam', F.ram || U.ramGrip], ['fPush', F.push], ['fSpin', F.spin]]) c[n] = first ? v : c[n] + (v - c[n]) * k;

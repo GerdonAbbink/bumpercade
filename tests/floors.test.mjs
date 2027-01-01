@@ -73,3 +73,11 @@ test('every cart starts on free floor, and no start is better than its mirror', 
     assert.ok(M.walls(id, (m.blocks || []).map(() => 0)).every(b => Math.abs(x - b[0]) > b[2] / 2 + C.RAD || Math.abs(z - b[1]) > b[3] / 2 + C.RAD) && m.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + C.RAD), `${id} ${x},${z}`);
   }
 });
+
+test('one spot of oil makes you miss your corner, and the tires stay oily for a moment', () => {
+  const wide = oil => { // straight on for 6 steps, then hard to the left: how far does the cart still go straight on
+    const {S, c, run} = alone('fair', {x: 14, z: -16, vz: 11}); S.items = []; if (oil) S.oil = [{x: 14, z: -15.5, end: 99}];
+    run(6, go(0)); run(24, go(-90)); const on = c.on; run(60, go(-90)); return {far: c.z + 16, on, end: c.on};
+  };
+  const dry = wide(false), oil = wide(true); assert.equal(oil.on, 'oil'); assert.equal(oil.end, 'dry'); assert.ok(oil.far > dry.far * 1.8, `${oil.far} against ${dry.far}`);
+});
