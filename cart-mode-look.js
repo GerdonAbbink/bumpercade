@@ -84,26 +84,31 @@
       orb.position.set(seen.x, BR, seen.z); const c = S.carts[S.game.own]; ringM.color.set(c ? COL[SIDE[c.team]] : 0xffffff);
     }
 
-    // the paint on the floor: a small picture with one dot for each square, blue in the red part and pink in the green part. The shader draws a round, wet edge where a dot is more than half full
+    // the paint on the floor: a small picture with one dot for each square, blue in the red part and pink in the green part. The floor is cut in low poly triangles, each with its own light. Paint ends in a straight cut through a triangle, where it is half full, with a dark rim next to clean floor
     // two sheets: the floor, and the bridges, which turn see-through when you drive under them
-    const tins = new Map(), can = {value: null}, grid = {value: new THREE.Vector2(1, 1)}, sheet = group(), wetM = value => new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: can, size: grid, seen: {value}, blue: {value: new THREE.Color(0x12b4ff)}, pink: {value: new THREE.Color(COL.pink)}},
-      vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform sampler2D map; uniform vec2 size; uniform float seen; uniform vec3 blue, pink; varying vec2 v; void main() { vec2 p = v * size; vec2 q = p + .22 * vec2(sin(p.y * 2.1) + sin(p.x * 1.3 + p.y), sin(p.x * 1.9) + sin(p.y * 1.5 - p.x)); vec2 t = texture2D(map, q / size).rg; float s = t.r + t.g, a = smoothstep(.4, .52, s); if (a < .01) discard; vec3 c = mix(pink, blue, smoothstep(.44, .56, t.r / max(s, .01))); float rim = smoothstep(.95, .55, max(t.r, t.g)); gl_FragColor = vec4(c * (1. - rim * .28) + .07 * step(.55, sin(p.x * .7 + sin(p.y * .9)) * sin(p.y * .6)), a * .92 * seen); }'
+    const tins = new Map(), can = {value: null}, sheet = group(), wetM = value => new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: can, seen: {value}, blue: {value: new THREE.Color(0x12b4ff)}, pink: {value: new THREE.Color(COL.pink)}},
+      vertexShader: 'uniform sampler2D map; attribute float lit; varying vec2 t; varying float l; void main() { t = texture2D(map, uv).rg; l = lit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform float seen; uniform vec3 blue, pink; varying vec2 t; varying float l; void main() { float s = t.r + t.g; if (s < .5) discard; vec3 c = t.r > t.g ? blue : pink; c = l > 0. ? mix(c, vec3(1.), l) : c * (1. + l); if (s < .68) c *= .66; gl_FragColor = vec4(c, .96 * seen); }'
     }), sheets = [1, 1].map(v => { const o = mesh(new THREE.BufferGeometry(), wetM(v), 0, 0, 0, sheet); o.renderOrder = -1; o.frustumCulled = false; return o; }); sheets[1].renderOrder = 1; let wet = 0;
     function tin(S) { // one per map. from: which square each dot shows; a dot without a square takes its neighbour, so that the paint runs on under the walls
       if (tins.has(S.map)) return tins.get(S.map); const P = root.CartModes.plan(S.map), from = new Int16Array(P.at.length), data = new Uint8Array(P.at.length * 4), map = new THREE.DataTexture(data, P.w, P.h * 2, THREE.RGBAFormat); map.magFilter = map.minFilter = THREE.LinearFilter;
       for (let top = 0; top < 2; top++) for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const row = top * P.h * P.w; let k = P.at[row + j * P.w + i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (k < 0 && i + a >= 0 && i + a < P.w && j + b >= 0 && j + b < P.h) k = P.at[row + (j + b) * P.w + i + a]; from[row + j * P.w + i] = k; }
-      // the ground, every deck and every ramp is one flat piece; the picture has the ground in its first half and all high floors in the second
-      const M = root.CartMaps.MAPS[S.map], H = root.CartHeight, parts = [[], []], put = (l, top, x, z, w, d, y) => { const q = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => [x + a * w / 2, z + b * d / 2]); for (const i of [0, 1, 2, 0, 2, 3]) { const [a, b] = q[i]; l.push(a, y(a, b), b, (a - P.x0) / P.w, (top * P.h + b - P.z0) / P.h / 2); } };
+      // the ground, every deck and every ramp is a piece cut in triangles of about FACET wide, with the inner corners a bit out of line; the picture has the ground in its first half and all high floors in the second
+      const M = root.CartMaps.MAPS[S.map], H = root.CartHeight, parts = [[], []], FACET = 1.6, put = (l, top, x, z, w, d, y) => {
+        const n = Math.max(1, Math.round(w / FACET)), m = Math.max(1, Math.round(d / FACET)), rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + x * 3.1 + z * 7.3) * 43758.5453; return v - Math.floor(v); };
+        const off = (i, j, k) => i > 0 && j > 0 && i < n && j < m ? (rnd(i, j, k) - .5) * .62 : 0, at = (i, j) => [x - w / 2 + (i + off(i, j, 1)) * w / n, z - d / 2 + (j + off(i, j, 2)) * d / m];
+        const row = b => (top * P.h + Math.min(P.h - .5, Math.max(.5, b - P.z0))) / P.h / 2; // half a dot from the end, else the other half of the picture shines through
+        for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j + 1), e = at(i + 1, j); (rnd(i, j, 3) < .5 ? [[a, b, c], [a, c, e]] : [[a, b, e], [b, c, e]]).forEach((q, k) => { const lit = rnd(i, j, 4 + k) * .3 - .17; for (const [u, v] of q) l.push(u, y(u, v), v, (u - P.x0) / P.w, row(v), lit); }); }
+      };
       put(parts[0], 0, 0, 0, P.w, P.h, () => .02); for (const d of M.decks || []) put(parts[d[5] ? 1 : 0], 1, d[0], d[1], d[2], d[3], () => d[4] + .03); for (const r of M.ramps || []) put(parts[0], 1, r[0], r[1], r[2], r[3], (x, z) => H.rise(r, x, z) + .06);
-      const geos = parts.map(l => { const g = new THREE.BufferGeometry(), n = l.length / 5, take = (k, s) => new THREE.Float32BufferAttribute(Array.from({length: n * s}, (_, i) => l[(i / s | 0) * 5 + k + i % s]), s); g.setAttribute('position', take(0, 3)); g.setAttribute('uv', take(3, 2)); return g; });
+      const geos = parts.map(l => { const g = new THREE.BufferGeometry(), n = l.length / 6, take = (k, s) => new THREE.Float32BufferAttribute(Array.from({length: n * s}, (_, i) => l[(i / s | 0) * 6 + k + i % s]), s); g.setAttribute('position', take(0, 3)); g.setAttribute('uv', take(3, 2)); g.setAttribute('lit', take(5, 1)); return g; });
       const T = {P, from, data, map, geos}; tins.set(S.map, T); return T;
     }
     function coat(S, now) {
       if (!S.paint) return; const T = tin(S), {from, data, P} = T, cut = S.t < 1 || can.value !== T.map, step = cut ? 255 : Math.ceil(Math.min(.1, Math.max(0, now - wet)) * 2200); wet = now; // it runs out in about a tenth of a second
       for (let i = 0; i < from.length; i++) { const v = from[i] < 0 ? 0 : S.paint[from[i]]; for (const k of [0, 1]) { const to = v === k + 1 ? 255 : 0, o = i * 4 + k, d = to - data[o]; if (d) data[o] += d > step ? step : d < -step ? -step : d; } }
       const me = S.carts[0], low = me.alive && !document.body.classList.contains('tv') && root.CartHeight.roofed(S.map, me.x, me.y, me.z), fade = sheets[1].material.uniforms.seen; fade.value += ((low ? .3 : 1) - fade.value) * .13; sheets.forEach((o, i) => o.geometry = T.geos[i]);
-      T.map.needsUpdate = true; can.value = T.map; grid.value.set(P.w, P.h * 2); sheet.visible = true;
+      T.map.needsUpdate = true; can.value = T.map; sheet.visible = true;
     }
 
     // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
