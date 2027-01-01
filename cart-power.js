@@ -41,6 +41,8 @@
     S.ev.push({k: 'pop', item: k, x: it.x, z: it.z});
   }
   function life(c) { for (const k of CLOCKS) c[k] = 0; c.shield = c.goldN = 0; }
+  // a new round in the same match (Bumper Ball, after a goal): nobody has anything left, the oil is gone and every pad is full again
+  function fresh(S) { for (const c of S.carts) life(c); S.items = S.items.map(it => it.hub || it.big ? {...it, at: 1e9} : {...it, n: 0, at: S.t}); S.oil = []; }
   const rare = it => !it.box && !!it.big;
   const up = (S, it) => S.t >= it.at && Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 && (!rare(it) || S.zone >= HALFWAY);
   const king = (S, c) => S.mode !== 'race' && (c.gloveT > 0 || c.shockT > 0 || c.goldN > 0); // holds a gold one: everybody sees it, and a wreck pays extra
@@ -79,5 +81,5 @@
   const tick = (c, dt) => { for (const k of CLOCKS) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt); };
   const oily = (S, x, z) => S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.r);
 
-  root.CartPower = {KINDS, CLOCKS, LUCK, GOLDS, GOLDS0, golds, hasGold, OIL, BACK, match, life, up, rare, king, give, pop, roll, step, tick, oily};
+  root.CartPower = {KINDS, CLOCKS, LUCK, GOLDS, GOLDS0, golds, hasGold, OIL, BACK, match, life, fresh, up, rare, king, give, pop, roll, step, tick, oily};
 })(typeof window !== 'undefined' ? window : globalThis);
