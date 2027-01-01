@@ -135,7 +135,7 @@ Two things have to be right in the Firebase project `beamcade-valtrix`: the rule
 
 The style bank is locked. With `server/bumper.rules` the game can only spend, never add. Style is added by the Worker alone (`/pay` and `/daily`, limits in `server/bank.js`): at most 300,000 match style a day for one account. What is over that waits on your device and goes in the next day. What you earn without internet waits too. A match runs on the player's own device, so the Worker can not see if it was real: the limits are what stops a cheater. Without an account the bank is only on your device and is not locked.
 
-A new thing in the Garage, or a new price: change it in `cart-looks.js` and in `server/bumper.rules`, and publish the rules, or nobody can buy it.
+A new thing in the Garage, or a new price: change it in `cart-looks.js` and in `server/bumper.rules`, and publish the rules, or nobody can buy it. A cheaper price: publish first, then merge. The rules take up to twice the price, so pages that still have the old price can buy too.
 
 Owner steps, in this order:
 
