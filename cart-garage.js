@@ -5,7 +5,7 @@
   const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', wreck: 'Your wreck: everyone sees it when you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
-  root.CartGarage = ({menu, store, save, go, back, wore, dress, FX, V, eye, look, calm, audio, cheer, tone, wall, hit, wreck}) => {
+  root.CartGarage = ({menu, store, save, go, back, wore, dress, FX, V, eye, look, audio, tone, wall, hit, wreck}) => {
     wall.visible = false; const LK = root.CartLooks, ST = root.CartStyle, hex = n => '#' + n.toString(16).padStart(6, '0');
     document.head.insertAdjacentHTML('beforeend', `<style>
 #menu[data-page=garage]{background:linear-gradient(90deg,#07071200 46%,#070712f2 56%);padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb));overflow:hidden}
@@ -63,7 +63,7 @@
         v.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); v.body.rotation.y = v.gun.rotation.y = Math.atan2(-Math.cos(a) * side, Math.sin(a) * side); eye.set(x - Math.sin(a) * 9, 4, z - Math.cos(a) * 9);
       }
       if (slot === 'spawn') { if (at(.05)) FX.spawn(v); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
-      if (slot === 'wreck') { dummy.g.visible = false; v.g.visible = !(v.act && v.act.over); if (at(.5)) { FX.death(v, {kill: '', id: 0}); if (on.id === 'confetti' && !calm()) cheer(.6); } eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
+      if (slot === 'wreck') { dummy.g.visible = false; v.g.visible = !(v.act && v.act.over); if (at(.5)) FX.death(v, {kill: '', id: 0}); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
       if (slot === 'horn') { // you ram another cart into the red wall, and that is when your horn plays
         const right = Math.atan2(-Math.cos(a), Math.sin(a)), stand = (o, d, h) => { o.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); o.body.rotation.y = o.gun.rotation.y = h; };
         const f = Math.max(0, Math.min(1, (t - RAM) / (HIT - RAM))), on = Math.max(0, Math.min(1, (t - HIT) / .5)), fly = Math.max(0, Math.min(1, (t - HIT) / (BOOM - HIT))); ram = f > 0 && f < 1;
