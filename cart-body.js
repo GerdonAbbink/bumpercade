@@ -14,15 +14,20 @@
       if (r < 1.22 && y > .1 && y < .65) return 'dark';
       if (Math.abs(x) < .1 && Math.abs(z + 1) < .1 && y > 1 && y < 3.3) return 'pale';
       return '';
-    }, driver = (x, y, z) => {
-      if (inBox(x, y, z, 0, 2, .36, .85, .25, .3)) return 'lit';
-      if (Math.hypot(x, y - 1.95, z) < .47) return 'head';
-      return Math.hypot(x, z) < .36 && y > 1 && y < 1.7 ? 'suit' : '';
+    }, driver = (x, y, z) => { // a small person: hair, face, jacket, hands on the wheel, legs on the seat
+      const i = Math.round(x / S), j = Math.round(y / S), k = Math.round(z / S), w = Math.abs(i);
+      if (j > 7 && j < 12 && w < 3 && Math.abs(k) < 3 && w + Math.abs(k) < (j === 8 ? 3 : 4)) {
+        if (j === 10 && k === 2 && w === 1) return 'eye';
+        return j > 10 || k < 0 && j > 8 || k === 0 && w === 2 && j > 9 ? 'hair' : 'skin';
+      }
+      if (j === 7 && w === 1 && k === 2) return 'skin';
+      if (j === 4) return w < 3 && k > -3 && k < (w ? 2 : 1) ? 'legs' : ''; // down to the seat, which is at .72 in most carts
+      return j > 4 && j < 8 && (w < 2 && k > -3 && k < 1 || j === 7 && w === 2 && (k === 0 || k === 1) || j === 6 && w === 2 && k === 0) ? 'suit' : '';
     }, out = [], AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     for (let i = -8; i <= 8; i++) for (let j = 1; j <= 17; j++) for (let k = -8; k <= 8; k++) {
-      const x = i * S, y = j * S, z = k * S, q = part(x, y, z), p = q || driver(x, y, z); if (!p) continue;
-      if (AROUND.every(d => { const at = [x + d[0] * S, y + d[1] * S, z + d[2] * S]; return part(...at) || !q && driver(...at); })) continue; // nobody sees this one
-      out.push({x, y, z, p, d: !q});
+      const x = i * S, y = j * S, z = k * S, q = part(x, y, z), p = driver(x, y, z), shut = f => AROUND.every(d => f(x + d[0] * S, y + d[1] * S, z + d[2] * S)); // shut: nobody sees this one
+      if (q && !shut(part)) out.push({x, y, z, p: q, d: false});
+      if (p && !shut(driver)) out.push({x, y, z, p, d: true, low: !!q}); // whole, for the round carts. low: inside the cube cart
     }
     return out;
   })();
@@ -95,7 +100,7 @@
       let now = c, vox = null, voxB = null;
       const v = {g, all, body, gun, sh, shM, stars, guard, tip, big, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
-      v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, gold: GOLD, rubber: 0x241740, heart: 0xff4f8a, head: v.dress.coat, suit: v.dress.suit}[p];
+      v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, gold: GOLD, rubber: 0x241740, heart: 0xff4f8a}[p];
       // The cubes for those effects, each with its color c: the cart and the driver that you see, whatever you wear. The places are worked out once for each look
       v.cubes = () => {
         const pix = v.look.skin === 'pixel', id = [v.look.skin, v.look.driver, v.look.shade, v.look.top].join();

@@ -3,8 +3,11 @@
   'use strict';
   const DARK = 0x1a1030, SUIT = 0x3b2a66, PALE = 0xf4f0ff, STEEL = 0xa9b2d6, PINK = 0xff8fb0;
   // the colors a driver has by itself. coat: helmet, metal or fur
-  const OWN = {racer: {coat: PALE, suit: SUIT}, pixel: {coat: PALE, suit: DARK}, robot: {coat: STEEL, suit: 0x4a4f7d}, cat: {coat: 0xff9a45, suit: SUIT}};
+  const OWN = {racer: {coat: PALE, suit: SUIT}, pixel: {coat: 0x5f95dc, suit: 0x2f3a4c}, robot: {coat: STEEL, suit: 0x4a4f7d}, cat: {coat: 0xff9a45, suit: SUIT}};
   const darker = (c, k) => [16, 8, 0].reduce((n, s) => n | Math.round((c >> s & 255) * k) << s, 0);
+  // the pixel driver is a person: skin, hair, eyes and trousers stay as they are, a shade only colors the jacket, and softer than it is
+  const PERSON = {skin: 0xdcb08e, hair: 0x4d3a2c, eye: 0x231c22, legs: 0x2f3a4c};
+  const soft = c => { const v = [16, 8, 0].map(s => c >> s & 255), g = v[0] * .3 + v[1] * .59 + v[2] * .11; return v.reduce((n, x) => n << 8 | Math.round((x * .55 + g * .45) * .7), 0); };
   // the colors with a shade (a number) over it; the suit gets a darker one of the same
   const tones = (id, shade) => { const o = OWN[id] || OWN.racer, coat = shade == null ? o.coat : shade; return {coat, suit: shade == null ? o.suit : darker(shade, .45), dim: darker(coat, .66)}; };
 
@@ -44,8 +47,9 @@
         };
       },
       pixel(t) {
-        const of = p => cubes.filter(c => c.p === p).map(c => [box(S * .94, S * .94, S * .94, c.x, c.y, c.z), {head: t.coat, suit: t.suit}[p]]);
-        return {body: of('suit'), head: of('head'), lit: of('lit')};
+        const C = {...PERSON, suit: soft(t.coat)}; // low cubes are a bit smaller, so they stay hidden in the cube cart
+        const of = high => cubes.filter(c => c.y > S * 7.5 === high).map(c => [box(...Array(3).fill(S * (c.low ? .9 : .94)), c.x, c.y, c.z), C[c.p]]);
+        return {body: of(false), head: of(true), lit: [[box(.3, .1, .03, 0, 1.3, -.5)], [box(.1, .1, .03, .16, 1.3, .1)]]}; // a stripe on the back and a badge in the color of the cart
       }
     };
     const made = {}; // built when somebody first wears it, shared by all carts
