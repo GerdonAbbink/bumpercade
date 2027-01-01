@@ -19,7 +19,7 @@ test('every cart has its own cubes, with every driver, and all have a color', ()
 test('everything for the antenna is there, on the cart and in cubes', () => {
   assert.deepEqual(Object.keys(globalThis.CartBody.TOPS).sort(), ids('top').sort());
   for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
-    v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, 1, top); assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
+    v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, top === 'ball' || top === 'dice' ? 1 : 2, top); /* with its string */ assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
   }
 });
 test('the cubes have the color of the cart now, also after it changed', () => {
@@ -73,6 +73,6 @@ test('the pixel driver sits as low as the racer, and a shade only colors the jac
 test('every cart has sparks at the top of the pole, and what hangs there stays under them', () => {
   for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
     v.wear({skin, top}); v.g.updateMatrixWorld(true); const fire = v.body.children.filter(o => o.visible && o.material && o.material.uniforms && o.material.uniforms.flow); assert.equal(fire.length, 1, top);
-    const b = new T.Box3(); v.tip.traverseVisible(o => { if (o.geometry) b.expandByObject(o); }); if (top === 'ball') assert.ok(b.isEmpty()); else assert.ok(b.max.y < fire[0].position.y - .1 && b.max.y > 2.8 && b.min.y > 1.6, `${top}: ${b.min.y} ${b.max.y}`);
+    const b = new T.Box3(); v.tip.traverseVisible(o => { if (o.geometry) b.expandByObject(o); }); if (top === 'ball') assert.ok(b.isEmpty()); else assert.ok(b.max.y < fire[0].position.y - .3 && b.max.y > 2.8 && b.min.y > 1.6 && Math.abs((b.min.x + b.max.x) / 2 - v.tip.position.x) < .5, `${top}: ${b.min.y} ${b.max.y}`);
   }
 });

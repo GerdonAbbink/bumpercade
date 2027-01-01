@@ -12,7 +12,6 @@
       if (inBox(x, y, z, 0, 1.3, .5, .3, .2, 1.1)) return 'pale';
       if (inBox(x, y, z, 0, 1.35, -.8, 1.1, 1, .3) || inBox(x, y, z, 0, .98, .55, 1.05, .5, .8) || r < 1.06 && y > .55 && y < 1.1) return 'paint';
       if (r < 1.22 && y > .1 && y < .65) return 'dark';
-      if (Math.abs(x) < .1 && Math.abs(z + 1) < .1 && y > 1 && y < 3.3) return 'pale';
       return '';
     }, driver = (x, y, z) => { // a small person: hair, face, jacket, hands on the wheel, legs on the seat
       const i = Math.round(x / S), j = Math.round(y / S), k = Math.round(z / S), w = Math.abs(i);
@@ -61,13 +60,14 @@
     wheel: [[0, 0, 'rubber'], [0, 1, 'heart'], [-1, 2, 'gold'], [1, 2, 'lit'], [0, 2, 'pale'], [0, 3, 'heart']]
   };
 
-  // How high each thing hangs: its top stays a bit under the sparks, which every cart has
-  const HANG = {ball: 3, dice: 2.95, star: 2.5, flag: 2.3, heart: 2.5, duck: 2.5, skull: 2.45, wheel: 2.2};
+  // How far under the end of the pole each thing sits: its top hangs on a short string
+  const HANG = {ball: 0, dice: -.1, star: -.7, flag: -.84, heart: -.44, duck: -.7, skull: -.7, wheel: -1};
   root.CartBody = {cells, cubed, TOPS, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
     const shapes = new Map(); // carts as cubes, by look
-    const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE} = root.CartModel, LAMP = 0xfff1b0;
+    const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE, CANE} = root.CartModel, LAMP = 0xfff1b0;
     const skins = root.CartSkins(THREE, paint), sparks = root.CartSparks(THREE);
     const kit = root.CartModel(THREE), driver = root.CartDrivers(THREE, kit.tools, cells.filter(c => c.d), S), cubeM = new THREE.MeshLambertMaterial({vertexColors: true, emissive: 0x16141f}), rubberM = new THREE.MeshPhongMaterial({color: 0x241740, shininess: 25, specular: 0x4a3c78}), trimM = new THREE.MeshPhongMaterial({vertexColors: true, shininess: 50, specular: 0x55506a}), stripeM = flat(PALE), lampM = glow(LAMP), glassM = new THREE.MeshPhongMaterial({color: 0x9fc8ff, transparent: true, opacity: .2, shininess: 120, specular: 0xffffff, depthWrite: false}), spins = [];
+    const stringG = new THREE.CylinderGeometry(.016, .016, .17, 5).translate(0, -.085, 0); // what a thing hangs on
     const cubeG = box(S * .94, S * .94, S * .94), M4 = new THREE.Matrix4(), K = new THREE.Color(), parts = cells.filter(c => c.p !== 'bump' && !c.d), bump = cells.filter(c => c.p === 'bump');
     const heartG = (() => { const s = new THREE.Shape(); s.moveTo(0, -.34); s.bezierCurveTo(-.5, .02, -.36, .42, 0, .18); s.bezierCurveTo(.36, .42, .5, .02, 0, -.34); return new THREE.ExtrudeGeometry(s, {depth: .16, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2, curveSegments: 8}).translate(0, 0, -.08); })();
     const dieM = new THREE.MeshLambertMaterial({map: paint(32, 32, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#ff2a85'; for (const [x, y] of [[8, 8], [24, 8], [16, 16], [8, 24], [24, 24]]) { g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); } }), emissive: 0x303038});
@@ -88,10 +88,10 @@
       const paintM = skins.gloss(c), lit = glow(c);
       const first = kit.of('bumper'), base = mesh(first.skirt || kit.rubber, rubberM, 0, 0, 0, round), hull = mesh(first.shell, paintM, 0, 0, 0, round), trim = mesh(first.trim, trimM, 0, 0, 0, round), lamps = mesh(first.lamps, lampM, 0, 0, 0, round);
       const stripes = mesh(first.stripes, stripeM, 0, 0, 0, round), lights = mesh(first.lights, lit, 0, 0, 0, round); let dome = null, orbit = null; // lights keep your color on a skin without paint
-      const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun); // the pixel cart has no wheel of its own
-      const tip = new THREE.Group(), fire = sparks.make(); body.add(tip, fire);
+      const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun), pole = mesh(kit.pole, trimM, 0, 0, 0, body); // the pixel cart has no wheel of its own
+      const tip = new THREE.Group(), fire = sparks.make(), string = mesh(stringG, stripeM, 0, 0, 0, tip); body.add(tip, fire); tip.position.set(-CANE.r * 2, CANE.end, CANE.z); tip.rotation.order = 'ZYX'; /* it turns around its string, and the string swings */ fire.position.set(-CANE.r, CANE.y, CANE.z);
       const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: new THREE.Group(), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
-      const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice, tops.ball); mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
+      const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice, tops.ball); for (const t in tops) tops[t].position.y += HANG[t]; for (const [s, l] of [[1, .22], [-1, .4]]) { const o = mesh(stringG, stripeM, 0, .1, 0, tops.dice); o.scale.y = Math.hypot(.26, l) / .17; o.rotation.z = s * Math.atan2(.26, l); } mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
       // the white bumper marks the part you ram with
       const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide}), arcO = mesh(arcG, shM, 0, .5, 0, sh); mesh(fieldG, shF, 0, 1, 0, sh);
       const stars = new THREE.Group(); g.add(stars); for (let k = 0; k < 4; k++) mesh(starG, starM, Math.sin(k * 1.57) * .95, 2.75, Math.cos(k * 1.57) * .95, stars);
@@ -109,9 +109,9 @@
         if (!shapes.has(id)) {
           const l = [], part = (o, tone, k = 1, at = [0, 0, 0]) => { if (!o.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes; l.push({pos: a.position.array, col: tone === 'own' ? a.color.array : null, uv: a.uv && a.uv.array, tone, k, at}); };
           if (!pix) { part(hull, 'paint', 1.5); part(base, 'rubber'); part(trim, 'own'); part(lamps, 'lamp', 4); part(lights, 'lit', 1.5); part(stripes, 'pale', 2); part(arcO, 'bump', 2, [0, .5, 0]); }
-          else part(steer, 'own');
+          else { part(steer, 'own'); part(pole, 'own', 2); }
           part(man, 'own'); part(manLit, 'lit', 2);
-          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: i * S, y: HANG[v.look.top] + j * S, z: pix ? -1 : -.8, p}));
+          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: -CANE.r * 2 + i * S, y: CANE.end + HANG[v.look.top] + j * S, z: CANE.z, p}));
           shapes.set(id, [...pix ? cells.filter(q => !q.d) : [], ...cubed(l), ...extra]);
         }
         return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : q.p === 'paint' && v.look.skin === 'rainbow' ? K.setHSL(q.u % 1, 1, .58).getHex() : v.tone(q.p)}));
@@ -123,13 +123,13 @@
       v.paint = () => hull.material; v.kit = kit; v.shape = first; // for pieces that roll away
       v.wear = l => {
         const k = v.look = root.CartLooks.clean(l), pix = k.skin === 'pixel', shade = root.CartLooks.find('shade', k.shade).hex, d = driver(k.driver, shade);
-        v.dress = root.CartDrivers.tones(k.driver, shade); v.head = d.head; man.geometry = d.all; man.material = k.driver === 'pixel' ? cubeM : trimM; manLit.geometry = d.lit; steer.visible = pix && k.driver !== 'pixel';
+        v.dress = root.CartDrivers.tones(k.driver, shade); v.head = d.head; man.geometry = d.all; man.material = k.driver === 'pixel' ? cubeM : trimM; manLit.geometry = d.lit; steer.visible = pix && k.driver !== 'pixel'; pole.visible = pix;
         if (pix && !vox) { vox = cubes(parts, new THREE.MeshLambertMaterial({emissive: 0x16141f}), body); const m = new THREE.MeshLambertMaterial(); voxB = cubes(bump, m, sh); voxB.onBeforeRender = () => { m.color.copy(shM.color); m.emissive.copy(shM.color).multiplyScalar(.4); }; }
         if (vox) vox.visible = voxB.visible = pix; round.visible = arcO.visible = !pix; dye();
         const m = skins.mats[k.skin] || paintM; hull.material = m; const q = v.shape = kit.of(k.skin); hull.geometry = q.shell; trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; stripes.visible = !!q.stripes; base.geometry = q.skirt || kit.rubber;
         if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, trimM, 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
         if (k.top === 'wheel') { tops.wheel.geometry = toy('stand'); big.geometry = toy('rim'); } else if (TOY[k.top]) tops[k.top].geometry = toy(k.top); // built when somebody first wears it
-        for (const t in tops) tops[t].visible = t === k.top; const z = pix ? -1 : -.85; tip.position.set(0, HANG[k.top], z); fire.position.set(0, pix ? 3.28 : 3.4, z); tip.scale.set(1, 1, pix && (k.top === 'star' || k.top === 'wheel') ? 1.6 : 1); /* flat things, around the thick pole of the pixel cart */ tip.rotation.set(0, 0, 0);
+        for (const t in tops) tops[t].visible = t === k.top; string.visible = k.top !== 'ball' && k.top !== 'dice'; tip.rotation.set(0, 0, 0);
       };
       v.wear(null); return v;
     };

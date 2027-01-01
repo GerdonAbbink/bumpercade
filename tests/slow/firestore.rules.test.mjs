@@ -122,13 +122,20 @@ test('style bank: own read, starts at 0, only spends, only Garage things', async
   await put(10000, {}); await assertFails(setDoc(me, bank(6501, {own: {color: ['lime']}}))); await assertFails(setDoc(me, bank(2999, {own: {color: ['lime']}})));
   await assertSucceeds(setDoc(me, bank(5000, {own: {color: ['lime']}}))); // a page from before the price cut pays 5,000
 
+  await put(50000, {}); // the antenna costs 2,000; a page from before that pays the old price
+  await assertFails(setDoc(me, bank(48001, {own: {top: ['wheel']}})));
+  await assertSucceeds(setDoc(me, bank(48000, {own: {top: ['wheel']}})));
+  await put(50000, {}); await assertSucceeds(setDoc(me, bank(10000, {own: {top: ['wheel']}})));
+  await put(50000, {}); await assertSucceeds(setDoc(me, bank(43000, {own: {top: ['dice']}})));
+  await put(50000, {}); await assertFails(setDoc(me, bank(30000, {own: {top: ['dice']}})));
+
   await put(6000, {skin: ['carbon', 'chrome']});
   await assertSucceeds(setDoc(me, bank(27500, {own: {skin: ['chrome'], color: ['red']}}))); // paid back and spent in one save
   await assertFails(setDoc(me, bank(51000, {own: {skin: ['chrome'], color: ['red']}})));
 
   const all = {skin: ['chrome', 'duck', 'gold', 'teacup', 'pixel', 'galaxy', 'rainbow'], color: ['lime'], driver: ['robot'], shade: ['snow'], trail: ['wall'], spawn: ['portal'], kill: ['confetti'], death: ['parts'], horn: ['bit'], top: ['dice']};
   await put(3000000, {});
-  await assertSucceeds(setDoc(me, bank(3000000 - 1275000 - 3500 - 20000 - 3500 - 40000 - 85000 - 17500 - 17500 - 10000 - 7000, {own: all})));
+  await assertSucceeds(setDoc(me, bank(3000000 - 1275000 - 3500 - 20000 - 3500 - 40000 - 85000 - 17500 - 17500 - 10000 - 2000, {own: all})));
 });
 
 test('the test bank is apart, and there the game may still add style', async () => {
