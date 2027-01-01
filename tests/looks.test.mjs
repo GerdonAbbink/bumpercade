@@ -118,3 +118,16 @@ test('a shade colors the driver, the usual one leaves it as it is', () => {
   for (const id of globalThis.CartDrivers.IDS) { assert.ok(T(id).coat !== T(id).suit); for (const s of L.ITEMS.shade.slice(1)) { assert.equal(T(id, s.hex).coat, s.hex); assert.ok(T(id, s.hex).suit < s.hex && T(id, s.hex).suit > 0); } }
   assert.equal(new Set(L.ITEMS.shade.slice(1).map(s => s.price)).size, 1);
 });
+
+test('the cat can not wear mint, sky or rose, the other drivers can, and a bought one is kept', () => {
+  const OFF = ['mint', 'sky', 'rose'], ids = L.ITEMS.shade.map(i => i.id);
+  assert.deepEqual(ids.filter(s => !L.fits('cat', s)), OFF); for (const d of ['racer', 'robot', 'pixel']) assert.ok(ids.every(s => L.fits(d, s)));
+  for (const s of OFF) {
+    assert.equal(L.clean({driver: 'cat', shade: s}).shade, 'own'); assert.equal(L.clean({driver: 'robot', shade: s}).shade, s);
+    const st = {own: {driver: ['cat', 'robot'], shade: [s]}, look: {driver: 'cat', shade: s}};
+    assert.equal(L.worn(st).driver, 'cat'); assert.equal(L.worn(st).shade, 'own'); assert.equal(L.wear(st, 'shade', s), false);
+    assert.ok(L.owns(st, 'shade', s)); assert.ok(L.wear(st, 'driver', 'robot')); assert.ok(L.wear(st, 'shade', s)); assert.equal(L.worn(st).shade, s);
+    assert.ok(L.wear(st, 'driver', 'cat')); assert.equal(L.worn(st).shade, 'own'); assert.ok(L.wear(st, 'shade', 'own'));
+    const poor = {style: 1e5, own: {driver: ['cat']}, look: {driver: 'cat'}}; assert.equal(L.buy(poor, 'shade', s), false); assert.equal(poor.style, 1e5);
+  }
+});

@@ -30,11 +30,10 @@ test('a garage preview shows the look on that cart', () => {
   assert.equal(v.act.name, 'bang'); assert.equal(v.act.kill, 'pixel');
 });
 
-test('the match plays the wreck of the cart that went down, and cheers that cart confetti', () => {
+test('the match plays the wreck of the cart that went down, and confetti has no sound of its own for now', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(page, /FX\.death\(dead, \{kill: by \? by\.kill : '', sunk, id: e\.id\}\)/);
-  assert.match(page, /dead\.look\.wreck === 'confetti'/);
-  assert.doesNotMatch(page, /e\.id === 0 && dead\.look\.wreck === 'confetti'/);
+  assert.doesNotMatch(page, /'confetti'/);
 });
 
 test('the garage wreck tab is one shelf, previewed on your cart', () => {

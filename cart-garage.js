@@ -5,7 +5,7 @@
   const HEAD = {skin: 'Skin', color: 'Color', driver: 'Driver, fits in every cart', shade: 'Color of the driver', trail: 'Behind you in a ram', spawn: 'How you come in', wreck: 'Your wreck: everyone sees it when you go down', horn: 'Horn, plays when you wreck someone', top: 'On your antenna'};
   const EVERY = 2.6, LONG = 3.6, RAM = .5, HIT = .9, BOOM = 1.35; // seconds between two times that an effect plays, or the wreck for the horn. In that one: when you ram, when you hit, when the other one is wrecked
 
-  root.CartGarage = ({menu, store, save, go, back, wore, dress, FX, V, eye, look, audio, cheer, tone, wall, hit, wreck}) => {
+  root.CartGarage = ({menu, store, save, go, back, wore, dress, FX, V, eye, look, audio, tone, wall, hit, wreck}) => {
     wall.visible = false; const LK = root.CartLooks, ST = root.CartStyle, hex = n => '#' + n.toString(16).padStart(6, '0');
     document.head.insertAdjacentHTML('beforeend', `<style>
 #menu[data-page=garage]{background:linear-gradient(90deg,#07071200 46%,#070712f2 56%);padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb));overflow:hidden}
@@ -30,16 +30,16 @@
     // shows what you tapped on your cart, without buying it
     function put() { dress(); V[0].wear(trying()); }
     function draw() {
-      const w = mine(), bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} ${store.gift ? 'test style' : 'style'}`;
+      const w = mine(), sits = trying().driver, bank = ST.bank(store.style); $('#garBank').textContent = `${ST.show(bank)} ${store.gift ? 'test style' : 'style'}`;
       for (const b of page.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
       page.style.setProperty('--me', hex(LK.find('color', w.color).hex));
-      right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].map(i => {
+      right.innerHTML = TABS[tab][1].map(s => `<h2>${HEAD[s]}</h2><div class="shelf">${LK.ITEMS[s].filter(i => s !== 'shade' || LK.fits(sits, i.id)).map(i => {
         const own = LK.owns(store, s, i.id), use = w[s] === i.id, pic = i.hex != null ? hex(i.hex) : PIC[s] && PIC[s][i.id];
         return `<button class="b ${use ? 'on' : own ? 'have' : ''} ${pic ? '' : 'slim'}" data-slot="${s}" data-id="${i.id}" aria-pressed="${!!on && on.slot === s && on.id === i.id}">${pic ? `<i style="--k:${pic}${s === 'skin' && i.id === 'pixel' ? ';border-radius:0' : ''}"></i>` : ''}<span>${i.name}</span><small>${use ? 'In use' : own ? 'Yours' : ST.show(i.price)}</small></button>`;
       }).join('')}</div>`).join('');
-      const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, set = LK.SET[on.slot] === on.id || on.slot === 'wreck' && on.id === LK.SET.kill, name = $('#garBar b');
-      name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
-      act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || !own && short > 0; act.classList.toggle('buy', !own);
+      const own = LK.owns(store, on.slot, on.id), use = w[on.slot] === on.id, short = on.price - bank, no = !LK.canWear(store, on.slot, on.id), set = LK.SET[on.slot] === on.id || on.slot === 'wreck' && on.id === LK.SET.kill, name = $('#garBar b');
+      name.textContent = on.name; const m = document.createElement('small'); const not = ['driver', 'skin'].map(s => tried[s] && s !== on.slot && !LK.owns(store, s, tried[s]) && LK.find(s, tried[s]).name).find(Boolean); m.textContent = no ? `Not for the ${LK.find('driver', w.driver).name.toLowerCase()} you use now` : !own && short > 0 ? `You need ${ST.show(short)} more` : !own && on.slot === 'driver' && on.id === 'pixel' ? 'Comes with the pixel cart' : not ? `${not} is not yours yet` : LK.fullSet(w) && set ? 'Full pixel set: 8-bit sounds' : set ? 'Part of the pixel set' : ''; if (m.textContent) name.append(m);
+      act.textContent = use ? 'In use' : own ? 'Use' : `Buy ${ST.show(on.price)}`; act.disabled = use || no || !own && short > 0; act.classList.toggle('buy', !own);
     }
     function pick(slot, id) { on = LK.find(slot, id); delete tried[slot]; tried[slot] = id; t = 0; FX.reset(V[0]); FX.reset(V[1]); put(); const at = right.scrollTop; draw(); right.scrollTop = at; }
     function show(k) { tab = k; const s = TABS[k][1][0]; first(s); right.scrollTop = 0; }
@@ -63,7 +63,7 @@
         v.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); v.body.rotation.y = v.gun.rotation.y = Math.atan2(-Math.cos(a) * side, Math.sin(a) * side); eye.set(x - Math.sin(a) * 9, 4, z - Math.cos(a) * 9);
       }
       if (slot === 'spawn') { if (at(.05)) FX.spawn(v); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
-      if (slot === 'wreck') { dummy.g.visible = false; v.g.visible = !(v.act && v.act.over); if (at(.5)) { FX.death(v, {kill: '', id: 0}); if (on.id === 'confetti') cheer(.6); } eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
+      if (slot === 'wreck') { dummy.g.visible = false; v.g.visible = !(v.act && v.act.over); if (at(.5)) FX.death(v, {kill: '', id: 0}); eye.set(x - Math.sin(a) * 7.5, 3.4, z - Math.cos(a) * 7.5); }
       if (slot === 'horn') { // you ram another cart into the red wall, and that is when your horn plays
         const right = Math.atan2(-Math.cos(a), Math.sin(a)), stand = (o, d, h) => { o.g.position.set(x - Math.cos(a) * d, 0, z + Math.sin(a) * d); o.body.rotation.y = o.gun.rotation.y = h; };
         const f = Math.max(0, Math.min(1, (t - RAM) / (HIT - RAM))), on = Math.max(0, Math.min(1, (t - HIT) / .5)), fly = Math.max(0, Math.min(1, (t - HIT) / (BOOM - HIT))); ram = f > 0 && f < 1;
