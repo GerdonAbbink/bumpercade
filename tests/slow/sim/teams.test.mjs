@@ -8,7 +8,6 @@ import '../../../cart-rules.js';
 import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
-import {n} from './size.mjs';
 const C = globalThis.CartSim, KINDS = Object.keys(C.MODES).filter(k => C.MODES[k].teams);
 
 test('cart 0 is on the side that is asked, and both teams are the same size', () => {
@@ -21,6 +20,6 @@ test('cart 0 is on the side that is asked, and both teams are the same size', ()
 });
 
 test('the pink team can win too', () => {
-  const won = new Set(); for (let seed = 1; seed <= n(12, 6) && won.size < 2; seed++) { const S = C.create({n: 6, seed, mode: 'team', side: 1, human: -1}); while (!S.over) C.step(S); won.add(S.carts[0].place); assert.equal(S.carts[0].place === 1, C.ranks(S)[0].team === 1); }
+  const won = new Set(); for (let seed = 1; seed <= 12 && won.size < 2; seed++) { const S = C.create({n: 6, seed, mode: 'team', side: 1, human: -1}); while (!S.over) C.step(S); won.add(S.carts[0].place); assert.equal(S.carts[0].place === 1, C.ranks(S)[0].team === 1); }
   assert.equal(won.size, 2);
 });

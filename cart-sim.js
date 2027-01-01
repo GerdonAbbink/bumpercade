@@ -110,7 +110,7 @@
     if (!v.alive || S.over) return;
     v.alive = false; v.deaths++; const cost = GAME.costs(S, v); if (cost) v.lives--; v.respT = 1.6; v.spinT = 0;
     const k = by >= 0 && by !== v.id ? S.carts[by] : null;
-    if (k) { k.kills++; if (how === 'crash' || how === 'fall') k.crashes++; }
+    if (k) { k.kills++; if (how === 'crash' || how === 'fall' || how === 'stomp') k.crashes++; }
     const pay = k ? STYLE.wreck(S, k, v, how) : {pts: 0, mult: 1, tricks: []}; v.chain = 0; POWER.life(v);
     if (v.lives <= 0) v.place = S.carts.filter(c => c.lives > 0).length + 1;
     S.ev.push({k: 'kill', id: v.id, by: k ? by : -1, how, x: v.x, z: v.z, y: v.y, cost, ...pay}); GAME.lost(S, v, k); if (root.CartFun) root.CartFun.lost(S, v, pay.tricks); if (S.over) return; RULES.bounty(S);
@@ -240,9 +240,10 @@
       if (HIGH.move(S, c, dt) && !S.guess) { kill(S, c, c.byT > 0 ? c.by : -1, 'fall'); if (S.over) return; }
     }
     const L = S.carts.filter(c => c.alive);
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) hitCarts(S, L[i], L[j]);
-    if (!S.guess) for (const c of L) if (c.gloveT > 0) punch(S, c);
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i].alive && L[j].alive) { hitCarts(S, L[i], L[j]); if (S.over) return; } // a cart that somebody landed on is gone
+    if (!S.guess) for (const c of L) if (c.alive && c.gloveT > 0) punch(S, c);
     for (const c of L) {
+      if (!c.alive) continue;
       solids(S, c); if (S.over) return;
       if (!c.alive) continue;
       const outside = Math.hypot(c.x - S.mid[0], c.z - S.mid[1]) > S.zone;
@@ -300,11 +301,12 @@
     S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, chain: 1, pts: STYLE.ram(S, w, v, false, true)}); GAME.rammed(S, w, v); if (root.CartFun) root.CartFun.rammed(S, w, v);
   }
 
-  // a comes down on b: that is a ram, and a bounces on over it
+  // a comes down on b: b is wrecked at once, and a bounces on over it. A shield, or a cart that just came back, holds. A guest only sees the spin until the host says so
   function stomp(S, a, b) {
     const v = Math.hypot(a.vx, a.vz) || 1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, hard = Math.hypot(v, a.vy); a.vy = HIGH.HOP;
     if (!HIGH.stomps(a) || mates(a, b)) { S.ev.push({k: 'bump', x, z, y: b.y + 1, v: hard}); return; }
-    const {vx, vz} = a; land(S, a, b, vx / v, vz / v, hard, x, z); if (b.spinT > 0) { a.vx = vx * .75; a.vz = vz * .75; }
+    const {vx, vz} = a; if (!land(S, a, b, vx / v, vz / v, hard, x, z)) return;
+    a.vx = vx * .75; a.vz = vz * .75; if (!S.guess) kill(S, b, a.id, 'stomp');
   }
   // can the ring of c reach o
   const waved = (S, c, o) => o !== c && o.alive && o.spinT <= 0 && !mates(o, c) && Math.abs(o.y - c.y) < HIGH.TALL && Math.hypot(o.x - c.x, o.z - c.z) < POWER.KINDS.shock.r;
@@ -330,7 +332,7 @@
     land(S, c, v, x / d, z / d, S.tune.knock, v.x - x / d * S.rad, v.z - z / d * S.rad, true); if (v.spinT <= 0) return;
     if (race) { const s = K.side * (x * Math.cos(c.head) - z * Math.sin(c.head) < 0 ? -1 : 1); v.vx = v.vx * K.slow + z / d * s; v.vz = v.vz * K.slow - x / d * s; } else { const k = S.tune.knock * (K.hard - 1) * (v.heavyT > 0 ? HEAVY.still : 1); v.vx += x / d * k; v.vz += z / d * k; }
   }
-  // w hits v, which flies off along n. ball: it was the glove or the shockwave of w, not its bumper
+  // w hits v, which flies off along n. True when v really got it. ball: it was the glove or the shockwave of w, not its bumper
   function land(S, w, v, nx, nz, hard, x, z, ball = false) {
     if (v.immT > 0 || v.prot > 0) { S.ev.push({k: 'bump', x, z, v: hard}); return; }
     if (v.shield > 0) { // the shield breaks, and the one who rammed bounces off
@@ -341,6 +343,7 @@
     v.vx += nx * k; v.vz += nz * k; if (ball) w.ramNo++; else { w.vx *= .5; w.vz *= .5; w.ramT = 0; }
     v.spinT = S.tune.spin; v.spinDir = v.vx * w.vz - v.vz * w.vx > 0 ? 1 : -1; v.by = w.id; v.byT = 2; w.bumps++;
     const ram = STYLE.ram(S, w, v, ball), hit = !ball && w.paid[v.id] === S.t ? STYLE.flank(S, w, v) : {pts: 0, kind: ''}; S.ev.push({k: 'spin', id: v.id, by: w.id, x, z, y: v.y, air: !ball && w.jumpT > 0, pts: ram + hit.pts, flank: hit.kind}); GAME.rammed(S, w, v); if (root.CartFun) root.CartFun.rammed(S, w, v);
+    return true;
   }
 
   function bounce(S, c, nx, nz, e, kick = 0) {

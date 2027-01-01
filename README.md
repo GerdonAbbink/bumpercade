@@ -2,7 +2,7 @@
 
 Neon bumper cart arena. Ram, wreck, one more round.
 
-You against four bots. Ram carts into the red walls, or out of the closing ring. Last cart standing wins.
+You against four bots. Ram carts into the red walls, out of the closing ring, or jump and land on them. Last cart standing wins.
 
 ## Play
 
@@ -87,7 +87,7 @@ On maps with a middle (the merry-go-round, the ice post, the wash brushes, the a
 
 ## Style
 
-You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. A spinning cart that hits another cart spins that cart too: Chain bump, and the style goes to whoever started the spin. Two carts that ram head-on clash: a spark ring knocks carts around them. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody), Kingslayer, Pinball, Slip and slide, Sidewinder, Chain bump, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
+You earn style by ramming. A ram that lands pays 25, a wreck 150 to 200. Bump somebody out of a jump and you get 25 extra, also when they do not spin. A spinning cart that hits another cart spins that cart too: Chain bump, and the style goes to whoever started the spin. Two carts that ram head-on clash: a spark ring knocks carts around them. Air time pays when you land on your wheels: about 20 for a good jump, more if you stay up longer. Every wreck in the same life pays more than the last one, up to x3; get wrecked and you start again. Tricks pay extra: Bounty, Air mail (land on somebody, that wrecks the cart at once), Kingslayer, Pinball, Slip and slide, Sidewinder, Chain bump, Two for one, Double wreck, Revenge, Photo finish. A win pays 1,000. At the end of the match it goes to your bank, saved on your device.
 
 ## Bet on the winner
 
