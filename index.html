@@ -577,13 +577,7 @@ function events() {
     else if (e.k === 'combo') { if (live && !e.id) small(`Pixel combo x${e.n | 0} +${e.pts | 0}`); }
     else if (e.k === 'fish') { burst(e.x, 1.2, e.z, 0x7fe0ff, 16, 7); if (live && !e.id) small(`Fish +${e.pts | 0}`); }
     else if (e.k === 'gull') { burst(e.x, 2.2, e.z, 0xffffff, 10, 5); }
-    else if (e.k === 'ride') { if (live && !e.id) small('Riding the train'); }
-    else if (e.k === 'hop') { if (live && !e.id) small('Off the train'); }
-    else if (e.k === 'clean') { if (live && !e.id) small(`Clean jump +${e.pts | 0}`); }
-    else if (e.k === 'lapclean') { if (live && !e.id) say('Clean lap', `+${e.pts | 0}`, '#d9ff00', 1.2); }
     else if (e.k === 'puck') { burst(e.x, .4, e.z, 0xffffff, 8, 5); }
-    else if (e.k === 'snow') { burst(e.x, 1.2, e.z, 0xf4f7ff, 14, 6); if (live) say('Snowball', 'Ram it into someone', '#d8f4ff', 1.2); }
-    else if (e.k === 'ballhit') { if (live && e.id === 0) small(`Snowball +${e.pts | 0}`); }
     else if (e.k === 'glove') { const c = S.carts[e.b]; if (!S.carts[e.a] || !c) continue; PW.punch(e.a, e.b); burst(c.x, 1.2, c.z, CartPowerLook.COL.glove, 20, 9); if (live) { sfx.ram(e.a, near(c.x, c.z)); if (!e.a) small(`You punched ${NAMES[e.b]}`); else if (!e.b) small(`${NAMES[e.a]} punched you`); feed(`${NAMES[e.a]} punched ${NAMES[e.b]}`); } }
     else if (e.k === 'wave') { if (!S.carts[e.id]) continue; PW.wave(e.x, e.y, e.z); burst(e.x, 1 + (e.y || 0), e.z, CartPowerLook.COL.shock, calm ? 14 : 36, 16); if (live) { const v = near(e.x, e.z); noise(.6, 500, .7 * v); tone(190, 34, .5, 'sawtooth', .4 * v); kick(e.id ? .5 * v : .7); if (!e.id) small('Shockwave'); } }
     else if (e.k === 'sling') { const c = S.carts[e.id]; burst(c.x, 1, c.z, 0x22f0ff, 14, 7); if (live) noise(.45, 1500, .3 * near(c.x, c.z)); if (live && !e.id) { small('Slipstream'); sfx.run([0, 2, 4], 74, .05, .1, 'triangle', .18); } }
