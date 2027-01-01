@@ -2,7 +2,7 @@
 
 Neon bumper cart arena. Ram, wreck, one more round.
 
-You against four bots. Ram carts into the red walls, out of the closing ring, or jump and land on them. Last cart standing wins.
+You against four bots. Ram carts hard into the red walls (a soft touch only bounces), out of the closing ring, or jump and land on them. Last cart standing wins.
 
 ## Play
 
