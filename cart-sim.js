@@ -9,6 +9,7 @@
   const RAMS = 3; // ram charges of every cart. ramCd is the wait for the next ram: above 0 you have none, 0 is one charge, and each tune.ramCd below it one more
   const rams = (S, c) => clamp(1 - c.ramCd / S.tune.ramCd, 0, RAMS); // how many charges, with the part of the one that is filling
   const BEAT = .14, PERFECT = 1.2, RING = 6.5, RINGK = 7, HUB = 20, HUBGAP = .35; // perfect ram window; clash ring reach and knock; hub bumps to pop, and seconds before the same cart counts again
+  const CRASH = 8; // how fast a rammed cart has to go into a red wall to be wrecked. A softer touch, or sliding along it, only bounces
   const BREAK = 5; // how fast a rammed cart has to go to break a block
   // HOLD: seconds in which a cart that comes back can not drive yet, the same for every spawn animation. The animations last exactly this long (LIFE in cart-fx.js)
   const EDGE = .05; // seconds in which a cart gets used to a new floor; about 95% after three times this
@@ -367,8 +368,8 @@
     for (let i = 0; i < 3; i++) { // in a corner a cart touches more than one wall
       const w = near(S.map, c.x, c.z), o = S.rad - w.d; if (o <= 1e-6) break;
       c.x += w.nx * o; c.z += w.nz * o;
-      if (w.kind === 1 && c.vx * w.nx + c.vz * w.nz < -1) { // the red shock walls: only a cart that was just rammed is lost here
-        if (c.byT > 0) { kill(S, c, c.by, 'crash'); return; }
+      if (w.kind === 1 && c.vx * w.nx + c.vz * w.nz < -1) { // the red shock walls: only a cart that was just rammed and comes in hard is lost here
+        if (c.byT > 0 && -(c.vx * w.nx + c.vz * w.nz) >= CRASH) { kill(S, c, c.by, 'crash'); return; }
         S.ev.push({k: 'zap', id: c.id, x: c.x, z: c.z});
       }
       bounce(S, c, w.nx, w.nz, .6);

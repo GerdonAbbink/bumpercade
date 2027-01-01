@@ -45,6 +45,14 @@ test('a rammed cart is wrecked on every red wall, and bounces off all others', (
   }
 });
 
+test('a rammed cart that only touches a red wall softly, or slides along it, is not wrecked', () => {
+  for (const id of MAPS) for (const s of M.MAPS[id].sides) if (s.kind === 1) for (const [into, along, alive] of [[3, 0, true], [7, 0, true], [4, 14, true], [9, 0, false], [9, 9, false]]) {
+    const S = C.create({n: 2, map: id}), c = S.carts[0]; S.items = []; Object.assign(S.carts[1], {x: 0, z: 9, prot: 99});
+    const x = s.x + s.ux * s.len / 2 + s.nx * 1.27, z = s.z + s.uz * s.len / 2 + s.nz * 1.27; Object.assign(c, {x, z, vx: s.ux * along - s.nx * into, vz: s.uz * along - s.nz * into, prot: 0, spinT: .9, by: 1, byT: 2}); C.step(S, {0: N.REST, 1: N.REST}); C.step(S, {0: N.REST, 1: N.REST});
+    assert.equal(c.alive, alive, `${id} ${into} into the wall, ${along} along it`); if (alive) assert.ok(c.vx * s.nx + c.vz * s.nz > 0, 'it bounces off');
+  }
+});
+
 test('what a bot sees along a ray is where the wall is', () => {
   for (const id of MAPS) for (const [dx, dz] of ways(90)) for (const [ox, oz] of [[0, 0], [9, 3], [-4, -12]]) {
     const t = M.ray(id, ox, oz, dx, dz), w = M.near(id, ox + dx * t, oz + dz * t); assert.ok(Math.abs(w.d) < .01, `${id}: ${w.d}`);
