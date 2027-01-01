@@ -253,7 +253,7 @@ let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 if (window.CartAccount) { if (store.nick && !CartAccount.ok(store.nick)) { store.oldNick = store.nick; delete store.nick; } if (!CartAccount.ok(store.nickDraft)) store.nickDraft = CartAccount.fresh(); }
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
-const LIVE = 'bumpercade.gerdon262.workers.dev', PAGES = location.hostname === 'gerdonabbink.github.io', TEST = /(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE; if (TEST && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
+const LIVE = 'bumpercade.gerdon262.workers.dev', PAGES = ['bumpercade.nl', 'gerdonabbink.github.io'].includes(location.hostname), TEST = /(^localhost|^127\.0\.0\.1|-bumpercade\.[a-z0-9]+\.workers\.dev)$/.test(location.hostname) && location.hostname !== LIVE; if (TEST && !store.gift) { store.gift = true; store.style = ST.bank(store.style) + 3000000; }
 let account = null; // signing in, see cart-account.js. Only on our own addresses
 const keep = () => { try { localStorage.setItem('bumperbeam', JSON.stringify(store)); } catch (e) {} }, save = () => { keep(); if (account) account.changed(); };
 if (LK.payBack(store) || LK.fitWreck(store)) save(); // carbon and lava left the shop; old kill and death become one wreck

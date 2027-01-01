@@ -131,7 +131,7 @@ Home, Profile, tab You, Sign in with Google: your style, what you bought and wha
 
 Test addresses save in a place of their own, so test style never gets in your real bank.
 
-Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `gerdonabbink.github.io` and `gerdon262.workers.dev` are authorized domains. For the iPhone home screen app, `https://gerdonabbink.github.io` and `https://bumpercade.gerdon262.workers.dev` also have to be authorized JavaScript origins of the Google sign-in client.
+Two things have to be right in the Firebase project `beamcade-valtrix`: the rules in `server/bumper.rules` are published (again after each change of that file), and `bumpercade.nl`, `gerdonabbink.github.io` and `gerdon262.workers.dev` are authorized domains. For the iPhone home screen app, `https://bumpercade.nl`, `https://gerdonabbink.github.io` and `https://bumpercade.gerdon262.workers.dev` also have to be authorized JavaScript origins of the Google sign-in client.
 
 The style bank is locked. With `server/bumper.rules` the game can only spend, never add. Style is added by the Worker alone (`/pay` and `/daily`, limits in `server/bank.js`): at most 300,000 match style a day for one account. What is over that waits on your device and goes in the next day. What you earn without internet waits too. A match runs on the player's own device, so the Worker can not see if it was real: the limits are what stops a cheater. Without an account the bank is only on your device and is not locked.
 
