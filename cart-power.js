@@ -14,7 +14,7 @@
     // In a race once: slow is how much speed the victim keeps, side how fast it goes out of your way. In an arena until the clock is empty: rest is the seconds between two, far and wide where it reaches, hard how much further than a ram the victim flies
     shock: {name: 'Shockwave', key: 'shockT', time: 20, r: 10, big: true}, // your next ram sends out a ring that hits every enemy within r
     golden: {name: 'Golden ram', key: 'goldN', time: 3, pay: 3, big: true}, // your next 3 wrecks pay 3 times the style
-    turbo: {name: 'Turbo', key: 'turboT', time: 3.5, speed: 1.7, race: true}, // only in race boxes, for who is far behind: two rockets on the cart
+    turbo: {name: 'Turbo', key: 'turboT', time: 3.5, speed: 1.9, race: true}, // only in race boxes, for who is far behind: two rockets on the cart, and it drives by itself (pilot in cart-sim.js)
     roller: {name: 'Roller', key: 'rollT', time: 8, wide: 2, paint: true}, // only on paint maps: the line you paint is so many times as wide
     splash: {name: 'Paint bomb', r: 6, back: 30, paint: true} // only on paint maps: it goes off at once and paints everything within r. So it has no clock. back: it takes longer to come back than the others
   };

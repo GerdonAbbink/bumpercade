@@ -198,6 +198,17 @@
     return I;
   }
 
+  // the turbo drives by itself: full gas along the track, whatever the player does. No dice and no memory, so that a guest gets the same as the host
+  function pilot(S, c, ram) {
+    const g = GAME.goal(S, c), I = {mx: 0, mz: 0, ram: !!ram}; let want = g ? Math.atan2(g.x - c.x, g.z - c.z) : c.head;
+    if (!c.air) { // steer against the slide, and look for room from where it slides to
+      const v = Math.hypot(c.vx, c.vz), slip = .35, px = c.x + c.vx * .12, pz = c.z + c.vz * .12; if (v > 3) want = Math.atan2(Math.sin(want) * v - c.vx * slip, Math.cos(want) * v - c.vz * slip);
+      let best = -1e9, bw = want; for (let i = -5; i <= 5; i++) { const w = want + i * .3, s = Math.cos(i * .3) * 2 - Math.max(0, 8 - solidDist(S, px, pz, Math.sin(w), Math.cos(w), S.rad * .9)) * .4; if (s > best) { best = s; bw = w; } }
+      want = bw;
+    }
+    I.mx = Math.sin(want); I.mz = Math.cos(want); return I;
+  }
+
   function step(S, inputs = {}, dt = DT) {
     if (S.over) return;
     const U = S.tune; S.t += dt;
@@ -209,7 +220,7 @@
     const lock = MAPS[S.map].locks, turn = lock && S.t % lock.every; if (lock) { if (turn >= lock.every - lock.bell && turn - dt < lock.every - lock.bell) S.ev.push({k: 'bell'}); if (S.t >= lock.every && turn < dt) S.ev.push({k: 'lock'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
+      const own = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt), I = c.turboT > 0 && c.hold <= 0 ? pilot(S, c, own.ram) : own; c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); if (!c.air || c.y > -HIGH.STEP) c.byT = Math.max(0, c.byT - dt); // whoever pushed you into a pit still gets the wreck when you are down
       c.ramT = Math.max(0, c.ramT - dt); c.hubT = Math.max(0, (c.hubT || 0) - dt); c.beatT = Math.max(0, (c.beatT || 0) - dt);
       const wasCd = c.ramCd; c.ramCd = Math.max((1 - RAMS) * U.ramCd, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);
