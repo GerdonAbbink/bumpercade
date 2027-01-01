@@ -69,3 +69,10 @@ test('the pixel driver sits as low as the racer, and a shade only colors the jac
   const head = shade => { v.wear({driver: 'pixel', shade}); return [...v.head.attributes.color.array].join(); }, all = shade => { v.wear({driver: 'pixel', shade}); return [...v.gun.children[0].geometry.attributes.color.array].join(); };
   for (const s of ids('shade').slice(1)) { assert.equal(head(s), head('own'), s); assert.notEqual(all(s), all('own'), s); }
 });
+
+test('every cart has sparks at the top of the pole, and what hangs there stays under them', () => {
+  for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
+    v.wear({skin, top}); v.g.updateMatrixWorld(true); const fire = v.body.children.filter(o => o.visible && o.material && o.material.uniforms && o.material.uniforms.flow); assert.equal(fire.length, 1, top);
+    const b = new T.Box3(); v.tip.traverseVisible(o => { if (o.geometry) b.expandByObject(o); }); if (top === 'ball') assert.ok(b.isEmpty()); else assert.ok(b.max.y < fire[0].position.y - .1 && b.max.y > 2.8 && b.min.y > 1.6, `${top}: ${b.min.y} ${b.max.y}`);
+  }
+});

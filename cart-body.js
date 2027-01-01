@@ -61,6 +61,8 @@
     wheel: [[0, 0, 'rubber'], [0, 1, 'heart'], [-1, 2, 'gold'], [1, 2, 'lit'], [0, 2, 'pale'], [0, 3, 'heart']]
   };
 
+  // How high each thing hangs: its top stays a bit under the sparks, which every cart has
+  const HANG = {ball: 3, dice: 2.95, star: 2.5, flag: 2.3, heart: 2.5, duck: 2.5, skull: 2.45, wheel: 2.2};
   root.CartBody = {cells, cubed, TOPS, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
     const shapes = new Map(); // carts as cubes, by look
     const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE} = root.CartModel, LAMP = 0xfff1b0;
@@ -87,8 +89,8 @@
       const first = kit.of('bumper'), base = mesh(first.skirt || kit.rubber, rubberM, 0, 0, 0, round), hull = mesh(first.shell, paintM, 0, 0, 0, round), trim = mesh(first.trim, trimM, 0, 0, 0, round), lamps = mesh(first.lamps, lampM, 0, 0, 0, round);
       const stripes = mesh(first.stripes, stripeM, 0, 0, 0, round), lights = mesh(first.lights, lit, 0, 0, 0, round); let dome = null, orbit = null; // lights keep your color on a skin without paint
       const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun); // the pixel cart has no wheel of its own
-      const tip = new THREE.Group(); tip.position.set(0, 3.4, -.85); body.add(tip);
-      const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: sparks.make(), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
+      const tip = new THREE.Group(), fire = sparks.make(); body.add(tip, fire);
+      const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: new THREE.Group(), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
       const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice, tops.ball); mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
       // the white bumper marks the part you ram with
       const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide}), arcO = mesh(arcG, shM, 0, .5, 0, sh); mesh(fieldG, shF, 0, 1, 0, sh);
@@ -109,7 +111,7 @@
           if (!pix) { part(hull, 'paint', 1.5); part(base, 'rubber'); part(trim, 'own'); part(lamps, 'lamp', 4); part(lights, 'lit', 1.5); part(stripes, 'pale', 2); part(arcO, 'bump', 2, [0, .5, 0]); }
           else part(steer, 'own');
           part(man, 'own'); part(manLit, 'lit', 2);
-          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: i * S, y: 3.4 + j * S, z: pix ? -1 : -.8, p}));
+          const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: i * S, y: HANG[v.look.top] + j * S, z: pix ? -1 : -.8, p}));
           shapes.set(id, [...pix ? cells.filter(q => !q.d) : [], ...cubed(l), ...extra]);
         }
         return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : q.p === 'paint' && v.look.skin === 'rainbow' ? K.setHSL(q.u % 1, 1, .58).getHex() : v.tone(q.p)}));
@@ -127,7 +129,7 @@
         const m = skins.mats[k.skin] || paintM; hull.material = m; const q = v.shape = kit.of(k.skin); hull.geometry = q.shell; trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; stripes.visible = !!q.stripes; base.geometry = q.skirt || kit.rubber;
         if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, trimM, 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
         if (k.top === 'wheel') { tops.wheel.geometry = toy('stand'); big.geometry = toy('rim'); } else if (TOY[k.top]) tops[k.top].geometry = toy(k.top); // built when somebody first wears it
-        for (const t in tops) tops[t].visible = t === k.top; tip.position.z = pix ? -1 : -.85; tops.ball.position.y = pix ? -.12 : 0; tip.scale.setScalar(1); tip.rotation.set(0, 0, 0);
+        for (const t in tops) tops[t].visible = t === k.top; const z = pix ? -1 : -.85; tip.position.set(0, HANG[k.top], z); fire.position.set(0, pix ? 3.28 : 3.4, z); tip.scale.set(1, 1, pix && (k.top === 'star' || k.top === 'wheel') ? 1.6 : 1); /* flat things, around the thick pole of the pixel cart */ tip.rotation.set(0, 0, 0);
       };
       v.wear(null); return v;
     };
