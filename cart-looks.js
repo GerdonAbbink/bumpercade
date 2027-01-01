@@ -27,8 +27,12 @@
   const PAY = {pop: ['death', 'pop'], burst: ['kill', 'burst'], confetti: ['kill', 'confetti'], pixel: ['kill', 'pixel'], parts: ['death', 'parts'], over: ['death', 'over']};
   const fromOld = l => { const death = l && l.death, kill = l && l.kill; return death === 'parts' || death === 'over' ? death : kill === 'confetti' || kill === 'pixel' ? kill : 'pop'; };
   const putWreck = (l, id) => { l.wreck = find('wreck', id) ? id : 'pop'; if (l.wreck === 'parts' || l.wreck === 'over' || l.wreck === 'pop') { l.death = l.wreck === 'pop' ? 'pop' : l.wreck; l.kill = 'burst'; } else { l.kill = l.wreck; l.death = 'pop'; } return l; };
+  // colors that a driver can not wear (G). Who bought one keeps it for the other drivers; this driver gets its usual color
+  const NOT = {cat: ['mint', 'sky', 'rose']};
+  const fits = (driver, shade) => !(NOT[driver] || []).includes(shade);
+  const fitShade = l => { if (!fits(l.driver, l.shade)) l.shade = free('shade').id; return l; };
   // makes a good look out of anything, also out of what another player sent, or out of one from before there were drivers
-  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; if (!(l && typeof l === 'object' && find('wreck', l.wreck))) o.wreck = fromOld(o); return putWreck(o, o.wreck); };
+  const clean = l => { const o = {}; for (const s of SLOTS) o[s] = (l && typeof l === 'object' && find(s, l[s]) || s === 'driver' && find(s, seat(o.skin)) || free(s)).id; if (!(l && typeof l === 'object' && find('wreck', l.wreck))) o.wreck = fromOld(o); return putWreck(fitShade(o), o.wreck); };
 
   // store.own = {slot: [ids]}, store.look = {slot: id}, store.style = the bank
   const paid = id => PAY[id] || PAY.pop;
@@ -41,12 +45,13 @@
   const tryOn = (store, slot, id, w = worn(store)) => {
     const l = {...w, [slot]: id}; if (slot === 'skin' && w.driver === seat(w.skin)) l.driver = seat(id);
     if (slot === 'wreck') putWreck(l, id); else if (slot === 'kill' || slot === 'death') putWreck(l, fromOld(l));
-    return l;
+    return fitShade(l);
   };
-  function wear(store, slot, id) { if (!owns(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
+  const canWear = (store, slot, id) => slot !== 'shade' || fits(worn(store).driver, id);
+  function wear(store, slot, id) { if (!owns(store, slot, id) || !canWear(store, slot, id)) return false; store.look = tryOn(store, slot, id); return true; }
   // pays, and puts it on
   function buy(store, slot, id) {
-    const i = find(slot, id), have = root.CartStyle.bank(store.style); if (!i || owns(store, slot, id) || have < i.price) return false;
+    const i = find(slot, id), have = root.CartStyle.bank(store.style); if (!i || owns(store, slot, id) || have < i.price || !canWear(store, slot, id)) return false;
     store.style = have - i.price; const [s, k] = slot === 'wreck' ? paid(id) : [slot, id], old = store.own && Array.isArray(store.own[s]) ? store.own[s] : []; store.own = {...store.own, [s]: [...old, k]}; return wear(store, slot, id);
   }
   // skins that left the shop: who bought one gets the price back, once. True when something changed
@@ -71,5 +76,5 @@
     usual.forEach((c, i) => { if (!out[i]) take(i, used.has(c) ? all.find(x => !used.has(x)) : c); });
     return out;
   }
-  root.CartLooks = {ITEMS, SLOTS, SET, GONE, find, clean, owns, worn, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
+  root.CartLooks = {ITEMS, SLOTS, SET, GONE, find, clean, owns, worn, fits, canWear, tryOn, wear, buy, payBack, fitWreck, fullSet, colors};
 })(typeof window !== 'undefined' ? window : globalThis);
