@@ -33,6 +33,7 @@
     return [x, y, z];
   }
 
+  const CANE = {y: 3.4, r: .34, z: -.85, end: 2.96}; // the pole: its highest point, how wide the arc is, where it stands, where the arc ends
   root.CartModel = THREE => {
     const K = new THREE.Color(), v3 = (...p) => new THREE.Vector3(...p);
     // a skin from points: f(u, v) gives a point. closed: u goes all the way round
@@ -101,9 +102,9 @@
     const onHull = g => { const p = g.attributes.position, t = g.attributes.uv; for (let i = 0; i < p.count; i++) t.setXY(i, (Math.atan2(p.getX(i), p.getZ(i)) / (2 * Math.PI) + 1.5) % 1, p.getY(i) / AROUND); return g; };
     const cushion = (() => { const w = .36, h = .3, r = .16, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ExtrudeGeometry(f, {depth: .06, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 5}).rotateX(-.16).translate(0, 1.42, -.68); })();
     const steer = [[new THREE.TorusGeometry(.22, .038, 5, 10).rotateX(.75).translate(0, 1.46, .38), DARK], [pipe([[0, 1.44, .37], [0, 1.22, .56]], .035, 2), STEEL]]; // the wheel, its face up and back to the driver
-    const fixed = [...steer,
-      [turn([[.13, 0], [.1, .06], [.045, .12], [.035, 2.18], [0, 2.18]], 8).translate(0, 1.2, -.85), PALE] // the antenna
-    ];
+    // the pole, bent like a sugar cane: up, over to the back, and a bit down again. It stands at 0, 0, so that it can turn
+    const pole = [[turn([[.13, 0], [.1, .06], [.045, .12], [.045, .14]], 8).translate(0, 1.2, 0), PALE], [pipe([[0, 1.25, 0], [0, 2, 0], [0, CANE.y - CANE.r, 0], ...Array.from({length: 9}, (_, i) => { const a = (i + 1) / 10 * Math.PI; return [0, CANE.y - CANE.r + Math.sin(a) * CANE.r, -CANE.r + Math.cos(a) * CANE.r]; }), [0, CANE.y - CANE.r, -CANE.r * 2], [0, CANE.end, -CANE.r * 2]], .042, 44), PALE], [ball(.055, 0, CANE.end, -CANE.r * 2, 1, 1, 1, 8), PALE]];
+    const fixed = steer;
     const inside = k => [
       [band([[0, 0], [-.05, -.2], [-.08, -.6]].map(([o, y]) => [o, 1.14 + y]), RIM.w, RIM.l, RIM.z), DARK], [new THREE.CircleGeometry(.62, 18).rotateX(-Math.PI / 2).translate(0, .72, RIM.z), DARK], [new THREE.CircleGeometry(1.08, 24).rotateX(Math.PI / 2).translate(0, .57, 0), DARK], // and the bottom that you see when the cart jumps out of its ring
       [pipe(Array.from({length: 25}, (_, i) => hull(i / 24 * 2 * Math.PI, 1, k)), .05, 40), SUIT], [cushion, SUIT] // soft edge of the hole, seat
@@ -218,7 +219,7 @@
 
     const wheel = new THREE.TorusGeometry(.26, .06, 6, 16);
     const made = {}; // a shape is only built when somebody wears it
-    return {rubber, wheel, steer: join(steer), tools: {join, ball, pipe, turn, sides}, of: k => { if (!MAKE[k]) k = 'bumper'; return made[k] || (made[k] = MAKE[k]()); }};
+    return {rubber, wheel, steer: join(steer), pole: join(pole), tools: {join, ball, pipe, turn, sides}, of: k => { if (!MAKE[k]) k = 'bumper'; return made[k] || (made[k] = MAKE[k]()); }};
   };
-  Object.assign(root.CartModel, {hull, reach, BODY, DARK, PALE});
+  Object.assign(root.CartModel, {hull, reach, BODY, DARK, PALE, CANE});
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -673,8 +673,7 @@ function chainLook(c, v, h, now) {
 
 // what hangs on the antenna: things swing in corners and flap when you spin
 function wave(v, now, lean, spin, speed) {
-  if (v.look.top === 'ball') return; // the sparks move by themselves
-  v.tip.rotation.z = -lean * 4 + Math.sin(now * 8) * .03 * Math.min(6, speed) + (spin ? Math.sin(now * 30) * .9 : 0); v.tip.rotation.y = ['heart', 'star', 'skull'].includes(v.look.top) ? now * 1.6 : 0; v.big.rotation.z = now * 1.2;
+  v.tip.rotation.z = -lean * 4 + Math.sin(now * 8) * .03 * Math.min(6, speed) + (spin ? Math.sin(now * 30) * .9 : 0); v.turn = ['heart', 'star', 'skull'].includes(v.look.top) ? now * 1.6 : 0; v.big.rotation.z = now * 1.2;
 }
 
 // on a ramp the cart lies on the slope, in the air the nose follows the jump; its shadow stays on the floor and shows where it lands

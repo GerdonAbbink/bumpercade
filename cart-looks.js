@@ -16,7 +16,7 @@
     death: [['pop', 'Pop', 0], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
     wreck: [['burst', 'Burst', 0], ['confetti', 'Confetti cannon', 17500], ['pixel', 'Pixel explosion', 100000], ['parts', 'Falling apart', 17500], ['over', 'Game over', 50000]],
     horn: [['toot', 'Toot', 0], ['bit', '8-bit horn', 10000], ['clown', 'Clown horn', 10000], ['ship', 'Ship horn', 20000], ['goat', 'Goat', 35000]],
-    top: [['ball', 'Sparks', 0], ['dice', 'Dice', 7000], ['star', 'Star', 7000], ['flag', 'Race flag', 10000], ['heart', 'Heart', 14000], ['duck', 'Little duck', 17500], ['skull', 'Skull', 20000], ['wheel', 'Big wheel', 40000]]
+    top: [['ball', 'None', 0], ['dice', 'Dice', 2000], ['star', 'Star', 2000], ['flag', 'Race flag', 2000], ['heart', 'Heart', 2000], ['duck', 'Little duck', 2000], ['skull', 'Skull', 2000], ['wheel', 'Big wheel', 2000]]
   };
   const SLOTS = Object.keys(LIST), SET = {skin: 'pixel', trail: 'pixel', spawn: 'pixel', kill: 'pixel', horn: 'bit'}; // SET: wear all five for 8-bit sounds
   const ITEMS = {}; for (const s of SLOTS) ITEMS[s] = LIST[s].map(([id, name, price, hex]) => ({slot: s, id, name, price, hex}));

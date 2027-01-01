@@ -19,7 +19,7 @@ test('every cart has its own cubes, with every driver, and all have a color', ()
 test('everything for the antenna is there, on the cart and in cubes', () => {
   assert.deepEqual(Object.keys(globalThis.CartBody.TOPS).sort(), ids('top').sort());
   for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
-    v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, 1, top); assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
+    v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, top === 'ball' || top === 'dice' ? 1 : 2, top); /* with its string */ assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
   }
 });
 test('the cubes have the color of the cart now, also after it changed', () => {
@@ -68,4 +68,21 @@ test('the pixel driver sits as low as the racer, and a shade only colors the jac
   assert.ok(low('pixel') <= low('racer') + .01, [low('pixel'), low('racer')].join());
   const head = shade => { v.wear({driver: 'pixel', shade}); return [...v.head.attributes.color.array].join(); }, all = shade => { v.wear({driver: 'pixel', shade}); return [...v.gun.children[0].geometry.attributes.color.array].join(); };
   for (const s of ids('shade').slice(1)) { assert.equal(head(s), head('own'), s); assert.notEqual(all(s), all('own'), s); }
+});
+
+test('every cart has sparks on top of the pole, and what hangs at its end stays under them', () => {
+  for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
+    v.wear({skin, top}); v.tow(); v.g.updateMatrixWorld(true); const fire = v.mast.children.filter(o => o.visible && o.material.uniforms && o.material.uniforms.flow); assert.equal(fire.length, 1, top);
+    const b = new T.Box3(); v.tip.traverseVisible(o => { if (o.geometry) b.expandByObject(o); }); if (top === 'ball') assert.ok(b.isEmpty()); else assert.ok(b.max.y < fire[0].position.y - .3 && b.max.y > 2.8 && b.min.y > 1.6, `${top}: ${b.min.y} ${b.max.y}`);
+  }
+});
+
+test('the pole follows like a trailer: it lags in a turn, comes in line on a straight, and never reaches the driver', () => {
+  const w = make(0x22f0ff), drive = (h, s, n) => { w.body.rotation.y = h; for (let i = 0; i < n; i++) { w.g.position.x += Math.sin(h) * s / 60; w.g.position.z += Math.cos(h) * s / 60; make.move(1, false); } return w.mast.rotation.y; };
+  assert.ok(Math.abs(drive(0, 10, 60)) < .01); // straight: to the back
+  const turned = drive(1.2, 10, 1); assert.ok(turned < -.9 && turned > -1.4, 'still points the old way: ' + turned);
+  const half = drive(1.2, 10, 20); assert.ok(half < -.2 && half > turned + .2, 'on its way: ' + half); assert.ok(Math.abs(drive(1.2, 10, 120)) < .05); // in line again
+  const still = drive(1.7, 0, 60); assert.ok(still < -.4); // standing still it stays as it is
+  for (let i = 0; i < 400; i++) { drive(i * .2, 3, 1); const e = w.tip.position; assert.ok(Math.hypot(e.x, e.z) > .7, 'over the driver'); }
+  w.g.position.set(50, 0, 50); w.body.rotation.y = -2; make.move(1, false); assert.equal(Math.abs(w.mast.rotation.y) < 1e-9, true); // put somewhere else
 });
