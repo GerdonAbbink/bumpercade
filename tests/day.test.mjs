@@ -38,6 +38,12 @@ test('the Worker adds 25% only when the mode matches the day', () => {
   assert.equal(D.on(m, at(day)), true);
 });
 
+test('only the button of the mode of the day gets the bonus badge', () => {
+  const t = at('2027-01-01'), got = D.MODES.filter(m => D.tag(m, t));
+  assert.deepEqual(got, [D.mode(t)]); assert.equal(D.tag(got[0], t), '+25%');
+  assert.match(read('index.html'), /DAY\.tag\(b\.dataset\.k\)/);
+});
+
 test('the first always-open room runs the mode of the day', () => {
   const modes = Object.keys(C.MODES), maps = ['fair', 'ice', 'wash', 'arcade', 'pier'];
   for (const day of ['2026-12-29', '2026-12-30', '2027-01-01']) {

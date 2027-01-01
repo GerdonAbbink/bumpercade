@@ -12,10 +12,11 @@
   const name = now => { const k = mode(now), names = root.CartSim && root.CartSim.MODES; return names && names[k] ? names[k].name : k; };
   const line = (now = Date.now()) => `Mode of the day: ${name(now)}, +25% style`;
   const short = (now = Date.now()) => `${name(now)} +25%`; // for the thin line on home
+  const tag = (m, now = Date.now()) => on(m, now) ? '+25%' : ''; // the badge on a mode button
   // the extra rows under the style at match end. paid: what the match paid, plain: the same without the mode of the day, daily: {say, pay} of the challenge you did in this match
   function extras(paid, plain, daily) {
     const l = [], n = paid - plain; if (n > 0) l.push({say: 'Mode of the day, +25%', n});
     if (daily) l.push({say: `Daily done: ${daily.say}`, n: daily.pay}); return l;
   }
-  root.CartDay = {MODES, utc, hash, mode, on, boost, line, short, extras};
+  root.CartDay = {MODES, utc, hash, mode, on, boost, line, short, tag, extras};
 })(typeof window !== 'undefined' ? window : globalThis);
