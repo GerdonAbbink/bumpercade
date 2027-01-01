@@ -13,7 +13,7 @@ import '../../../cart-net.js';
 import {n} from './size.mjs';
 const C = globalThis.CartSim, P = globalThis.CartPower, T = globalThis.CartStyle, N = globalThis.CartNet, L = globalThis.CartLook, MAPS = CartMaps.ids();
 const TRACKS = CartMaps.TRACKS;
-const KINDS = [...Object.keys(P.KINDS).filter(k => !P.KINDS[k].race && !P.KINDS[k].big), 'big'].sort(); // what the maps name
+const KINDS = [...Object.keys(P.KINDS).filter(k => !P.KINDS[k].race && !P.KINDS[k].paint && !P.KINDS[k].big), 'big'].sort(); // what the maps name
 const still = Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [i, N.REST]));
 // a match where everybody stands still in a far corner, without power-ups on the floor
 function empty(o = {}) { const S = C.create({seed: 1, ...o}); S.items = []; S.carts.forEach((c, i) => Object.assign(c, {x: -22 + i * 3, z: -23, prot: 0, vx: 0, vz: 0, head: 0})); return S; }
@@ -126,7 +126,7 @@ test('the rare one never comes more often than you set, and never in a small rin
 });
 
 test('bots pick up all kinds, on every map', () => {
-  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 2); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).filter(k => !P.KINDS[k].race).length, map); }
+  for (const map of MAPS) { const got = {}; for (let seed = 1; seed <= n(4, 2); seed++) { const S = C.create({seed, map, human: -1}); while (!S.over && S.t < 300) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = 1; } assert.equal(Object.keys(got).length, Object.keys(P.KINDS).filter(k => !P.KINDS[k].race && !P.KINDS[k].paint).length, map); }
 });
 
 test('a guest sees the same power-ups, clocks and oil as the host', () => {

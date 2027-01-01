@@ -159,7 +159,7 @@
   }
   // the ball rolls, and carts and walls push it. A guest plays this too, because it is only movement
   function roll(S, dt) {
-    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail, c.team, c, c.y); return; }
+    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail * (c.rollT > 0 ? root.CartPower.KINDS.roller.wide : 1), c.team, c, c.y); return; }
     if (S.mode !== 'ball') return; const f = Math.exp(-GOAL.drag * dt), b = {...S.ball}, G = S.game; b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.z += b.vz * dt; S.ball = b;
     for (const c of S.carts) {
       if (!c.alive) continue; let nx = b.x - c.x, nz = b.z - c.z; const d = Math.hypot(nx, nz) || .01, o = GOAL.r + S.rad - d; if (o <= 0) continue;
@@ -238,6 +238,8 @@
   }
   // paint flies around v, in the color of w
   function splat(S, w, v, r) { const y = Math.max(0, root.CartHeight.ground(S.map, v.x, v.z, v.y)); dab(S, v.x, v.z, r, w.team, w, y); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, y, r}); }
+  // which part of the floor within r of a power-up is not of the team of c yet, from 0 to 1
+  function fresh(S, c, it, r) { let n = 0, all = 0; squares(plan(S.map), it.x, it.z, root.CartHeight.rest(S.map, it.x, it.z), r, k => { all++; if (S.paint[k] !== c.team + 1) n++; }); return all ? n / all : 0; }
   // which part of the floor a team has, from 0 to 1
   const share = (S, team) => score(S, team) / plan(S.map).n;
   // Where a bot drives to paint: of a few random spots the one with the most to paint for the way there, and rather a high one, else nobody goes up. Half of each team only hunts when somebody is near, and paints the rest of the time
@@ -443,5 +445,5 @@
     const w = root.CartMaps.near(S.map, c.x, c.z), k = Math.max(0, 1 - w.d / 12) * .5, r = Math.max(1, S.zone); return {x: x - (c.x - S.mid[0]) / r * .3 + w.nx * k, z: z - (c.z - S.mid[1]) / r * .3 + w.nz * k}; // and not into a corner
   }
   const rush = (S, c) => S.mode === 'race' || S.mode === 'bomb' && S.game.own === c.id; // any ram will do, it does not have to end in a red wall
-  root.CartModes = {TEAMS, MODES, MOST, seats, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, share};
+  root.CartModes = {TEAMS, MODES, MOST, seats, CROWN, BOMB, HUNT, GOLD, FLAG, GOAL, PAINT, RACE, LAPS, LAPS0, laps, nLaps, gate, lap, done, ahead, goalPts, lead, behind, gap, back, match, step, rammed, costs, lost, speed, better, won, clean, prey, like, goal, flee, rush, holds, fumble, rethink, spawns, start, score, roll, extra, shoots, keeper, kickoff, around, plan, dab, splat, fresh, share};
 })(typeof window !== 'undefined' ? window : globalThis);

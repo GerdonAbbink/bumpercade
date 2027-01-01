@@ -78,6 +78,11 @@ Under the gold light near the middle lies a gold one: four times a match at most
 - **Shockwave:** your next ram, within 20 seconds, sends out a ring. Every enemy near you spins and flies away.
 - **Golden ram:** your next 3 wrecks pay three times the style.
 
+Paint has two more, only on its own maps, one of each for both sides. They only paint, they do not make you stronger:
+
+- **Roller:** for 8 seconds a paint roller hangs behind your cart and your line is twice as wide.
+- **Paint bomb:** goes off when you take it, one big splash of your color around you. It is back after 30 seconds.
+
 On maps with a middle (the merry-go-round, the ice post, the wash brushes, the arcade block), 20 bumps of that middle pop a random power-up beside it. Anyone can take it. Then the count starts again. The count shows only in a match, not on the main menu.
 
 ## Style

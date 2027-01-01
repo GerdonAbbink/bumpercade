@@ -69,6 +69,37 @@ test('a guest paints at once, and older news does not wash that away; a splash o
   g.events({at: 62, ev: [{k: 'splat', id: 2, team: 1, x: 0, z: 0, r: 3}]}); g.state(N.packState(S, 62)); g.pull(); assert.equal(color(g.S, 0, 0), 2); assert.ok(g.S.ev.some(e => e.k === 'splat'));
 });
 
+/* ---------- the Roller and the Paint bomb ---------- */
+const W = globalThis.CartPower, put = (S, c, k) => { const it = S.items.find(i => i.k === k); Object.assign(c, {x: it.x, z: it.z, y: H.rest(S.map, it.x, it.z), vx: 0, vz: 0, prot: 0}); return it; };
+
+test('the Roller makes your line twice as wide for 8 seconds, and a wreck takes it away', () => {
+  const {S, blue, pink} = pair(); pink.x = 25; const far = () => color(S, blue.x + 2, blue.z); run(S, .05); assert.equal(far(), 0); put(S, blue, 'roller'); run(S, .05); assert.ok(blue.rollT > 7.9); assert.equal(far(), 1); right(S);
+  run(S, 8); assert.equal(blue.rollT, 0); Object.assign(blue, {x: 0, z: -8}); run(S, .05); assert.equal(far(), 0); W.give(blue, 'roller'); C.kill(S, blue, -1, 'crash'); assert.equal(blue.rollT, 0);
+});
+
+test('the Paint bomb goes off at once, over pink too, and comes back after 30 seconds', () => {
+  const {S, blue, pink} = pair(), it = S.items.find(i => i.k === 'splash'); G.dab(S, it.x, it.z, 3, 1, pink); put(S, blue, 'splash'); pink.x = 25; run(S, .02);
+  assert.equal(color(S, it.x + 5, it.z), 1); assert.equal(color(S, it.x + 1, it.z), 1); assert.equal(color(S, it.x - 7, it.z), 0); right(S); assert.ok(blue.pts > 90); assert.ok(Object.keys(blue).every(k => k !== 'undefined'));
+  const e = S.ev.filter(e => e.k === 'splat'); assert.deepEqual(e.map(e => [e.id, e.team, e.r]), [[blue.id, 0, 6]]); assert.ok(pink.spinT <= 0); assert.ok(Math.abs(it.at - S.t - 30) < .1);
+});
+
+test('a bot leaves a Paint bomb where nearly all is its own already', () => { const {S, blue, pink} = pair(), it = S.items.find(i => i.k === 'splash'); G.dab(S, it.x, it.z, 7, 0, blue); assert.equal(G.fresh(S, blue, it, 6), 0); assert.equal(G.fresh(S, pink, it, 6), 1); });
+
+test('both lie on every paint map, fair and apart, and never in another mode', () => {
+  for (const map of Object.keys(MAPS)) for (const k of ['roller', 'splash']) {
+    const l = MAPS[map].items, mine = l.filter(i => i[0] === k); assert.equal(mine.length, YARDS.includes(map) ? 2 : 0, map); if (!mine.length) continue;
+    assert.deepEqual(mine[0].slice(1), mine[1].slice(1).map(v => 0 - v)); for (const a of mine) for (const b of l) if (a !== b) assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) > 10.9, `${map}: ${a} and ${b}`);
+  }
+  for (const k of ['roller', 'splash']) { const S = C.create({map: 'fair'}); W.pop(S, k); assert.ok(!S.ev.some(e => e.k === 'pop')); assert.ok(!Object.hasOwn(W.LUCK, k)); }
+});
+
+test('bots take both on every map', () => { for (const map of YARDS) { const S = C.create({n: 10, seed: 3, human: -1, mode: 'paint', map}), got = {}; while (!S.over) C.step(S); for (const e of S.ev) if (e.k === 'take') got[e.item] = (got[e.item] || 0) + 1; assert.ok(got.roller > 1 && got.splash > 1, `${map} ${JSON.stringify(got)}`); right(S); if (process.env.SHOW) console.log(map, got, G.share(S, 0).toFixed(2), G.share(S, 1).toFixed(2)); } });
+
+test('a guest sees who has the Roller and paints as wide, and 10 carts still fit in one packet', () => {
+  const o = {n: 10, seed: 4, mode: 'paint', map: 'canal'}, S = C.create(o), g = new N.Guest(o, 1, () => {}); W.give(S.carts[1], 'roller'); W.give(S.carts[4], 'roller'); const b = N.packState(S, 2); assert.ok(b.byteLength < 1100, `${b.byteLength}`); g.state(b); g.pull();
+  assert.deepEqual(g.S.carts.filter(c => c.rollT > 7.9).map(c => c.id), [0, 4]); g.step(N.REST); const me = g.S.carts[0], Q = G.plan('canal'); assert.ok(Q.x.some((x, i) => Math.hypot(x - me.x, Q.z[i] - me.z) > 2 && Math.abs(Q.y[i] - me.y) < 1 && g.S.paint[i] === me.team + 1));
+});
+
 /* ---------- the high floors ---------- */
 const at = (map, x, z, y = 0, o = {}) => { const S = make({map}), c = S.carts[0]; S.carts.forEach((q, i) => { if (i) Object.assign(q, {alive: false, respT: 99}); }); Object.assign(c, {x, z, y, prot: 0, hold: 0, ...o}); return {S, c}; }, drive = (S, mx, mz, s) => { for (let i = 0; i < s * 60; i++) C.step(S, {0: {mx, mz, ram: false}}); };
 
