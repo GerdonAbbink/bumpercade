@@ -13,6 +13,7 @@ import '../cart-sim.js';
 import '../cart-net.js';
 
 const Tv = createRequire(import.meta.url)('../cart-tv.js'), N = globalThis.CartNet;
+globalThis.CartTv = Tv; await import('../cart-minimap.js');
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('TV mode is only for a desktop landscape screen, never a phone', () => {
@@ -57,6 +58,7 @@ test('the TV cam comes closer when the ring closes, and keeps the ring on the sc
 test('the race cam keeps all carts on the screen, peeks at one, and moves softly', () => {
   const carts = [{id: 0, alive: true, x: -40, z: 30, head: 0}, {id: 1, alive: true, x: 42, z: -30, head: 1}, {id: 2, alive: false, x: 300, z: 0, head: 0}];
   for (const id of globalThis.CartMaps.TRACKS) assert.ok(inside(Tv.packEye(carts, 9, -1, id, MAPS[id]), [[-40, 0, 30], [42, 0, -30]]));
+  for (const id of globalThis.CartMaps.TRACKS) { const q = Tv.packEye(carts, 9, -1, id, MAPS[id], 16 / 9, .3); for (const p of [[-40, 0, 30], [42, 0, -30]]) { const [x, y] = onScreen(q, p); assert.ok(x > -.4 && x < 1 && Math.abs(y) < 1, id + ' not behind the minimap'); } }
   assert.ok(Tv.packEye(carts, 0, 1, 'toys', MAPS.toys).y < 12);
   assert.ok(Tv.packEye([], 0, -1, 'toys', MAPS.toys).y > 20);
   assert.equal(Tv.peek(0, [0, 1]) >= 0, true);
@@ -97,4 +99,25 @@ test('TV mode has a way back: a button and Esc, twice with phones in the room', 
   assert.match(online, /id="tvBack"/); assert.match(online, /\$\('tvBack'\)\.onclick = tvLeave/);
   assert.match(online, /e\.code === 'Escape'[^\n]*tvLeave\(\)/);
   assert.match(online, /if \(!phonesIn\(\)\.length \|\| sureT\) return leave\(\)/);
+});
+
+test('the minimap is for Paint and Race, the same way up as the TV camera, with every cart on it', () => {
+  const K = globalThis.CartMinimap, page = read('index.html');
+  assert.deepEqual(Object.keys(globalThis.CartModes.MODES).filter(K.shows).sort(), ['paint', 'race']);
+  assert.match(page, /live && tvOn\(\) && CartMinimap\.shows\(S\.mode\)/);
+  for (const mode of ['paint', 'race']) for (const id of globalThis.CartMaps.ids(mode)) {
+    const M = MAPS[id], v = K.view(id, M, 500, 400), q = Tv.arenaEye(0, id, M), cam = onScreen(q, [20, 0, 0])[0] - onScreen(q, [-20, 0, 0])[0];
+    assert.equal(Math.sign(v.at(20, 0)[0] - v.at(-20, 0)[0]), Math.sign(cam), id);
+    if (mode === 'paint') for (let t = 0; t < 120; t += 7) assert.ok(Tv.outline(M).every(p => { const [x, y] = onScreen(Tv.arenaEye(t, id, M, {taken: .28}), p); return x > -.45 && x < 1 && Math.abs(y) < 1; }), id + ' not behind the minimap');
+    for (const [x, z] of M.edge) { const [a, b] = v.at(x, z); assert.ok(a >= 0 && a <= 500 && b >= 0 && b <= 400, id); }
+  }
+});
+
+test('names on the minimap do not cover each other, also at the start of a race', () => {
+  const K = globalThis.CartMinimap;
+  for (const id of globalThis.CartMaps.TRACKS) {
+    const S = globalThis.CartSim.create({n: 8, seed: 3, map: id, mode: 'race', human: -1}), v = K.view(id, MAPS[id], 515, 400), dots = S.carts.map(c => { const [x, y] = v.at(c.x, c.z); return {id: c.id, x, y, w: 110}; });
+    const l = Object.values(K.labels(dots, 515, 400, 24)); assert.equal(l.length, 8);
+    l.forEach((a, i) => { assert.ok(a.x >= 0 && a.x + a.w <= 515 && a.y >= 0 && a.y + a.h <= 400, id); for (const b of l.slice(i + 1)) assert.equal(K.over(a, b), 0, id); });
+  }
 });
