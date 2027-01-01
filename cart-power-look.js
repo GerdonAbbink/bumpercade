@@ -38,7 +38,7 @@
     }
     // oil: one flat round spot for each drop
     const oil = new THREE.InstancedMesh(new THREE.CircleGeometry(P.OIL.r * 1.12, 22).rotateX(UP), new THREE.MeshBasicMaterial({color: 0x0a0514, transparent: true, opacity: .86, depthWrite: false}), P.OIL.most), sheen = new THREE.InstancedMesh(new THREE.RingGeometry(P.OIL.r * .5, P.OIL.r * .8, 22, 1, .4, 2.4).rotateX(UP), glow(COL.oil, {...add, opacity: .5}), P.OIL.most), at = new THREE.Object3D();
-    for (const o of [oil, sheen]) { o.frustumCulled = false; o.count = 0; scene.add(o); } oil.renderOrder = 1; sheen.renderOrder = 2;
+    for (const o of [oil, sheen]) { o.frustumCulled = false; o.count = 0; scene.add(o); } oil.renderOrder = -.4; sheen.renderOrder = -.3; // on the ice, snow and tire marks (under() in map-look.js), but before all that stands or floats over the floor: power-ups, shields, rings
 
     // the rings of shockwaves: they grow over the floor until they reach as far as the hit does
     const waves = Array.from({length: 4}, () => { const m = mesh(new THREE.RingGeometry(.8, 1, 56).rotateX(UP), glow(COL.shock, {...add, opacity: 0, side: THREE.DoubleSide}), 0, 0, 0, scene); m.visible = false; return {m, t: 0}; });
