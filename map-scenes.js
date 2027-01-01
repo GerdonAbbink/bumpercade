@@ -530,7 +530,18 @@
           mesh(box(32, .2, 90), F(0x3f9fb4), 0, -.3, s * 78, town); for (const q of [1, -1]) { mesh(box(3, 4, 90), F(BRICK), q * 17.5, 1, s * 78, town); for (let i = 0; i < 4; i++) tree(q * (25 + i % 2 * 5), s * (42 + i * 11), 1.3, town); }
           const boat = group(s * 5, 0, s * 52, town); mesh(box(5, 1.8, 13), F(s > 0 ? 0x2a6ab0 : 0xb03a5a), 0, .6, 0, boat); mesh(box(3.6, 2, 5), F(0xfff3dc), 0, 2.4, s * 2, boat); mesh(box(4.2, .3, 5.6), F(0x3a3040), 0, 3.5, s * 2, boat);
         } fuse(town);
-        return {posts, fog: 0xdccfb4, light: [0xfff4e0, 0x8a8a74, 1, 0xffe0b0, .65], tick(S, dt) { high(S, dt); }};
+        // the lock gates: a striped door that comes up out of the floor, between two posts with a lamp: green is open, red is shut
+        const H = root.CartHeight, stripes = paint(256, 64, g => { g.fillStyle = '#ffcf3a'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#20243a'; for (let i = -1; i < 9; i++) { g.beginPath(); g.moveTo(i * 32, 64); g.lineTo(i * 32 + 16, 64); g.lineTo(i * 32 + 48, 0); g.lineTo(i * 32 + 32, 0); g.fill(); } }), doorM = new THREE.MeshLambertMaterial({map: stripes});
+        const locks = map.locks.sets.flat().map(i => {
+          const r = map.ramps[i], [x, z] = H.gateOf(r), g = group(x, 0, z), lamp = glow(0x4dff9a), wide = r[4] ? r[3] : r[2]; g.rotation.y = Math.atan2(r[4], r[5]);
+          for (const s of [1, -1]) { mesh(box(.5, 2.7, .7), flat(0x5a4a44), s * (wide / 2 + .1), 1.35, 0, g); mesh(ball(.36, 10), lamp, s * (wide / 2 + .1), 2.95, 0, g); }
+          return {i, lamp, up: 0, door: mesh(box(wide - .3, 2.4, .5), doorM, 0, 1.2, 0, g)};
+        });
+        locks.forEach(g => g.door.geometry.translate(0, 1.2, 0));
+        return {posts, fog: 0xdccfb4, light: [0xfff4e0, 0x8a8a74, 1, 0xffe0b0, .65], tick(S, dt) {
+          high(S, dt); const L = map.locks, no = H.shut('canal', S.t), soon = L.every - S.t % L.every < L.bell && S.t * 4 % 1 < .5; // all lamps blink while the bell rings
+          for (const g of locks) { const on = no.includes(g.i); g.up += ((on ? 1 : 0) - g.up) * Math.min(1, dt * 9); g.door.position.y = g.up * 2.35 - 2.4; g.door.visible = g.up > .02; g.lamp.color.setHex(soon ? 0xffcf3a : on ? 0xff3355 : 0x4dff9a); }
+        }};
       },
       toys(map) {
         const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];

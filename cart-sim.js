@@ -100,6 +100,7 @@
     if (y < HIGH.BOX) S.walls.forEach(block);
     // a ramp is only free on the way up, and a deep pit is no road at all; what is under the cart does not count
     if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && r[7] > y + HIGH.STEP && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
+    HIGH.gates(S, y).forEach(block);
     for (const d of MAPS[S.map].decks || []) if (d[4] > y + HIGH.STEP && !HIGH.under(d, y) && !HIGH.inside(d, x, z)) block(d);
     if (y < HIGH.POST) for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
@@ -205,6 +206,7 @@
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = !S.rules.ice && MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
+    const lock = MAPS[S.map].locks, turn = lock && S.t % lock.every; if (lock) { if (turn >= lock.every - lock.bell && turn - dt < lock.every - lock.bell) S.ev.push({k: 'bell'}); if (S.t >= lock.every && turn < dt) S.ev.push({k: 'lock'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
       const I = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;

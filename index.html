@@ -537,7 +537,7 @@ function events() {
     if (live && net && window.online && !tvOn()) window.online.saw(e);
     if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.saw(store, S, e); if (DY.state(store).n !== was) noteDaily(); }
     const me = e.id === 0 || e.by === 0;
-    if (e.k === 'bell' || e.k === 'rain') { const n = Math.round(S.t / 40); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
+    if (e.k === 'bell' || e.k === 'rain' || e.k === 'lock') { const n = Math.round(S.t / 10); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (e.perfect) { burst(S.carts[e.id].x, 1.1, S.carts[e.id].z, 0xd9ff00, 18, 9); if (live) { sfx.perfect(near(S.carts[e.id].x, S.carts[e.id].z)); if (!e.id) small('Perfect ram'); } } if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else sfx.ram(e.id, v); } }
     else if (e.k === 'spin') { burst(e.x, 1 + (e.y || 0), e.z, 0xfff14a, 22, 10); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (V[e.id].look.skin === 'duck') sfx.squeak(v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small(e.flank === 'side' ? 'Flank' : e.flank === 'back' ? 'Back hit' : (e.chain ? 'Chain bump' : e.air ? 'Air mail' : 'Rammed') + (e.pts > 0 ? ` +${e.pts | 0}` : '')); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { burst(e.x, 1, e.z, 0xffffff, 26, 11); FX.ring(e.x, e.z, 0xfff14a, calm ? 12 : 28, 16); if (live) { sfx.clash(near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
@@ -550,7 +550,8 @@ function events() {
     else if (e.k === 'airbump') { if (live && e.by === 0) small(`Air bump +${e.pts | 0}`); }
     else if (e.k === 'land') { const c = S.carts[e.id], v = V[e.id]; if (e.v < 2.5) continue; v.thud = Math.min(1, e.v / 10); FX.dust(c.x, c.z, 0xd8cbe8, calm ? 5 : 12, 3 + e.v * .4, e.y); if (live) { const q = near(c.x, c.z) * v.thud; tone(130, 45, .16, 'sine', .5 * q); noise(.12, 500, .35 * q); if (!e.id) kick(.35 * v.thud); } }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) sfx.bell(postAt(e.x, e.z), near(e.x, e.z)); }
-    else if (e.k === 'bell') { if (live) { for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
+    else if (e.k === 'bell') { if (live) { for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); if (MAPS[S.map].locks) say('Lock gates', 'The other ramps will open', '#ffcf3a', 1.6); else say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
+    else if (e.k === 'lock') { if (live) { noise(.5, 260, .25); tone(120, 52, .5, 'sawtooth', .16); } }
     else if (e.k === 'rain') { if (live) { noise(4.5, 1800, .12); if (band) band.rain(MAPS[S.map].rain.last); } }
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
