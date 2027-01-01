@@ -9,6 +9,7 @@ import '../cart-height.js';
 import '../cart-sim.js';
 import '../cart-net.js';
 import '../cart-looks.js';
+import '../cart-sparks.js';
 import '../cart-body.js';
 import '../cart-fx.js';
 const C = globalThis.CartSim, N = globalThis.CartNet, go = {mx: 0, mz: 1, ram: true}, idle = {mx: 0, mz: 0, ram: false};

@@ -51,7 +51,7 @@
 
   // What hangs on the antenna as loose cubes, small, so set by hand: cubes to the side, cubes up, what it is made of
   const TOPS = {
-    ball: [[0, 0, 'lit']], dice: [[1, -1, 'bump'], [-1, -1, 'bump']], star: [[0, 0, 'gold'], [-1, 1, 'gold'], [0, 1, 'gold'], [1, 1, 'gold'], [0, 2, 'gold']], flag: [[0, 0, 'pale'], [0, 1, 'dark'], [1, 1, 'pale'], [2, 1, 'dark'], [0, 2, 'pale'], [1, 2, 'dark'], [2, 2, 'pale']],
+    ball: [], dice: [[1, -1, 'bump'], [-1, -1, 'bump']], star: [[0, 0, 'gold'], [-1, 1, 'gold'], [0, 1, 'gold'], [1, 1, 'gold'], [0, 2, 'gold']], flag: [[0, 0, 'pale'], [0, 1, 'dark'], [1, 1, 'pale'], [2, 1, 'dark'], [0, 2, 'pale'], [1, 2, 'dark'], [2, 2, 'pale']],
     heart: [[0, 0, 'heart'], [-1, 1, 'heart'], [1, 1, 'heart'], [0, 1, 'heart']], duck: [[0, 0, 'gold'], [1, 0, 'gold'], [0, 1, 'gold']], skull: [[0, 0, 'pale'], [-1, 1, 'dark'], [0, 1, 'pale'], [1, 1, 'dark'], [-1, 2, 'pale'], [0, 2, 'pale'], [1, 2, 'pale']],
     wheel: [[0, 0, 'rubber'], [0, 1, 'heart'], [-1, 2, 'gold'], [1, 2, 'lit'], [0, 2, 'pale'], [0, 3, 'heart']]
   };
@@ -59,7 +59,7 @@
   root.CartBody = {cells, cubed, TOPS, SIZE: S, maker(THREE, scene, {flat, glow, add, mesh, box, cyl, paint, disc}) {
     const shapes = new Map(); // carts as cubes, by look
     const starG = new THREE.OctahedronGeometry(.26), starM = glow(0xfff14a), {DARK, PALE} = root.CartModel, LAMP = 0xfff1b0;
-    const skins = root.CartSkins(THREE, paint);
+    const skins = root.CartSkins(THREE, paint), sparks = root.CartSparks(THREE);
     const kit = root.CartModel(THREE), driver = root.CartDrivers(THREE, kit.tools, cells.filter(c => c.d), S), cubeM = new THREE.MeshLambertMaterial({vertexColors: true, emissive: 0x16141f}), rubberM = new THREE.MeshPhongMaterial({color: 0x241740, shininess: 25, specular: 0x4a3c78}), trimM = new THREE.MeshPhongMaterial({vertexColors: true, shininess: 50, specular: 0x55506a}), stripeM = flat(PALE), lampM = glow(LAMP), glassM = new THREE.MeshPhongMaterial({color: 0x9fc8ff, transparent: true, opacity: .2, shininess: 120, specular: 0xffffff, depthWrite: false}), spins = [];
     const cubeG = box(S * .94, S * .94, S * .94), M4 = new THREE.Matrix4(), K = new THREE.Color(), parts = cells.filter(c => c.p !== 'bump' && !c.d), bump = cells.filter(c => c.p === 'bump');
     const heartG = (() => { const s = new THREE.Shape(); s.moveTo(0, -.34); s.bezierCurveTo(-.5, .02, -.36, .42, 0, .18); s.bezierCurveTo(.36, .42, .5, .02, 0, -.34); return new THREE.ExtrudeGeometry(s, {depth: .16, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2, curveSegments: 8}).translate(0, 0, -.08); })();
@@ -83,8 +83,8 @@
       const stripes = mesh(first.stripes, stripeM, 0, 0, 0, round), lights = mesh(first.lights, lit, 0, 0, 0, round); let dome = null, orbit = null; // lights keep your color on a skin without paint
       const sits = driver('racer'), man = mesh(sits.all, trimM, 0, 0, 0, gun), manLit = mesh(sits.lit, lit, 0, 0, 0, gun), steer = mesh(kit.steer, trimM, 0, 0, 0, gun); // the pixel cart has no wheel of its own
       const tip = new THREE.Group(); tip.position.set(0, 3.4, -.85); body.add(tip);
-      const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: mesh(new THREE.SphereGeometry(.14, 8, 6), lit, 0, 0, 0, tip), cube: mesh(box(.42, .42, .42), lit, 0, 0, 0, tip), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
-      const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice); mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
+      const tops = {star: mesh(starG, trimM, 0, 0, 0, tip), flag: mesh(starG, trimM, 0, 0, 0, tip), duck: mesh(starG, trimM, 0, 0, 0, tip), skull: mesh(starG, trimM, 0, 0, 0, tip), wheel: mesh(starG, trimM, 0, 0, 0, tip), ball: sparks.make(), dice: new THREE.Group(), heart: mesh(heartG, glow(0xff4f8a), 0, .1, 0, tip)};
+      const big = mesh(starG, trimM, 0, .46, 0, tops.wheel); tip.add(tops.dice, tops.ball); mesh(box(.36, .36, .36), dieM, .26, -.12, 0, tops.dice).rotation.set(.4, .3, .2); mesh(box(.36, .36, .36), dieM, -.26, -.3, 0, tops.dice).rotation.set(-.3, .7, -.2);
       // the white bumper marks the part you ram with
       const sh = new THREE.Group(); body.add(sh); const shM = glow(0xffffff), shF = glow(c, {...add, opacity: .3, side: THREE.DoubleSide}), arcO = mesh(arcG, shM, 0, .5, 0, sh); mesh(fieldG, shF, 0, 1, 0, sh);
       const stars = new THREE.Group(); g.add(stars); for (let k = 0; k < 4; k++) mesh(starG, starM, Math.sin(k * 1.57) * .95, 2.75, Math.cos(k * 1.57) * .95, stars);
@@ -122,11 +122,11 @@
         const m = skins.mats[k.skin] || paintM; hull.material = m; const q = v.shape = kit.of(k.skin); hull.geometry = q.shell; trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; stripes.visible = !!q.stripes; base.geometry = q.skirt || kit.rubber;
         if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, trimM, 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
         if (k.top === 'wheel') { tops.wheel.geometry = toy('stand'); big.geometry = toy('rim'); } else if (TOY[k.top]) tops[k.top].geometry = toy(k.top); // built when somebody first wears it
-        for (const t in tops) tops[t].visible = t === (pix && k.top === 'ball' ? 'cube' : k.top); tip.position.z = pix ? -1 : -.85; tip.scale.setScalar(1); tip.rotation.set(0, 0, 0);
+        for (const t in tops) tops[t].visible = t === k.top; tip.position.z = pix ? -1 : -.85; tops.ball.position.y = pix ? -.12 : 0; tip.scale.setScalar(1); tip.rotation.set(0, 0, 0);
       };
       v.wear(null); return v;
     };
-    make.move = (t, calm) => { skins.move(t, calm); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: stars drift, planets go round, the rainbow turns
+    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: stars drift, planets go round, the rainbow turns
     return make;
   }};
 })(typeof window !== 'undefined' ? window : globalThis);
