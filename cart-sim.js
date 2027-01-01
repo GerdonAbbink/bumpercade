@@ -139,7 +139,6 @@
   }
   function bot(S, c, dt) {
     const a = c.ai, K = S.skill, r = () => rand(S), foes = S.carts.filter(o => o !== c && o.alive && !mates(o, c) && !GAME.done(S, o)), road = MAPS[S.map].road, I = {mx: 0, mz: 0, ram: false};
-    if (root.CartFun) { const ride = root.CartFun.bot(S, c); if (ride) return ride; }
     if (!foes.length || GAME.done(S, c)) { if (S.mode !== 'race' && S.mode !== 'ball' && S.mode !== 'paint') return I; const g = GAME.goal(S, c); if (!g) return I; const n = Math.hypot(g.x - c.x, g.z - c.z) || 1; I.mx = (g.x - c.x) / n; I.mz = (g.z - c.z) / n; return I; } // alone on the road
     a.think -= dt;
     let T = S.carts[a.tgt];
@@ -208,7 +207,7 @@
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
-      const I = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz; if (I.ram && c.ride >= 0 && root.CartFun) root.CartFun.hop(S, c);
+      const I = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt); c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
       c.prot = Math.max(0, c.prot - dt); c.immT = Math.max(0, c.immT - dt); if (!c.air || c.y > -HIGH.STEP) c.byT = Math.max(0, c.byT - dt); // whoever pushed you into a pit still gets the wreck when you are down
       c.ramT = Math.max(0, c.ramT - dt); c.hubT = Math.max(0, (c.hubT || 0) - dt); c.beatT = Math.max(0, (c.beatT || 0) - dt);
       const wasCd = c.ramCd; c.ramCd = Math.max((1 - RAMS) * U.ramCd, c.ramCd - dt * (c.chargeT > 0 ? CHARGE.ram : 1)); POWER.tick(c, dt);

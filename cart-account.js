@@ -102,7 +102,7 @@
     el.innerHTML = '<small role="status"></small><b></b><button class="b" type="button">Pick a nickname</button><button class="b" type="button"></button>'; const [line, who, pick, btn] = el.children; el.hidden = false;
     // signed in you see your nickname, or a button to pick one. Words only when something is wrong
     function draw() {
-      line.textContent = note || (user ? '' : 'Keep your style and garage on every device'); line.hidden = !line.textContent;
+      line.textContent = note || (user ? '' : 'Sign in to keep your style, and so friends can find you'); line.hidden = !line.textContent;
       who.textContent = (user && store.nick) || (!user && store.nick) || ''; who.hidden = !who.textContent; pick.hidden = user ? !ready() || ok(store.nick) : ok(store.nick);
       btn.textContent = user ? 'Sign out' : 'Sign in with Google'; btn.disabled = signing || !F && !note;
     }
@@ -162,11 +162,11 @@
 
     /* the nickname, asked in a dialog after you sign in */
     const box = document.createElement('dialog'); box.id = 'nick';
-    box.innerHTML = '<form method="dialog"><h2>Pick a nickname</h2><p>4 to 10 letters or digits. Other players see this name.</p><div><input maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nickname"><button class="b go">Save</button><button class="b" type="button">Later</button></div><p role="alert"></p></form>';
+    box.innerHTML = '<form method="dialog"><h2>Pick a nickname</h2><p></p><div><input maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nickname"><button class="b go">Save</button><button class="b" type="button">Later</button></div><p role="alert"></p></form>';
     document.body.append(box); const [form] = box.children, field = box.querySelector('input'), [okBtn, later] = box.querySelectorAll('button'), oops = form.lastChild;
     box.addEventListener('keydown', e => e.stopPropagation()); later.onclick = () => box.close(); field.oninput = () => { field.value = name(field.value); oops.textContent = ''; };
     const draft = () => { if (!ok(store.nickDraft)) store.nickDraft = fresh(); return store.nickDraft; };
-    const open = () => { if (box.open) return; asked = true; oops.textContent = ''; field.value = name(field.value) || draft(); box.showModal(); };
+    const open = () => { if (box.open) return; asked = true; oops.textContent = ''; form.children[1].textContent = '4 to 10 letters or digits. Other players see this name.' + (user ? '' : ' Friends can only find you after you sign in with Google.'); field.value = name(field.value) || draft(); box.showModal(); };
     const ready = () => !!user && !!store.sync && store.sync.uid === user.uid && !!store.sync.base; // the account answered, so we know if it has a nickname
     pick.onclick = open;
     function ask() { if (ready() && !ok(store.nick) && !asked && calm()) open(); }

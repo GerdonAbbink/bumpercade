@@ -48,16 +48,13 @@ Many maps: arenas, and race tracks that only Race uses, the Stadium for Bumper B
 - **Broken Pier:** two halves of a pier that slid apart, with a dock at each end. Ram up a ramp and you fly over the gap. Without a ram you fall in the sea and lose a life. There is a slow way around at both ends, and low decks where a fall is only a landing. The ring closes on one half; a red circle on the floor shows which one.
 - **Pixel Arcade:** a circle drawn in big pixels, with steps for walls, inside an old game. Ram a cart into a block and the block bursts. Blocks come back every 45 seconds.
 
-Each map has one extra idea, on by default. Only style and looks, never a stronger cart. In a tour, each round uses the idea of its map.
+Each arena has one extra idea, on by default. A race has none. Only style and looks, never a stronger cart. In a tour, each round uses the idea of its map.
 
 - **Fairground, prize tickets:** wrecks drop 3 tickets (5 for a trick wreck). They lie 12 seconds. Carry at most 10. Get rammed and you drop a third, get wrecked and you drop half. Trade 5 tickets for 300 style at the booth by a red wall: stay there 1 second. Tickets you still carry at the end are lost. Works in team modes too.
 - **Ice Rink, hockey puck:** a puck lies near the middle. Hit it and it slides; a fast puck spins a cart. The wreck goes to whoever hit the puck last.
 - **Car Wash, full wash:** drive through all four bays in one life for 200 style and a foam burst.
 - **Pixel Arcade, pixel combo:** break blocks one after another within 4 seconds. Each next block pays 25 more, up to 150.
 - **Broken Pier, gull grab:** now and then a gull drops a fish on a dock. Take it for 100 style.
-- **Toy Town, toy train:** a short train loops the road. Drive onto a wagon and it carries you, safe from rams, for up to 4 seconds. Ram to hop off.
-- **Canyon Jump, clean jumps:** fly over a gap without falling in for 50 style. All three gaps clean in one lap: Clean lap, 150.
-- **Frost Pass, snowball:** now and then a snowball rolls down the road, grows, and pushes carts. Ram it into another cart for 100 style.
 
 Race tracks: a road that goes around, only for Race. The arrows on the road speed you up.
 

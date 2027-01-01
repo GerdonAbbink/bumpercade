@@ -16,15 +16,13 @@ const REST = N.REST, still = S => Object.fromEntries(S.carts.map(c => [c.id, RES
 const make = (o = {}) => { const S = C.create({n: 5, seed: 1, human: -1, ...o}); S.items = []; S.carts.forEach(c => { c.prot = 0; c.hold = 0; }); return S; };
 const go = (S, n, I) => { for (let i = 0; i < n; i++) C.step(S, I || still(S)); };
 
-test('each existing map has its own idea, on by default; Race on Fairground never happens', () => {
+test('each arena has its own idea, on by default; a race has none', () => {
   assert.equal(make({map: 'fair'}).fun.kind, 'tickets');
   assert.equal(make({map: 'ice'}).fun.kind, 'puck');
   assert.equal(make({map: 'wash'}).fun.kind, 'wash');
   assert.equal(make({map: 'arcade'}).fun.kind, 'combo');
   assert.equal(make({map: 'pier'}).fun.kind, 'gull');
-  assert.equal(make({map: 'toys', mode: 'race'}).fun.kind, 'train');
-  assert.equal(make({map: 'canyon', mode: 'race'}).fun.kind, 'jump');
-  assert.equal(make({map: 'frost', mode: 'race'}).fun.kind, 'ball');
+  for (const map of M.TRACKS) assert.equal(make({map, mode: 'race'}).fun, null);
   assert.equal(C.create({map: 'fair', mode: 'race'}).map, 'toys');
   assert.equal(C.create({map: 'fair', mode: 'team'}).fun.kind, 'tickets');
 });
@@ -112,43 +110,13 @@ test('puck starts near the middle; a hit sends it sliding', () => {
   assert.ok(Math.hypot(S.fun.puck.vx, S.fun.puck.vz) > 2);
 });
 
-test('toy train: drive onto a wagon, ride, ram to hop off', () => {
-  const S = make({map: 'toys', mode: 'race', n: 5}), c = S.carts[0];
-  go(S, 2); const w = F.along(S.fun.path, S.fun.train.u);
-  Object.assign(c, {x: w.x, z: w.z, vx: 0, vz: 0, hold: 0, prot: 0}); go(S, 3);
-  assert.ok(c.ride >= 0); assert.ok(c.prot > 0);
-  C.step(S, {...still(S), [c.id]: {mx: 0, mz: 0, ram: true}}); go(S, 2);
-  assert.equal(c.ride, -1);
-});
-
-test('clean jump over a canyon gap pays 50; three clean in a lap pay 150 more', () => {
-  const S = make({map: 'canyon', mode: 'race'}), c = S.carts[0]; c.style = 0;
-  const pit = M.MAPS.canyon.pits[0];
-  c.air = true; c.x = pit[0]; c.z = pit[1]; F.step(S, C.DT); assert.equal(c.gapAir, 0);
-  c.air = false; F.step(S, C.DT); assert.equal(c.style, 50); assert.equal(c.gaps, 1);
-  c.gaps = 7; c.funLap = 1; c.pts = M.MAPS.canyon.track.gates.length + 1; // lap 2
-  F.step(S, C.DT); assert.ok(c.style >= 200); assert.ok(S.ev.some(e => e.k === 'lapclean'));
-});
-
-test('snowball rolls, grows, and a ram into another cart pays 100', () => {
-  const S = make({map: 'frost', mode: 'race'}); S.fun.ball.wait = 0; go(S, 2);
-  assert.ok(S.fun.ball.on); const r0 = S.fun.ball.r; go(S, 90); assert.ok(S.fun.ball.r >= r0);
-  const [a, b] = S.carts, ball = S.fun.ball; a.style = 0;
-  Object.assign(a, {x: ball.x, z: ball.z, ramT: .4, vx: 0, vz: 0}); F.step(S, C.DT);
-  assert.equal(ball.by, a.id);
-  Object.assign(b, {x: ball.x, z: ball.z, ramT: 0, spinT: 0, prot: 0}); F.step(S, C.DT);
-  assert.equal(a.style, 100);
-});
-
-test('bots go for tickets and the booth; they hop off the train', () => {
+test('bots go for tickets and the booth', () => {
   const S = make({map: 'fair', human: -1}); S.carts[1].tix = 5; S.carts[1].ai.tgt = 2;
   const g = F.goal(S, S.carts[1]); assert.equal(g, S.fun.booth);
-  const T = make({map: 'toys', mode: 'race'}); T.carts[0].ride = 0; T.carts[0].rideT = 2.3;
-  const I = F.bot(T, T.carts[0]); assert.ok(I && I.ram);
 });
 
-test('host snapshot carries tickets and the guest reads them, VERSION 22', () => {
-  assert.equal(N.VERSION, 22);
+test('host snapshot carries tickets and the guest reads them, VERSION 23', () => {
+  assert.equal(N.VERSION, 23);
   const sent = [], h = new N.Host({n: 5, seed: 3, map: 'fair', mode: 'ffa'}, (p, m) => sent.push(m)), me = h.seat(7), g = new N.Guest(h.opts, me, () => {});
   h.S.carts[1].tix = 4; h.S.fun.tickets = [{x: 3, z: -4, at: 0, end: 99}];
   for (let i = 0; i < 4; i++) h.step(REST);
@@ -162,6 +130,3 @@ test('same seed still same match with fun on', () => {
   assert.deepEqual(play(), play());
 });
 
-test('no post stands on a gate where the toy train drives, or it knocks its rider past the gate and that gate never counts', () => {
-  const M = globalThis.CartMaps.MAPS.toys; for (const g of M.track.gates) for (const p of M.posts) assert.ok(Math.hypot(p[0] - g.x, p[1] - g.z) > p[2] + 1.25, `${p}`);
-});

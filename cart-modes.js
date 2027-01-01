@@ -285,7 +285,7 @@
   // the cart whose slipstream c is in, or null: near, straight ahead, going the same way, with no wall in between
   function lead(S, c) {
     const D = RACE.draft, fx = Math.sin(c.head), fz = Math.cos(c.head); let best = null, bd = D.far;
-    if (!c.alive || c.spinT > 0 || c.ride >= 0 || done(S, c) || c.vx * fx + c.vz * fz < D.fast) return null;
+    if (!c.alive || c.spinT > 0 || done(S, c) || c.vx * fx + c.vz * fz < D.fast) return null;
     for (const o of S.carts) {
       if (o === c || !o.alive || o.spinT > 0 || done(S, o)) continue;
       const x = o.x - c.x, z = o.z - c.z, f = x * fx + z * fz; if (f < S.rad || f >= bd || Math.abs(x * fz - z * fx) > D.side || o.vx * fx + o.vz * fz < D.fast || Math.abs(o.y - c.y) >= root.CartHeight.TALL || !sees(S, c, o)) continue;
