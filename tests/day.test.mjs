@@ -62,3 +62,12 @@ test('home shows the mode of the day next to the daily challenge, and /pay check
   assert.match(page, /DAY\.boost\(Math\.floor/); assert.match(page, /account\.award\(n \+ b\)/); assert.match(acct, /once: true/); // the page sends the style with the mode of the day in it
   assert.match(read('cart-online.js'), /Today/);
 });
+
+test('match end shows where extra style came from: the mode of the day and the challenge you did', () => {
+  const day = '2026-12-29', m = modeOf(day), other = DAY_MODES.find(k => k !== m), did = {say: 'Win a match', pay: 800};
+  assert.deepEqual(D.extras(D.boost(1000, m, at(day)), 1000, null), [{say: 'Mode of the day, +25%', n: 250}]);
+  assert.deepEqual(D.extras(D.boost(1000, other, at(day)), 1000, null), []);
+  assert.deepEqual(D.extras(0, 1000, null), []); // a practice match pays nothing
+  assert.deepEqual(D.extras(1000, 1000, did), [{say: 'Daily done: Win a match', n: 800}]);
+  assert.equal(D.extras(1250, 1000, did).length, 2);
+});
