@@ -8,7 +8,6 @@ import '../../../cart-rules.js';
 import '../../../cart-modes.js';
 import '../../../cart-height.js';
 import '../../../cart-sim.js';
-import {n} from './size.mjs';
 const C = globalThis.CartSim, KINDS = Object.keys(C.MODES).filter(k => C.MODES[k].teams);
 
 test('cart 0 is on the side that is asked, and both teams are the same size', () => {
