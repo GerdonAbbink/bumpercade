@@ -51,7 +51,7 @@
       const [geo, pic] = slab(map, g => { f(g); g.lineJoin = 'round'; g.strokeStyle = '#0a062018'; for (const w of [5, 3.4, 2, .9]) { g.lineWidth = w; for (const l of [map.edge, ...map.islands || []]) { g.beginPath(); l.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); } } zones(map, g, L => {
         g.fillStyle = '#4a1030'; g.fillRect(-1, -1, L + 2, DEEP + 2); g.fillStyle = '#ff3355';
         const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, DEEP); g.lineTo(x + 2, DEEP); g.fill(); }
-      }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic}));
+      }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4})); // a bit back in depth, so that ice and paint that lie on it do not flicker from far away
     }
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
     // how high the floor along a side of the map gets, so that a wall also stands on a deck
