@@ -11,36 +11,36 @@
     }
     function bumperSkin(old, neu) {
       let add = neu.get('skin', []).removeAll(old.get('skin', []));
-      return ('chrome' in add ? 75000 : 0) + ('duck' in add ? 100000 : 0) + ('gold' in add ? 150000 : 0)
-        + ('teacup' in add ? 200000 : 0) + ('pixel' in add ? 350000 : 0) + ('galaxy' in add ? 450000 : 0) + ('rainbow' in add ? 500000 : 0);
+      return ('chrome' in add ? 50000 : 0) + ('duck' in add ? 70000 : 0) + ('gold' in add ? 100000 : 0)
+        + ('teacup' in add ? 140000 : 0) + ('pixel' in add ? 250000 : 0) + ('galaxy' in add ? 315000 : 0) + ('rainbow' in add ? 350000 : 0);
     }
     function bumperColor(old, neu) {
       let add = neu.get('color', []).removeAll(old.get('color', []));
-      return ('lime' in add ? 5000 : 0) + ('orange' in add ? 5000 : 0) + ('red' in add ? 5000 : 0) + ('pink' in add ? 5000 : 0) + ('violet' in add ? 5000 : 0);
+      return ('lime' in add ? 3500 : 0) + ('orange' in add ? 3500 : 0) + ('red' in add ? 3500 : 0) + ('pink' in add ? 3500 : 0) + ('violet' in add ? 3500 : 0);
     }
     function bumperWear(old, neu) {
       let dAdd = neu.get('driver', []).removeAll(old.get('driver', []));
       let hAdd = neu.get('shade', []).removeAll(old.get('shade', []));
-      return ('robot' in dAdd ? 30000 : 0) + ('cat' in dAdd ? 50000 : 0) + ('pixel' in dAdd ? 60000 : 0)
-        + ('snow' in hAdd ? 5000 : 0) + ('coal' in hAdd ? 5000 : 0) + ('ginger' in hAdd ? 5000 : 0) + ('cocoa' in hAdd ? 5000 : 0)
-        + ('sun' in hAdd ? 5000 : 0) + ('mint' in hAdd ? 5000 : 0) + ('sky' in hAdd ? 5000 : 0) + ('rose' in hAdd ? 5000 : 0);
+      return ('robot' in dAdd ? 20000 : 0) + ('cat' in dAdd ? 35000 : 0) + ('pixel' in dAdd ? 40000 : 0)
+        + ('snow' in hAdd ? 3500 : 0) + ('coal' in hAdd ? 3500 : 0) + ('ginger' in hAdd ? 3500 : 0) + ('cocoa' in hAdd ? 3500 : 0)
+        + ('sun' in hAdd ? 3500 : 0) + ('mint' in hAdd ? 3500 : 0) + ('sky' in hAdd ? 3500 : 0) + ('rose' in hAdd ? 3500 : 0);
     }
     function bumperFx(old, neu) {
       let tAdd = neu.get('trail', []).removeAll(old.get('trail', []));
       let pAdd = neu.get('spawn', []).removeAll(old.get('spawn', []));
       let kAdd = neu.get('kill', []).removeAll(old.get('kill', []));
       let eAdd = neu.get('death', []).removeAll(old.get('death', []));
-      return ('pixel' in tAdd ? 40000 : 0) + ('wall' in tAdd ? 60000 : 0)
-        + ('portal' in pAdd ? 120000 : 0) + ('pixel' in pAdd ? 250000 : 0)
-        + ('confetti' in kAdd ? 25000 : 0) + ('pixel' in kAdd ? 150000 : 0)
-        + ('parts' in eAdd ? 25000 : 0) + ('over' in eAdd ? 75000 : 0);
+      return ('pixel' in tAdd ? 28000 : 0) + ('wall' in tAdd ? 40000 : 0)
+        + ('portal' in pAdd ? 85000 : 0) + ('pixel' in pAdd ? 175000 : 0)
+        + ('confetti' in kAdd ? 17500 : 0) + ('pixel' in kAdd ? 100000 : 0)
+        + ('parts' in eAdd ? 17500 : 0) + ('over' in eAdd ? 50000 : 0);
     }
     function bumperGear(old, neu) {
       let hAdd = neu.get('horn', []).removeAll(old.get('horn', []));
       let tAdd = neu.get('top', []).removeAll(old.get('top', []));
-      return ('bit' in hAdd ? 15000 : 0) + ('clown' in hAdd ? 15000 : 0) + ('ship' in hAdd ? 30000 : 0) + ('goat' in hAdd ? 50000 : 0)
-        + ('dice' in tAdd ? 10000 : 0) + ('star' in tAdd ? 10000 : 0) + ('flag' in tAdd ? 15000 : 0) + ('heart' in tAdd ? 20000 : 0)
-        + ('duck' in tAdd ? 25000 : 0) + ('skull' in tAdd ? 30000 : 0) + ('wheel' in tAdd ? 60000 : 0);
+      return ('bit' in hAdd ? 10000 : 0) + ('clown' in hAdd ? 10000 : 0) + ('ship' in hAdd ? 20000 : 0) + ('goat' in hAdd ? 35000 : 0)
+        + ('dice' in tAdd ? 7000 : 0) + ('star' in tAdd ? 7000 : 0) + ('flag' in tAdd ? 10000 : 0) + ('heart' in tAdd ? 14000 : 0)
+        + ('duck' in tAdd ? 17500 : 0) + ('skull' in tAdd ? 20000 : 0) + ('wheel' in tAdd ? 40000 : 0);
     }
     // prices match cart-looks.js. What you add to your things is what you pay
     function bumperSpent(old, neu) {
@@ -64,11 +64,14 @@
         && neu.get('horn', []).removeAll(old.get('horn', [])).hasOnly(['toot', 'bit', 'clown', 'ship', 'goat'])
         && neu.get('top', []).removeAll(old.get('top', [])).hasOnly(['ball', 'dice', 'star', 'flag', 'heart', 'duck', 'skull', 'wheel']);
     }
-    // The game can only spend. Style is added by the Worker alone, and rules do not count for that one. A new account starts at 0
+    // The game can only spend. Style is added by the Worker alone, and rules do not count for that one. A new account starts at 0.
+    // A page from before a price cut still pays the old price, so up to twice the price is fine. Nothing bought: the style stays the same
     function bumperStyle(d) {
       let oldS = resource == null ? 0 : resource.data.style;
       let oldO = resource == null ? {} : resource.data.own;
-      return bumperReal(oldO, d.own) && d.style == oldS - bumperSpent(oldO, d.own) + bumperRefund(oldO, d.own);
+      let spent = bumperSpent(oldO, d.own);
+      let most = oldS + bumperRefund(oldO, d.own) - spent;
+      return bumperReal(oldO, d.own) && d.style <= most && d.style >= most - spent;
     }
     // bumperTry is test style: there the game may still add
     function bumperTryStyle(d) {
