@@ -92,9 +92,9 @@
       pose(v, 0);
     }
     // e = {kill: kept so old calls still work, sunk: it fell into the sea, so there is nothing left to see of the cart, id: cart that went down}
-    // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets burst. Falling apart and Game over are the whole show: nothing bursts after them (G)
+    // Every cart plays its own wreck. The killer's effect does not matter. A bot with no look gets burst. Only burst hops and bursts. Confetti and pixel go off at once, and nothing bursts with them or after Falling apart and Game over (G)
     function death(v, e) {
-      reset(v); const pick = v.look.wreck || 'burst', down = pick === 'parts' || pick === 'over', long = pick === 'parts' && !e.sunk ? ROLL : ALONE, name = e.sunk ? 'sunk' : down ? pick : 'pop', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: kill ? HIT : long, len: long, done: false};
+      reset(v); const pick = v.look.wreck || 'burst', down = pick === 'parts' || pick === 'over', long = pick === 'parts' && !e.sunk ? ROLL : ALONE, name = e.sunk ? 'sunk' : down ? pick : pick === 'burst' ? 'pop' : 'bang', kill = down ? '' : pick, act = v.act = {k: 'death', name, t: 0, kill, at: name === 'bang' ? 0 : kill ? HIT : long, len: long, done: false};
       v.halo.visible = v.stars.visible = v.guard.visible = false;
       if (name === 'sunk') { act.at = .15; v.all.visible = v.shade.visible = false; }
       else if (name === 'parts') { pieces(v); v.all.visible = false; }
@@ -104,7 +104,7 @@
     function finish(v, name) {
       const {x, y, z} = v.g.position, col = v.color(), few = o.calm();
       if (name === 'pixel') for (const at of some(v)) { onCart(v, at); const out = 2 + Math.random() * 6, a = Math.atan2(P.x - x, P.z - z) + rnd(.5); put({k: 'fly', x: P.x, y: P.y, z: P.z, c: at.c, vx: Math.sin(a) * out, vz: Math.cos(a) * out, vy: 2 + Math.random() * 8, sx: rnd(9), sy: rnd(9), len: .9 + Math.random() * .5}); }
-      else if (name === 'confetti') { if (!few) burst(x, y + 1.2, z, 0xffffff, 14, 9); for (let i = 0; i < (few || o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: y + 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
+      else if (name === 'confetti') { for (let i = 0; i < (few || o.low() ? 60 : 150); i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 12; put({k: 'paper', x, y: y + 1, z, c: PARTY[i % 6], vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 5 + Math.random() * 10, sx: rnd(14), sy: rnd(14), len: .9 + Math.random() * .5}); } }
       else burst(x, y + 1.2, z, col, few ? 20 : 46, few ? 9 : 13);
     }
     function pose(v, dt) {

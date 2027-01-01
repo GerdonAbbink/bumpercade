@@ -13,7 +13,7 @@ test('each cart plays its own wreck, not the killer effect', () => {
   const over = cart({wreck: 'over'}); fx.death(over, {kill: 'confetti', id: 0});
   assert.equal(over.act.name, 'over'); assert.equal(over.act.kill, '');
   const boom = cart({wreck: 'confetti'}); fx.death(boom, {kill: 'pixel', id: 2});
-  assert.equal(boom.act.name, 'pop'); assert.equal(boom.act.kill, 'confetti');
+  assert.equal(boom.act.name, 'bang'); assert.equal(boom.act.kill, 'confetti');
   const old = cart({wreck: 'pop'}); fx.death(old, {kill: 'confetti', id: 1}); // from before Pop left
   assert.equal(old.act.kill, 'burst');
   const parts = cart({wreck: 'parts'}); fx.death(parts, {kill: 'pixel', id: 7});
@@ -27,7 +27,7 @@ test('a bot with no look uses burst', () => {
 
 test('a garage preview shows the look on that cart', () => {
   const v = cart({wreck: 'pixel'}); fx.death(v, {kill: ''});
-  assert.equal(v.act.name, 'pop'); assert.equal(v.act.kill, 'pixel');
+  assert.equal(v.act.name, 'bang'); assert.equal(v.act.kill, 'pixel');
 });
 
 test('the match plays the wreck of the cart that went down, and cheers that cart confetti', () => {
@@ -60,7 +60,7 @@ test('less motion still plays every wreck and every spawn that you wear', () => 
   const calm = globalThis.CartFx(T, new T.Scene(), D, {calm: () => true, low: () => false}), L = globalThis.CartLooks;
   for (const {id} of L.ITEMS.wreck) {
     const v = cart({wreck: id}); calm.death(v, {kill: '', id: 0}); const big = !['parts', 'over'].includes(id);
-    assert.equal(v.act.name, big ? 'pop' : id); assert.equal(v.act.kill, big ? id : '');
+    assert.equal(v.act.name, !big ? id : id === 'burst' ? 'pop' : 'bang'); assert.equal(v.act.kill, big ? id : '');
     for (let i = 0; i < 90; i++) { calm.pose(v, 1 / 60); calm.tick(1 / 60); } assert.ok(v.act.over, id);
   }
   for (const {id} of L.ITEMS.spawn) {
@@ -71,11 +71,12 @@ test('less motion still plays every wreck and every spawn that you wear', () => 
 
 // how many sparks fly: the first pool of boxes, the ones with some size
 const sparks = s => { const m = s.children.find(o => o.isInstancedMesh && o.count === 260), q = new T.Matrix4(); let n = 0; for (let i = 0; i < 260; i++) { m.getMatrixAt(i, q); if (Math.abs(q.determinant()) > 1e-9) n++; } return n; };
-test('falling apart and game over end without a burst, and pieces never go back to the middle', () => {
-  for (const [wreck, some] of [['parts', false], ['over', false], ['burst', true]]) {
+test('only the burst wreck bursts, and pieces never go back to the middle', () => {
+  for (const [wreck, some] of [['parts', false], ['over', false], ['confetti', false], ['pixel', false], ['burst', true]]) {
     const s = new T.Scene(), f = globalThis.CartFx(T, s, D, {calm: () => false, low: () => false}), v = cart({wreck}); let most = 0, far = 0; f.death(v, {kill: 'burst', id: 0});
     for (let i = 0; i < 100; i++) {
       f.pose(v, 1 / 60); f.tick(1 / 60); most = Math.max(most, sparks(s));
+      if (!i && (wreck === 'confetti' || wreck === 'pixel')) assert.equal(v.all.visible, false); // gone at once, no hop first
       if (wreck === 'parts') { assert.equal(v.bits.scale.x, 1); const p = v.bits.children[1].position, d = Math.hypot(p.x, p.z); assert.ok(d >= far - 1e-6); far = d; }
     }
     assert.equal(most > 0, some, wreck); assert.ok(v.act.over);
