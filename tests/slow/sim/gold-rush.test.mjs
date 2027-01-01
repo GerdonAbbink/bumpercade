@@ -25,8 +25,8 @@ test('a ram and a wreck shake coins loose, and none get lost', () => {
   const S = make(), [a, b] = S.carts; S.game.at = 99; S.coins = [];
   S.carts.forEach((c, i) => Object.assign(c, {x: -20 + i * 5, z: 19, vx: 0, vz: 0, prot: 0})); b.pts = 20; const n = all(S);
   Object.assign(a, {x: 5, z: -20, head: 0, vx: 0, vz: 18, ramT: .4}); Object.assign(b, {x: 5, z: -17.6, head: 0}); C.step(S, still(S));
-  assert.equal(b.pts, 16); assert.equal(S.coins.length, 4); assert.equal(all(S), n); // a fifth of 20
-  C.kill(S, b, a.id, 'crash'); assert.equal(b.pts, 8); assert.equal(all(S), n); assert.equal(b.lives, C.LIVES);
+  assert.equal(b.pts, 18); assert.equal(S.coins.length, 2); assert.equal(all(S), n); // 10% of 20
+  C.kill(S, b, a.id, 'crash'); assert.equal(b.pts, 12); assert.equal(all(S), n); assert.equal(b.lives, C.LIVES);
   const q = S.coins[0]; Object.assign(a, {x: q.x, z: q.z, vx: 0, vz: 0}); const had = a.pts; C.step(S, still(S)); assert.equal(a.pts, had); // not at once
   S.t += 1; C.step(S, still(S)); assert.ok(a.pts > had); assert.equal(all(S), n);
 });
