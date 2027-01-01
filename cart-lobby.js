@@ -47,7 +47,7 @@
   }
   // the page you are on, with a trailing slash, so /bumpercade stays in the link
   function pageUrl(loc = typeof location !== 'undefined' ? location : {}) {
-    const u = new URL(loc.href || 'https://gerdonabbink.github.io/bumpercade/');
+    const u = new URL(loc.href || 'https://bumpercade.nl/');
     u.hash = ''; u.search = '';
     if (/\/index\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/index\.html$/i, '');
     if (!u.pathname.endsWith('/')) u.pathname += '/';
