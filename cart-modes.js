@@ -318,7 +318,7 @@
   // the shortest way to a spot, around boxes, ramps and pits, from corner to corner. Gives where to drive now
   // up: the ramp it wants to drive onto, that one is not in the way
   function around(S, c, to, up) {
-    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...M.pits || [], ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
+    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...H.gates(S, c.y), ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...M.pits || [], ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
     const hits = (a, b) => solid.some(q => {
       let s = 0, e = 1; for (const [p, d, m, h] of [[a.x, b.x - a.x, q[0], q[2] / 2 + pad], [a.z, b.z - a.z, q[1], q[3] / 2 + pad]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) return false; continue; } const u = (m - h - p) / d, v = (m + h - p) / d; s = Math.max(s, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); }
       return s < e;

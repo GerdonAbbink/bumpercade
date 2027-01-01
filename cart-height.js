@@ -1,6 +1,7 @@
 // Height: ramps you jump from, pits you fall into, and landing. Only rules, no drawing. Needs cart-maps.js, cart-style.js and cart-power.js. Loaded before cart-sim.js.
 // A map can have ramps: x, z, width, depth, the way up (x, z), and how high the low and the high end are;
 // and pits: x, z, width, depth, how deep, and the way out (x, z) if a ramp leads out of it;
+// and locks: gates at the foot of some ramps, see shut;
 // and decks: x, z, width, depth, how high, and 1 if it is a bridge that you can drive under. A ramp leads up to the edge of a deck, straight on.
 (function (root) {
   'use strict';
@@ -29,6 +30,11 @@
   // where something lies that you can pick up: on the floor, or floating over a deep pit so that you have to jump for it
   const rest = (map, x, z) => deep(map, x, z) ? 1.2 : ground(map, x, z);
   const deep = (map, x, z) => { const p = pitAt(map, x, z); return !!p && p[4] > DROP && !rampAt(map, x, z); };
+
+  // the lock gates: which ramps are shut at time t, and the gate of a ramp as a box: x, z, width, depth. Only the clock decides, so online everybody has the same
+  const GATE = 2.4, THICK = .8, shut = (map, t) => { const L = MAPS[map].locks; return L ? L.sets[Math.floor(t / L.every) % L.sets.length] : []; };
+  const gateOf = r => { const l = long(r) / 2 + .1; return [r[0] - r[4] * l, r[1] - r[5] * l, r[4] ? THICK : r[2], r[4] ? r[3] : THICK]; };
+  const gates = (S, y = 0) => y > GATE ? [] : shut(S.map, S.t).map(i => gateOf(MAPS[S.map].ramps[i]));
 
   // is there a bridge over this spot, or so close that it hides who drives here?
   const roofed = (map, x, y, z, more = 4.5) => (MAPS[map].decks || []).some(d => under(d, y) && Math.abs(x - d[0]) < d[2] / 2 + more && Math.abs(z - d[1]) < d[3] / 2 + more);
@@ -69,6 +75,10 @@
       if (d < 1e-4) { c.y = k[4]; c.vy = 0; c.air = c.fly = false; continue; } // somehow squeezed into it: put it on top
       push(S, c, nx / d, nz / d, S.rad - d);
     }
+    for (const q of M.locks ? shut(S.map, S.t) : []) {
+      const r = M.ramps[q], g = gateOf(r); if (c.y > GATE) continue; const px = clamp(c.x, g[0] - g[2] / 2, g[0] + g[2] / 2), pz = clamp(c.z, g[1] - g[3] / 2, g[1] + g[3] / 2), nx = c.x - px, nz = c.z - pz, d = Math.hypot(nx, nz); if (d >= S.rad) continue;
+      if (d < 1e-4) push(S, c, -r[4], -r[5], S.rad); else push(S, c, nx / d, nz / d, S.rad - d); // it closed right on the cart: out on the side of the canal
+    }
     if (c.y > -STEP) return;
     for (const p of M.pits || []) if (Math.abs(c.x - p[0]) < p[2] / 2 + S.rad && Math.abs(c.z - p[1]) < p[3] / 2 + S.rad) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (p[5] === -nx && p[6] === -nz && (nx ? p[5] : p[6])) continue; // here a ramp leads out
@@ -101,8 +111,8 @@
   function climb(S, c, X, Z, Y) {
     const on = rampAt(S.map, c.x, c.z), end = (r, s, more) => [r[0] + r[4] * s * (r[2] / 2 + more), r[1] + r[5] * s * (r[3] / 2 + more)], side = r => r[4] ? c.z - r[1] : c.x - r[0];
     if (on && on[7] > c.y + .05 && Y > on[7] - 1) { const [x, z] = end(on, 1, 3); return {x, z, on: true}; } if (Y - c.y < TALL - .5) return null; // on: on its way up
-    let best = null, bd = 1e9; for (const r of MAPS[S.map].ramps || []) {
-      if (Math.abs(r[7] - Y) > 1 && !rampAt(S.map, X, Z)) continue; const [bx, bz] = end(r, -1, LEAD), [tx, tz] = end(r, 1, 1), d = Math.hypot(bx - c.x, bz - c.z) + long(r) + Math.hypot(X - tx, Z - tz); if (d < bd) { bd = d; best = r; }
+    const no = shut(S.map, S.t); let best = null, bd = 1e9; for (const [i, r] of (MAPS[S.map].ramps || []).entries()) {
+      if (no.includes(i) || Math.abs(r[7] - Y) > 1 && !rampAt(S.map, X, Z)) continue; const [bx, bz] = end(r, -1, LEAD), [tx, tz] = end(r, 1, 1), d = Math.hypot(bx - c.x, bz - c.z) + long(r) + Math.hypot(X - tx, Z - tz); if (d < bd) { bd = d; best = r; }
     }
     if (!best) return null; const wide = best[4] ? best[3] : best[2], low = (c.x - best[0]) * best[4] + (c.z - best[1]) * best[5] < -long(best) / 2;
     const [x, z] = low && Math.abs(side(best)) < wide / 2 - S.rad ? end(best, 1, 3) : end(best, -1, LEAD); return {x, z, up: best};
@@ -138,5 +148,5 @@
     }
     return null;
   }
-  root.CartHeight = {rest, leap, slips, DROP, STEP, under, roofed, deckAt, climb, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
+  root.CartHeight = {shut, gateOf, gates, rest, leap, slips, DROP, STEP, under, roofed, deckAt, climb, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
 })(typeof window !== 'undefined' ? window : globalThis);
