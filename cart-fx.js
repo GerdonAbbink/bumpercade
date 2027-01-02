@@ -10,7 +10,7 @@
 
     const under = (x, z, y) => o.floor ? o.floor(x, z, y) : 0;
     /* ---------- sparks ---------- */
-    const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
+    const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; bits.userData.glow = true; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
     function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random(), poke: 0}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
     // soft cart touch: small sparks at the antenna top, never the bumper. Pool stays 260; at most 40 poke sparks alive
     function poke(x, y, z) {
@@ -25,6 +25,48 @@
     function dust(x, z, col, n, v, y = 0) { for (let i = 0; i < n; i++) { burst(x, y + .15, z, col, 1, 1); const b = bit[bi], a = i / n * 6.28; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1; b.t = .35; } }
     function ring(x, z, col, n, v, y = 0) { dust(x, z, col, n, v, y); burst(x, y + .6, z, 0xffffff, Math.max(8, n / 2 | 0), v * .7); } // spark shockwave
     function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const f = p.y < 1.4 ? under(p.x, p.z, p.y) + .1 : 0; if (p.y < f) { p.y = f; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
+
+    /* ---------- fire: small soft flames that rise, shrink and go from yellow to red. Only the orange ram bumper and hits make them ---------- */
+    const H = 160, hot = Array.from({length: H}, () => ({t: 0})), hotG = new THREE.InstancedBufferGeometry(), spot = new THREE.InstancedBufferAttribute(new Float32Array(H * 4), 4), tip = new THREE.InstancedBufferAttribute(new Float32Array(H * 4), 4); let hi = 0;
+    hotG.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); hotG.setIndex([0, 1, 2, 2, 1, 3]); hotG.setAttribute('spot', spot.setUsage(THREE.DynamicDrawUsage)); hotG.setAttribute('tip', tip.setUsage(THREE.DynamicDrawUsage)); hotG.instanceCount = 0;
+    // spot: where, and how fresh (1 to 0). tip: which way the flame points, its length (1 to 2) makes each flame another shape; and how big, below 0 it is the flash of a hit
+    const hotM = new THREE.ShaderMaterial({transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `
+      attribute vec4 spot, tip; varying vec2 at; varying float fresh, flash, seed;
+      void main() {
+        at = position.xy; fresh = spot.w; flash = step(tip.w, 0.); seed = length(tip.xyz) * 37.; vec4 p = viewMatrix * vec4(spot.xyz, 1.);
+        vec2 d = (viewMatrix * vec4(tip.xyz, 0.)).xy; d = length(d) > .001 ? normalize(d) : vec2(0., 1.);
+        p.xy += (d * at.y * 1.35 + vec2(d.y, -d.x) * at.x) * abs(tip.w); gl_Position = projectionMatrix * p;
+      }`, fragmentShader: `
+      varying vec2 at; varying float fresh, flash, seed;
+      float dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float wave(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + 1.), f.x), f.y); }
+      void main() {
+        if (flash > .5) { float r = length(at), a = exp(-r * r * 5.) * (1. - r) * fresh; if (r > 1.) discard; gl_FragColor = vec4(vec3(1., .62, .2) * a, a * .3); return; }
+        float up = at.y * .5 + .5, n = wave(vec2(at.x * 2.2 + seed, at.y * 1.8 + fresh * 5. + seed)), x = at.x + (n - .5) * 1.1 * up; // the tip licks to the sides
+        float r = length(vec2(x * (1. + 1.3 * up * up), at.y * .92 + .12)), body = smoothstep(.95, .25, r + (n - .4) * .5 + (1. - fresh) * .3); if (body < .01) discard;
+        float k = body * (.35 + .65 * fresh) - up * .18; vec3 c = mix(vec3(.85, .1, .02), vec3(1., .42, .04), smoothstep(.1, .45, k)); c = mix(c, vec3(1., .86, .36), smoothstep(.45, .85, k));
+        float a = body * min(1., fresh * 3.) * .85; gl_FragColor = vec4(c * a, a * .85);
+      }`}), hots = new THREE.Mesh(hotG, hotM); hots.frustumCulled = false; hots.visible = false; hots.userData.glow = true; scene.add(hots);
+    const fling = q => Object.assign(hot[hi = (hi + 1) % H], {life: q.t, flash: 0, lx: 0, lz: 0, seed: Math.random()}, q);
+    // a hit: flames puff out to all sides, slow down and rise, with one short soft flash. n: how many, v: how hard, flash: how big. flat: all equally fast, low over the floor, like a ring
+    function hit(x, y, z, n, v, flash = 0, flat) {
+      if (o.low() || o.calm()) n = Math.ceil(n / 2);
+      for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * 6.28, s = v * (flat ? 1 : .2 + Math.random() * .8), dx = Math.sin(a), dz = Math.cos(a); fling({t: .25 + Math.random() * (flat ? .12 : .28), x: x + dx * .2, y, z: z + dz * .2, vx: dx * s, vz: dz * s, vy: flat ? .3 : 1 + Math.random() * 2, lx: dx * .8, lz: dz * .8, s: (flat ? .2 : .22) + Math.random() * .2}); }
+      if (flash && !o.calm()) fling({t: .16, x, y, z, vx: 0, vy: 0, vz: 0, s: flash, flash: 1});
+    }
+    // the ram bumper at x3: small flames lick up from its edge and blow back when it drives. (vx, vz): how the cart moves, h: where it looks
+    function ember(v, x, y, z, h, vx, vz, dt) {
+      v.ember = (v.ember || 0) + dt * (o.calm() ? 16 : o.low() ? 22 : 44);
+      for (let n = 0; v.ember >= 1 && n < 4; n++) { v.ember--; const a = h + rnd(.92); fling({t: .2 + Math.random() * .24, x: x + Math.sin(a) * 1.5, y: y + .05 + rnd(.05), z: z + Math.cos(a) * 1.5, vx: vx * .72, vz: vz * .72, vy: 1.1 + Math.random() * 1.1, lx: -vx * .09, lz: -vz * .09, s: .2 + Math.random() * .16}); }
+    }
+    function heat(dt) {
+      let n = 0; const slow = Math.exp(-dt * 5); for (const p of hot) {
+        if (p.t <= 0) continue; p.t -= dt; if (p.t <= 0) continue; const f = p.t / p.life;
+        if (!p.flash) { p.vx *= slow; p.vz *= slow; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 1.4) p.y = Math.max(p.y, under(p.x, p.z, p.y) + p.s * .6); }
+        const k = (1 + p.seed) / Math.hypot(p.lx, 1, p.lz); spot.setXYZW(n, p.x, p.y, p.z, f); tip.setXYZW(n, p.lx * k, k, p.lz * k, p.flash ? -p.s : p.s * (.55 + .6 * f)); n++;
+      }
+      hotG.instanceCount = n; hots.visible = n > 0; if (n) spot.needsUpdate = tip.needsUpdate = true;
+    }
 
     /* ---------- loose cubes, one pool for everything ---------- */
     const MOST = 2200, loose = new THREE.InstancedMesh(box(SIZE * .94, SIZE * .94, SIZE * .94), new THREE.MeshLambertMaterial({emissive: 0x16141f}), MOST); let cube = []; loose.frustumCulled = false; loose.setColorAt(0, K.set(0)); loose.count = 0; scene.add(loose); // the colors get their room before count goes to 0
@@ -66,13 +108,13 @@
 
     /* ---------- pieces of a cart that roll away ---------- */
     const arcG = new THREE.TorusGeometry(1.36, .13, 6, 20, 1.85).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + .925), darkM = flat(0x241740, {side: THREE.DoubleSide}), insideM = flat(0x1a1030, {side: THREE.BackSide}), trimM = flat(0xffffff, {vertexColors: true}), whiteM = glow(0xffffff);
-    const START = [[0, .4, 0], [0, .5, 0], [0, .95, 0], [0, 1.95, 0], [0, 1.45, .35]], hulls = new Map(), heads = new Map(); let set = null; // ring, white bumper, hull, head of the driver, wheel: each around its own middle
+    const START = [[0, .4, 0], [0, .5, 0], [0, .95, 0], [0, 1.95, 0], [0, 1.45, .35]], hulls = new Map(), heads = new Map(); let set = null, ringG = null; // ring, white bumper, hull, head of the driver, wheel: each around its own middle
     function pieces(v) {
       const at = (g, i) => g.clone().translate(...START[i].map(n => -n)), k = v.kit; if (!set) set = [[at(k.rubber, 0), darkM], [arcG, whiteM], null, [null, trimM], [k.wheel, darkM]];
-      let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.shell, 2)); // every skin has its own hull, and every driver its own head
+      let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.piece || v.shape.shell, 2)); // every skin has its own hull, and every driver its own head
       let head = heads.get(v.head); if (!head) heads.set(v.head, head = at(v.head, 3));
       if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(q => q ? mesh(q[0] || head, q[1], 0, 0, 0, p) : mesh(h, insideM, 0, 0, 0, mesh(h, v.paint(), 0, 0, 0, p))); }
-      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.visible = true; v.bits.rotation.y = v.body.rotation.y;
+      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.children[3].material = v.head.attributes.who ? v.headM() : trimM; const r = v.bits.children[0], own = v.shape.baked; if (own && !ringG) ringG = at(v.shape.skirt, 0); r.geometry = own ? ringG : set[0][0]; r.material = own ? v.tyreM() : darkM; v.bits.visible = true; v.bits.rotation.y = v.body.rotation.y;
       v.bits.children.forEach((b, i) => { b.visible = true; b.scale.setScalar(1); b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
     }
 
@@ -142,7 +184,7 @@
     }
     // works out the cubes that this match may need, so that nothing stutters later
     const warm = l => { const all = l.some(v => v.look.wreck === 'pixel' || v.look.kill === 'pixel'); for (const v of l) if (all || v.look.spawn === 'pixel' || v.look.wreck === 'over' || v.look.death === 'over') v.cubes(); };
-    return {warm, burst, poke, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+    return {warm, burst, hit, ember, poke, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); heat(dt); }};
   };
   root.CartFx.LIFE = LIFE;
 })(typeof window !== 'undefined' ? window : globalThis);

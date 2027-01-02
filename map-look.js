@@ -15,7 +15,7 @@
     const points = (list, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({map: disc, ...add, ...o})); p.frustumCulled = false; into.add(p); return p; };
     // paints for things that never move: F is lit, G glows. One of each per color, and fuse() makes all of them into one mesh
     const pots = {}, pot = (k, c, make) => pots[k + c] || (pots[k + c] = Object.assign(make(c), {userData: {bake: k}})), F = c => pot('F', c, flat), G = c => pot('G', c, glow), baked = {F: flat(0xffffff, {vertexColors: true}), G: glow(0xffffff, {vertexColors: true})};
-    const hazM = glow(0xff3355), hazF = glow(0xff3355, {...add, opacity: .3, side: THREE.DoubleSide});
+    const hazM = Object.assign(glow(0xff3355), {userData: {glow: true}}), hazF = glow(0xff3355, {...add, opacity: .3, side: THREE.DoubleSide});
 
     /* ---------- parts that every map has ---------- */
     const sky = stops => mesh(new THREE.SphereGeometry(190, 24, 12), new THREE.MeshBasicMaterial({side: THREE.BackSide, fog: false, map: paint(8, 256, g => { const l = g.createLinearGradient(0, 0, 0, 256); stops.forEach(([a, c]) => l.addColorStop(a, c)); g.fillStyle = l; g.fillRect(0, 0, 8, 256); })}));
