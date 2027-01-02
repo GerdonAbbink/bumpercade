@@ -4,7 +4,7 @@
 # so parts that touch do not bleed into each other. A low may be used by more highs: <part>_high, <part>_high.001 ...
 # Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player. material['glow'] = 1: a lamp. material['paint'] = 1: the color comes from the corners (see dye() in carts/kit.py).
 # Blender is z up and looks along -y; the game is y up and the cart looks along +z. The export turns it.
-# A low may also carry: low['hard'] = 1: flat sides keep sharp edges (boxes). low['dense'] = .4: less picture for this part (things far away). low['at'] = (x, y, z): where it stands while baking; it is written as if it stood at 0. low['cage'].
+# A low may also carry: low['hard'] = 1: flat sides keep sharp edges (boxes). low['dense'] = .4: less picture for this part (things far away). low['at'] = (x, y, z): where it stands while baking; it is written as if it stood at 0. low['cage']. With low['up'] also low['legs'] = a height: below it every leg gets an inside and an outside.
 # Out: <name>.js (corners), <name>-color.png (color, alpha = 1 where the team color goes), <name>-normal.png, <name>-mask.png (red metal, green rough, blue shade), <name>-light.png (lamps)
 import argparse, base64, importlib.util, json, os, struct, sys, time
 
@@ -48,8 +48,12 @@ def unwrap(lows, size):
             continue
         up, half = Vector(o['up']).normalized(), {}
         for p in o.data.polygons:
+            key = p.normal.dot(up) > -.15
+            if p.center.z < o.get('legs', -1e9):  # below here the thing has legs: the inside of a leg lies behind the outside of the other one, so it is a piece of its own
+                key = p.normal.dot(up) > 0
+                key = key if (p.center.dot(up) > 0) == key else 2 + key
             for k in p.edge_keys:
-                half.setdefault(k, set()).add(p.normal.dot(up) > -.15)
+                half.setdefault(k, set()).add(key)
         for e in o.data.edges:
             e.use_seam = len(half[e.key]) == 2
         o.data.uv_layers.new(name='UVMap')

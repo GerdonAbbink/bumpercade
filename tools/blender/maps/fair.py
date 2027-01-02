@@ -157,10 +157,10 @@ def build(bpy_):
 
     # ---------- the pillar on every corner of the wall, and the tall one where a red wall starts
     parts = [turn('t', [(.70, -.3), (.70, .32), (.64, .38), (.58, .42)], 64, (0, 0, 0), (0, 1, 0), [wine], soft=3), turn('t', [(.57, .38), (.57, 1.36)], 64, (0, 0, 0), (0, 1, 0), [red], soft=2),
-             turn('t', [(.57, 1.34), (.68, 1.42), (.70, 1.52), (.64, 1.60), (.40, 1.66), (.24, 1.68)], 64, (0, 0, 0), (0, 1, 0), [gold], soft=4)]
+             turn('t', [(.57, 1.34), (.68, 1.42), (.70, 1.52), (.64, 1.60), (.40, 1.66), (.24, 1.68), (0, 1.69)], 64, (0, 0, 0), (0, 1, 0), [gold], soft=4)]
     highs('pillar', parts + round_(8, lambda a, i: tube('r', [polar(a, .565, .42), polar(a, .565, 1.36)], .055, 12, 2, [cream])))
     wedge('pillar', [(.70, -.3), (.70, .32), (.60, .42), (.59, 1.34), (.69, 1.45), (.64, 1.60), (.02, 1.69)], 2, 4)
-    place('pillar', cage=.05)
+    place('pillar', cage=.09)
     parts = [turn('t', [(.76, -.6), (.76, .34), (.70, .42), (.60, .46)], 64, (0, 0, 0), (0, 1, 0), [chrome], soft=3), turn('t', [(.72, 2.42), (.76, 2.5), (.76, 2.68), (.66, 2.76), (.40, 2.84), (.38, 3.0)], 64, (0, 0, 0), (0, 1, 0), [gold], soft=3)]
     parts += [turn('t', [(.53, .42 + i * .336), (.585, .46 + i * .336), (.585, .72 + i * .336), (.53, .756 + i * .336)], 64, (0, 0, 0), (0, 1, 0), [cream if i % 2 else red], soft=2) for i in range(6)]
     highs('end', parts + [turn('t', [(.53, 2.4), (.72, 2.44)], 64, (0, 0, 0), (0, 1, 0), [gold])] + round_(8, lambda a, i: dome(.05, polar(a, .755, 2.59), polar(a, 1, 0), [lamp])))
@@ -171,7 +171,7 @@ def build(bpy_):
     parts = [turn('t', [(.27, 0), (.27, 2)], 48, (0, 0, 0), (0, 1, 0), [cream], soft=4), turn('t', [(.28, 0), (.35, .06), (.35, .16), (.28, .22)], 48, (0, 0, 0), (0, 1, 0), [gold], soft=3), turn('t', [(.28, .78), (.315, .82), (.315, 1.5), (.28, 1.54)], 48, (0, 0, 0), (0, 1, 0), [red], soft=3)]
     highs('pole', parts)
     wedge('pole', [(.29, 0), (.35, .06), (.35, .16), (.31, .24), (.31, 2)], 2, 3)
-    place('pole', cage=.04, dense=.8)
+    place('pole', cage=.08, dense=.8)
 
     # ---------- the merry-go-round: the floor it stands on (one of 8 pieces), and what turns: pole and roof (one of 8)
     parts = [turn('t', [(0, 0), (2.60, 0), (2.62, .04), (2.62, .10), (2.52, .15)], 128, (0, 0, 0), (0, 1, 0), [gold], soft=2), turn('t', [(2.48, .12), (2.48, .48)], 128, (0, 0, 0), (0, 1, 0), [teal], soft=2), turn('t', [(2.50, .44), (2.64, .48), (2.66, .55), (2.60, .61), (2.40, .62)], 128, (0, 0, 0), (0, 1, 0), [gold], soft=4)]
@@ -195,7 +195,9 @@ def build(bpy_):
     parts += round_(16, lambda a, i: tube('r', [puff(i / 16, k / 4) for k in range(5)], .035, 10, 5, [gold]), 0)
     parts += [turn('t', [(2.98, 3.22), (3.06, 3.22), (3.06, 3.56), (3.10, 3.60), (3.10, 3.67), (3.0, 3.70)], 128, (0, 0, 0), (0, 1, 0), [gold], soft=2)]
     parts += round_(16, lambda a, i: turn('t', [(.16, 0), (.13, .025), (0, .03)], 24, polar(a, 3.06, 3.40), polar(a, 1, 0), [teal if i % 2 else red]))
-    parts += round_(16, lambda a, i: dome(.06, polar(a, 3.07, 3.40), polar(a, 1, 0), [lamp], 1), 0)
+    parts += round_(16, lambda a, i: turn('t', [(.105, 0), (.10, .045), (.085, .05), (.075, .03)], 24, polar(a, 3.07, 3.40), polar(a, 1, 0), [gold]))  # the holder of a lamp, the lamp itself sits in it
+    parts += round_(16, lambda a, i: dome(.075, polar(a, 3.07, 3.40), polar(a, 1, 0), [lamp], .4))
+    parts += round_(16, lambda a, i: dome(.05, polar(a, 3.07, 3.40), polar(a, 1, 0), [gold], .5), 0)
     parts += [turn('t', [(.95, .58), (.95, .74), (.86, .80), (.72, .86), (.68, .92)], 64, (0, 0, 0), (0, 1, 0), [gold], soft=3), turn('t', [(.66, .85), (.66, 2.7)], 64, (0, 0, 0), (0, 1, 0), [teal], soft=3), turn('t', [(.67, 2.62), (.74, 2.7), (.95, 2.98), (1.0, 3.10), (.95, 3.2)], 64, (0, 0, 0), (0, 1, 0), [gold], soft=4)]
     parts += round_(8, lambda a, i: box('m', (.34, 1.42, .05), polar(a, .655, 1.78), [mirror], .02, 3, tilt=(0, a, 0)), .5)
     parts += round_(8, lambda a, i: tube('r', [polar(a, .68, .9), polar(a, .68, 2.66)], .05, 12, 2, [gold]), 0)
@@ -216,15 +218,22 @@ def build(bpy_):
         return [tube('m', [(.60, .84, 0), (.46, .76, 0), (.36, .56, 0), (.26, .34, 0), (.16, .22, 0)], lambda v: .045 + .05 * math.sin(math.pi * v), 12, 6), tube('m', [(-.46, .12, 0), (-.64, .16, 0), (-.76, 0, 0), (-.80, -.22, 0)], lambda v: .05 + .05 * math.sin(math.pi * v), 12, 6)]
     def ride():
         return [turn('q', [(0, -.20), (.245, -.20), (.262, -.16), (.262, .16), (.245, .20), (0, .20)], 32, (0, .03, 0), (1, 0, 0), soft=2)]
-    melt('horse', coat(), 300, paint, .018, 6, up=(0, 0, 1), plain=coat() + hair() + ride(), cage=.07)
+    def hooves(grow=0):  # round the end of each leg, a bit wider at the bottom
+        l = []
+        for s in (1, -1):
+            for x, y, way in ((.38, -.52, (-.75, -.66, 0)), (-.76, -.54, (-.76, -.65, 0))):
+                l.append(turn('o', [(0, -.085), (.062 + grow, -.085), (.070 + grow, -.07), (.088 + grow, .035), (.080 + grow, .05), (0, .05)], 24, (x, y, s * .13), way, soft=2))
+        return l
+    melt('horse', coat(), 400, paint, .018, 6, up=(0, 0, 1), plain=coat() + hair() + ride() + hooves(), cage=.05)
     a = [o for o in hair() if not o.data.materials.append(gold)]
     b = [o for o in ride() if not o.data.materials.append(red)]
-    c = [turn('q', [(.262, -.02), (.268, 0), (.262, .02)], 32, (x, .03, 0), (1, 0, 0), [gold]) for x in (-.18, .18)] + [turn('q', [(.19, 0), (.20, .02), (.19, .04)], 24, (.44, .33, 0), (.4, 1, 0), [teal])]
-    c += [turn('q', [(.10, 0), (.11, .02), (.10, .04)], 20, (.70, .605, 0), (.75, -.62, 0), [red])]
+    c = [turn('q', [(.262, -.02), (.268, 0), (.262, .02)], 32, (x, .03, 0), (1, 0, 0), [gold]) for x in (-.18, .18)] + [turn('q', [(.193 + .032 * math.cos(i / 10 * TAU), .03 * math.sin(i / 10 * TAU)) for i in range(11)], 32, (.43, .34, 0), (.4, 1, 0), [teal])]
+    c += [turn('q', [(.10, 0), (.122, .01), (.122, .035), (.10, .045)], 20, (.70, .605, 0), (.75, -.62, 0), [red])]
     for s in (1, -1):
-        c += [ball(.028, (.60, .73, s * .10), [dark]), ball(.06, (.38, -.53, s * .13), [dark], 1), ball(.06, (-.77, -.545, s * .13), [dark], 1)]
-    join('horse_high.001', a + b + c)
-    place('horse')
+        c += [ball(.028, (.60, .73, s * .10), [dark])]
+    d = [o for o in hooves() if not o.data.materials.append(dark)]
+    join('horse_high.001', a + b + c + d)
+    place('horse', dense=1.6, legs=0.)
 
     # ---------- a stall: looks along z. First the box you stand before, then the wall with prizes behind it, then the cloth on top
     parts = [box('b', (9, 1.9, 4.3), (0, .95, 0), [paint], .05), box('b', (9.2, .3, 4.6), (0, .15, 0), [wine], .05), box('b', (9.5, .28, 5.0), (0, 2.1, 0), [cream], .1, 4), box('b', (9.52, .08, 5.04), (0, 1.98, 0), [gold], .03)]

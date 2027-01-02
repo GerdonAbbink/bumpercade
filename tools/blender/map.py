@@ -36,7 +36,13 @@ for part, (at, n) in d['parts'].items():
     out = {'step': d['scale'] / 32767, 'pos': pack(pos[used]), 'nor': pack(nor[used]), 'tan': pack(tan[used]), 'uv': pack(uv[used]), 'idx': pack(new.astype('<u2')), 'dots': []}
     lines.append(f"B['{NAME}/{part}'] = {json.dumps(out, separators=(',', ':'))};")
     total += n // 3
-    print(f'  {part}: {n // 3}')
+    # holes: spots on the part where the bake found nothing (black). They come from a cage that is too small, or a hole in the high
+    rng, t = np.random.default_rng(1), idx[at:at + n].reshape(-1, 3)
+    w = rng.dirichlet((1, 1, 1), (len(t), 200))
+    p = np.einsum('tsk,tkc->tsc', w, uv[t] / 65535).reshape(-1, 2)
+    x, y = (p[:, 0] * (len(normal) - 1)).astype(int), ((1 - p[:, 1]) * (len(normal) - 1)).astype(int)
+    hole = (normal[y, x, :3].max(1) < .02).mean()
+    print(f'  {part}: {n // 3}' + (f'   HOLES in {hole:.1%} of it' if hole > .001 else ''))
 path = f'{HERE}/map-baked-{NAME}.js'
 with open(path, 'w') as h:
     h.write(f"// Made by tools/blender/map.py. Do not edit by hand. The shapes of the things on the map {NAME}; their pictures are lib/map-{NAME}-*.webp.\n(() => {{ const G = typeof window !== 'undefined' ? window : globalThis, B = G.CartBaked = G.CartBaked || {{}};\n" + '\n'.join(lines) + '\n})();\n')

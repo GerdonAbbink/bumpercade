@@ -69,15 +69,16 @@
         // around the ring: trodden grass with sandy paths
         ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => { g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#3f5a48'; g.fillRect(-210, -210, 420, 420); for (let i = 0; i < 900; i++) { const a = i * 2.4, r = Math.sqrt(i / 900) * 200; g.fillStyle = ['#4a6a50', '#37503f', '#557a55'][i % 3]; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3 + i % 5, 2 + i % 3); } circle(g, 44.5, '#85614f', 12); g.strokeStyle = '#85614f'; g.lineWidth = 9; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); g.lineTo(Math.cos(a) * 160, Math.sin(a) * 160); g.stroke(); } })}));
         const bulbs = [[], []];
-        walls(map, {set: 'fair', paints: [0xf04a3e, TEAL], more(g, long) { const a = g.rotation.y; for (let k = 0; k < 5; k++) { const x = (k / 5 - .4) * long; bulbs[k % 2].push(g.position.x + x * Math.cos(a), 1.84, g.position.z - x * Math.sin(a)); } }});
-        const bulb = (x, y, z, r, p) => mesh(new THREE.OctahedronGeometry(r), L(0xffe9ae), x, y, z, p), big = (r, y, p) => mesh(new THREE.IcosahedronGeometry(r, 1), L(0xfff1b0), 0, y, 0, p), neon = (r, y, c, p) => mesh(new THREE.TorusGeometry(r, .05, 4, 24).rotateX(Math.PI / 2), L(c), 0, y, 0, p);
+        // a round lamp, flat in the side of a thing. turn: where it looks
+        const bulb = (x, y, z, r, turn, p) => { mesh(new THREE.CircleGeometry(r, 10), L(0xffefc0), x, y, z, p).rotation.y = turn; }, big = (r, y, p) => mesh(new THREE.IcosahedronGeometry(r, 1), L(0xfff1b0), 0, y, 0, p), neon = (r, y, c, p) => mesh(new THREE.TorusGeometry(r, .05, 4, 24).rotateX(Math.PI / 2), L(c), 0, y, 0, p);
+        walls(map, {set: 'fair', paints: [0xf04a3e, TEAL], more(g, long) { const n = Math.round(long / 2) * 2; for (let k = 0; k < n; k++) bulb((k + .5 - n / 2) * long / n, 1.34, -.588, .06, Math.PI, g); }});
         // the boxes: circus stages, two equal halves each
-        const stage = group(); for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, stage); if (d > w) g.rotation.y = Math.PI / 2; for (const s of [1, -1]) { put('fair', 'stage', 0xffffff, 0, 0, 0, g).rotation.y = s > 0 ? 0 : Math.PI; for (let i = 0; i < 16; i++) bulb((i - 7.5) * .5, 1.33, s * .94, .065, g); } }
+        const stage = group(); for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, stage); if (d > w) g.rotation.y = Math.PI / 2; for (const s of [1, -1]) { put('fair', 'stage', 0xffffff, 0, 0, 0, g).rotation.y = s > 0 ? 0 : Math.PI; for (let i = 0; i < 16; i++) bulb((i - 7.5) * .5, 1.33, s * .918, .06, s > 0 ? 0 : Math.PI, g); } }
         fuse(stage); ramps(map, 0, 0, 'fair');
         const posts = map.posts.map((p, i) => { if (!i) return merry(p); const [x, z] = p, c = i % 2 ? 0x2ee6d6 : 0xffc94d, g = round('fair', 'post', 4, i % 2 ? 0x19b9b4 : 0xf08a24, x, 0, z); neon(1.1, 1.42, c, g); big(.34, 2.3, g); fuse(g, true); return {g, x, z, t: 0, c}; });
         function merry([x, z, r]) { // the merry-go-round in the middle: kicks like a post
           const g = group(x, 0, z), base = round('fair', 'carousel', 8, 0xffffff, 0, 0, 0, g), turn = round('fair', 'roof', 8, 0xffffff, 0, 0, 0, g); neon(r + .07, .5, 0x2ee6d6, base); fuse(base, true);
-          ringed(16, (a, b) => bulb(a * 3.14, 3.4, b * 3.14, .1, turn), .5); big(.25, 5.06, turn); fuse(turn, true);
+          ringed(16, (a, b, at) => bulb(a * 3.045, 3.4, b * 3.045, .078, at, turn), .5); big(.25, 5.06, turn); fuse(turn, true);
           const coat = [0xfff6ee, 0x8fdcff, 0xffa9cf], horses = [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3, h = group(Math.sin(a) * r * .72, 1.5, Math.cos(a) * r * .72, turn); h.rotation.y = a; mesh(cyl(.045, .045, 2.6, 6), F(GOLD), 0, .4, 0, h); put('fair', 'horse', coat[i % 3], 0, 0, 0, h); fuse(h, true); return h; });
           return {g, x, z, t: 0, c: 0x2ee6d6, turn, horses};
         }

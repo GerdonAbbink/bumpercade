@@ -40,5 +40,8 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 
 - Long and round things are baked as one small piece. Move every part to its own spot with `place()`.
 - All faces of a low must look outward: olive green in the normal picture means that they look inward.
+- `map.py` says HOLES when the bake missed spots of a part: give it a bigger `cage`, or close the high.
+- Shapes for `melt()` must be closed. A thing with legs needs `legs=<height>`, or its legs share one piece of the picture.
+- Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
