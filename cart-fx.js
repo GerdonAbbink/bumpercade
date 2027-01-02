@@ -26,6 +26,46 @@
     function ring(x, z, col, n, v, y = 0) { dust(x, z, col, n, v, y); burst(x, y + .6, z, 0xffffff, Math.max(8, n / 2 | 0), v * .7); } // spark shockwave
     function sparks(dt) { for (let i = 0; i < N; i++) { const p = bit[i]; if (p.t > 0) { p.t -= dt; p.vy -= 20 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const f = p.y < 1.4 ? under(p.x, p.z, p.y) + .1 : 0; if (p.y < f) { p.y = f; p.vy *= -.4; } M.position.set(p.x, p.y, p.z); M.rotation.set(p.t * 9, p.t * 7, 0); M.scale.setScalar(Math.min(1, p.t * 3) * p.s); } else M.scale.setScalar(0); M.updateMatrix(); bits.setMatrixAt(i, M.matrix); } bits.instanceMatrix.needsUpdate = true; }
 
+    /* ---------- hot sparks: thin streaks that cool down, fall and bounce. Only the orange ram bumper and hits throw them ---------- */
+    const H = 160, hot = Array.from({length: H}, () => ({t: 0})), hotG = new THREE.InstancedBufferGeometry(), spot = new THREE.InstancedBufferAttribute(new Float32Array(H * 4), 4), run = new THREE.InstancedBufferAttribute(new Float32Array(H * 4), 4); let hi = 0;
+    hotG.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); hotG.setIndex([0, 1, 2, 2, 1, 3]); hotG.setAttribute('spot', spot.setUsage(THREE.DynamicDrawUsage)); hotG.setAttribute('run', run.setUsage(THREE.DynamicDrawUsage)); hotG.instanceCount = 0;
+    // spot: where, and how hot (1 to 0). run: how far back the tail is, and how wide; below 0 it is the flash of a hit
+    const hotM = new THREE.ShaderMaterial({transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `
+      attribute vec4 spot, run; varying vec2 at; varying float heat, flash;
+      void main() {
+        at = position.xy; heat = spot.w; flash = step(run.w, 0.); vec3 head = (viewMatrix * vec4(spot.xyz, 1.)).xyz;
+        if (flash > .5) { at.y = at.y * 2. - 1.; float w = run.x; head.xy += mat2(cos(w), sin(w), -sin(w), cos(w)) * at * -run.w; gl_Position = projectionMatrix * vec4(head, 1.); return; }
+        vec3 tail = (viewMatrix * vec4(spot.xyz - run.xyz, 1.)).xyz; vec2 d = head.xy - tail.xy; d = length(d) > .0001 ? normalize(d) : vec2(0., 1.);
+        vec3 q = mix(tail, head, at.y); q.xy += vec2(-d.y, d.x) * at.x * max(.06, -q.z * .0034) * (.25 + .75 * at.y) * run.w; gl_Position = projectionMatrix * vec4(q, 1.);
+      }`, fragmentShader: `
+      varying vec2 at; varying float heat, flash;
+      void main() {
+        if (flash > .5) { float r = length(at), ray = .012 / (abs(at.x * at.y) + .012), a = max(ray * (1. - r), exp(-r * r * 22.)) * heat; if (r > 1. || a < .01) discard; gl_FragColor = vec4(mix(vec3(1., .7, .3), vec3(1.), a) * a, a * .55); return; }
+        float x = at.x * at.x, core = exp(-x * 14.), a = min(1., (core + .3 * (1. - x)) * min(1., heat * 4.) * at.y * (.4 + .6 * at.y) * smoothstep(1., .86, at.y + x * .1)); vec3 c = mix(vec3(1., .3, .05), vec3(1., .78, .25), smoothstep(0., .6, heat));
+        c = mix(c, vec3(1., .98, .88), smoothstep(.15, .6, heat) * core); gl_FragColor = vec4(c * a, a * .55);
+      }`}), hots = new THREE.Mesh(hotG, hotM); hots.frustumCulled = false; hots.visible = false; hots.userData.glow = true; scene.add(hots);
+    const fling = q => Object.assign(hot[hi = (hi + 1) % H], {life: q.t, age: 0, flash: 0, w: .7 + Math.random() * .6}, q);
+    // a hit: streaks fly to all sides, most of them slow and a few far, with one short flash. n: how many, v: how hard, flash: how big. flat: all equally fast, low over the floor, like a ring
+    function hit(x, y, z, n, v, flash = 0, flat) {
+      if (o.low() || o.calm()) n = Math.ceil(n / 2);
+      for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * 6.28, s = v * (flat ? .9 + Math.random() * .2 : .25 + Math.pow(Math.random(), 1.6)); fling({t: flat ? .3 + Math.random() * .1 : .25 + Math.random() * .4, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: flat ? 1 + Math.random() : v * (.1 + Math.random() * .55)}); }
+      if (flash && !o.calm()) fling({t: .13, x, y, z, vx: 0, vy: 0, vz: 0, flash});
+    }
+    // the ram bumper at x3: single sparks come off its edge and stay behind, now and then a few at once. (vx, vz): how the cart moves, h: where it looks
+    function ember(v, x, y, z, h, vx, vz, dt) {
+      v.ember = (v.ember || 0) + dt * (o.calm() ? 8 : o.low() ? 16 : 32); if (v.ember < 1) return;
+      const n = Math.min(4, v.ember | 0); v.ember = Math.random() < .12 ? 1.5 + Math.random() * 2 : v.ember - n - Math.random() * .4;
+      const side = h + rnd(.95); for (let i = 0; i < n; i++) { const a = side + rnd(.08), out = a + rnd(.7), s = 1.4 + Math.random() * 3.2; fling({t: .26 + Math.random() * .36, w: 1 + Math.random() * .6, x: x + Math.sin(a) * 1.45, y: y + rnd(.05), z: z + Math.cos(a) * 1.45, vx: Math.sin(out) * s + vx * .45, vz: Math.cos(out) * s + vz * .45, vy: 1.2 + Math.random() * 3.4}); }
+    }
+    function heat(dt) {
+      let n = 0; for (const p of hot) {
+        if (p.t <= 0) continue; p.t -= dt; p.age += dt; if (p.t <= 0) continue;
+        if (!p.flash) { p.vy -= 13 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const f = p.y < 1.4 ? under(p.x, p.z, p.y) + .05 : 0; if (p.y < f) { p.y = f; p.vy *= -.45; p.vx *= .7; p.vz *= .7; } }
+        const k = Math.min(p.age, .09); spot.setXYZW(n, p.x, p.y, p.z, p.t / p.life); if (p.flash) run.setXYZW(n, p.x * 7, 0, 0, -p.flash); else run.setXYZW(n, p.vx * k, p.vy * k, p.vz * k, p.w); n++;
+      }
+      hotG.instanceCount = n; hots.visible = n > 0; if (n) spot.needsUpdate = run.needsUpdate = true;
+    }
+
     /* ---------- loose cubes, one pool for everything ---------- */
     const MOST = 2200, loose = new THREE.InstancedMesh(box(SIZE * .94, SIZE * .94, SIZE * .94), new THREE.MeshLambertMaterial({emissive: 0x16141f}), MOST); let cube = []; loose.frustumCulled = false; loose.setColorAt(0, K.set(0)); loose.count = 0; scene.add(loose); // the colors get their room before count goes to 0
     const cap = () => o.low() ? 750 : MOST;
@@ -142,7 +182,7 @@
     }
     // works out the cubes that this match may need, so that nothing stutters later
     const warm = l => { const all = l.some(v => v.look.wreck === 'pixel' || v.look.kill === 'pixel'); for (const v of l) if (all || v.look.spawn === 'pixel' || v.look.wreck === 'over' || v.look.death === 'over') v.cubes(); };
-    return {warm, burst, poke, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); }};
+    return {warm, burst, hit, ember, poke, dust, ring, splash, crumble, reset, spawn, death, pose, trail, tick(dt) { cubes(dt); sparks(dt); heat(dt); }};
   };
   root.CartFx.LIFE = LIFE;
 })(typeof window !== 'undefined' ? window : globalThis);
