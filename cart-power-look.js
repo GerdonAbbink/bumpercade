@@ -36,9 +36,51 @@
       });
       list = place(S);
     }
-    // oil: one flat round spot for each drop
-    const oil = new THREE.InstancedMesh(new THREE.CircleGeometry(P.OIL.r * 1.12, 22).rotateX(UP), new THREE.MeshBasicMaterial({color: 0x0a0514, transparent: true, opacity: .86, depthWrite: false}), P.OIL.most), sheen = new THREE.InstancedMesh(new THREE.RingGeometry(P.OIL.r * .5, P.OIL.r * .8, 22, 1, .4, 2.4).rotateX(UP), glow(COL.oil, {...add, opacity: .5}), P.OIL.most), at = new THREE.Object3D();
-    for (const o of [oil, sheen]) { o.frustumCulled = false; o.count = 0; scene.add(o); } oil.renderOrder = -.4; sheen.renderOrder = -.3; // on the ice, snow and tire marks (under() in map-look.js), but before all that stands or floats over the floor: power-ups, shields, rings
+    // oil: thick and shiny. All drops flow into one smooth shape: each drop has its own square and draws the part of the floor that is closest to it, and it knows the NEAR drops around it, so you see no seams.
+    // Only one draw call, and no pictures or lights: the shader makes the round edge, and the lamps and the color of the sky that mirror in it
+    const NEAR = 8, WIDE = 2.3, most = P.OIL.most, slick = new THREE.InstancedBufferGeometry(), spot = new Float32Array(most * 4), near = new Float32Array(most * NEAR * 3), best = new Float32Array(NEAR), closest = new Int8Array(NEAR);
+    slick.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); slick.setIndex([0, 1, 2, 0, 2, 3]); slick.instanceCount = 0;
+    const spots = new THREE.InstancedBufferAttribute(spot, 4).setUsage(THREE.DynamicDrawUsage), nears = new THREE.InstancedInterleavedBuffer(near, NEAR * 3).setUsage(THREE.DynamicDrawUsage), six = [0, 1, 2, 3, 4, 5]; slick.setAttribute('spot', spots); for (const i of six) slick.setAttribute('n' + i, new THREE.InterleavedBufferAttribute(nears, 4, i * 4));
+    const oil = new THREE.Mesh(slick, new THREE.ShaderMaterial({transparent: true, depthWrite: false, fog: true, extensions: {derivatives: true}, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: {fogColor: {value: new THREE.Color()}, fogNear: {value: 1}, fogFar: {value: 1e4}, film: {value: new THREE.Color(COL.oil)}},
+      vertexShader: `attribute vec4 spot, ${six.map(i => 'n' + i).join()}; varying vec4 o; varying vec3 w; ${six.map(i => `varying vec4 v${i};`).join(' ')}
+        void main() { o = vec4(position.xz * ${WIDE}, spot.w, 0.); w = vec3(spot.x + o.x, spot.y, spot.z + o.y); ${six.map(i => `v${i} = n${i};`).join(' ')} gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+      fragmentShader: `uniform vec3 fogColor, film; uniform float fogNear, fogFar; varying vec4 o; varying vec3 w; ${six.map(i => `varying vec4 v${i};`).join(' ')}
+        vec3 sum = vec3(0.); // x: how much oil, yz: which way it goes up
+        void drop(vec2 d, float r) { float R = ${WIDE} * r, k = 1. - dot(d, d) / (R * R); if (k > 0.) sum += vec3(k * k, -4. * k * d / (R * R)); }
+        void next(vec2 p, vec3 n) { if (n.z <= 0.) return; vec2 d = p - n.xy; if (dot(d, d) < dot(p, p) - .004) discard; drop(d, n.z); }
+        void main() {
+          vec2 p = o.xy; drop(p, o.z);
+          next(p, v0.xyz); next(p, vec3(v0.w, v1.xy)); next(p, vec3(v1.zw, v2.x)); next(p, v2.yzw); next(p, v3.xyz); next(p, vec3(v3.w, v4.xy)); next(p, vec3(v4.zw, v5.x)); next(p, v5.yzw);
+          float t = sum.x - .3 + .035 * (sin(w.x * 2.3 + sin(w.z * 1.7)) + sin(w.z * 2.9 - w.x)), e = max(fwidth(t), .004), a = smoothstep(-e, e, t), shade = smoothstep(-.2, 0., t) * .38;
+          if (shade < .01) discard;
+          float k = max(t, 0.), steep = 2.6 * exp(-k * 5.5); // steep at the edge, flat in the middle: a thick drop
+          vec2 wave = .05 * vec2(sin(w.x * 1.4 + w.z * .8) + sin(w.z * 2.1), sin(w.z * 1.6 - w.x * .9) + sin(w.x * 2.3));
+          vec3 N = normalize(vec3(-sum.yz * steep + wave, 1.).xzy), V = normalize(cameraPosition - w), r = reflect(-V, N);
+          float rim = pow(1. - max(dot(N, V), 0.), 4.), up = clamp(r.y, 0., 1.);
+          vec3 sky = mix(fogColor + .12, vec3(.1, .09, .15), sqrt(up)), c = vec3(.012, .008, .022) + sky * (.1 + .75 * rim);
+          float bow = dot(N, V) * 9. + k * 2.; c += film * (.5 + .5 * cos(bow + vec3(0., 2.1, 4.2))) * (.14 + .6 * rim) * (.35 + steep * .5); // a thin rainbow, most on the edge
+          // the same lamp and the same long windows as the wet paint (WET in cart-mode-look.js), smaller and brighter, as black shows only what mirrors in it
+          float hit = max(dot(r, normalize(vec3(.45, .8, .35))), 0.), pane = smoothstep(.22, .27, r.y) * (1. - smoothstep(.42, .48, r.y));
+          c += vec3(.95, .97, 1.) * (smoothstep(.84, .88, abs(sin(atan(r.z, r.x) * 2.5))) * pane * .75 + pow(hit, 14.) * .2 + smoothstep(.975, .99, hit) * .8);
+          c = mix(c, fogColor, smoothstep(fogNear, fogFar, distance(cameraPosition, w)));
+          float all = max(a * .97, shade); gl_FragColor = vec4(c * a * .97 / all, all); // outside the edge: only a soft shadow on the floor
+        }`
+    })); oil.frustumCulled = false; oil.visible = false; scene.add(oil); oil.renderOrder = -.4; // on the ice, snow and tire marks (under() in map-look.js), but before all that stands or floats over the floor: power-ups, shields, rings
+    function pour(S) {
+      const l = S.oil, n = Math.min(most, l.length); oil.visible = n > 0; slick.instanceCount = n; if (!n) return;
+      for (let i = 0; i < n; i++) { const q = l[i]; spot[i * 4] = q.x; spot[i * 4 + 1] = .045; spot[i * 4 + 2] = q.z; spot[i * 4 + 3] = Math.max(.01, Math.min(1, (q.end - S.t) * 1.2, (P.OIL.stay - q.end + S.t) * 5 + .2)); } // it grows fast and dries up at the end
+      near.fill(0);
+      for (let i = 0; i < n; i++) {
+        let m = 0;
+        for (let j = 0; j < n; j++) if (j !== i) { // keep the closest ones, in order
+          const d = (l[j].x - l[i].x) ** 2 + (l[j].z - l[i].z) ** 2; if (d > 4 * WIDE * WIDE || m === NEAR && d >= best[m - 1]) continue;
+          let k = m < NEAR ? m++ : m - 1; for (; k > 0 && best[k - 1] > d; k--) { best[k] = best[k - 1]; closest[k] = closest[k - 1]; } best[k] = d; closest[k] = j;
+        }
+        for (let k = 0; k < m; k++) { const j = closest[k], o = (i * NEAR + k) * 3; near[o] = l[j].x - l[i].x; near[o + 1] = l[j].z - l[i].z; near[o + 2] = spot[j * 4 + 3]; }
+      }
+      spots.needsUpdate = nears.needsUpdate = true;
+    }
 
     // the rings of shockwaves: they grow over the floor until they reach as far as the hit does
     const waves = Array.from({length: 4}, () => { const m = mesh(new THREE.RingGeometry(.8, 1, 56).rotateX(UP), glow(COL.shock, {...add, opacity: 0, side: THREE.DoubleSide}), 0, 0, 0, scene); m.visible = false; return {m, t: 0}; });
@@ -110,7 +152,7 @@
       });
       for (let i = S.carts.length; i < gear.length; i++) gear[i].arm.visible = gear[i].jets[0].j.visible = gear[i].jets[1].j.visible = gear[i].lit = false;
     }
-    function hide() { pads.visible = false; oil.count = sheen.count = 0; for (const w of waves) { w.t = 0; w.m.visible = false; } for (const q of gear) { q.roller.visible = q.golden.visible = q.charged.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = q.arm.visible = false; q.lit = false; q.hitT = 0; for (const r of q.jets) { r.t = 0; r.j.visible = false; } } }
+    function hide() { pads.visible = false; oil.visible = false; for (const w of waves) { w.t = 0; w.m.visible = false; } for (const q of gear) { q.roller.visible = q.golden.visible = q.charged.visible = q.heavy.visible = q.shield.visible = q.wire.visible = q.crown.visible = q.arm.visible = false; q.lit = false; q.hitT = 0; for (const r of q.jets) { r.t = 0; r.j.visible = false; } } }
     function punch(a, b) { if (gear[a] && gear[b]) { gear[a].hit = b; gear[a].hitT = PUNCH; } }
     function floor(S, dt, now, calm) {
       if (list !== place(S) || shown.length !== S.items.length) lay(S);
@@ -119,9 +161,7 @@
         const o = shown[i], on = P.up(S, it), rare = P.rare(it); o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
         o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;
       });
-      oil.count = sheen.count = Math.min(P.OIL.most, S.oil.length);
-      for (let i = 0; i < oil.count; i++) { const q = S.oil[i], s = Math.max(.01, Math.min(1, (q.end - S.t) * 1.2, (P.OIL.stay - q.end + S.t) * 5 + .2)); at.position.set(q.x, .045 + i * .0004, q.z); at.rotation.y = q.x * 7 + q.z * 3; at.scale.set(s, 1, s); at.updateMatrix(); oil.setMatrixAt(i, at.matrix); at.position.y += .01; at.updateMatrix(); sheen.setMatrixAt(i, at.matrix); }
-      oil.instanceMatrix.needsUpdate = sheen.instanceMatrix.needsUpdate = true;
+      pour(S);
     }
     return {carts, floor, hide, punch, wave};
   }
