@@ -85,6 +85,7 @@
     const MAKE = {
       bumper: () => ({shell: bake.shape('body', 'wheel'), piece: bake.shape('body'), skirt: bake.shape('tyre'), baked: true}), // from Blender, see cart-bake.js
       chrome: () => baked('chrome'),
+      duck: () => baked('duck'),
       gold() {
         // the seat: a big shell, with folds from the middle to the edge
         const fan = back => sheet((u, v) => { const a = (back ? .5 - u : u - .5) * 3.3, f = Math.cos(a * 17), r = .12 + v * (.92 + .045 * f), z = -.04 * v * f - .3 * v * v - (back ? .05 : 0) * Math.sin(Math.min(1, (1 - v) * 9) * 1.57); return [Math.sin(a) * r * .95, 1.12 + Math.cos(a) * r, -.72 + z]; }, 80, 8);
@@ -104,15 +105,6 @@
           lights: join([[glowBand], ...Array.from({length: 9}, (_, i) => [spot(1.05 + i * (2 * Math.PI - 2.1) / 8, .42, .075)])]),
           dome: new THREE.SphereGeometry(G, 28, 12, 0, Math.PI * 2, 0, 1.9).scale(1, 1.04, 1).translate(...up),
           orbit: join([world(0, .13, 0xffb04a), world(2.3, .09, 0x6fe0ff), world(4.1, .11, 0xff6fb5), [new THREE.TorusGeometry(.2, .018, 4, 18).rotateX(1.2).translate(0, 0, 1.3), 0xffe6b0], [new THREE.TorusGeometry(1.3, .012, 4, 56).rotateX(Math.PI / 2), 0x8f7ae0]])
-        };
-      },
-      duck() {
-        const BEAK = 0xff8a1e, wing = s => [ball(.42, s * .96, 1.0, -.12, .32, .62, 1.1), ball(.24, s * 1.03, 1.14, -.55, .4, .6, 1.2)];
-        return {
-          shell: join([[tub('duck')], [onHull(ball(.34, 0, 1.24, .82, 1, 1, .95, 16))], [onHull(ball(.38, 0, 1.68, .84, 1, .96, 1, 18))], [onHull(new THREE.ConeGeometry(.3, .62, 12).scale(1, 1, .7).rotateX(-.95).translate(0, 1.34, -1.0))], ...sides(s => wing(s).map(g => [onHull(g)])), [onHull(pipe([[0, 2.0, .84], [0, 2.14, .8], [0, 2.18, .7]], .045, 6))]]),
-          trim: join([...inside('duck'), ...fixed, [ball(.2, 0, 1.63, 1.2, 1.15, .36, 1.1), BEAK], [ball(.17, 0, 1.56, 1.16, 1, .3, 1), 0xe06a10], ...sides(s => [[ball(.052, s * .19, 1.8, 1.2, 1, 1.2, .6, 8), DARK]])]), // pupils
-          lamps: join(sides(s => [[ball(.1, s * .175, 1.79, 1.12, 1, 1.15, .8)]])), // its eyes
-          lights: join([[glowBand], [ball(.055, 0, 1.34, 1.17, 1, 1, .8, 8)], ...sides(s => [[new THREE.ConeGeometry(.11, .2, 8).scale(1, 1, .6).rotateZ(s * Math.PI / 2).translate(s * .12, 1.34, 1.15)], [ball(.075, s * .45, .92, -1.0, 1, 1, .7, 8)]])]) // a bow tie, and lamps at the back
         };
       },
       teacup() {

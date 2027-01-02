@@ -85,15 +85,13 @@ def build(bpy):
     for s in S:
         n = 'a' if s > 0 else 'b'
         main = [(s * .80, .955, .62), (s * .99, .93, .30), (s * 1.06, .92, -.10), (s * 1.02, .93, -.50), (s * .88, .97, -.86)]
-        tube(f'pipe{n}_high', main, lambda v: .066 + .018 * step(.15, .3, v) * (1 - step(.86, .93, v)), 40, 24, [chrome], (True, False))
+        all = [tube('p', main, lambda v: .066 + .018 * step(.15, .3, v) * (1 - step(.86, .93, v)), 40, 24)]
+        for i in range(3):  # each comes down and turns along with the big pipe
+            z0 = .77 - i * .15
+            all.append(tube('p', [(s * .22, 1.16, z0), (s * .46, 1.235, z0 - .015), (s * .70, 1.13, z0 - .05), (s * (.87 + .035 * i), .985, z0 - .17), (s * (.97 + .025 * i), .935, z0 - .40)], .048, 28, 14))
+        melt(f'pipe{n}', all, 250, chrome, .011, 12, up=(s * .45, 1, .1))
         tube(f'pipe{n}_high.001', [(s * .93, .955, -.765), (s * .875, .971, -.868)], .052, 24, 2, [black], (True, True))
         join(f'pipe{n}_high.002', [turn('h', [(.088, -.012), (.094, -.008), (.094, .008), (.088, .012)], 32, p, w, [steel]) for p, w in (((s * 1.03, .925, .12), (s * -.17, 0, 1)), ((s * 1.045, .924, -.34), (s * .1, 0, 1)))])
-        tube(f'pipe{n}_low', main, lambda v: .070 + .018 * step(.15, .3, v) * (1 - step(.86, .93, v)), 6, 2, cap=(True, True))
-        for i in range(3):
-            z0 = .77 - i * .15
-            way = [(s * .22, 1.16, z0), (s * .46, 1.235, z0 - .015), (s * .70, 1.12, z0 - .05), (s * (.84 + .05 * i), .96, z0 - .14)]
-            tube(f'head{n}{i}_high', way, .046, 28, 14, [chrome], (False, False))
-            tube(f'head{n}{i}_low', way, .050, 5, 1, cap=(False, False))
 
     # ---------- lamps on short arms, free of the body
     for s in S:
@@ -106,22 +104,7 @@ def build(bpy):
         tube(f'arm{n}_low', arm, lambda v: .048 - .012 * v, 5, 1, cap=(False, False))
         turn(f'lamp{n}_low', [(0, -.19), (.115, -.10), (.146, .04), (0, .075)], 10, at, (s * .06, .03, 1))
 
-    # ---------- seat: rolls of leather with a light edge
-    def back(u, v, grow=0):
-        a = u * 2 * math.pi
-        r = reach(a, .40 + grow, .33 + grow, 3.6) * smooth_rows([.90, 1, 1, .90], v)
-        x, y = math.sin(a) * r, math.cos(a) * r
-        return x, 1.24 + y, -.57 - .12 * (y + .3) + smooth_rows([-.11, -.07, .02, .05], v) - .10 * (x / .4) ** 2 * -1
-    grid('seat_high', back, 128, 32, [red, dark_red], lambda u, v: int(.42 < v < .60), cap=(True, True))
-    rolls = []
-    for i in range(-3, 4):
-        x = i * .092
-        h = .27 * math.sqrt(max(.1, 1 - (abs(x) / .40) ** 3))
-        rolls.append(tube('r', [(x, 1.24 - h, -.57 - .12 * (.3 - h) + .045 + .6 * x * x), (x, 1.24, -.57 - .036 + .05 + .6 * x * x), (x, 1.24 + h, -.57 - .12 * (.3 + h) + .045 + .6 * x * x)], .047, 20, 8, [red]))
-        rolls.append(tube('r', [(x, 1.24 + h * k, -.57 - .12 * (.3 + h * k) - .115 + .9 * x * x) for k in (-.9, 0, .9)], .047, 20, 8, [red]))  # the back too: that is the side you drive behind
-    join('seat_high.001', rolls)
-    join('seat_high.002', [turn('k', [(.03, 0), (.026, .012), (0, .018)], 20, (x, y, -.57 - .12 * (y - .94) - .16), (0, 0, -1), [chrome]) for x in (-.23, 0, .23) for y in (1.16, 1.33)])
-    grid('seat_low', lambda u, v: back(u, v, .008), 12, 0, vs=[0, .5, 1], cap=(True, True))
+    seat(red, dark_red, chrome)
 
     # ---------- two lamps at the back, one in the other, and a plate between
     for s in S:
@@ -132,16 +115,5 @@ def build(bpy):
         turn(f'tail{n}_high.002', [(.034, .046), (.030, .062), (0, .072)], 32, (x, y, z), (s * .30, .05, -1), [chrome], soft=3)
         turn(f'tail{n}_low', [(.122, -.05), (.120, .032), (0, .062)], 10, (x, y, z), (s * .30, .05, -1))
     x, y, z = body(.5, .24)
-    plate = [box('p', (.30, .15, .03), (0, y + .02, z - .035), [chrome], .02, 3), box('p', (.27, .12, .03), (0, y + .02, z - .042), [line], .012, 3)]
-    bpy.ops.object.text_add()
-    t = bpy.context.object
-    t.data.body, t.data.size, t.data.extrude, t.data.align_x, t.data.align_y = 'V8', .125, .006, 'CENTER', 'CENTER'
-    bpy.ops.object.convert(target='MESH')
-    t = bpy.context.object
-    t.data.transform(__import__('mathutils').Matrix.Rotation(math.pi, 4, 'Z') @ __import__('mathutils').Matrix.Rotation(math.pi / 2, 4, 'X'))  # stands up, to be read from behind
-    t.location = (0, -(z - .060), y + .02)
-    t.data.materials.clear()
-    t.data.materials.append(black)
-    join('plate_high', plate + [t])
-    box('plate_low', (.305, .155, .04), (0, y + .02, z - .035))
-    outward('arm', 'body', 'grille', 'pipe', 'head', 'lamp', 'seat', 'tail', 'motor', 'cover', 'blower', 'scoop')
+    sign('plate', 'V8', .30, .15, .125, (0, y + .02, z), chrome, line, black)
+    outward('arm', 'body', 'grille', 'lamp', 'seat', 'tail', 'motor', 'cover', 'blower', 'scoop')

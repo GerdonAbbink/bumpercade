@@ -41,13 +41,34 @@ def pairs():
 
 
 def unwrap(lows, size):
-    only(lows, lows[0])
+    from mathutils import Vector
+    for o in lows:  # o['up']: a top and a bottom half in place of many small pieces
+        if 'up' not in o:
+            continue
+        up, half = Vector(o['up']).normalized(), {}
+        for p in o.data.polygons:
+            for k in p.edge_keys:
+                half.setdefault(k, set()).add(p.normal.dot(up) > -.15)
+        for e in o.data.edges:
+            e.use_seam = len(half[e.key]) == 2
+        o.data.uv_layers.new(name='UVMap')
+        only([o], o)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.02)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    rest = [o for o in lows if 'up' not in o]
+    only(rest, rest[0])
     for o in lows:
         if not o.data.uv_layers:
             o.data.uv_layers.new(name='UVMap')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    only(lows, lows[0])
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=12 / size * max(1, size / 1024))  # wider than twice the bake margin, or one part paints over the next

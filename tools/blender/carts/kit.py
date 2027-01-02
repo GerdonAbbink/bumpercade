@@ -150,3 +150,74 @@ def smooth_rows(rows, v):
     i, k = int(t), t - int(t)
     a, b, c, d = rows[max(0, i - 1)], rows[i], rows[i + 1], rows[min(n, i + 2)]
     return .5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k ** 3)
+
+
+def seat(roll, edge, stud):
+    """the seat of every cart: rolls of leather with a light edge and studs at the back. Three materials"""
+    def back(u, v, grow=0):
+        a = u * 2 * math.pi
+        r = reach(a, .40 + grow, .33 + grow, 3.6) * smooth_rows([.90, 1, 1, .90], v)
+        x, y = math.sin(a) * r, math.cos(a) * r
+        return x, 1.24 + y, -.57 - .12 * (y + .3) + smooth_rows([-.11, -.07, .02, .05], v) - .10 * (x / .4) ** 2 * -1
+    grid('seat_high', back, 128, 32, [roll, edge], lambda u, v: int(.42 < v < .60), cap=(True, True))
+    rolls = []
+    for i in range(-3, 4):
+        x = i * .092
+        h = .27 * math.sqrt(max(.1, 1 - (abs(x) / .40) ** 3))
+        rolls.append(tube('r', [(x, 1.24 - h, -.57 - .12 * (.3 - h) + .045 + .6 * x * x), (x, 1.24, -.57 - .036 + .05 + .6 * x * x), (x, 1.24 + h, -.57 - .12 * (.3 + h) + .045 + .6 * x * x)], .047, 20, 8, [roll]))
+        rolls.append(tube('r', [(x, 1.24 + h * k, -.57 - .12 * (.3 + h * k) - .115 + .9 * x * x) for k in (-.9, 0, .9)], .047, 20, 8, [roll]))  # the back too: that is the side you drive behind
+    join('seat_high.001', rolls)
+    join('seat_high.002', [turn('k', [(.03, 0), (.026, .012), (0, .018)], 20, (x, y, -.57 - .12 * (y - .94) - .16), (0, 0, -1), [stud]) for x in (-.23, 0, .23) for y in (1.16, 1.33)])
+    grid('seat_low', lambda u, v: back(u, v, .008), 12, 0, vs=[0, .5, 1], cap=(True, True))
+
+
+def sign(name, text, wide, high, size, at, frame, face, ink):
+    """a number plate at the back of a cart. at: the middle, on the body"""
+    from mathutils import Matrix
+    x, y, z = at
+    parts = [box('p', (wide, high, .03), (x, y, z - .035), [frame], .02, 3), box('p', (wide - .03, high - .03, .03), (x, y, z - .042), [face], .012, 3)]
+    bpy.ops.object.text_add()
+    t = bpy.context.object
+    t.data.body, t.data.size, t.data.extrude, t.data.align_x, t.data.align_y = text, size, .006, 'CENTER', 'CENTER'
+    bpy.ops.object.convert(target='MESH')
+    t = bpy.context.object
+    t.data.transform(Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X'))  # stands up, to be read from behind
+    t.location = (x, -(z - .060), y)
+    t.data.materials.clear()
+    t.data.materials.append(ink)
+    join(name + '_high', parts + [t])
+    box(name + '_low', (wide + .005, high + .005, .04), (x, y, z - .035))
+
+
+def melt(name, objs, tris, mat, voxel=.012, soft=10, up=None, cut=None):
+    """closed shapes become one mesh with soft joins: name_high, and a light copy name_low with so many triangles.
+    up: cut the picture of the low in a top and a bottom half, seen from this side, so that the part you see is one piece without seams. cut(x, y, z): these faces may go"""
+    import bmesh
+    def done(o, kind, **set):
+        m = o.modifiers.new('m', kind)
+        for k, v in set.items():
+            setattr(m, k, v)
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.modifier_apply(modifier='m')
+    o = join(name + '_high', objs)
+    outward(name + '_high')
+    done(o, 'REMESH', mode='VOXEL', voxel_size=voxel)
+    done(o, 'SMOOTH', factor=.5, iterations=soft)
+    o.data.materials.clear()
+    o.data.materials.append(mat)
+    o.data.shade_smooth()
+    if cut:
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if cut(*(lambda c: (c.x, c.z, -c.y))(f.calc_center_median()))], context='FACES')
+        b.to_mesh(o.data)
+        b.free()
+    low = bpy.data.objects.new(name + '_low', o.data.copy())
+    bpy.context.scene.collection.objects.link(low)
+    done(low, 'TRIANGULATE')
+    done(low, 'DECIMATE', ratio=tris / len(low.data.polygons))
+    if up:
+        low['up'] = (up[0], -up[2], up[1])
+    return o

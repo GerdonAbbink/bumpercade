@@ -22,7 +22,7 @@ It writes `cart-baked.js` (body, steering wheel, tyre, driver, helmet) and four 
 
 ## The other skins
 
-Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) and becomes one shape and four pictures. The steering wheel, the tyre and the racer are shared with the Bumper cart:
+Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) and becomes one shape and four pictures. Parts that grow out of each other (pipes, a head on a body) go through `melt()` in the kit: one mesh with soft joins. The steering wheel, the tyre and the racer are shared with the Bumper cart:
 
     python tools/blender/bake.py tools/blender/carts/chrome.py out --size 2048 --samples 16
     python3 tools/blender/skin.py out chrome
