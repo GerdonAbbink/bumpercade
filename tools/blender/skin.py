@@ -2,7 +2,7 @@
 
   python3 tools/blender/skin.py <folder> <name>
 
-Needs numpy and Pillow. Writes cart-baked-<name>.js (shapes) and lib/skin-<name>-*.webp (four pictures, loaded when somebody wears the skin).
+Bake at 2048: the pictures are made half as big here, which makes the edges of stripes and bars smooth. Needs numpy and Pillow. Writes cart-baked-<name>.js (shapes) and lib/skin-<name>-*.webp (four pictures, loaded when somebody wears the skin).
 """
 import base64, json, os, re, struct, sys
 import numpy as np
@@ -17,7 +17,7 @@ team = color[..., 3]
 
 def save(k, a, q):
     path = f'{HERE}/lib/skin-{NAME}-{k}.webp'
-    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).save(path, quality=q, method=6)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize((1024, 1024), Image.LANCZOS).save(path, quality=q, method=6)
     print(k, os.path.getsize(path) // 1024, 'KB')
 
 

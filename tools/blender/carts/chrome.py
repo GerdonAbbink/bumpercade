@@ -49,7 +49,7 @@ def build(bpy):
             if x < .085: return 3
             if x < .105: return 4
         return 0
-    grid('body_high', body, 720, 260, [chrome, steel, black, team, line], paint)
+    grid('body_high', body, 1300, 420, [chrome, steel, black, team, line], paint)
     grid('body_low', body, 24, 0, vs=[0, 1.1 / 8, 2.4 / 8, 3.2 / 8, 4.2 / 8, 5.3 / 8, LIP, .93])
     for o in ('body_high.001',):  # louvers on the tail
         L2 = []
@@ -107,17 +107,20 @@ def build(bpy):
         join(f'pipe{n}_high.002', [turn('h', [(.088, -.012), (.094, -.008), (.094, .008), (.088, .012)], 32, p, w, [steel]) for p, w in (((s * 1.03, .925, .12), (s * -.17, 0, 1)), ((s * 1.045, .924, -.34), (s * .1, 0, 1)))])
         tube(f'pipe{n}_low', main, lambda v: .070 + .018 * step(.15, .3, v) * (1 - step(.86, .93, v)), 6, 2, cap=(True, True))
         for i in range(3):
-            z0 = .84 - i * .16
+            z0 = .77 - i * .15
             way = [(s * .22, 1.16, z0), (s * .46, 1.235, z0 - .015), (s * .70, 1.12, z0 - .05), (s * (.84 + .05 * i), .96, z0 - .14)]
             tube(f'head{n}{i}_high', way, .046, 28, 14, [chrome], (False, False))
             tube(f'head{n}{i}_low', way, .050, 5, 1, cap=(False, False))
 
-    # ---------- lamps on short arms
+    # ---------- lamps on short arms, free of the body
     for s in S:
-        n, at = 'a' if s > 0 else 'b', (s * .60, 1.03, .86)
+        n, at = 'a' if s > 0 else 'b', (s * .61, 1.185, .97)
         prof = [(0, -.19), (.07, -.17), (.115, -.10), (.135, 0), (.145, .03), (.138, .05), (.118, .05)]
         turn(f'lamp{n}_high', prof, 64, at, (s * .06, .03, 1), [chrome], soft=6)
         turn(f'lamp{n}_high.001', [(.12, .04), (.09, .065), (.05, .078), (0, .082)], 48, at, (s * .06, .03, 1), [warm], soft=4)
+        arm = [(s * .58, .93, .88), (s * .60, 1.02, .93), (s * .61, 1.10, .94)]
+        tube(f'arm{n}_high', arm, lambda v: .045 - .012 * v, 24, 8, [chrome], (False, False))
+        tube(f'arm{n}_low', arm, lambda v: .048 - .012 * v, 5, 1, cap=(False, False))
         turn(f'lamp{n}_low', [(0, -.19), (.115, -.10), (.146, .04), (0, .075)], 10, at, (s * .06, .03, 1))
 
     # ---------- seat: rolls of leather with a light edge
@@ -158,4 +161,4 @@ def build(bpy):
     t.data.materials.append(black)
     join('plate_high', plate + [t])
     box('plate_low', (.305, .155, .04), (0, y + .02, z - .035))
-    outward('body', 'grille', 'pipe', 'head', 'lamp', 'seat', 'tail', 'motor', 'cover', 'blower', 'scoop')
+    outward('arm', 'body', 'grille', 'pipe', 'head', 'lamp', 'seat', 'tail', 'motor', 'cover', 'blower', 'scoop')

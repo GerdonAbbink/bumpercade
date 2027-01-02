@@ -43,6 +43,11 @@ V *= SCALE
 # ---------- maps ----------
 img = lambda n: np.asarray(Image.open(f'{SRC}/{n}.png').convert('RGB'), float) / 255
 alb, orm, nor, emi = img('albedo'), img('orm'), img('normal'), img('emission')
+# the two steel horns in front left a mark on the tyre below them. Other carts share the tyre but have no horns, so paint the marks over with the tyre beside them
+for x0, x1 in ((70, 150), (322, 404)):
+    k = np.linspace(0, 1, x1 - x0)[None, :, None]
+    for m in (alb, orm, nor):
+        m[432:536, x0:x1] = m[432:536, x0 - 6:x0].mean(1, keepdims=True) * (1 - k) + m[432:536, x1:x1 + 6].mean(1, keepdims=True) * k
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
 r, g, b = np.moveaxis(alb, 2, 0)

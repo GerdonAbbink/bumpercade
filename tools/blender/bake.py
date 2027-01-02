@@ -50,7 +50,7 @@ def unwrap(lows, size):
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=10 / size)  # wider than twice the bake margin, or one part paints over the next
+    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=12 / size * max(1, size / 1024))  # wider than twice the bake margin, or one part paints over the next
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
@@ -128,7 +128,7 @@ def main():
         sc.cycles.samples = samples
         for low, hs in todo:
             only([*hs, low], low)
-            bpy.ops.object.bake(type=kind.split(':')[0], use_selected_to_active=True, cage_extrusion=a.cage, max_ray_distance=a.cage * 2.5, margin=4, use_clear=False, normal_space='TANGENT')
+            bpy.ops.object.bake(type=kind.split(':')[0], use_selected_to_active=True, cage_extrusion=a.cage, max_ray_distance=a.cage * 2.5, margin=4 * max(1, a.size // 1024), use_clear=False, normal_space='TANGENT')
         px = np.empty(a.size * a.size * 4, np.float32)
         img.pixels.foreach_get(px)
         print(f'{kind} {time.time() - t0:.0f} s', flush=True)
