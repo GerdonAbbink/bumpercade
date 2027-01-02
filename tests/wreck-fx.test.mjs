@@ -82,14 +82,14 @@ test('only the burst wreck bursts, and pieces never go back to the middle', () =
   }
 });
 
-test('hot sparks fly from a hit and from the burning ram bumper, and go out again', () => {
+test('flames come from a hit and from the burning ram bumper, and go out again', () => {
   const hot = scene.children.find(o => o.geometry.isInstancedBufferGeometry), v = cart({});
   for (let i = 0; i < 90; i++) fx.tick(1 / 60);
   assert.equal(hot.visible, false);
   fx.hit(0, .8, 0, 18, 9, 1.3); fx.tick(1 / 60);
-  assert.equal(hot.geometry.instanceCount, 19); // the sparks and one flash
+  assert.equal(hot.geometry.instanceCount, 19); // the flames and one flash
   for (let i = 0; i < 90; i++) fx.tick(1 / 60);
   assert.equal(hot.visible, false);
   let most = 0; for (let i = 0; i < 240; i++) { fx.ember(v, 0, .4, 0, 0, 0, 9, 1 / 60); fx.tick(1 / 60); most = Math.max(most, hot.geometry.instanceCount); }
-  assert.ok(most > 4 && most < 45, `${most} at once`); // sparks, not a fire
+  assert.ok(most > 4 && most < 30, `${most} at once`); // small flames, not a big fire
 });
