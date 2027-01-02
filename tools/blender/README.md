@@ -31,7 +31,7 @@ Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script i
 
 ## Things on a map
 
-`maps/fair.py` holds all baked things of the Fairground. Same bake, other writer:
+`maps/fair.py` holds all baked things of the Fairground, `maps/ice.py` those of the Ice Rink (it takes its helpers from `fair.py`). Same bake, other writer:
 
     python tools/blender/bake.py tools/blender/maps/fair.py out --size 2048 --samples 8
     python3 tools/blender/map.py out fair
@@ -45,3 +45,5 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
+- People in the stands are copies (`InstancedMesh`) of a half shape of about 35 triangles, `fan` and `fanb` in `ice.py`.
+- The profile of a `turn()` must run up along its way, else its faces look inward.
