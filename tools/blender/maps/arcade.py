@@ -136,7 +136,7 @@ def build(bpy_):
     place('coin', hard=1, cage=.09)
     pixels('heart', ['.rr.rr.', 'rwprrrr', 'rprrrrr', '.rrrrr.', '..rrr..', '...r...'], {'r': red, 'w': white, 'p': rose}, .25, 1.3)
     place('heart', hard=1, cage=.05)
-    pixels('ship', ['.....ww.....', '....wbbw....', '....wwww....', '.r.wwwwww.r.', 'rwwwwrrwwwwr', 'rwwwwwwwwwwr', 'r...oyyo...r'], {'w': white, 'b': cyan, 'r': red, 'o': pink, 'y': lamp}, .25, 1.6)
+    pixels('ship', ['.....ww.....', '....wbbw....', '....wwww....', '.r.wwwwww.r.', 'rwwwwrrwwwwr', 'rwwwwwwwwwwr', 'r...oyyo...r'], {'w': mat('hull', '#f6f4ff', 0, .28, glow=.55), 'b': cyan, 'r': red, 'o': pink, 'y': lamp}, .25, 1.6)
     place('ship', hard=1, cage=.05, dense=.6)
 
     # ---------- wall: half of it (inside and outside are the same), 2 long: glossy bricks, and a holder for the neon tube on top
@@ -210,7 +210,7 @@ def build(bpy_):
     place('tree', hard=1, cage=.10, dense=.30)
 
     # ---------- a cloud
-    puff, blush, mist = mat('puff', '#ffffff', 0, .35, glow=.4), mat('blush', '#ffa6dc', 0, .35, glow=.45), mat('mist', '#e4d8ff', 0, .35, glow=.4)
+    puff, blush, mist = mat('puff', '#ffffff', 0, .35, glow=.85), mat('blush', '#ffa6dc', 0, .35, glow=.75), mat('mist', '#e4d8ff', 0, .35, glow=.85)
     layers = [((15, 1.5, 4.5), (0, .75, 0)), ((18, 3.0, 6.0), (0, 3.0, 0)), ((12, 1.5, 4.5), (-.0, 5.25, 0)), ((6, 1.5, 3.0), (0, 6.75, 0))]
     highs('cloud', [many('c', cubes(*s, at, 1.5, (lambda i, j, k: 1) if n == 0 else (lambda i, j, k: 2 if rnd(i, j, k) > .8 else 0)), [puff, blush, mist], .16, 3) for n, (s, at) in enumerate(layers)])
     solid('cloud', layers)
