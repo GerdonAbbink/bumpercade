@@ -10,7 +10,7 @@
 
     const under = (x, z, y) => o.floor ? o.floor(x, z, y) : 0;
     /* ---------- sparks ---------- */
-    const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
+    const N = 260, bits = new THREE.InstancedMesh(box(.24, .24, .24), glow(0xffffff), N), bit = Array.from({length: N}, () => ({t: 0})); let bi = 0; bits.frustumCulled = false; bits.userData.glow = true; scene.add(bits); for (let i = 0; i < N; i++) bits.setColorAt(i, K.set(0xffffff));
     function burst(x, y, z, col, n, v) { for (let i = 0; i < n; i++) { const k = bi = (bi + 1) % N, a = Math.random() * 6.28, s = v * (.3 + Math.random()); Object.assign(bit[k], {t: .4 + Math.random() * .5, x, y, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: Math.random() * v * .9, s: .5 + Math.random(), poke: 0}); bits.setColorAt(k, K.set(Math.random() < .3 ? 0xffffff : col)); } bits.instanceColor.needsUpdate = true; }
     // soft cart touch: small sparks at the antenna top, never the bumper. Pool stays 260; at most 40 poke sparks alive
     function poke(x, y, z) {
