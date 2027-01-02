@@ -38,7 +38,7 @@
 #tvBack{position:fixed;left:calc(16px + var(--sl));top:calc(14px + var(--st));z-index:7;transition:opacity .2s}#tvBack[hidden]{display:none}
 #tvBack.quiet{opacity:0;visibility:hidden}#tvBack.sure{background:var(--p);border-color:var(--p);color:#070712}
 body.tv #hud,body.tv #top,body.tv #bank,body.tv #inst{display:none!important}
-body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:44px}#who li button{margin-left:auto}#who button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
+body.tv.tvplay #menu{display:none!important}#who{list-style:none;margin:8px 0;padding:0;font-size:17px;display:grid;grid-template-columns:minmax(0,1fr)}#who small{color:var(--mut)}#who li{display:flex;align-items:center;gap:8px;min-height:44px}#who li button{margin-left:auto}#who button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:#ff8ba0;font-size:15px}#rules button:disabled{opacity:.4}
 .rm{display:grid;gap:10px}.rm p{margin:0;font-size:15px}.rm #start{min-height:60px;font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .inroom #maps [data-m=any],:is(.guest,.autoroom) :is(#modes,#maps,#skill){display:none}
 #toasts{position:fixed;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);z-index:8;display:grid;gap:8px;width:min(420px,calc(100vw - 24px - var(--sl) - var(--sr)));pointer-events:none}
