@@ -583,26 +583,56 @@
 
       /* ---------- CANYON JUMP: a road high on the rocks, with three gaps to jump, at the end of a hot day ---------- */
       canyon(map) {
-        const DEEP = 16, ROCK = [0xc8643a, 0xb5532f, 0xda7a48], SAND = 0xe8a868, DARK = 0x7a3524, GREEN = 0x4f8f55;
+        const DEEP = 16, TINT = [0xffb070, 0xd05a34, 0xffd9a0, 0xa83c28], PI = Math.PI, one = (name, x, y, z, p, turn = 0, tint) => { const o = put('canyon', name, tint, x, y, z, p); o.rotation.y = turn; return o; };
         sky([[0, '#3a4fa0'], [.28, '#8a78c0'], [.42, '#f09a7a'], [.485, '#ffcf86'], [.505, '#ffe6b0'], [.53, '#b5603c']]);
-        floor(map, g => { asphalt(g, map, '#8a5a48', '#96654f', '#ffe0a8'); for (const [x, z, w, d] of map.pits) { g.fillStyle = '#ffd23a'; g.fillRect(x - w / 2 - (w > d ? 0 : 1), z - d / 2 - (w > d ? 1 : 0), w + (w > d ? 0 : 2), d + (w > d ? 2 : 0)); } });
-        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: paint(1024, 1024, g => { g.fillStyle = '#c97a48'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 500; i++) { g.fillStyle = ['#d98a54', '#b96a3e', '#e09a62'][i % 3]; g.beginPath(); g.ellipse(i * 197 % 1024, i * 331 % 1024, 14 + i % 30, 6 + i % 12, i, 0, 7); g.fill(); } g.lineCap = 'round'; for (const [c, w] of [['#e8c080', 58], ['#3fb0c0', 38], ['#7fd8dc', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-20, 420); g.bezierCurveTo(300, 380, 420, 640, 560, 540); g.bezierCurveTo(700, 440, 800, 620, 1050, 560); g.stroke(); } })}), 0, -DEEP, 0);
-        pits(map, 0xb5532f, null); ramps(map, DARK, 0xffb84a); const posts = map.posts.map(p => post(p, 0xffb03a, 0xe0483c));
-        walls(map, {paints: [0xe0d0b8, 0xd8c0a0], foot: DARK, top: 0xffb03a, post: DARK, high: 1.1, more(g, long) { const n = Math.max(1, Math.round(long / 3)); for (let k = 0; k < n; k++) mesh(box(.35, 1.9, .5), F(DARK), ((k + .5) / n - .5) * long, .7, .35, g); }});
-        // the rock under the road, in layers
-        const rock = group(); map.sides.forEach((_, i) => { const {g, long} = outside(map, i, .6, rock); for (let k = 0; k < 4; k++) mesh(box(long + .5, DEEP / 4 + .05, 1 + k * .5), F(ROCK[(k + (i >> 2)) % 3]), 0, -.5 - (k + .5) * DEEP / 4, k * .25, g); });
-        for (const [x, z, w, d] of map.pits) for (const s of [1, -1]) mesh(w < d ? box(.5, DEEP, d) : box(w, DEEP, .5), F(DARK), x + (w < d ? s * (w / 2 + .3) : 0), -DEEP / 2 - .1, z + (w < d ? 0 : s * (d / 2 + .3)), rock);
-        // tables of rock with cacti: low ones near the road, high ones far away
-        const mesa = (x, z, r, top, i) => { const g = group(x, -DEEP, z, rock), h = top + DEEP; for (let k = 0; k < 4; k++) { const m = mesh(cyl(r * (1 - k * .06), r * (1.05 - k * .06), h / 4 + .05, 9), F(ROCK[(i + k) % 3]), 0, (k + .5) * h / 4, 0, g); m.rotation.y = i + k * .3; } mesh(cyl(r * .8, r * .83, .3, 9), F(SAND), 0, h + .1, 0, g).rotation.y = i; };
-        const cactus = (x, y, z, s) => { const c = F(GREEN); mesh(cyl(.4 * s, .45 * s, 4 * s, 7), c, x, y + 2 * s, z, rock); for (const q of [1, -1]) { mesh(box(1.1 * s, .45 * s, .45 * s), c, x + q * .7 * s, y + (1.6 + q * .4) * s, z, rock); mesh(cyl(.28 * s, .28 * s, 1.5 * s, 6), c, x + q * 1.2 * s, y + (2.2 + q * .4) * s, z, rock); } };
-        scatter(map, 90, 6, 14, 10, 60, (x, z, i, far) => { mesa(x, z, Math.min(5, far - 2.5), -2 - i % 3, i); if (i % 2) cactus(x, -2 - i % 3, z, .55); });
-        scatter(map, 130, 22, 100, 20, 120, (x, z, i, far) => { const r = 6 + i % 4 * 2.5, top = 4 + i * 7 % 13 + far * .12; mesa(x, z, r, top, i); if (i % 3 === 0) cactus(x, top, z, 1.6); });
+        // asphalt with small stones and cracks, in grey: the road is painted on it
+        const rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
+        const grit = paint(512, 512, g => {
+          g.fillStyle = '#a2a2a2'; g.fillRect(0, 0, 512, 512); const wrap = f => { for (const a of [0, 512, -512]) for (const b of [0, 512, -512]) { g.save(); g.translate(a, b); f(); g.restore(); } };
+          for (let i = 0; i < 26; i++) wrap(() => { const x = rnd(i) * 512, y = rnd(i + 40) * 512, r = 40 + rnd(i + 80) * 80, l = g.createRadialGradient(x, y, 0, x, y, r), c = i % 2 ? '#ffffff' : '#000000'; l.addColorStop(0, c + '16'); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); });
+          for (let i = 0; i < 5200; i++) { const v = 90 + rnd(i * 3) * 130 | 0; g.fillStyle = `rgba(${v},${v},${v},.55)`; g.beginPath(); g.arc(rnd(i) * 512, rnd(i + 7000) * 512, .6 + rnd(i * 5) * 1.5, 0, 7); g.fill(); }
+          g.lineCap = g.lineJoin = 'round'; for (const [c, w, o] of [['#ffffff30', 2, 1.6], ['#3c3c3cc0', 1.7, 0]]) for (let i = 0; i < 5; i++) wrap(() => { let x = rnd(i + 300) * 512, y = rnd(i + 320) * 512, a = rnd(i + 340) * 6.3; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x + o, y + o); for (let k = 0; k < 9; k++) { a += (rnd(i * 20 + k) - .5) * 1.5; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x + o, y + o); } g.stroke(); });
+        });
+        floor(map, g => {
+          asphalt(g, map, '#8a5a48', '#8f5f4c', '#ffe0a8');
+          // sand that blew onto the road, and lines where many carts drove
+          const W = span(); for (let i = 0; i < 150; i++) { const x = (rnd(i) - .5) * 2 * W, y = (rnd(i + 500) - .5) * 2 * W, r = 1.5 + rnd(i + 900) * 3, l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, i % 3 ? '#f0b87838' : '#3a1a1430'); l.addColorStop(1, '#f0b87800'); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          for (const [x, z, w, d] of map.pits) { const a = w > d ? 0 : 1.1, b = w > d ? 1.1 : 0; g.fillStyle = '#ffc02e'; g.fillRect(x - w / 2 - a, z - d / 2 - b, w + a * 2, d + b * 2); g.fillStyle = '#3a1a14'; for (let k = 0, n = Math.round(Math.max(w, d) / 1.1); k < n; k += 2) for (const q of [1, -1]) if (w > d) g.fillRect(x - w / 2 + k * w / n, z + q * (d / 2 + .55) - .55, w / n, 1.1); else g.fillRect(x + q * (w / 2 + .55) - .55, z - d / 2 + k * d / n, 1.1, d / n); }
+        }, [grit, 7]);
+        // the valley with its river, far below
+        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: paint(1024, 1024, g => {
+          g.scale(1024 / 1024, 1024 / 1024); g.fillStyle = '#c2703f'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 900; i++) { const x = rnd(i) * 1024, y = rnd(i + 2000) * 1024, r = 10 + rnd(i * 3) * 46, l = g.createRadialGradient(x, y, 0, x, y, r), c = ['#e8a060', '#a8532e', '#d98a50', '#8f4428'][i % 4]; l.addColorStop(0, c + '70'); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          const run = d => { g.beginPath(); g.moveTo(-20, 420 + d); g.bezierCurveTo(300, 380 + d, 420, 640 + d, 560, 540 + d); g.bezierCurveTo(700, 440 + d, 800, 620 + d, 1050, 560 + d); g.stroke(); }; g.lineCap = 'round';
+          for (const [c, w] of [['#f0c88418', 92], ['#f0c88440', 74], ['#f0cc90a0', 60], ['#f4d8a0', 50], ['#2f8f9c', 41], ['#3aa8b4', 34], ['#4fc0c6', 22]]) { g.strokeStyle = c; g.lineWidth = w; run(0); }
+          g.strokeStyle = '#d8fbf4a0'; g.lineWidth = 1.5; for (let k = -4; k < 5; k++) { g.setLineDash([12 + k * 2, 26 + k * 3]); g.lineDashOffset = k * 17; run(k * 3.6); } g.setLineDash([]);
+          for (let i = 0; i < 420; i++) { const x = rnd(i + 50) * 1024, y = rnd(i + 9000) * 1024, r = 1 + rnd(i * 7) * 2.4; g.fillStyle = '#5a241866'; g.beginPath(); g.arc(x + 1, y + 1, r, 0, 7); g.fill(); g.fillStyle = i % 3 ? '#6f8f4c' : '#8aa85a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+        })}), 0, -DEEP, 0);
+        pits(map, 0x5a2418, null);
+        const posts = map.posts.map(([x, z]) => { const g = round('canyon', 'post', 4, 0xffb02e, x, 0, z); mesh(new THREE.IcosahedronGeometry(.33, 1), L(0xffedb0), 0, 2.32, 0, g); fuse(g, true); return {g, x, z, t: 0, c: 0xffb03a}; });
+        walls(map, {set: 'canyon', paints: [0xffab2e, 0xfbe6c2]});
+        const rock = group();
+        // ramps: three equal pieces next to each other, as wide as the road
+        for (const [x, z, w, d, ux, uz] of map.ramps) { const g = group(x, 0, z, rock), wide = ux ? d : w; g.rotation.y = Math.atan2(ux, uz); for (const k of [-1, 0, 1]) one('ramp', k * wide / 3, 0, 0, g).scale.x = wide / 15.3; }
+        // the rock under the road
+        map.sides.forEach((_, i) => { const {g, long} = outside(map, i, 1, rock), n = Math.max(1, Math.round(long / 5)); for (let k = 0; k < n; k++) one('cliff', (k + .5 - n / 2) * long / n, 0, 0, g, 0, 0xff9a50).scale.x = (long / n + (n > 1 ? .06 : .5)) / 5; });
+        // the sides of a gap, and the back of the rock along it
+        for (const [x, z, w, d] of map.pits) for (const [nx, nz, len, at] of [[1, 0, d, w / 2], [-1, 0, d, w / 2], [0, 1, w, d / 2], [0, -1, w, d / 2]]) { const g = group(x + nx * at, 0, z + nz * at, rock), n = Math.round(len / 5.1); g.rotation.y = Math.atan2(-nx, -nz); for (let k = 0; k < n; k++) one('gap', (k + .5 - n / 2) * len / n, 0, 0, g, 0, 0xff9a50).scale.x = len / n / 5.1; }
+        // tables of rock: round layers on top of each other, low ones near the road, high ones far away
+        const mesa = (x, z, r, top, i, n) => { const h = (top + DEEP) / n; for (let k = 0; k < n; k++) { const q = r * (1.1 - k * .15) / 5, g = round('canyon', 'mesa', 4, TINT[(i + k) % 4], x + (k ? rnd(i + k) - .5 : 0) * r * .12, -DEEP + k * h - .05, z + (k ? rnd(i * 3 + k) - .5 : 0) * r * .12, rock); g.rotation.y = i * 1.7 + k * 2.1; g.scale.set(q, (h + .1) / 6.1, q * (.88 + rnd(i * 5 + k) * .2)); } };
+        scatter(map, 90, 6, 14, 10, 60, (x, z, i, far) => { const top = -2 - i % 3, r = Math.min(5, far - 2.5); mesa(x, z, r, top, i, 2); if (i % 2) one('cactus', x, top, z, rock, i).scale.setScalar(.62 + i % 3 * .1); else if (r > 3) one('stones', x + .4, top, z, rock, i, TINT[i % 4]).scale.setScalar(.8); });
+        scatter(map, 130, 22, 100, 20, 120, (x, z, i, far) => { const r = 6 + i % 4 * 2.5, top = 4 + i * 7 % 13 + far * .12; mesa(x, z, r, top, i, far < 50 ? 3 : 2); if (i % 3 === 0) one('cactus', x, top, z, rock, i).scale.setScalar(1.7); });
         // arches of rock over the road, high enough to drive under, one at each jump
-        for (const [x, z, w, d] of map.pits) { const g = group(x, 0, z, rock), a = Math.max(w, d) / 2 + 3; if (w < d) g.rotation.y = Math.PI / 2; for (const s of [1, -1]) mesh(cyl(1.6, 2.4, DEEP + 11, 7), F(ROCK[1]), s * a, (11 - DEEP) / 2, 0, g); mesh(box(a * 2 + 4, 2.6, 3.4), F(ROCK[0]), 0, 11.2, 0, g); mesh(box(a * 2 - 1, .8, 2.6), F(ROCK[2]), 0, 12.8, 0, g); for (const s of [1, -1]) board(10, 2, paint(320, 64, q => lay(q, 320, 64, '#3a1a14', 'JUMP', 52, '#ffd23a')), 0, 11.2, s * 1.75, g).rotation.y = s < 0 ? Math.PI : 0; }
+        for (const [x, z, w, d] of map.pits) {
+          const g = group(x, 0, z, rock); if (w < d) g.rotation.y = PI / 2; for (const s of [1, -1]) { one('arch', 0, 0, 0, g, s < 0 ? PI : 0, TINT[0]); const f = round('canyon', 'mesa', 4, TINT[0], s * 10.9, -DEEP, 0, g); f.scale.set(.72, 2.1, .66); f.rotation.y = s; }
+          const text = paint(512, 96, q => { q.font = `700 88px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.strokeStyle = '#ff8a2a'; q.lineWidth = 12; q.strokeText('JUMP', 256, 52); q.fillStyle = '#fff3d0'; q.fillText('JUMP', 256, 52); });
+          for (const s of [1, -1]) { const turn = s < 0 ? PI : 0; one('sign', 0, 11.5, s * 1.75, g, turn); const b = board(9.4, 1.76, text, 0, 11.5, s * 2.02, g, {transparent: true}); b.rotation.y = turn; b.material.userData.glow = true; }
+        }
         fuse(rock);
-        mesh(new THREE.CircleGeometry(15, 40).rotateY(Math.PI), glow(0xfff0c0), 0, 14, 170); mesh(new THREE.PlaneGeometry(100, 100).rotateY(Math.PI), glow(0xffa050, {...add, map: disc, opacity: .55}), 0, 14, 168);
-        const birds = [0, 1, 2, 3].map(i => { const g = group(), m = new THREE.MeshBasicMaterial({color: 0x3a1a20, side: THREE.DoubleSide}); for (const s of [1, -1]) mesh(new THREE.PlaneGeometry(2.4, .7).rotateX(UP), m, s * 1.1, .2, 0, g).rotation.z = s * .3; return g; });
-        return {posts, fog: 0xe8a070, light: [0xffe2c4, 0x9a5a48, .95, 0xffc890, .75], tick(S, dt, now) { birds.forEach((g, i) => { const a = now * .12 + i * 1.6, r = 26 + i * 9; g.position.set(Math.sin(a) * r, 24 + i * 3, Math.cos(a) * r); g.rotation.y = a + Math.PI / 2; }); }};
+        mesh(new THREE.CircleGeometry(15, 40).rotateY(PI), glow(0xfff0c0), 0, 14, 170); mesh(new THREE.PlaneGeometry(100, 100).rotateY(PI), glow(0xffa050, {...add, map: disc, opacity: .55}), 0, 14, 168);
+        // birds of prey: two bent wings, a body and a tail
+        const wing = new THREE.Shape(); [[0, .45], [.9, .62], [1.9, .25], [3, -.35], [1.8, -.2], [.8, -.25], [0, -.3]].forEach(([x, y], i) => i ? wing.lineTo(x, y) : wing.moveTo(x, y)); const wingG = new THREE.ShapeGeometry(wing).rotateX(UP), birdM = new THREE.MeshBasicMaterial({color: 0x4a2420, side: THREE.DoubleSide});
+        const birds = [0, 1, 2, 3].map(i => { const g = group(); for (const s of [1, -1]) { const o = mesh(wingG, birdM, 0, .05, 0, g); o.scale.x = s; o.rotation.z = s * .22; } mesh(new THREE.ConeGeometry(.24, 1.5, 6).rotateX(UP), birdM, 0, 0, -.5, g); mesh(new THREE.ConeGeometry(.4, .9, 3).rotateX(-UP), birdM, 0, 0, .7, g).scale.y = .2; return g; });
+        return {posts, fog: 0xe8a070, light: [0xffe2c4, 0x9a5a48, .95, 0xffc890, .75], tick(S, dt, now) { birds.forEach((g, i) => { const a = now * .12 + i * 1.6, r = 26 + i * 9; g.position.set(Math.sin(a) * r, 24 + i * 3, Math.cos(a) * r); g.rotation.set(0, a - PI / 2, .25, 'YXZ'); }); }};
       },
 
       /* ---------- FROST PASS: a mountain road at night, with frozen bends under northern lights ---------- */
