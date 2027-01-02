@@ -607,32 +607,69 @@
 
       /* ---------- FROST PASS: a mountain road at night, with frozen bends under northern lights ---------- */
       frost(map) {
-        const SNOW = 0xe6f2ff, BLUE = 0x9cc8ee, STONE = 0x5a6c94, LAMP = 0xffd98a;
+        const LAMP = 0xffd98a, rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
         sky([[0, '#050a26'], [.3, '#0d2352'], [.44, '#1f5078'], [.5, '#5fa0b0'], [.53, '#c8e4f0']]);
-        floor(map, g => { asphalt(g, map, '#4a5878', '#54638a', '#dceeff'); }); ground(new THREE.MeshLambertMaterial({color: 0xcfe4f7}));
-        // ice and snow lie on top, so that the rule All ice can take them away
-        const soft = group(), [geo, pic] = slab(map, g => {
-          for (const {on, rect: r, disc: q} of map.zones) {
-            if (on === 'ice') { const [x, z, w, d, c] = r; g.save(); g.beginPath(); g.roundRect(x - w / 2, z - d / 2, w, d, c); g.fillStyle = '#a8dcf6'; g.fill(); g.lineWidth = .5; g.strokeStyle = '#f0fbff'; g.stroke(); g.clip(); for (let i = 0; i < 34; i++) { const a = x + (i * .618 % 1 - .5) * w, b = z + (i * .381 % 1 - .5) * d; g.strokeStyle = i % 3 ? '#ffffffb0' : '#6fb4dc'; g.lineWidth = .12; g.beginPath(); g.moveTo(a, b); g.lineTo(a + 2 + i % 3, b + i % 5 - 2); g.stroke(); } g.restore(); }
-            if (on === 'snow') for (const [k, c] of [[1, '#b8d4ee'], [.86, '#f4faff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.arc(q[0] + Math.cos(a) * q[2] * .8 * k, q[1] + Math.sin(a) * q[2] * .8 * k, q[2] * .22 * k, 0, 7); g.arc(q[0], q[1], q[2] * .85 * k, 0, 7); } g.fill(); }
+        // a picture of n soft spots and more, that repeats: what leaves one side comes back on the other
+        const endless = (size, base, f) => { const t = paint(size, size, g => { g.fillStyle = base; g.fillRect(0, 0, size, size); f(g, (x, y, d) => { for (const a of [-size, 0, size]) for (const b of [-size, 0, size]) { g.save(); g.translate(x + a, y + b); d(); g.restore(); } }); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+        const spot = (g, r, c, a) => { const l = g.createRadialGradient(0, 0, 0, 0, 0, r); l.addColorStop(0, c + a); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); };
+        const tar = endless(512, '#9f9f9f', (g, all) => { // tar from close: small stones, worn spots, thin cracks
+          for (let i = 0; i < 2600; i++) { g.fillStyle = ['#00000030', '#ffffff2c', '#00000018', '#ffffff18'][i % 4]; const q = 1 + rnd(i) * 2.2; g.fillRect(rnd(i + .3) * 512, rnd(i + .6) * 512, q, q); }
+          for (let i = 0; i < 16; i++) all(rnd(i * 3) * 512, rnd(i * 5 + 1) * 512, () => spot(g, 60 + rnd(i) * 90, i % 2 ? '#ffffff' : '#101830', '22'));
+          for (let i = 0; i < 5; i++) all(rnd(i * 7) * 512, rnd(i * 9) * 512, () => { g.strokeStyle = '#00000048'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); for (let k = 1; k < 7; k++) g.lineTo(k * 16, (rnd(i * 11 + k) - .5) * 34); g.stroke(); });
+        });
+        floor(map, g => {
+          asphalt(g, map, '#4a5878', '#4a5878', '#dceeff');
+          for (const l of [map.edge, ...map.islands]) for (let i = 0; i < l.length; i++) { const [a, b] = l[i], [c, d] = l[(i + 1) % l.length], n = Math.ceil(Math.hypot(c - a, d - b) / .5); for (let k = 0; k < n; k++) { const q = i * 31 + k, r = .25 + rnd(q) * .75; g.save(); g.translate(a + (c - a) * k / n + (rnd(q + .2) - .5) * .9, b + (d - b) * k / n + (rnd(q + .4) - .5) * .9); g.beginPath(); g.rect(-r, -r, r * 2, r * 2); spot(g, r, '#f0f8ff', 'd0'); g.restore(); } } // snow that blew against the walls
+        }, [tar, 6]);
+        const snowM = new THREE.MeshLambertMaterial({color: 0xd0bea8 /* with the blue light on it: as white as the baked snow */, map: Object.assign(endless(512, '#f4f8ff', (g, all) => {
+          for (let i = 0; i < 26; i++) all(rnd(i * 3) * 512, rnd(i * 5) * 512, () => { g.scale(1.8, 1); spot(g, 40 + rnd(i) * 70, i % 2 ? '#ffffff' : '#8fb2dc', i % 2 ? '90' : '48'); });
+          for (let i = 0; i < 500; i++) { g.fillStyle = i % 3 ? '#9dbce050' : '#ffffff'; g.fillRect(rnd(i) * 512, rnd(i + .5) * 512, 2, 2); }
+        }), {repeat: new THREE.Vector2(26, 26)})}); ground(snowM);
+        // ice and snow lie on top, so that the rule All ice can take them away. The ice has soft ends of blown snow
+        const soft = group(), glide = {value: 0}, [geo, pic] = slab(map, g => {
+          for (const {on, rect: r} of map.zones) if (on === 'ice') {
+            const [x, z, w, d, c] = r; g.save(); g.beginPath(); g.roundRect(x - w / 2, z - d / 2, w, d, c); g.fillStyle = '#a4dcf8'; g.fill(); g.clip();
+            for (let i = 0; i < 12; i++) { g.save(); g.translate(x + (rnd(i) - .5) * w, z + (rnd(i + .5) - .5) * d); spot(g, 3 + rnd(i * 2) * 4, i % 2 ? '#d8f4ff' : '#4f9fd4', '60'); g.restore(); }
+            for (let i = 0; i < 34; i++) { const a = x + (rnd(i * 3) - .5) * w, b = z + (rnd(i * 5) - .5) * d, q = rnd(i) * 6.3, l = 2 + rnd(i * 7) * 4; g.strokeStyle = i % 3 ? '#ffffff70' : '#3f8fc460'; g.lineWidth = .1; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + Math.cos(q) * l, b + Math.sin(q) * l, a + Math.cos(q + .4) * l * 2, b + Math.sin(q + .4) * l * 2); g.stroke(); }
+            g.restore(); const ring = [[x - w / 2, z - d / 2, 1, 0, w], [x + w / 2, z - d / 2, 0, 1, d], [x + w / 2, z + d / 2, -1, 0, w], [x - w / 2, z + d / 2, 0, -1, d]];
+            for (const [a, b, ux, uz, l] of ring) for (let k = c; k < l - c + .3; k += .3) { const q = a + b * 3 + k, e = (rnd(q) - .4) * .5; g.save(); g.translate(a + ux * k - uz * e, b + uz * k + ux * e); spot(g, .4 + rnd(q + .5) * .55, '#f6fbff', 'e0'); g.restore(); }
+            for (const [a, b, t] of [[-1, -1, 2], [1, -1, 3], [1, 1, 0], [-1, 1, 1]]) for (let k = 0; k < 20; k++) { const q = (t + k / 20) * Math.PI / 2; g.save(); g.translate(x + a * (w / 2 - c) + Math.cos(q) * c, z + b * (d / 2 - c) + Math.sin(q) * c); spot(g, .5 + rnd(k) * .5, '#f6fbff', 'e0'); g.restore(); }
           }
-        }); under(mesh(geo, new THREE.MeshBasicMaterial({map: pic, transparent: true, depthWrite: false}), 0, .015, 0, soft));
-        const posts = map.posts.map(p => post(p, 0x5fd8ff, 0x3f6fd0, SNOW));
-        walls(map, {paints: [SNOW, 0xcfe2f6], foot: STONE, top: 0x8fe8ff, post: STONE, high: 1.1, more(g, long, i) { const n = Math.max(1, Math.round(long / 2.4)); for (let k = 0; k < n; k++) mesh(ball(.5 + (i + k) % 3 * .1, 6), F(0xffffff), ((k + .5) / n - .5) * long, 1.15, .1, g).scale.set(1.7, .6, 1); }});
-        const wood = group(), pine = (x, z, s) => { mesh(cyl(.4 * s, .5 * s, 2 * s, 6), F(0x5a4034), x, .5 * s, z, wood); for (let k = 0; k < 3; k++) { mesh(new THREE.ConeGeometry((2.5 - k * .6) * s, 2.8 * s, 7), F(0x2a6a6a), x, (2.4 + k * 1.6) * s, z, wood); mesh(new THREE.ConeGeometry((1.7 - k * .45) * s, 1.5 * s, 7), F(SNOW), x, (3.1 + k * 1.6) * s, z, wood); } };
-        const man = (x, z, i) => { const g = group(x, -.5, z, wood); g.rotation.y = i; mesh(ball(.9, 10), F(0xffffff), 0, .6, 0, g); mesh(ball(.6, 10), F(0xffffff), 0, 1.7, 0, g); mesh(new THREE.ConeGeometry(.12, .6, 5).rotateX(Math.PI / 2), F(0xff8a3a), 0, 1.7, .8, g); mesh(cyl(.4, .4, .5, 8), F(0x2a3050), 0, 2.4, 0, g); mesh(cyl(.62, .62, .1, 8), F(0x2a3050), 0, 2.2, 0, g); };
-        scatter(map, 190, 2.8, 7.5, 7, 48, (x, z, i) => { if (i % 7 === 0) return man(x, z, i); const m = mesh(new THREE.IcosahedronGeometry(1 + i % 3 * .3, 0), F(i % 2 ? 0xffffff : BLUE), x, -.4, z, wood); m.scale.y = .7; m.rotation.y = i; });
-        scatter(map, 420, 10, 60, 7, 80, (x, z, i, far) => pine(x, z, (i % 3 * .25 + .9) * (far > 18 ? 1.7 : 1)));
-        for (let i = 0; i < 16; i++) { const a = (i + .3) / 16 * TAU, r = 118 + i % 3 * 16, h = 40 + i * 13 % 34, x = Math.sin(a) * r, z = Math.cos(a) * r; mesh(new THREE.ConeGeometry(30, h, 6), F(STONE), x, h / 2 - 2, z, wood).rotation.y = i; mesh(new THREE.ConeGeometry(30 * .46, h * .46, 6), F(0xffffff), x, h * .77 - 1.8, z, wood).rotation.y = i; }
-        // a village of huts with warm windows, and lamps along the road
-        scatter(map, 60, 14, 40, 26, 78, (x, z, i) => { const g = group(x, -.6, z, wood); g.rotation.y = Math.atan2(-x, -z); mesh(box(8, 4.6, 6.4), F(0x7a4a3a), 0, 2.3, 0, g); for (const s of [1, -1]) mesh(box(9.4, .7, 5), F(0xffffff), 0, 5.7, s * 1.9, g).rotation.x = s * .7; for (const q of [-2.2, 2.2]) mesh(box(1.7, 1.7, .1), G(LAMP), q, 2.6, 3.25, g); mesh(box(1.5, 2.8, .1), F(0x4a2a24), 0, 1.4, 3.25, g); mesh(box(1.1, 3, 1.1), F(STONE), 2.4, 6.6, -1, g); });
-        const lamps = []; map.sides.forEach((_, i) => { if (i % 4) return; const {g} = outside(map, i, 1.6, wood); mesh(cyl(.1, .15, 4, 6), F(0x2a3050), 0, 1.6, 0, g); mesh(box(.6, .7, .6), G(LAMP), 0, 3.8, 0, g); lamps.push(g.position.x, 3.8, g.position.z); }); fuse(wood); points(lamps, {color: LAMP, size: 5});
+        });
+        const iceM = new THREE.MeshBasicMaterial({map: pic, transparent: true, depthWrite: false}), near = endless(1024, '#9f9f9f', (g, all) => { // ice from close: clouds in it, white cracks, and lines of tyres
+          for (let i = 0; i < 24; i++) all(rnd(i * 3) * 1024, rnd(i * 5) * 1024, () => spot(g, 90 + rnd(i) * 130, i % 2 ? '#ffffff' : '#56687c', '2c'));
+          for (let i = 0; i < 90; i++) { const a = i * 2.4, l = 50 + rnd(i) * 190, b = a + (rnd(i * 2) - .5); all(rnd(i * 7) * 1024, rnd(i * 9) * 1024, () => { for (const [c, o] of [['#3f5266', 1.5], ['#ffffff', 0]]) { g.strokeStyle = c + (i % 3 ? '3c' : '78'); g.lineWidth = 1 + i % 3 * .6; g.beginPath(); g.moveTo(0, o); g.quadraticCurveTo(Math.cos(a) * l * .5, o + Math.sin(a) * l * .5, (Math.cos(a) + Math.cos(b)) * l * .5, o + (Math.sin(a) + Math.sin(b)) * l * .5); g.stroke(); } }); }
+          for (let i = 0; i < 9; i++) all(rnd(i * 13) * 1024, rnd(i * 17) * 1024, () => { for (let k = 0; k < 5; k++) { let a = k * 1.3 + i, x = 0, y = 0; g.strokeStyle = '#ffffffa0'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); for (let j = 0; j < 5; j++) { a += (rnd(i * 50 + k * 7 + j) - .5) * 1.1; x += Math.cos(a) * 22; y += Math.sin(a) * 22; g.lineTo(x, y); } g.stroke(); } });
+        });
+        // the ice shines: the dark sky and the green northern lights in it, more so further away
+        iceM.onBeforeCompile = s => { Object.assign(s.uniforms, {near: {value: near}, glide}); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = position.xz;');
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D near; uniform float glide; varying vec2 vSpot;').replace('#include <map_fragment>', `#include <map_fragment>
+            { float grain = texture2D(near, vSpot / 9.).g; vec3 e = normalize(vec3(vSpot.x, 0., vSpot.y) - cameraPosition), r = vec3(e.x, -e.y, e.z); float k = pow(1. - clamp(r.y, 0., 1.), 2.5), ice = smoothstep(.05, .2, diffuseColor.b - diffuseColor.r), a = atan(r.x, r.z) + (grain - .62) * .25;
+              diffuseColor.rgb *= mix(1., grain * 1.6, .5 + .5 * ice); vec3 sky = mix(vec3(.42, .68, .80), vec3(.10, .24, .46), smoothstep(.0, .5, r.y));
+              float veil = (.5 + .5 * sin(a * 9. + glide * .25)) * (.6 + .4 * sin(a * 23. - glide * .4)) * smoothstep(.04, .22, r.y) * smoothstep(.75, .3, r.y); sky += vec3(.22, .74, .52) * veil;
+              diffuseColor.rgb = mix(diffuseColor.rgb, sky, (.1 + .46 * k) * ice) + vec3(.7, .85, 1.) * pow(max(0., dot(r, normalize(vec3(.35, .3, .9)))), 60.) * .5 * ice; }`); };
+        under(mesh(geo, iceM, 0, .015, 0, soft)); const pile = group(0, 0, 0, soft); map.zones.forEach((q, i) => { if (q.on === 'snow') { const o = put('frost', 'snow', 0xffffff, q.disc[0], 0, q.disc[1], pile); o.scale.x = o.scale.z = q.disc[2] / 2.4; o.rotation.y = i * 1.9; } }); fuse(pile, true);
+        const posts = map.posts.map(([x, z]) => { const g = round('frost', 'post', 4, 0x3fa8e8, x, 0, z); mesh(new THREE.TorusGeometry(1.1, .05, 4, 24).rotateX(Math.PI / 2), L(0x5fd8ff), 0, 1.42, 0, g); mesh(new THREE.IcosahedronGeometry(.34, 1), L(0xfff1b0), 0, 2.3, 0, g); fuse(g, true); return {g, x, z, t: 0, c: 0x5fd8ff}; });
+        walls(map, {set: 'frost', paints: [0x2a86dc, 0x58b8ea]});
+        // pines, rocks, snowmen and soft hills of snow. Trees far away are lighter to draw
+        const wood = group(), GREEN = [0x3a8a70, 0x2f7a6c, 0x4a9a76], pine = (x, z, s, i, far) => { const g = far ? round('frost', 'pinefar', 3, GREEN[i % 3], x, -.5, z, wood) : round('frost', 'pine', 5, GREEN[i % 3], x, 0, z, wood); g.scale.setScalar(s); g.rotation.y = i * 1.7; dark(x, z, 3.1 * s); };
+        const shade = group(), shadeM = new THREE.MeshBasicMaterial({map: disc, color: 0x2a4f86, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4}), dark = (x, z, r) => mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(UP), shadeM, x, -.55, z, shade); // a soft shadow on the snow
+        const mound = (x, z, r, i) => { const ring = new THREE.RingGeometry(.01, r, 12, 2).rotateX(UP), P = ring.attributes.position, U = ring.attributes.uv, high = r * (.16 + i % 3 * .05); for (let k = 0; k < P.count; k++) { const a = P.getX(k), b = P.getZ(k), q = Math.min(1, Math.hypot(a, b) / r); P.setY(k, high * (1 - q * q * (3 - 2 * q)) * (1 + .25 * Math.sin(Math.atan2(a, b) * 2 + i))); U.setXY(k, (x + a + 210) / 420, (210 - z - b) / 420); } ring.computeVertexNormals(); mesh(ring, snowM, x, -.61, z, wood); }; // a soft hill, in the snow of the ground itself
+        scatter(map, 190, 2.8, 7.5, 7, 48, (x, z, i) => {
+          if (i % 7 === 0) { const o = put('frost', 'snowman', [0xe0283c, 0x2a86dc, 0xffb02a][i / 7 % 3], x, -.62, z, wood), p = M.near('frost', x, z); o.rotation.y = Math.atan2(p.nx, p.nz); dark(x, z, 1.7); return; }
+          const o = put('frost', i % 2 ? 'rock' : 'rockb', 0xffffff, x, -.6, z, wood), s = .8 + i % 3 * .25; o.scale.setScalar(s); o.rotation.y = i; dark(x, z, 2.1 * s); mound(x + .6, z + .4, 2.2 + i % 3 * .5, i);
+        });
+        scatter(map, 420, 10, 60, 7, 80, (x, z, i, far) => { pine(x, z, (i % 3 * .25 + .9) * (far > 18 ? 1.7 : 1), i, far > 15); if (i % 3 === 0 && far < 24) mound(x + 2, z + 1, 5 + i % 4, i); });
+        for (let i = 0; i < 16; i++) { const a = (i + .3) / 16 * TAU, r = 118 + i % 3 * 16, h = 40 + i * 13 % 34, o = put('frost', 'mount', 0xffffff, Math.sin(a) * r, -3, Math.cos(a) * r, wood); o.scale.set(11, h / 5, 11); o.rotation.y = i * 1.3; }
+        // a village of log huts with warm windows, and lanterns along the road
+        scatter(map, 60, 14, 40, 26, 78, (x, z, i) => { put('frost', 'hut', [0x2f7fc0, 0xc8343c, 0x2f9468][i % 3], x, -.6, z, wood).rotation.y = Math.atan2(-x, -z); dark(x, z, 8); });
+        const lamps = []; map.sides.forEach((_, i) => { if (i % 4) return; const {g} = outside(map, i, 1.6, wood); put('frost', 'lamp', 0xffffff, 0, -.6, 0, g); mesh(cyl(.25, .2, .56, 8), L(LAMP), 0, 3.18, 0, g); lamps.push(g.position.x, 3.2, g.position.z); }); fuse(shade); fuse(wood); points(lamps, {color: LAMP, size: 4, opacity: .7});
         // northern lights, stars, and snow that falls
-        const veil = paint(256, 64, g => { for (let i = 0; i < 128; i++) { const l = g.createLinearGradient(0, 0, 0, 64), a = .35 + .3 * Math.sin(i * .49) + .25 * Math.sin(i * 1.23); l.addColorStop(0, '#7a5cff00'); l.addColorStop(.6, `rgba(70,255,190,${Math.max(0, a * .6)})`); l.addColorStop(1, '#46ffbe00'); g.fillStyle = l; g.fillRect(i * 2, 0, 2, 64); } }); veil.wrapS = THREE.RepeatWrapping; veil.repeat.x = 3;
+        const veil = paint(512, 128, g => { for (let i = 0; i < 512; i++) { const q = i / 512 * TAU, a = Math.max(0, .34 + .26 * Math.sin(q * 5) + .2 * Math.sin(q * 13 + 1) + .14 * Math.sin(q * 31)), y = 10 + 9 * Math.sin(q * 3) + 5 * Math.sin(q * 7), l = g.createLinearGradient(0, y, 0, y + 108); l.addColorStop(0, '#9a5cff00'); l.addColorStop(.3, `rgba(130,110,255,${a * .28})`); l.addColorStop(.78, `rgba(70,255,190,${a * .8})`); l.addColorStop(1, '#46ffbe00'); g.fillStyle = l; g.fillRect(i, 0, 1.5, 128); } }); veil.wrapS = THREE.RepeatWrapping; veil.repeat.x = 3;
         const lightsM = glow(0xffffff, {...add, map: veil, side: THREE.DoubleSide}); for (const [r, y, h] of [[160, 82, 60], [140, 98, 44]]) mesh(new THREE.CylinderGeometry(r * .8, r, h, 48, 1, true), lightsM, 0, y, 0);
         const stars = []; for (let i = 0; i < 220; i++) { const a = i * 2.4, r = 60 + i * 37 % 100; stars.push(Math.sin(a) * r, 176 - r * .75, Math.cos(a) * r); } points(stars, {color: 0xffffff, size: 1.6});
         const flakes = []; for (let i = 0; i < 700; i++) flakes.push((i * .618 % 1 - .5) * 130, i * .381 % 1 * 30, (i * .7548 % 1 - .5) * 110); const snow = points(flakes, {color: 0xffffff, size: .45}), P = snow.geometry.attributes.position;
-        return {posts, soft, line: [0xffffff, .5], fog: 0x3a6a90, light: [0xc4dcff, 0x6a84b0, 1, 0xa8c8ff, .6], tick(S, dt, now) { for (let i = 0; i < P.count; i++) { let y = P.getY(i) - dt * (2 + i % 5 * .5); if (y < 0) y += 30; P.setY(i, y); } P.needsUpdate = true; veil.offset.x = now * .006; lightsM.opacity = .7 + .25 * Math.sin(now * .5); }};
+        return {posts, soft, line: [0xffffff, .5], fog: 0x3a6a90, light: [0xc4dcff, 0x6a84b0, 1, 0xa8c8ff, .6], tick(S, dt, now) { glide.value = now; for (let i = 0; i < P.count; i++) { let y = P.getY(i) - dt * (2 + i % 5 * .5); if (y < 0) y += 30; P.setY(i, y); } P.needsUpdate = true; veil.offset.x = now * .006; lightsM.opacity = .7 + .25 * Math.sin(now * .5); }};
       }
     };
   };
