@@ -24,6 +24,13 @@
         g.fillStyle = '#0000006a'; g.fillRect(0, y, 512, 2.5); g.fillRect(cut - 1.5, y, 3, 64); g.fillStyle = '#ffffff26'; g.fillRect(0, y + 2.5, 512, 2); g.fillStyle = '#00000070'; for (const x of [cut - 12, cut + 12]) for (const q of [14, 50]) { g.beginPath(); g.arc(x, y + q, 2.6, 0, 7); g.fill(); }
       }
     });
+    // soft mats that fit together like a puzzle, in grey: the floor of Toy Town
+    const playMat = () => paint(512, 512, g => {
+      g.fillStyle = '#9f9f9f'; g.fillRect(0, 0, 512, 512); for (const [x, y] of [[0, 0], [256, 256]]) { g.fillStyle = '#ffffff10'; g.fillRect(x, y, 256, 256); }
+      for (let i = 0; i < 5200; i++) { g.fillStyle = i % 2 ? '#00000016' : '#ffffff1c'; g.beginPath(); g.arc(i * .6180339 % 1 * 512, i * .7548777 % 1 * 512, 1.2 + i % 3 * .7, 0, 7); g.fill(); } // foam
+      const seam = (w, c, o) => { g.lineWidth = w; g.strokeStyle = c; for (const turn of [0, 1]) for (const at of [0, 256, 512]) { g.beginPath(); for (let k = -1; k < 5; k++) { const u = k * 128 + 64, s = k % 2 ? 1 : -1, put = (a, b) => turn ? g.lineTo(at + b + o, a + o) : g.lineTo(a + o, at + b + o); put(u - 64, 0); put(u - 9, 0); for (let i = 0; i <= 12; i++) { const a = .55 + i / 12 * (TAU - 1.1); put(u - Math.sin(a) * 15, s * (18 - Math.cos(a) * 15)); } put(u + 9, 0); put(u + 64, 0); } g.stroke(); } };
+      seam(3, '#ffffff30', 2); seam(3, '#00000050', 0);
+    });
     const star = (g, x, y, r, c, n = 5, deep = .45, turn = 0) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + turn, q = i % 2 ? r * deep : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); };
     const cloud = (x, y, z, s, c, p) => { for (const [a, b, d, r] of [[0, 0, 0, 5], [5, -.8, 1, 3.8], [-5.4, -1, 0, 3.6], [1.5, 2.4, -1, 3.6], [9, -1.8, 0, 2.4], [-9, -2, .5, 2.2]]) { const o = mesh(new THREE.IcosahedronGeometry(r * s, 1), c, x + a * s, y + b * s, z + d * s, p); o.scale.y = .62; } };
     const tree = (x, z, s, p, a = 0x2f9e58, b = 0x46bd6c) => { mesh(cyl(.35 * s, .5 * s, 3 * s, 6), F(0x7a5236), x, 1.2 * s, z, p); mesh(new THREE.IcosahedronGeometry(2.2 * s, 0), F(a), x, 4 * s, z, p); mesh(new THREE.IcosahedronGeometry(1.5 * s, 0), F(b), x + .9 * s, 5.4 * s, z + .4 * s, p); };
@@ -555,30 +562,51 @@
         }};
       },
       toys(map) {
-        const RED = 0xf0483e, BLUE = 0x3f8cf0, YELLOW = 0xffcf3a, GREEN = 0x3fbf68, CREAM = 0xfff3dc, all = [RED, YELLOW, BLUE, GREEN];
-        sky([[0, '#6fb8ea'], [.34, '#a5d8f5'], [.47, '#dff3fb'], [.5, '#fff3d6'], [.53, '#f3d9a8']]);
-        floor(map, g => { asphalt(g, map, '#6a6f8c', '#747a99', '#fff3dc'); for (const {on, disc: q} of map.zones) if (on === 'wet') { g.fillStyle = '#5ec6ee'; g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); g.lineWidth = .3; g.strokeStyle = '#e4f8ff'; g.stroke(); g.fillStyle = '#ffffff90'; for (const [a, b, r] of [[-1.4, -1, .8], [1.3, .9, .5], [.4, -2.2, .4]]) { g.beginPath(); g.arc(q[0] + a, q[1] + b, r, 0, 7); g.fill(); } } });
-        // the carpet: soft green, with a pattern of dots and stars
-        const rug = paint(512, 512, g => { g.fillStyle = '#7ccf8a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 64; i++) { const x = (i % 8 + .5 + (i >> 3) % 2 * .5) * 64, y = ((i >> 3) + .5) * 64; if (i % 3) { g.fillStyle = i % 2 ? '#93dc9c' : '#6bc07b'; g.beginPath(); g.arc(x % 512, y, 15, 0, 7); g.fill(); } else star(g, x % 512, y, 20, '#ffe38a'); } }); rug.wrapS = rug.wrapT = THREE.RepeatWrapping; rug.repeat.set(7, 7); ground(new THREE.MeshBasicMaterial({map: rug}));
-        ramps(map, BLUE, YELLOW); const posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4]));
-        walls(map, {paints: all, foot: 0x5a4a78, top: CREAM, post: 0x5a4a78, high: 1.1, more(g, long, i) { const n = Math.max(1, Math.floor(long / 1.5)); for (let k = 0; k < n; k++) mesh(cyl(.3, .3, .26, 8), F(all[i % 4]), ((k + .5) / n - .5) * long, 1.3, 0, g); }});
-        const low = group(), high = group(), brick = (x, y, z, w, d, h, c, p, turn = 0) => { const g = group(x, y, z, p); g.rotation.y = turn; mesh(box(w, h, d), F(c), 0, h / 2, 0, g); for (let a = 0; a < Math.round(w / 2); a++) for (let b = 0; b < Math.round(d / 2); b++) mesh(cyl(.55, .55, .4, 8), F(c), a * 2 + 1 - w / 2, h + .2, b * 2 + 1 - d / 2, g); };
-        scatter(map, 210, 3, 7.5, 7, 46, (x, z, i) => i % 3 ? mesh(ball(.55 + i % 4 * .12, 8), F(all[i % 4]), x, -.05, z, low) : brick(x, -.6, z, 4, 2, 1.1, all[i % 4], low, i));
-        // towers of blocks with letters, crayons, and a big ball
-        const letters = 'RACETOYSBUMP'.split('').map((t, i) => glow(0xffffff, {map: paint(64, 64, g => { g.fillStyle = '#fff3dc'; g.fillRect(0, 0, 64, 64); g.lineWidth = 9; g.strokeStyle = '#' + all[i % 4].toString(16).padStart(6, '0'); g.strokeRect(4, 4, 56, 56); g.fillStyle = g.strokeStyle; g.font = `700 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 32, 35); })}));
+        const RED = 0xf0382e, BLUE = 0x2f80ee, YELLOW = 0xffc21e, GREEN = 0x2fb35a, all = [RED, YELLOW, BLUE, GREEN], W = span(), set = (name, c, x, y, z, p) => put('toys', name, c, x, y, z, p);
+        sky([[0, '#5aaee8'], [.34, '#9ad4f5'], [.47, '#dff3fb'], [.5, '#fff3d6'], [.53, '#f3d9a8']]);
+        floor(map, g => {
+          asphalt(g, map, '#666c8a', '#6f7596', '#fff3dc');
+          for (const q of map.zones) if (q.on === 'fast') { const [x, z, w, d] = q.rect; g.lineWidth = .35; g.strokeStyle = '#fff3dc'; g.strokeRect(x - w / 2, z - d / 2, w, d); }
+          for (const {on, disc: q} of map.zones) if (on === 'wet') { // spilled water: a soft edge, deep in the middle, with light on it
+            const [x, z, r] = q, drop = (k, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, n = r * k * (1 + .025 * Math.sin(a * 3 + 1) + .018 * Math.sin(a * 5)); g.lineTo(x + Math.cos(a) * n, z + Math.sin(a) * n); } g.fill(); };
+            drop(1.05, '#2a305040'); drop(1.01, '#e8f8ff'); const l = g.createRadialGradient(x - 1, z - 1, .3, x, z, r); l.addColorStop(0, '#9fe2fb'); l.addColorStop(.6, '#4fbcec'); l.addColorStop(1, '#2f9bdc'); drop(.955, l);
+            g.lineCap = 'round'; g.strokeStyle = '#ffffffb0'; for (const [k, a, b, w] of [[.8, 3.3, 4.5, .3], [.8, 4.7, 4.85, .3], [.62, .3, .9, .18]]) { g.lineWidth = w; g.beginPath(); g.arc(x, z, r * k, a, b); g.stroke(); } g.lineCap = 'butt';
+          }
+        }, [playMat(), 8]);
+        // the carpet: soft green wool, with stars and dots sewn on it
+        const rug = paint(1024, 1024, g => {
+          g.fillStyle = '#6fc680'; g.fillRect(0, 0, 1024, 1024); const at = f => { for (let i = 0; i < 16; i++) f((i % 4 + .25 + (i >> 2) % 2 * .5) * 256, ((i >> 2) + .5) * 256, i); }, sewn = (c, f) => { g.strokeStyle = c; g.lineWidth = 3; g.setLineDash([9, 7]); g.beginPath(); f(); g.stroke(); g.setLineDash([]); };
+          at((x, y, i) => { if (i % 3) { g.fillStyle = '#2f7f4a40'; g.beginPath(); g.arc(x, y + 4, 48, 0, 7); g.fill(); g.fillStyle = i % 2 ? '#8fdc98' : '#58b46e'; g.beginPath(); g.arc(x, y, 46, 0, 7); g.fill(); sewn('#ffffff70', () => g.arc(x, y, 37, 0, 7)); } else { star(g, x, y + 5, 72, '#2f7f4a40'); star(g, x, y, 70, '#ffdc78'); sewn('#ffffffa0', () => { for (let k = 0; k <= 10; k++) { const a = k / 5 * Math.PI, q = k % 2 ? 25 : 54; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } }); } });
+          for (let i = 0; i < 9000; i++) { const x = i * .6180339 % 1 * 1024, y = i * .7548777 % 1 * 1024, a = i * 2.4; g.strokeStyle = i % 2 ? '#ffffff1c' : '#0a4a2a20'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 5, a, a + 2.6); g.stroke(); } // loops of wool
+        }); rug.wrapS = rug.wrapT = THREE.RepeatWrapping; rug.repeat.set(12, 12); ground(new THREE.MeshBasicMaterial({map: rug}));
+        ramps(map, 0, 0, 'toys');
+        const posts = map.posts.map(([x, z, r], i) => { const g = group(x, 0, z), c = all[i % 4], s = r / 1.2; round('toys', 'post', 4, c, 0, 0, 0, g).scale.setScalar(s); mesh(new THREE.SphereGeometry(.29 * s, 14, 7, 0, TAU, 0, Math.PI / 2), L(0xfff1b0), 0, 2.2 * s, 0, g); fuse(g, true); return {g, x, z, t: 0, c}; });
+        walls(map, {set: 'toys', paints: all, more(g, long, i) { const free = long - 1, n = Math.max(0, Math.round(free / 1.25)); for (let k = 0; k < n; k++) set('stud', all[i % 4], (k + .5 - n / 2) * free / n, 1.19, 0, g); }});
+        const low = group(), high = group(), shade = group(), dim = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, '#0c3a24a8'); l.addColorStop(.5, '#0c3a2490'); l.addColorStop(1, '#0c3a2400'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false}); // dim: the soft shadow under a toy
+        const below = (x, z, w, d = w, turn = 0) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(UP), dim, x, -.56, z, shade); o.rotation.y = turn; };
+        const studs = (w, d, y, c, p, size, show = () => true) => { for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) { const x = (a + .5 - w / 2) * size, o = show(x) && set('stud', c, x, y, (b + .5 - d / 2) * size, p); if (o) o.scale.setScalar(size); } };
+        scatter(map, 210, 3, 7.5, 7, 46, (x, z, i) => {
+          if (i % 3) { const r = .55 + i % 4 * .12, g = round('toys', 'marble', 2, all[i % 4], x, r - .6, z, low); g.scale.setScalar(r); g.rotation.set(i, i * 2, 0); below(x, z, r * 3.4); }
+          else { const g = group(x, -.6, z, low); g.rotation.y = i; set('brick', all[i % 4], 0, 0, 0, g); studs(4, 2, 1.1, all[i % 4], g, 1); below(x, z, 6.4, 4.2, i); }
+        });
+        // towers of blocks with letters, crayons, towers of bricks, big balls and bears
+        const block = (x, y, turn, i, p) => { const g = group(x, y, 0, p), c = all[i % 4]; g.rotation.y = turn; for (let k = 0; k < 5; k++) { const q = group(0, 0, 0, g); if (k < 4) q.rotation.y = k * Math.PI / 2; else q.rotation.x = UP; set('frame', c, 0, 0, 0, q); set('letter' + 'RACETOYSBUMP'[(i + k * 5) % 12], c, 0, 0, 0, q); } };
         scatter(map, 150, 15, 90, 15, 105, (x, z, i) => {
           if (Math.abs(Math.hypot(x / 72, z / 62) - 1) < .17) return; // the train drives here
-          const g = group(x, -.6, z, high); g.rotation.y = Math.atan2(-x, -z) + (i % 5 - 2) * .15;
-          if (i % 4 === 0) for (let k = 0; k < 1 + i % 3; k++) mesh(box(8, 8, 8), letters[(i + k * 5) % 12], (k % 2) * 1.4, 4 + k * 8, 0, g).rotation.y = k * .3;
-          else if (i % 4 === 1) for (let k = 0; k < 3; k++) { const c = all[(i + k) % 4], h = 13 + (i + k * 7) % 9; mesh(cyl(1.5, 1.5, h, 8), F(c), k * 3.6 - 3.6, h / 2, k % 2 * 2, g); mesh(new THREE.ConeGeometry(1.3, 3, 8), F(c), k * 3.6 - 3.6, h + 1.5, k % 2 * 2, g); mesh(cyl(1.55, 1.55, h * .5, 8), F(CREAM), k * 3.6 - 3.6, h * .45, k % 2 * 2, g); }
-          else if (i % 4 === 2) for (let k = 0; k < 4; k++) brick(k % 2 * 1.5 - .7, k * 3, 0, 10 - k % 2 * 2, 4, 3, all[(i + k) % 4], g);
-          else { mesh(ball(5, 16), F(all[i % 4]), 0, 5, 0, g); mesh(new THREE.TorusGeometry(5, .7, 6, 24), F(CREAM), 0, 5, 0, g); mesh(ball(1.3), F(YELLOW), 0, 9.4, 0, g); }
-        }); fuse(low); fuse(high);
-        // a wooden train that drives around everything
-        const wagons = [0, 1, 2, 3, 4].map(i => { const g = group(), c = F(all[i % 4]); mesh(box(4, .7, 6.4), F(0xc58a52), 0, 1.3, 0, g); for (const a of [1, -1]) for (const b of [2, -2]) mesh(cyl(1, 1, .6, 12).rotateZ(Math.PI / 2), F(0x5a4a78), a * 2, 1, b, g); if (i) { mesh(box(3.6, 2.6, 5.4), c, 0, 2.9, 0, g); for (const [a, k] of [[1, 1], [-1, 2], [0, 3]]) mesh(ball(1.1), F(all[(i + k) % 4]), a, 4.5, a * 1.4, g); } else { mesh(cyl(1.6, 1.6, 4.2, 14).rotateX(Math.PI / 2), c, 0, 3.2, 1, g); mesh(box(3.8, 4.8, 2.4), F(BLUE), 0, 4, -2, g); mesh(box(4.4, .5, 3), F(YELLOW), 0, 6.6, -2, g); mesh(cyl(.9, .5, 2.2, 10), F(YELLOW), 0, 5.6, 2, g); } fuse(g, true); return g; });
-        const rail = mesh(new THREE.RingGeometry(70.6, 73.4, 96).rotateX(UP), flat(0xc58a52), 0, -.5, 0); rail.scale.set(1, 1, .86);
-        const soft = new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), clouds = group(); for (let i = 0; i < 9; i++) { const a = i * 2.4; cloud(Math.sin(a) * 140, 48 + i % 3 * 14, Math.cos(a) * 140, 1.6 + i % 3 * .5, soft, clouds); } fuse(clouds);
-        return {posts, fog: 0xcdeaf5, light: [0xffffff, 0xb8c49a, 1.05, 0xfff0cc, .7], tick(S, dt, now) { wagons.forEach((g, i) => { const a = now * .1 - i * .105; g.position.set(Math.sin(a) * 72, -.6, Math.cos(a) * 62); g.rotation.y = Math.atan2(Math.cos(a) * 72, -Math.sin(a) * 62); }); }};
+          const g = group(x, -.6, z, high); g.rotation.y = Math.atan2(-x, -z) + (i % 5 - 2) * .15; below(x, z, 19, 15, g.rotation.y);
+          if (i % 4 === 0) for (let k = 0; k < 1 + i % 3; k++) block(k % 2 * 1.4, 4 + k * 8, k * .3, i + k * 5, g);
+          else if (i % 4 === 1) for (let k = 0; k < 3; k++) round('toys', 'crayon', 3, all[(i + k) % 4], k * 3.6 - 3.6, 0, k % 2 * 2, g).scale.y = (16 + (i + k * 7) % 9) / 16;
+          else if (i % 4 === 2) for (let k = 0; k < 4; k++) { const c = all[(i + k) % 4], wide = 10 - k % 2 * 2, mid = k % 2 * 1.5 - .7, over = 10 - (k + 1) % 2 * 2, at = (k + 1) % 2 * 1.5 - .7, q = group(mid, k * 3, 0, g); set('big', c, 0, 0, 0, q).scale.x = wide / 10; studs(wide / 2, 2, 3, c, q, 2, v => k === 3 || Math.abs(v + mid - at) > over / 2 + .3); }
+          else if (i % 8 === 3) { const q = group(0, 0, 0, g); q.scale.setScalar(1.15); set('bear', [0xb0703a, 0xd99a5b, 0xe88fae][(i >> 3) % 3], 0, 0, 0, q); set('bow', 0xffffff, 0, 0, 0, q); }
+          else { const q = round('toys', 'ball', 3, all[(i >> 2) % 4], 0, 5, 0, g); q.scale.setScalar(5); q.rotation.set(.5, i, .35); }
+        }); fuse(low); fuse(high); fuse(shade);
+        // a wooden train that drives around everything, on a wooden track
+        const rails = group(), LX = 72, LZ = 62, n = 54, p = i => [Math.sin(i / n * TAU) * LX, Math.cos(i / n * TAU) * LZ]; for (let i = 0; i < n; i++) { const [a, b] = p(i), [c, d] = p(i + 1), o = set('rail', 0xffffff, (a + c) / 2, -.55, (b + d) / 2, rails); o.rotation.y = Math.atan2(b - d, c - a); o.scale.x = Math.hypot(c - a, d - b) / 8 + .006; } fuse(rails);
+        const wagons = [0, 1, 2, 3, 4].map(i => { const g = group(), c = all[i % 4]; set(i ? 'wagon' : 'loco', c, 0, 0, 0, g); for (const a of [1, -1]) for (const b of [2, -2]) set('wheel', 0xffffff, a * 2, 1, b, g).rotation.y = a > 0 ? 0 : Math.PI; if (i) for (const [a, k] of [[1, 1], [-1, 2], [0, 3]]) round('toys', 'marble', 2, all[(i + k) % 4], a, 4.8, a * 1.4, g).scale.setScalar(1.1); else mesh(new THREE.CircleGeometry(.45, 16), L(0xfff1b0), 0, 3.5, 3.48, g); fuse(g, true); return g; });
+        // soft clouds, painted on flat pictures that look at the middle
+        const puff = paint(512, 256, g => { const dots = [[256, 120, 92], [170, 145, 70], [345, 140, 74], [100, 172, 46], [420, 170, 48], [215, 95, 62], [305, 88, 64], [256, 172, 70]]; for (const [c, dx, dy, k] of [['190,214,236', 0, 12, 1], ['255,255,255', -5, -8, .93]]) for (const [x, y, r] of dots) { const l = g.createRadialGradient(x + dx, y + dy, r * k * .55, x + dx, y + dy, r * k); l.addColorStop(0, `rgba(${c},1)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(0, 0, 512, 256); } }), clouds = group(), puffM = new THREE.MeshBasicMaterial({map: puff, transparent: true, fog: false, depthWrite: false});
+        for (let i = 0; i < 9; i++) { const a = i * 2.4, s = 34 + i % 3 * 12; mesh(new THREE.PlaneGeometry(s, s / 2), puffM, Math.sin(a) * 150, 46 + i % 3 * 14, Math.cos(a) * 150, clouds).lookAt(0, 20, 0); } fuse(clouds);
+        return {posts, fog: 0xcdeaf5, light: [0xffffff, 0xb8c49a, 1.0, 0xfff0cc, .7], tick(S, dt, now) { wagons.forEach((g, i) => { const a = now * .1 - i * .105; g.position.set(Math.sin(a) * LX, -.33, Math.cos(a) * LZ); g.rotation.y = Math.atan2(Math.cos(a) * LX, -Math.sin(a) * LZ); }); }};
       },
 
       /* ---------- CANYON JUMP: a road high on the rocks, with three gaps to jump, at the end of a hot day ---------- */
