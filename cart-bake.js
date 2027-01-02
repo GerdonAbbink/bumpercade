@@ -57,7 +57,7 @@
     const real = (u, hex, k = 1) => u.value.set(hex).convertSRGBToLinear().multiplyScalar(k), C = () => ({value: new THREE.Color(1, 1, 1)});
     function compile(s) {
       Object.assign(s.uniforms, this.userData.u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float who; varying float vWho;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWho = who;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float who; varying float vWho;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWho = who;').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n#ifdef USE_INSTANCING\ntransformedTangent = (modelViewMatrix * vec4(mat3(instanceMatrix) * objectTangent, 0.)).xyz;\n#endif'); // three.js forgets to turn this with each copy
       const many = this.vertexColors; // the things on a map: many in one, so the color sits in their corners, see map-look.js
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', many ? '' : '#include <color_fragment>').replace('#include <common>', '#include <common>\n' + SEEN).replace('#include <map_fragment>', many ? PAINT.replace('uTint', 'vColor') : PAINT).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = texelRoughness.b;')
         .replace('#include <aomap_fragment>', many ? SHINE.replace('* k * corner', '* k * corner * mix(.35, 1., metalnessFactor)') : SHINE).replace('#include <encodings_fragment>', 'gl_FragColor.rgb = film(gl_FragColor.rgb);');
