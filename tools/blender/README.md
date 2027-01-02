@@ -19,3 +19,12 @@ NODE_PATH=$(npm root -g) node tools/blender/look.js out sample out/look.png
     python3 tools/blender/cart.py <folder with low.json, albedo.png, normal.png, orm.png, emission.png>
 
 It writes `cart-baked.js` (body, steering wheel, tyre, driver, helmet) and four pictures of 1024 in `lib/cart-*.webp`, and leaves the striped pole out, because the pole of the game swings. The teal paint is cut out into its own picture, so that every cart gets its own color. `cart-bake.js` reads these and has the material.
+
+## The other skins
+
+Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) and becomes one shape and four pictures. The steering wheel, the tyre and the racer are shared with the Bumper cart:
+
+    python tools/blender/bake.py tools/blender/carts/chrome.py out --size 1024 --samples 32
+    python3 tools/blender/skin.py out chrome
+
+Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script in `index.html`. The pictures are only loaded when somebody wears the skin.

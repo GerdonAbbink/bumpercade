@@ -72,7 +72,7 @@
       let h = hulls.get(v.shape); if (!h) hulls.set(v.shape, h = at(v.shape.piece || v.shape.shell, 2)); // every skin has its own hull, and every driver its own head
       let head = heads.get(v.head); if (!head) heads.set(v.head, head = at(v.head, 3));
       if (!v.bits) { const p = new THREE.Group(); v.g.add(p); v.bits = p; set.forEach(q => q ? mesh(q[0] || head, q[1], 0, 0, 0, p) : mesh(h, insideM, 0, 0, 0, mesh(h, v.paint(), 0, 0, 0, p))); }
-      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.children[3].material = v.head.attributes.who ? v.headM() : trimM; const r = v.bits.children[0], own = v.shape.baked; if (own && !ringG) ringG = at(v.shape.skirt, 0); r.geometry = own ? ringG : set[0][0]; r.material = own ? v.paint() : darkM; v.bits.visible = true; v.bits.rotation.y = v.body.rotation.y;
+      const b = v.bits.children[2]; b.geometry = b.children[0].geometry = h; b.material = v.paint(); v.bits.children[3].geometry = head; v.bits.children[3].material = v.head.attributes.who ? v.headM() : trimM; const r = v.bits.children[0], own = v.shape.baked; if (own && !ringG) ringG = at(v.shape.skirt, 0); r.geometry = own ? ringG : set[0][0]; r.material = own ? v.tyreM() : darkM; v.bits.visible = true; v.bits.rotation.y = v.body.rotation.y;
       v.bits.children.forEach((b, i) => { b.visible = true; b.scale.setScalar(1); b.position.set(...START[i]); b.rotation.set(0, 0, 0); b.userData = {x: Math.sin(i * 1.26 + .3) * 5, z: Math.cos(i * 1.26 + .3) * 5, y: i ? 4 + i % 3 * 1.6 : 0}; });
     }
 

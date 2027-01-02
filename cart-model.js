@@ -80,22 +80,11 @@
     const rings = (at, r) => sides(s => [[new THREE.TorusGeometry(r, .035, 6, 18).rotateY(s * .3).translate(s * at[0], at[1], at[2] + .03), STEEL]]), bulbs = (at, r) => join(sides(s => [[ball(r, s * at[0], at[1], at[2] + .02, 1, 1, .65)]]));
 
     /* ---------- the carts ---------- */
+    // a cart from Blender with its own pictures. The steering wheel and the tyre are the ones of the Bumper cart
+    const baked = k => ({shell: bake.shape(k), skirt: bake.shape('tyre'), baked: true, set: 'skin-' + k});
     const MAKE = {
       bumper: () => ({shell: bake.shape('body', 'wheel'), piece: bake.shape('body'), skirt: bake.shape('tyre'), baked: true}), // from Blender, see cart-bake.js
-      chrome() {
-        const at = [.76, 1.16, .74], wing = new THREE.Shape(); wing.moveTo(-.2, -.02); wing.quadraticCurveTo(-.05, .07, .2, .1); wing.quadraticCurveTo(0, .02, -.2, -.02);
-        return {
-          shell: join([[tub('chrome')],
-            ...sides(s => [...[0, 1, 2].map(i => [pipe([[s * .24, 1.2, .9 - i * .17], [s * .5, 1.24, .86 - i * .18], [s * .74, 1.06, .62 - i * .2], [s * .93, .98, .3 - i * .2]], .06, 10)]), [pipe([[s * .9, .98, .34], [s * .98, 1, 0], [s * .94, 1.02, -.4], [s * .8, 1.06, -.86]], .085, 12)], // three pipes into one
-              [new THREE.CylinderGeometry(.09, .1, .5, 10).rotateX(Math.PI / 2).rotateZ(s * .5).scale(1, .8, 1).translate(s * .2, 1.32, .76)], // tops of the motor
-              [rod(.035, .5, s * .5, 1.4, -1.0, .1)], [ball(.17, s * at[0], at[1], at[2] - .04, 1, 1, 1.25)]]),
-            [new THREE.ExtrudeGeometry(wing, {depth: 1.6, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1, curveSegments: 5}).translate(0, 0, -.8).rotateY(Math.PI / 2).translate(0, 1.64, -1.02)], // the wing at the back
-            [new THREE.CylinderGeometry(.2, .15, .16, 14).scale(1, 1, 1.15).translate(0, 1.5, .74)]]),
-          trim: join([...inside('chrome'), ...fixed, [box(.44, .34, .56, 0, 1.12, .74), DARK], [box(.2, .16, .44, 0, 1.38, .74), SUIT], [new THREE.CylinderGeometry(.16, .16, .02, 14).translate(0, 1.58, .74), DARK], ...sides(s => [[rod(.03, .3, s * .7, 1.02, .68), STEEL], [new THREE.CylinderGeometry(.065, .065, .02, 10).rotateX(Math.PI / 2).translate(s * .785, 1.065, -.9), DARK]])]),
-          lamps: bulbs([at[0], at[1], at[2] + .13], .14),
-          lights: join([[glowBand], [new THREE.TorusGeometry(.18, .022, 6, 18).rotateX(Math.PI / 2).translate(0, 1.58, .74)], ...sides(s => [[new THREE.CylinderGeometry(.11, .11, .05, 14).rotateX(Math.PI / 2).translate(s * .36, .86, -1.09)], [box(.03, .16, .4, s * .84, 1.68, -1.02)]])]) // on the motor, at the back, and the ends of the wing
-        };
-      },
+      chrome: () => baked('chrome'),
       gold() {
         // the seat: a big shell, with folds from the middle to the edge
         const fan = back => sheet((u, v) => { const a = (back ? .5 - u : u - .5) * 3.3, f = Math.cos(a * 17), r = .12 + v * (.92 + .045 * f), z = -.04 * v * f - .3 * v * v - (back ? .05 : 0) * Math.sin(Math.min(1, (1 - v) * 9) * 1.57); return [Math.sin(a) * r * .95, 1.12 + Math.cos(a) * r, -.72 + z]; }, 80, 8);

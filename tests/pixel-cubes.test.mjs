@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load = createRequire(import.meta.url), T = globalThis.THREE = load('../lib/three.min.js');
-for (const f of ['cart-looks', 'cart-baked', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
+for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const L = globalThis.CartLooks, scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), v = make(0x22f0ff);
@@ -32,6 +32,15 @@ test('the Bumper cart from Blender is light, fits the cart that bumps, and its p
   let wide = 0, top = 0, low = 9, off = 0; for (let i = 0; i < a.position.count; i++) { const y = a.position.getY(i); wide = Math.max(wide, Math.hypot(a.position.getX(i), a.position.getZ(i))); top = Math.max(top, y); low = Math.min(low, y); off = Math.max(off, Math.abs(Math.hypot(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)) - 1)); }
   assert.ok(wide > 1.25 && wide < 1.45, `half as wide as ${wide}`); assert.ok(low > 0 && low < .2 && top < 2.37, `${low} to ${top}`); assert.ok(off < .03); // top: it has to fit under the glass of Galaxy
   const s = bake.split(bake.shape('body')); assert.ok(s.paint.length > 9 * 50 && s.own.length > 9 * 50); assert.equal(s.own.length, s.col.length); assert.equal(bake.split(bake.shape('tyre')).paint.length, 0);
+});
+test('each baked skin is light, fits on the tyre, has its four pictures, and keeps the color of the player', async () => {
+  const {existsSync} = await import('node:fs'), kit = globalThis.CartModel(T, globalThis.CartBake(T)), skins = Object.keys(globalThis.CartBaked).filter(k => ids('skin').includes(k)); assert.ok(skins.includes('chrome'));
+  for (const k of skins) {
+    const q = kit.of(k), p = q.shell.attributes.position, n = q.shell.index.count / 3; assert.equal(q.set, 'skin-' + k); assert.ok(n > 300 && n < 1300, `${k}: ${n} triangles`); let wide = 0, low = 9, high = 0;
+    for (let i = 0; i < p.count; i++) { wide = Math.max(wide, Math.hypot(p.getX(i), p.getZ(i))); low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); } assert.ok(wide < 1.42 && low > .3 && high < 2.4, `${k}: ${wide} wide, ${low} to ${high}`);
+    for (const pic of ['color', 'normal', 'mask', 'paint']) assert.ok(existsSync(new URL(`../lib/${q.set}-${pic}.webp`, import.meta.url)), `${k} ${pic}`);
+    v.wear({skin: k}); v.tint(0xff3b4e); assert.ok(v.cubes().filter(c => c.c === 0xff3b4e).length > 15, k); assert.equal(v.paint().userData.set, q.set); v.tint(0x22f0ff);
+  }
 });
 test('a shade colors the racer, and every cart has its own paint', () => {
   const w = make(0xff3b4e), u = o => o.gun.children[0].material.userData.u; v.wear({skin: 'bumper'}); v.tint(0x22f0ff); assert.notEqual(u(w), u(v)); assert.ok(u(w).uTint.value.r > .9 && u(v).uTint.value.r < .1);

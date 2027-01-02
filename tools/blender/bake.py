@@ -2,9 +2,9 @@
 #   python bake.py part.py out/ [--size 1024] [--samples 32] [--name cart]
 # part.py has a function build(bpy) that makes meshes called <part>_high and <part>_low. Rays go only from a low to the high of the same part,
 # so parts that touch do not bleed into each other. A low may be used by more highs: <part>_high, <part>_high.001 ...
-# Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player.
+# Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player. material['glow'] = 1: a lamp.
 # Blender is z up and looks along -y; the game is y up and the cart looks along +z. The export turns it.
-# Out: <name>.js (corners), <name>-color.png (color, alpha = 1 where the team color goes), <name>-normal.png, <name>-mask.png (red metal, green rough, blue shade)
+# Out: <name>.js (corners), <name>-color.png (color, alpha = 1 where the team color goes), <name>-normal.png, <name>-mask.png (red metal, green rough, blue shade), <name>-light.png (lamps)
 import argparse, base64, importlib.util, json, os, struct, sys, time
 
 import bpy
@@ -14,6 +14,7 @@ import numpy as np
 def load(path):
     spec = importlib.util.spec_from_file_location('part', path)
     mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
     spec.loader.exec_module(mod)
     return mod
 
@@ -99,6 +100,7 @@ def main():
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
     sc.cycles.use_denoising = False
+    sc.render.use_persistent_data = True
     load(a.part).build(bpy)
     todo = pairs()
     lows = [l for l, _ in todo]
@@ -135,7 +137,7 @@ def main():
     normal = bake('NORMAL', 4)
     shade = bake('AO', a.samples)[:, :, 0]
     got = {}
-    for k, pick in {'color': lambda m: value(m, 'Base Color'), 'metal': lambda m: value(m, 'Metallic'), 'rough': lambda m: value(m, 'Roughness'), 'team': lambda m: float(m.get('team', 0))}.items():
+    for k, pick in {'color': lambda m: value(m, 'Base Color'), 'mask': lambda m: (value(m, 'Metallic'), value(m, 'Roughness'), float(m.get('glow', 0))), 'team': lambda m: float(m.get('team', 0))}.items():
         show(highs, pick)
         got[k] = bake('EMIT:' + k, 4)
     for o in highs:
@@ -159,29 +161,34 @@ def main():
 
     save('color', srgb(got['color']), got['team'][:, :, 0])
     save('normal', normal)
-    save('mask', np.stack([got['metal'][:, :, 0], got['rough'][:, :, 0], shade], 2))
+    save('light', got['mask'][:, :, 2:].repeat(3, 2))
+    save('mask', np.stack([got['mask'][:, :, 0], got['mask'][:, :, 1], shade], 2))
 
     # corners: one list for all lows, the same corner is kept once
-    seen, P, N, U, I = {}, [], [], [], []
+    seen, P, N, T, U, I = {}, [], [], [], [], []
     for o in lows:
         me = o.data
         me.calc_loop_triangles()
+        me.calc_tangents()
         uv = me.uv_layers.active.data
         for tri in me.loop_triangles:
             for li in tri.loops:
                 v, n, t = me.vertices[me.loops[li].vertex_index].co, me.corner_normals[li].vector, uv[li].uv
                 row = (round(v.x, 4), round(v.z, 4), round(-v.y, 4), round(n.x, 2), round(n.z, 2), round(-n.y, 2), round(t.x, 5), round(t.y, 5))
+                g, side = me.loops[li].tangent, me.loops[li].bitangent_sign
+                row += (round(g.x, 1), round(g.z, 1), round(-g.y, 1), side)
                 if row not in seen:
                     seen[row] = len(seen)
                     P += row[:3]
                     N += row[3:6]
-                    U += row[6:]
+                    U += row[6:8]
+                    T += (g.x, g.z, -g.y, side)
                 I.append(seen[row])
     if len(seen) > 65535:
         sys.exit('the low has more than 65535 corners')
     top = max(abs(x) for x in P)
     b64 = lambda f, l: base64.b64encode(struct.pack(f'<{len(l)}{f}', *l)).decode()
-    data = {'scale': top, 'position': b64('h', [round(x / top * 32767) for x in P]), 'normal': b64('b', [max(-127, min(127, round(x * 127))) for x in N]), 'uv': b64('H', [round(min(1, max(0, x)) * 65535) for x in U]), 'index': b64('H', I)}
+    data = {'scale': top, 'position': b64('h', [round(x / top * 32767) for x in P]), 'normal': b64('b', [max(-127, min(127, round(x * 127))) for x in N]), 'tangent': b64('b', [max(-127, min(127, round(x * 127))) for x in T]), 'uv': b64('H', [round(min(1, max(0, x)) * 65535) for x in U]), 'index': b64('H', I)}
     with open(os.path.join(a.out, name + '.js'), 'w') as f:
         f.write(f"// Made by tools/blender/bake.py from {os.path.basename(a.part)}. Do not edit by hand.\n(window.BAKED = window.BAKED || {{}})[{json.dumps(name)}] = {json.dumps(data)};\n")
     print(json.dumps({'triangles': len(I) // 3, 'vertices': sum(len(o.data.vertices) for o in lows), 'engine_vertices': len(seen), 'high_triangles': sum(len(h.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh().loop_triangles) for h in highs), 'seconds': round(time.time() - t0)}))
