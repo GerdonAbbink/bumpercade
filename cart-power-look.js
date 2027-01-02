@@ -14,15 +14,12 @@
   const css = k => '#' + COL[k].toString(16).padStart(6, '0');
 
   function look(THREE, scene, D, V) {
-    const {mesh, glow, flat, add, paint, disc} = D, UP = -Math.PI / 2, pads = new THREE.Group(), PAD = new THREE.CircleGeometry(1.5, 28).rotateX(UP), SIGN = new THREE.PlaneGeometry(1.7, 1.7);
+    const {mesh, glow, flat, add, paint, disc, things} = D, UP = -Math.PI / 2, pads = new THREE.Group(), PAD = new THREE.CircleGeometry(1.5, 28).rotateX(UP);
     scene.add(pads); let list = null, shown = [];
-    const pic = {}; for (const k in ICON) pic[k] = paint(128, 128, g => { g.scale(128 / 24, 128 / 24); g.beginPath(); g.arc(12, 12, 11.4, 0, 7); g.fillStyle = '#0b0b1ee8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = css(k); g.stroke(); g.translate(5, 5); g.scale(14 / 24, 14 / 24); g.lineWidth = 3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(ICON[k])); });
-    // the ? of the race: the same round sign as the others, with a rim in the colors of all that can be in it
-    pic['?'] = paint(128, 128, g => {
-      const l = Object.keys(P.LUCK), n = l.length; g.fillStyle = '#0b0b1ee8'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
-      g.lineWidth = 7; l.forEach((k, i) => { g.strokeStyle = css(k); g.beginPath(); g.arc(64, 64, 57, (i + .08) / n * Math.PI * 2, (i + .92) / n * Math.PI * 2); g.stroke(); });
-      g.fillStyle = '#fff'; g.font = '900 82px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 69);
-    });
+    // a sign: a polished rim and a face with a raised picture, made in Blender (tools/blender/maps/floor.py). It looks at whoever draws it, and sways a bit, so that light runs over it
+    const signs = {}, disk = (key, rare) => signs[key + rare] || (signs[key + rare] = things('floor', key === '?' ? ['rimq', 0xffffff] : ['rim', rare ? 0xffb938 : 0xe4e9f5], [key === '?' ? 'ask' : key, COL[key]]));
+    const way = new THREE.Matrix4(), sway = new THREE.Matrix4(), tip = new THREE.Euler(), eye = new THREE.Vector3(), at3 = new THREE.Vector3(), size = new THREE.Vector3(), HIGH = new THREE.Vector3(0, 1, 0); let clock = 0, still = false;
+    function face(R, scene, cam) { at3.setFromMatrixPosition(this.matrixWorld); size.setFromMatrixScale(this.matrixWorld); eye.setFromMatrixPosition(cam.matrixWorld); way.lookAt(eye, at3, HIGH); if (!still) way.multiply(sway.makeRotationFromEuler(tip.set(Math.sin(clock * 1.3 + at3.x) * .1, Math.sin(clock * 1.7 + at3.z) * .32, 0))); this.matrixWorld.copy(way.scale(size).setPosition(at3)); }
     const pillar = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); });
     const place = S => S.map + (S.mode === 'race') + S.items.map(it => it.k).join(); // in a race the gold one lies somewhere else; a hub drop and the gold spot can change kind
     function lay(S) { // one pad for each power-up of this map
@@ -30,8 +27,8 @@
       shown = S.items.map((it, i) => {
         const mystery = !!(it.box || S.mode === 'race'), key = mystery ? '?' : it.k, g = new THREE.Group(), rare = P.rare(it), own = []; g.position.set(it.x, root.CartHeight.rest(S.map, it.x, it.z), it.z); pads.add(g);
         const mat = m => { own.push(m); return m; }, spot = mesh(PAD, mat(glow(rare ? GOLD : COL[key], {...add, opacity: .3, map: disc})), 0, .07, 0, g), up = new THREE.Group(); g.add(up);
-        const sign = new THREE.Sprite(mat(new THREE.SpriteMaterial({map: pic[key], transparent: true, depthWrite: false, fog: false}))); sign.scale.setScalar(rare ? 2.3 : mystery ? 1.9 : 1.7); up.add(sign);
-        if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(GOLD, {...add, opacity: .45, map: pillar, side: THREE.DoubleSide})), 0, 7, 0, up).position.y = 5.6; }
+        const sign = mesh(...disk(key, rare), 0, 0, 0, up); sign.scale.setScalar(rare ? 1.35 : mystery ? 1.12 : 1); sign.onBeforeRender = face;
+        if (rare) { const p = new THREE.CylinderGeometry(1.2, 1.5, 14, 20, 1, true); own.push(p); mesh(p, mat(glow(GOLD, {...add, opacity: .6, map: pillar, side: THREE.BackSide})), 0, 7, 0, up).position.y = 5.6; } // only its far side, so that it does not lie over the sign
         return {g, up, spot, own, x: it.x, z: it.z, grow: old[i] && old[i].x === it.x && old[i].z === it.z ? old[i].grow : 0}; // when only one kind changes, the others stay up
       });
       list = place(S);
@@ -156,7 +153,7 @@
     function punch(a, b) { if (gear[a] && gear[b]) { gear[a].hit = b; gear[a].hitT = PUNCH; } }
     function floor(S, dt, now, calm) {
       if (list !== place(S) || shown.length !== S.items.length) lay(S);
-      pads.visible = true;
+      pads.visible = true; clock = now; still = calm;
       S.items.forEach((it, i) => {
         const o = shown[i], on = P.up(S, it), rare = P.rare(it); o.grow += ((on ? 1 : 0) - o.grow) * Math.min(1, dt * 9); if (o.grow < .01) o.grow = 0;
         o.up.visible = o.grow > 0; o.up.scale.setScalar(Math.max(.01, o.grow)); o.up.position.y = 1.35 + (calm ? 0 : Math.sin(now * 2.4 + i) * .14); o.spot.material.opacity = rare ? o.grow * .7 : .12 + o.grow * .5; o.g.visible = Math.hypot(it.x - S.mid[0], it.z - S.mid[1]) < S.zone - 1.5 || o.grow > 0;

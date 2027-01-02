@@ -1,0 +1,19 @@
+// Takes a picture of a baked model, drawn by the three.js of the game: color, normal map only, and no maps, from the front and the back.
+//   node tools/blender/look.js out/ cart picture.png [player color, ff2a85]
+const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const [,, dir, name, to, tint = '35c9ae'] = process.argv, TYPE = {'.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp'};
+const PAGE = `<body style="margin:0;background:#8d8490"><canvas id="c" width="1500" height="900"></canvas><script src="/three.js"></script><script src="/m/${name}.js"></script><script>
+(async () => {
+  const T = THREE, d = BAKED['${name}'], raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(raw(d.position)), x => x / 32767 * d.scale), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(raw(d.normal)), 3, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(raw(d.uv)), 2, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw(d.index)), 1));
+  const load = k => new T.TextureLoader().loadAsync('/m/${name}-' + k + '.png'), [color, normal, mask] = await Promise.all(['color', 'normal', 'mask'].map(load));
+  const R = new T.WebGLRenderer({canvas: c, antialias: true, preserveDrawingBuffer: true}), S = new T.Scene(), cam = new T.PerspectiveCamera(32, 500 / 450, .1, 100); S.background = new T.Color(0x8d8490); S.add(new T.HemisphereLight(0xffffff, 0x554466, .75)); const sun = new T.DirectionalLight(0xffffff, .8); sun.position.set(3, 5, 4); S.add(sun);
+  const full = new T.MeshPhongMaterial({map: color, normalMap: normal, shininess: 50, specular: 0x666666}); full.onBeforeCompile = s => { s.uniforms.mask = {value: mask}; s.fragmentShader = 'uniform sampler2D mask;\\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec4 q = texture2D(map, vUv); diffuseColor.rgb *= mix(q.rgb, q.rgb * vec3(' + new T.Color('#${tint}').toArray().join() + '), q.a) * (.35 + .65 * texture2D(mask, vUv).b); diffuseColor.a = 1.;'); };
+  const o = new T.Mesh(g, full); S.add(o); g.computeBoundingSphere(); const q = g.boundingSphere, far = q.radius * 3.9; R.autoClear = false; R.setScissorTest(true);
+  [full, new T.MeshPhongMaterial({color: 0xb8b0a8, normalMap: normal}), new T.MeshPhongMaterial({color: 0xb8b0a8, flatShading: true})].forEach((m, i) => [1, -1].forEach((s, j) => { o.material = m; R.setViewport(i * 500, j ? 0 : 450, 500, 450); R.setScissor(i * 500, j ? 0 : 450, 500, 450); cam.position.set(q.center.x + .55 * far * s, q.center.y + .38 * far, q.center.z + .75 * far * s); cam.lookAt(q.center); R.clear(); R.render(S, cam); }));
+  document.title = 'done';
+})().catch(e => document.title = 'failed ' + e.message);</script>`;
+const sv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/') { r.setHeader('content-type', 'text/html'); return r.end(PAGE); } const f = u === '/three.js' ? path.join(__dirname, '../../lib/three.min.js') : path.join(dir, path.basename(u)); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', TYPE[path.extname(f)] || 'text/plain'); r.end(fs.readFileSync(f)); }).listen(0, async () => {
+  const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']}), p = await b.newPage({viewport: {width: 1500, height: 900}}); p.on('pageerror', e => console.log(e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text()));
+  await p.goto('http://localhost:' + sv.address().port); await p.waitForFunction(() => /done|failed/.test(document.title), null, {timeout: 40000}); console.log(await p.title()); await p.screenshot({path: to}); await b.close(); sv.close();
+});

@@ -14,8 +14,24 @@
     const group = (x = 0, y = 0, z = 0, p = into) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
     const points = (list, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({map: disc, ...add, ...o})); p.frustumCulled = false; into.add(p); return p; };
     // paints for things that never move: F is lit, G glows. One of each per color, and fuse() makes all of them into one mesh
-    const pots = {}, pot = (k, c, make) => pots[k + c] || (pots[k + c] = Object.assign(make(c), {userData: {bake: k}})), F = c => pot('F', c, flat), G = c => pot('G', c, glow), baked = {F: flat(0xffffff, {vertexColors: true}), G: glow(0xffffff, {vertexColors: true})};
-    const hazM = glow(0xff3355), hazF = glow(0xff3355, {...add, opacity: .3, side: THREE.DoubleSide});
+    const pots = {}, pot = (k, c, make) => pots[k + c] || (pots[k + c] = Object.assign(make(c), {userData: {bake: k}})), F = c => pot('F', c, flat), G = c => pot('G', c, glow), L = c => pot('L', c, glow), baked = {F: flat(0xffffff, {vertexColors: true}), G: glow(0xffffff, {vertexColors: true}), L: glow(0xffffff, {vertexColors: true})}; baked.L.userData.glow = true; // L: a lamp, which also gets a soft glow around it on a computer, see cart-bloom.js
+    // things made in Blender (tools/blender/maps): one material for all things of a map, with the pictures lib/map-<set>-*.webp. tint: the color of the parts that are paint
+    const bake = root.CartBake && root.CartBaked ? root.CartBake(THREE) : null, kitM = {}, hue = new THREE.Color(), tinted = {};
+    function put(set, name, tint = 0xffffff, x = 0, y = 0, z = 0, p = into) {
+      const m = kitM[set] || (kitM[set] = Object.assign(bake.material(0xffffff, 'map-' + set), {vertexColors: true})), key = set + name + tint;
+      if (!tinted[key]) { const g = tinted[key] = bake.shape(set + '/' + name).clone(), n = g.attributes.position.count, c = new Float32Array(n * 3); g.deleteAttribute('who'); hue.set(tint).convertSRGBToLinear(); for (let i = 0; i < n; i++) hue.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+      return mesh(tinted[key], m, x, y, z, p);
+    }
+    // parts of one set as one shape, each with its own color: things('floor', ['rim', 0xffffff], ['boost', 0x22f0ff]) gives [shape, material]
+    function things(set, ...l) {
+      const g = bake.shape(...l.map(([n]) => set + '/' + n)).clone(), c = []; g.deleteAttribute('who');
+      for (const [n, tint] of l) { hue.set(tint).convertSRGBToLinear(); for (let i = bake.shape(set + '/' + n).attributes.position.count; i--;) c.push(hue.r, hue.g, hue.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return [g, kitM[set] || (kitM[set] = Object.assign(bake.material(0xffffff, 'map-' + set), {vertexColors: true}))];
+    }
+    // a round thing out of n equal pieces, in its own group
+    const round = (set, name, n, tint, x, y, z, p) => { const g = group(x, y, z, p); for (let i = 0; i < n; i++) put(set, name, tint, 0, 0, 0, g).rotation.y = i / n * Math.PI * 2; return g; };
+    const SHARP = typeof matchMedia === 'function' && matchMedia('(pointer:fine)').matches; // a computer: bigger pictures
+    const hazM = Object.assign(glow(0xff3355), {userData: {glow: true}}), hazF = glow(0xff3355, {...add, opacity: .3, side: THREE.DoubleSide});
 
     /* ---------- parts that every map has ---------- */
     const sky = stops => mesh(new THREE.SphereGeometry(190, 24, 12), new THREE.MeshBasicMaterial({side: THREE.BackSide, fog: false, map: paint(8, 256, g => { const l = g.createLinearGradient(0, 0, 0, 256); stops.forEach(([a, c]) => l.addColorStop(a, c)); g.fillStyle = l; g.fillRect(0, 0, 8, 256); })}));
@@ -25,11 +41,11 @@
       const all = new Map(), back = new THREE.Matrix4(), low = new THREE.Vector3(); g.updateWorldMatrix(true, true); if (own) back.copy(g.matrixWorld).invert();
       g.traverse(o => {
         if (!o.isMesh) return; const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), k = o.material.userData.bake, m = k ? baked[k] : o.material; q.applyMatrix4(o.matrixWorld);
-        if (k) { const P = q.attributes.position, c = o.material.color, out = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const s = k === 'G' ? 1 : .68 + .32 * Math.min(1, Math.max(0, (low.fromBufferAttribute(P, i).y + .6) / 4)); out[i * 3] = c.r * s; out[i * 3 + 1] = c.g * s; out[i * 3 + 2] = c.b * s; } q.setAttribute('color', new THREE.BufferAttribute(out, 3)); }
+        if (k) { const P = q.attributes.position, c = o.material.color, out = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const s = k !== 'F' ? 1 : .68 + .32 * Math.min(1, Math.max(0, (low.fromBufferAttribute(P, i).y + .6) / 4)); out[i * 3] = c.r * s; out[i * 3 + 1] = c.g * s; out[i * 3 + 2] = c.b * s; } q.setAttribute('color', new THREE.BufferAttribute(out, 3)); }
         q.applyMatrix4(back); if (!all.has(m)) all.set(m, []); all.get(m).push(q);
       });
       if (own) g.clear(); else into.remove(g);
-      for (const [m, l] of all) { const q = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ...(m.vertexColors ? [['color', 3]] : [])]) { const out = new Float32Array(l.reduce((s, x) => s + x.attributes.position.count * n, 0)); let i = 0; for (const x of l) { if (x.attributes[k]) out.set(x.attributes[k].array, i); i += x.attributes.position.count * n; } q.setAttribute(k, new THREE.BufferAttribute(out, n)); } mesh(q, m, 0, 0, 0, own ? g : into); }
+      for (const [m, l] of all) { const q = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ...(m.vertexColors ? [['color', 3]] : []), ...(m.vertexTangents ? [['tangent', 4]] : [])]) { const out = new Float32Array(l.reduce((s, x) => s + x.attributes.position.count * n, 0)); let i = 0; for (const x of l) { if (x.attributes[k]) out.set(x.attributes[k].array, i); i += x.attributes.position.count * n; } q.setAttribute(k, new THREE.BufferAttribute(out, n)); } mesh(q, m, 0, 0, 0, own ? g : into); }
     }
     // the piece of wall i of a map. miter: how much further it runs on both ends for every unit that it moves outward, so that the pieces keep meeting
     const bend = (p, q) => { const c = p.ux * q.ux + p.uz * q.uz, k = Math.abs(p.ux * q.uz - p.uz * q.ux); return k < 1e-6 ? 0 : (1 - c) / k * (q.inner ? -1 : 1); };
@@ -39,7 +55,7 @@
     // a flat piece in the shape of the map, and a picture for it. f draws in arena units, 0,0 in the middle
     function slab(map, f) {
       const line = new THREE.Shape(map.edge.map(([x, z]) => new THREE.Vector2(x, -z))); for (const l of map.islands || []) line.holes.push(new THREE.Path(l.map(([x, z]) => new THREE.Vector2(x, -z)))); for (const [x, z, w, d] of map.pits || []) line.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(x + a * w / 2, b * d / 2 - z)))); // the pits stay open
-      const size = 1280, geo = new THREE.ShapeGeometry(line), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
+      const size = SHARP ? 2048 : 1280, geo = new THREE.ShapeGeometry(line), P = geo.attributes.position; for (let i = 0; i < P.count; i++) geo.attributes.uv.setXY(i, (P.getX(i) + W) / W / 2, (P.getY(i) + W) / W / 2);
       return [geo.rotateX(UP), paint(size, size, g => { g.scale(size / W / 2, size / W / 2); g.translate(W, W); f(g); })];
     }
     // the danger zone in front of every red wall: f fills it, with x along the wall, y inward, and L how long the wall is
@@ -48,34 +64,41 @@
       g.beginPath(); g.moveTo(-.1, -.1); g.lineTo(L + .1, -.1); g.lineTo(L - b, DEEP); g.lineTo(a, DEEP); g.clip(); f(L); g.restore();
     });
     // the painted floor, with stripes in the danger zones
-    function floor(map, f) {
-      const [geo, pic] = slab(map, g => { f(g); g.lineJoin = 'round'; g.strokeStyle = '#0a062018'; for (const w of [5, 3.4, 2, .9]) { g.lineWidth = w; for (const l of [map.edge, ...map.islands || []]) { g.beginPath(); l.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); } } zones(map, g, L => {
+    // tile: boards or stones that repeat over the whole floor, [picture, how wide it is]. Then things that stand on the floor also get a soft shadow under them
+    function floor(map, f, tile) {
+      const [geo, pic] = slab(map, g => { f(g); g.lineJoin = 'round'; g.strokeStyle = '#0a062018'; for (const w of [5, 3.4, 2, .9]) { g.lineWidth = w; for (const l of [map.edge, ...map.islands || []]) { g.beginPath(); l.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); } } if (tile) shadows(g, map); zones(map, g, L => {
         g.fillStyle = '#4a1030'; g.fillRect(-1, -1, L + 2, DEEP + 2); g.fillStyle = '#ff3355';
         const k = Math.max(1, Math.round(L / 1.6)), w = L / k; for (let i = -2; i <= k; i++) { const x = i * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * .44, 0); g.lineTo(x + w * .44 + 2, DEEP); g.lineTo(x + 2, DEEP); g.fill(); }
-      }); }); return mesh(geo, new THREE.MeshBasicMaterial({map: pic, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4})); // a bit back in depth, so that ice and paint that lie on it do not flicker from far away
+      }); }); const m = new THREE.MeshBasicMaterial({map: pic, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4}); if (tile) { const [t, wide] = tile; t.wrapS = t.wrapT = THREE.RepeatWrapping; m.onBeforeCompile = s => { s.uniforms.tile = {value: t}; s.uniforms.tileWide = {value: wide}; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTile; uniform float tileWide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTile = position.xz / tileWide;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tile; varying vec2 vTile;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(tile, vTile).rgb * 1.6;'); }; } return mesh(geo, m); // a bit back in depth, so that ice and paint that lie on it do not flicker from far away
     }
+    function shadows(g, map) { g.strokeStyle = g.fillStyle = '#0a062016'; for (const w of [2.4, 1.8, 1.3, .9, .5, .2]) { g.lineWidth = w; for (const [x, z, a, b] of map.boxes) { g.beginPath(); g.rect(x - a / 2, z - b / 2, a, b); g.fill(); g.stroke(); } for (const [x, z, r] of map.posts) { g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); g.stroke(); } } }
     const circle = (g, r, c, w = .3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
     // how high the floor along a side of the map gets, so that a wall also stands on a deck
     const tall = (map, s) => { let h = 0; if (map.decks) for (let i = .5; i < s.len; i++) { const x = s.x + s.ux * i + s.nx * .5, z = s.z + s.uz * i + s.nz * .5, H = root.CartHeight, id = Object.keys(M.MAPS).find(k => M.MAPS[k] === map); h = Math.max(h, H.ground(id, x, z, H.roofed(id, x, 0, z, 0) ? 0 : 99)); } return h > 1 ? h : 0; };
     // o: paints (one color, or more that take turns), foot and top (the strips below and on top), post, high. more(g, long, i) puts extra things on a wall that is not red
-    function walls(map, {paints, foot, top, post, high = 1.3, more}) {
-      const all = group();
+    function walls(map, {paints, foot, top, post, high = 1.3, more, set}) {
+      const all = group(), row = (name, g, wide, tint) => { const n = Math.max(1, Math.round(wide / 2)); for (let k = 0; k < n; k++) for (const turn of [0, Math.PI]) { const o = put(set, name, tint, (k + .5 - n / 2) * wide / n, 0, 0, g); o.rotation.y = turn; o.scale.x = wide / n / 2; } }; // set: made in Blender, with the parts wall, kerb, holder, pillar and end
       map.sides.forEach((s, i) => {
         const up = tall(map, s), {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
         g.position.y = up; if (up) mesh(box(outer, up + .6, 1), F(foot), 0, -up / 2 - .3, 0, g);
-        if (s.kind !== 1) { mesh(box(outer, high + .6, 1), F(paints[i % paints.length]), 0, high / 2 - .3, 0, g); mesh(box(outer, .3, 1.1), F(foot), 0, .15, 0, g); mesh(box(outer, .16, 1.12), G(top), 0, high + .08, 0, g); if (more) more(g, long, i, s); }
+        if (set) {
+          if (s.kind !== 1) { row('wall', g, long, paints[i % paints.length]); if (more) more(g, long, i, s); }
+          else { row('kerb', g, long); const n = Math.max(1, Math.round(long / 4)); for (let k = 0; k < n; k++) put(set, 'holder', 0xffffff, (k + .5 - n / 2) * long / n, 0, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(cyl(.075, .075, s.len + .1, 6).rotateZ(Math.PI / 2), hazM, 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
+        } else if (s.kind !== 1) { mesh(box(outer, high + .6, 1), F(paints[i % paints.length]), 0, high / 2 - .3, 0, g); mesh(box(outer, .3, 1.1), F(foot), 0, .15, 0, g); mesh(box(outer, .16, 1.12), G(top), 0, high + .08, 0, g); if (more) more(g, long, i, s); }
         else { mesh(box(outer, 1.1, 1), F(0x4a1030), 0, -.05, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(box(s.len + .1, .12, .12), G(0xff3355), 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
-        const p = map.sides[s.prev]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45, h = Math.max(up, tall(map, p)); mesh(cyl(.55, .65, 3.6 + h, 8), F(post), x, 1.2 + h / 2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6 + h, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3 + h, z, all); }
+        const p = map.sides[s.prev]; if ((s.kind === 1) !== (p.kind === 1)) { const x = s.x - (s.nx + p.nx) * .45, z = s.z - (s.nz + p.nz) * .45, h = Math.max(up, tall(map, p)); if (set) { round(set, 'end', 4, 0xffffff, x, h, z, all); mesh(new THREE.IcosahedronGeometry(.42, 1), hazM, x, 3.3 + h, z, all); return; } mesh(cyl(.55, .65, 3.6 + h, 8), F(post), x, 1.2 + h / 2, z, all); mesh(cyl(.62, .62, .3, 8), F(0xffffff), x, 2.6 + h, z, all); mesh(new THREE.SphereGeometry(.45, 8, 6), G(0xff3355), x, 3.3 + h, z, all); }
+        else if (set && s.kind !== 1) round(set, 'pillar', 4, 0xffffff, s.x - (s.nx + p.nx) * .25, up, s.z - (s.nz + p.nz) * .25, all);
       });
       fuse(all);
     }
     // bumper post: kicks carts away, pops when hit
     const post = ([x, z, r], c, cap) => { const g = group(x, 0, z); mesh(cyl(r * .8, r * .9, 1.5, 16), flat(0xf4f0ff), 0, .75, 0, g); mesh(new THREE.TorusGeometry(r * .92, .24, 8, 24).rotateX(Math.PI / 2), glow(c), 0, .8, 0, g); mesh(cyl(r * .55, r * .95, .5, 16), flat(cap), 0, 1.75, 0, g); mesh(ball(r * .28, 10), glow(0xfff1b0), 0, 2.05, 0, g); return {g, x, z, t: 0, c}; };
     // ramps, see cart-height.js
-    function ramps(map, side, top) {
+    function ramps(map, side, top, set) {
       const rim = glow(0xffd166);
       for (const [x, z, w, d, ux, uz, low, high] of map.ramps || []) {
         const g = group(x, 0, z), a = (ux ? d : w) / 2, l = (ux ? w : d) / 2, b = low - .3; g.rotation.y = Math.atan2(ux, uz); // drawn as if it goes up along z
+        if (set) { put(set, 'ramp', 0xffffff, 0, low, 0, g).scale.set(a / 2.3, high - low, l / .9); continue; }
         const at = f => low + (high - low) * (f / l + 1) / 2, face = (m, p, uv) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); if (uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(p.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]); q.computeVertexNormals(); return mesh(q, m, 0, 0, 0, g); };
         const topM = flat(top, {side: THREE.DoubleSide}), sideM = flat(side, {side: THREE.DoubleSide}); face(topM, [[-a, low + .02, -l], [-a, high + .02, l], [a, high + .02, l], [a, low + .02, -l]]);
         for (const s of [1, -1]) face(sideM, [[s * a, b, -l], [s * a, low, -l], [s * a, high, l], [s * a, b, l]]); if (high > 0) face(sideM, [[-a, b, l], [a, b, l], [a, high, l], [-a, high, l]]);
@@ -106,7 +129,7 @@
     const pops = (posts, dt) => posts.forEach(p => { p.t = Math.max(0, p.t - dt * 4); p.g.scale.set(1 + p.t * .18, 1 - p.t * .1, 1 + p.t * .18); });
 
     /* ---------- the maps themselves: map-scenes.js ---------- */
-    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, post, ramps, pits, decks, sky, span: () => W, land: o => into.add(o)});
+    const build = root.MapScenes(THREE, {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, L, put, round, fuse, outside, slab, floor, circle, walls, post, ramps, pits, decks, sky, span: () => W, land: o => into.add(o)});
 
     /* ---------- lines that carts leave: scratches on ice, wet streaks on dry floor ---------- */
     const N = 480, lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, 1).rotateX(UP), glow(0xffffff, add), N), line = Array.from({length: N}, () => ({t: 0})), O = new THREE.Object3D(), K = new THREE.Color(); let li = 0;
@@ -165,7 +188,9 @@
       hubSpr.position.set(H.x, HUB_Y[S.map] || 4.2, H.z); hubSpr.visible = true; hubSpr.material.opacity = hot && blink ? .25 : 1;
     }
     return {
-      flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
+      flat, glow, add, mesh, box, cyl, paint, disc, BLOCK, put,
+      low(on) { if (bake) bake.low(!!on); }, // less graphics: no small bumps
+      things, // parts of one set as one shape, see above
       // makes a map the first time it is shown, then keeps it
       show(id, ice = false) {
         W = M.MAPS[id].span;

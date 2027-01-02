@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const load = createRequire(import.meta.url), T = globalThis.THREE = load('../lib/three.min.js');
-for (const f of ['cart-looks', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
+for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-baked-duck', 'cart-baked-gold', 'cart-baked-teacup', 'cart-baked-galaxy', 'cart-baked-rainbow', 'cart-baked-tops', 'cart-baked-robot', 'cart-baked-cat', 'cart-baked-pixel', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), fx = globalThis.CartFx(T, scene, D, {calm: () => false, low: () => false});
@@ -80,4 +80,16 @@ test('only the burst wreck bursts, and pieces never go back to the middle', () =
     }
     assert.equal(most > 0, some, wreck); assert.ok(v.act.over);
   }
+});
+
+test('flames come from a hit and from the burning ram bumper, and go out again', () => {
+  const hot = scene.children.find(o => o.geometry.isInstancedBufferGeometry), v = cart({});
+  for (let i = 0; i < 90; i++) fx.tick(1 / 60);
+  assert.equal(hot.visible, false);
+  fx.hit(0, .8, 0, 18, 9, 1.3); fx.tick(1 / 60);
+  assert.equal(hot.geometry.instanceCount, 19); // the flames and one flash
+  for (let i = 0; i < 90; i++) fx.tick(1 / 60);
+  assert.equal(hot.visible, false);
+  let most = 0; for (let i = 0; i < 240; i++) { fx.ember(v, 0, .4, 0, 0, 0, 9, 1 / 60); fx.tick(1 / 60); most = Math.max(most, hot.geometry.instanceCount); }
+  assert.ok(most > 4 && most < 30, `${most} at once`); // small flames, not a big fire
 });

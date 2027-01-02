@@ -6,7 +6,7 @@
   // All colors cost the same (G)
   // each slot: id, name, price; the first one is free
   const LIST = {
-    skin: [['bumper', 'Bumper', 0], ['chrome', 'Chrome', 50000], ['duck', 'Rubber duck', 70000], ['gold', 'Gold', 100000], ['teacup', 'Teacup', 140000], ['pixel', 'Pixel cart', 250000], ['galaxy', 'Galaxy', 315000], ['rainbow', 'Rainbow', 350000]],
+    skin: [['bumper', 'Bumper', 0], ['chrome', 'Hot Rod', 50000], ['duck', 'Rubber duck', 70000], ['gold', 'Gold', 100000], ['teacup', 'Teacup', 140000], ['pixel', 'Pixel cart', 250000], ['galaxy', 'Galaxy', 315000], ['rainbow', 'Rainbow', 350000]],
     color: [['cyan', 'Cyan', 0, 0x22f0ff], ['lime', 'Lime', 3500, 0xc6ff3d], ['orange', 'Orange', 3500, 0xff9a2e], ['red', 'Red', 3500, 0xff3b4e], ['pink', 'Pink', 3500, 0xff2bd6], ['violet', 'Violet', 3500, 0x9b6bff]],
     driver: [['racer', 'Racer', 0], ['robot', 'Robot', 20000], ['cat', 'Cat', 35000], ['pixel', 'Pixel', 40000]],
     shade: [['own', 'Usual', 0], ['snow', 'Snow', 3500, 0xf4f0ff], ['coal', 'Coal', 3500, 0x34303f], ['ginger', 'Ginger', 3500, 0xff9a45], ['cocoa', 'Cocoa', 3500, 0x9a5f3c], ['sun', 'Sun', 3500, 0xffd23d], ['mint', 'Mint', 3500, 0x5fe8b0], ['sky', 'Sky', 3500, 0x64aaff], ['rose', 'Rose', 3500, 0xff7fb5]], // the color of the driver
