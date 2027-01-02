@@ -66,6 +66,7 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - Shapes for `melt()` must be closed. A thing with legs needs `legs=<height>`, or its legs share one piece of the picture.
 - Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
+- `maps/wash.py` is the Car Wash. More handy parts: `tiles()`, `words()`, `bare()` (a box with only the sides you see), and `place(name, room)` for things wider than 16. `long(name, prof, wide)`: wide is 2 for a wall, or there are gaps.
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
 - People in the stands are copies (`InstancedMesh`) of a half shape of about 35 triangles, `fan` and `fanb` in `ice.py`.
 - The profile of a `turn()` must run up along its way, else its faces look inward.
