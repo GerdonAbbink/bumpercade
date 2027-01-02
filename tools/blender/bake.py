@@ -59,14 +59,15 @@ def unwrap(lows, size):
         bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.02)
         bpy.ops.object.mode_set(mode='OBJECT')
     rest = [o for o in lows if 'up' not in o]
-    only(rest, rest[0])
     for o in lows:
         if not o.data.uv_layers:
             o.data.uv_layers.new(name='UVMap')
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if rest:
+        only(rest, rest[0])
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
+        bpy.ops.object.mode_set(mode='OBJECT')
     only(lows, lows[0])
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
