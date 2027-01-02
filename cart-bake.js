@@ -35,10 +35,11 @@
       const g = new THREE.BufferGeometry(), size = {position: 3, normal: 3, tangent: 4, uv: 2, who: 1}; for (const k in all) g.setAttribute(k, new THREE.Float32BufferAttribute(all[k], size[k])); g.setIndex(idx); g.userData.dots = dots; return made[key] = g;
     }
     // the same shape in two lists of triangles: what has the color of the cart, and the rest with its own colors
-    function split(g) {
-      if (g.userData.split) return g.userData.split; const K = new THREE.Color(), p = g.attributes.position, out = {paint: [], own: [], col: []};
-      g.userData.dots.forEach((c, i) => { K.set(Math.max(0, c)); for (let q = 0; q < 3; q++) { const v = g.index.getX(i * 3 + q); (c < 0 ? out.paint : out.own).push(p.getX(v), p.getY(v), p.getZ(v)); if (c >= 0) out.col.push(K.r, K.g, K.b); } });
-      return g.userData.split = out;
+    // line: the white line on the tyre has the color of the cart too
+    function split(g, line = false) {
+      const key = line ? 'splitLine' : 'split'; if (g.userData[key]) return g.userData[key]; const K = new THREE.Color(), p = g.attributes.position, out = {paint: [], own: [], col: []}, mine = c => c < 0 || line && c >> 16 > 0xa0;
+      g.userData.dots.forEach((c, i) => { K.set(Math.max(0, c)); for (let q = 0; q < 3; q++) { const v = g.index.getX(i * 3 + q); (mine(c) ? out.paint : out.own).push(p.getX(v), p.getY(v), p.getZ(v)); if (!mine(c)) out.col.push(K.r, K.g, K.b); } });
+      return g.userData[key] = out;
     }
 
     // until a picture is there, a cart is plain paint; without pictures it stays like that

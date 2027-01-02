@@ -116,8 +116,8 @@
       v.cubes = () => {
         const pix = v.look.skin === 'pixel', id = [v.look.skin, v.look.driver, v.look.shade, v.look.top].join();
         if (!shapes.has(id)) {
-          const l = [], part = (o, tone, k = 1, at = [0, 0, 0]) => { if (!o.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes; l.push({pos: a.position.array, col: tone === 'own' ? a.color.array : null, uv: a.uv && a.uv.array, tone, k, at}); }, cooked = (o, k = 1) => { const s = bake.split(o.geometry), at = o.position.toArray(); l.push({pos: s.paint, tone: 'paint', k, at}, {pos: s.own, col: s.col, tone: 'own', at}); };
-          if (v.shape.baked && !pix) { cooked(hull, 1.5); cooked(base); if (helm.visible) cooked(helm); part(arcO, 'bump', 2, [0, .31, 0]); }
+          const l = [], part = (o, tone, k = 1, at = [0, 0, 0]) => { if (!o.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes; l.push({pos: a.position.array, col: tone === 'own' ? a.color.array : null, uv: a.uv && a.uv.array, tone, k, at}); }, cooked = (o, k = 1, line = false) => { const s = bake.split(o.geometry, line), at = o.position.toArray(); l.push({pos: s.paint, tone: 'paint', k, at}, {pos: s.own, col: s.col, tone: 'own', at}); };
+          if (v.shape.baked && !pix) { cooked(hull, 1.5); cooked(base, 1, !!v.shape.set); if (helm.visible) cooked(helm); part(arcO, 'bump', 2, [0, .31, 0]); }
           else if (!pix) { part(hull, 'paint', 1.5); part(base, 'rubber'); part(trim, 'own'); part(lamps, 'lamp', 4); part(lights, 'lit', 1.5); part(arcO, 'bump', 2, [0, .42, 0]); }
           else part(steer, 'own');
           part(pole, 'own', 2, [0, 0, CANE.z]);

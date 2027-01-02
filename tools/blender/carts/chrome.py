@@ -1,4 +1,4 @@
-# Chrome: a hot rod. Open motor with a scoop, pipes along the sides, an upright grille, a rounded tail with louvers, and flames in the color of the player.
+# Chrome: a hot rod. Open motor with a scoop, pipes along the sides, an upright grille, a rounded tail with louvers. All chrome: only the tyre and the driver have the color of the player.
 import math
 from kit import *
 
@@ -8,7 +8,6 @@ def build(bpy):
     steel = mat('steel', '#8f96ac', 1, .3)
     black = mat('black', '#14121c', 0, .5)
     iron = mat('iron', '#34323f', 1, .5)
-    team = mat('team', '#ffffff', 0, .25, team=1)
     line = mat('line', '#f6ead2', 0, .3)
     red = mat('leather', '#8e1626', 0, .42)
     dark_red = mat('piping', '#f0e3cc', 0, .4)
@@ -28,28 +27,12 @@ def build(bpy):
         y += .05 * math.exp(-(x / .10) ** 2) * (1 - step(.55, .7, v)) * step(.2, .4, v) * back  # a spine down the tail
         return x, y, z
     LIP = 6 / 8
-    def flame(u, v):  # how far inside the flames: above 0 = flame
-        a = abs((u + .5) % 1 - .5) * 2 * math.pi
-        h = v / .56 * 3.0
-        tongue = 1 - abs(2 * (h % 1) - 1)
-        k = int(h)
-        tip = (1.62, 2.02, 1.35)[min(2, k)]
-        return .42 + .12 * math.sin(h * 2) + (tip - .42) * tongue ** 2.4 - a - .10 * math.sin(a * 5 + k)
     def paint(u, v):
         if v > LIP + .035: return 2
         if v > LIP - .07: return 1
-        a = abs((u + .5) % 1 - .5) * 2 * math.pi
-        if .05 < v < .56:
-            d = flame(u, v)
-            if d > 0: return 3
-            if d > -.045: return 4
         if v < .05: return 1
-        if a > 1.6 and v < LIP - .07:  # a stripe over the tail
-            x = abs(body(u, v)[0])
-            if x < .085: return 3
-            if x < .105: return 4
         return 0
-    grid('body_high', body, 1300, 420, [chrome, steel, black, team, line], paint)
+    grid('body_high', body, 480, 200, [chrome, steel, black], paint)
     grid('body_low', body, 24, 0, vs=[0, 1.1 / 8, 2.4 / 8, 3.2 / 8, 4.2 / 8, 5.3 / 8, LIP, .93])
     for o in ('body_high.001',):  # louvers on the tail
         L2 = []
@@ -76,7 +59,7 @@ def build(bpy):
     grid('grille_high.001', hole, 64, 2, [black])
     bars = [tube('b', [(x * 1.0, .80 - .225 * math.sqrt(max(.05, 1 - (x / .27) ** 2)), 1.185), (x * 1.15, .80 + .225 * math.sqrt(max(.05, 1 - (x / .27) ** 2)), 1.185)], .0125, 8, 2, [chrome]) for x in [i * .047 for i in range(-5, 6)]]
     join('grille_high.002', bars)
-    turn('grille_high.003', [(0, .03), (.03, .03), (.045, .012), (.05, 0)], 24, (0, 1.09, 1.19), (0, .25, 1), [team])
+    turn('grille_high.003', [(0, .03), (.03, .03), (.045, .012), (.05, 0)], 24, (0, 1.09, 1.19), (0, .25, 1), [chrome])
     grid('grille_low', lambda u, v: shell(u, v, .004), 12, 0, vs=[0, .25, .62], cap=(False, True))
 
     # ---------- motor
@@ -93,7 +76,7 @@ def build(bpy):
     join('blower_high.001', [box('r', (.262, .012, .34), (0, 1.27 + i * .028, .66), [chrome], .005, 1) for i in range(4)])
     box('blower_low', (.265, .155, .41), (0, 1.315, .66))
     scoop = lambda x, y, z: (x * (1 if z > 0 else .72), y * (1 if z > 0 else .35) - (0 if z > 0 else .55), z + (.22 if z > 0 and y > 0 else 0))
-    box('scoop_high', (.27, .15, .36), (0, 1.465, .64), [team], .022, 4, taper=scoop)
+    box('scoop_high', (.27, .15, .36), (0, 1.465, .64), [chrome], .022, 4, taper=scoop)
     box('scoop_high.001', (.225, .105, .02), (0, 1.465, .836), [black], .008, 2, (-.25, 0, 0))
     join('scoop_high.002', [turn('t', [(0, .012), (.026, .012), (.03, 0)], 20, (x, 1.465, .842), (0, .25, 1), [chrome]) for x in (-.07, 0, .07)])
     box('scoop_low', (.275, .155, .365), (0, 1.465, .64), taper=scoop)
