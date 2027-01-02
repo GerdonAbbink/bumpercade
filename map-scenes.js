@@ -510,20 +510,70 @@
       },
       /* ---------- SKY FAIR: a round fair on top of the clouds, with a big stage in the middle ---------- */
       sky(map) {
-        const W = span(), all = [0xff8ac2, 0xffd166, 0x7fd8ff, 0xb79cff];
-        sky([[0, '#3f6fe0'], [.35, '#86b8ff'], [.5, '#ffe3f2'], [.56, '#fff6fb'], [1, '#dfeaff']]);
-        floor(map, g => { // sun rays in soft colors
-          for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#f3ead8' : '#e6dcf0'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 44, i / 24 * TAU, (i + 1.03) / 24 * TAU); g.fill(); }
-          circle(g, 29, '#ffffffcc', .4); circle(g, 20, '#c9b8e6', .3); for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; star(g, Math.sin(a) * 31.5, Math.cos(a) * 31.5, .8, '#d8b45a'); }
-          map.bases.forEach(([x, z], i) => { g.strokeStyle = i ? '#ff2a85' : '#22c8ff'; g.lineWidth = .5; g.beginPath(); g.arc(x, z, 9, 0, 7); g.stroke(); });
-        });
-        walls(map, {paints: [0xfff4fa, 0xe8dcff], foot: 0x8f7cc8, top: 0xffd166, post: 0x8f7cc8}); ramps(map, 0x8f7cc8, 0x9c90a0); const high = decks(map, 0x9d8ad6, 0x9c90a0, 0xff8ac2), posts = map.posts.map((p, i) => post(p, all[i], all[(i + 1) % 4]));
-        // clouds all around and below, balloons, tents on their own clouds, and two big wheels
-        const puffs = group(), white = F(0xffffff), pale = F(0xe6eefc); ringed(18, (x, z, a, i) => cloud(x * (52 + i % 3 * 9), -6 - i % 2 * 3, z * (52 + i % 3 * 9), 1.3 + i % 3 * .3, i % 2 ? white : pale, puffs)); ringed(12, (x, z, a, i) => cloud(x * 110, 8 + i % 4 * 9, z * 110, 2.2, white, puffs)); mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), pale, 0, -14, 0, puffs);
-        ringed(8, (x, z, a, i) => { const r = 50, g = group(x * r, 0, z * r, puffs); mesh(cyl(4.4, 4.4, 4, 12), F(i % 2 ? 0xffffff : 0xfff0d8), 0, 0, 0, g); mesh(new THREE.ConeGeometry(5.4, 4.4, 12), F(all[i % 4]), 0, 4.2, 0, g); mesh(ball(.5, 8), G(0xffd166), 0, 6.7, 0, g); }, .5); fuse(puffs);
-        const fly = Array.from({length: 5}, (_, i) => { const g = group(); mesh(new THREE.SphereGeometry(4, 14, 12), F(all[i % 4]), 0, 0, 0, g).scale.y = 1.15; mesh(cyl(.9, .7, 1.2, 8), F(0x9a6a3c), 0, -7, 0, g); for (const s of [1, -1]) mesh(box(.1, 3.4, .1), F(0xffffff), s * .7, -5, 0, g); fuse(g, true); return g; });
-        const turn = [1, -1].map(s => bigWheel(s * 30, 16, s * 74, 15, all, 0xff8ac2, 0x8f7cc8));
-        return {posts, fog: 0xe6ecff, light: [0xffffff, 0xd8c8e8, 1, 0xfff0dc, .55], tick(S, dt, now) { high(S, dt); for (const f of turn) f(now); fly.forEach((g, i) => { const a = now * .03 + i * 1.257; g.position.set(Math.sin(a) * 66, 20 + i * 3 + Math.sin(now * .5 + i), Math.cos(a) * 66); }); }};
+        const W = span(), all = [0xff8ac2, 0xffc94d, 0x5fc8f4, 0xa184f2], [x0, z0] = [11, 7], UPON = 4, rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
+        sky([[0, '#3a6ae0'], [.3, '#7fb2ff'], [.44, '#c9d6ff'], [.5, '#ffdcee'], [.53, '#fff0e6'], [1, '#e8ecff']]);
+        // the stage: a cross, see `decks` in cart-maps.js
+        const cross = [[x0, -z0], [x0, z0], [z0, z0], [z0, x0], [-z0, x0], [-z0, z0], [-x0, z0], [-x0, -z0], [-z0, -z0], [-z0, -x0], [z0, -x0], [z0, -z0]], trace = g => { g.beginPath(); cross.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); };
+        // glazed tiles from close, in grey: four by four, each a bit different and a bit round
+        const tiles = paint(512, 512, g => { g.fillStyle = '#828282'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 16; i++) {
+          const x = i % 4 * 128 + 2, y = (i >> 2) * 128 + 2, v = 150 + rnd(i) * 16 | 0; g.save(); g.beginPath(); g.roundRect(x, y, 124, 124, 9); g.fillStyle = `rgb(${v},${v},${v})`; g.fill(); g.clip();
+          const l = g.createLinearGradient(x, y, x + 124, y + 124); l.addColorStop(0, '#ffffff38'); l.addColorStop(.45, '#ffffff06'); l.addColorStop(1, '#00000018'); g.fillStyle = l; g.fillRect(x, y, 124, 124);
+          for (let k = 0; k < 2; k++) { g.strokeStyle = k % 2 ? '#ffffff16' : '#0000000a'; g.lineWidth = 2 + rnd(i + k) * 7; g.beginPath(); const q = y + rnd(i * 9 + k) * 124; g.moveTo(x, q); g.bezierCurveTo(x + 40, q + 30 * (rnd(k + i) - .5), x + 80, q - 40 * (rnd(k * 3 + i) - .5), x + 124, q + 20); g.stroke(); }
+          g.strokeStyle = '#ffffff70'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 3, y + 121); g.lineTo(x + 3, y + 3); g.lineTo(x + 121, y + 3); g.stroke(); g.strokeStyle = '#00000026'; g.beginPath(); g.moveTo(x + 121, y + 3); g.lineTo(x + 121, y + 121); g.lineTo(x + 3, y + 121); g.stroke(); g.restore();
+        } });
+        // one picture for the floor, the top of the stage and the ramps: what lies under the stage can not be seen, so the top is painted there
+        const gold = '#d9a94a', ground0 = floor(map, g => {
+          for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#f6e7cb' : '#dccdf0'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 44, i / 24 * TAU, (i + 1.03) / 24 * TAU); g.fill(); }
+          for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; g.strokeStyle = gold; g.lineWidth = .1; g.beginPath(); g.moveTo(Math.sin(a) * 20, Math.cos(a) * 20); g.lineTo(Math.sin(a) * 29, Math.cos(a) * 29); g.stroke(); }
+          circle(g, 31.5, '#b7a0ec', 4.4); circle(g, 29.2, gold, .28); circle(g, 33.8, gold, .28); for (let i = 0; i < 48; i++) { const a = (i + .5) / 48 * TAU, x = Math.sin(a) * 31.5, y = Math.cos(a) * 31.5; if (i % 2) { g.fillStyle = '#ffd9ec'; g.beginPath(); g.arc(x, y, .42, 0, 7); g.fill(); } else star(g, x, y, 1.15, '#ffe6a0', 5, .45, Math.PI - a); }
+          circle(g, 20, '#f09ac6', .7); circle(g, 20.55, gold, .14); circle(g, 19.45, gold, .14);
+          map.bases.forEach(([x, z], i) => { const c = i ? '#ff2a85' : '#22c8ff'; g.fillStyle = c + '30'; g.beginPath(); g.arc(x, z, 9, 0, 7); g.fill(); g.strokeStyle = c; g.lineWidth = .5; g.stroke(); g.lineWidth = .14; g.beginPath(); g.arc(x, z, 8.3, 0, 7); g.stroke(); });
+          g.lineJoin = 'round'; g.strokeStyle = '#2a185016'; for (const w of [4.4, 3.2, 2.2, 1.4, .7]) { g.lineWidth = w; trace(g); g.stroke(); for (const [x, z, w2, d] of map.ramps) { g.beginPath(); g.rect(x - w2 / 2, z - d / 2, w2, d); g.stroke(); } } // soft shadow around the stage
+          for (const [x, z, w, d, ux] of map.ramps) { // ramps: planks with a runner in the middle
+            g.save(); g.translate(x, z); if (ux) g.rotate(Math.PI / 2); const a = (ux ? d : w) / 2, l = (ux ? w : d) / 2; for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#f3dcc2' : '#e9cdb4'; g.fillRect(-a, -l + i * l / 10, a * 2, l / 10 + .02); g.fillStyle = '#8a5a5a50'; g.fillRect(-a, -l + i * l / 10, a * 2, .06); }
+            g.fillStyle = '#c6aaf0'; g.fillRect(-2.1, -l, 4.2, l * 2); g.fillStyle = gold; for (const s of [-2.1, 1.96]) g.fillRect(s, -l, .14, l * 2); g.restore();
+          }
+          trace(g); g.save(); g.clip(); g.fillStyle = '#ead9f4'; g.fillRect(-12, -12, 24, 24); for (let i = 0; i < 32; i++) { g.fillStyle = i % 2 ? '#f8ead2' : '#f3bfdc'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 16, i / 32 * TAU, (i + 1) / 32 * TAU); g.fill(); }
+          g.strokeStyle = '#8f74d8'; g.lineWidth = 1.5; trace(g); g.stroke(); g.restore(); g.strokeStyle = gold; g.lineWidth = .5; trace(g); g.stroke();
+          circle(g, 6.2, gold, .22); g.fillStyle = '#8f74d8'; g.beginPath(); g.arc(0, 0, 5.2, 0, 7); g.fill(); circle(g, 5.2, gold, .22); star(g, 0, 0, 4.9, '#ffe6a0', 8, .5); star(g, 0, 0, 3.1, '#f3a8d0', 8, .5, Math.PI / 8);
+        }, [tiles, 6.4]), uvs = geo => { const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, (P.getX(i) + W) / W / 2, (W - P.getZ(i)) / W / 2); return geo; };
+        mesh(uvs(new THREE.ShapeGeometry(new THREE.Shape(cross.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(UP)), ground0.material, 0, UPON, 0);
+        walls(map, {set: 'sky', paints: [0xff8cc4, 0x9f86f0]});
+        // the ramps, and the sides of the stage between them, with a row of round lamps
+        const stage = group(), bulb = (x, y, z, r, p) => mesh(new THREE.CircleGeometry(r, 8), L(0xffefc0), x, y, z, p);
+        for (const [x, z, w, d, ux, uz, low, high] of map.ramps) { const o = put('sky', 'ramp', 0xff8cc4, x, 0, z, stage); o.rotation.y = Math.atan2(ux, uz); const geo = new THREE.PlaneGeometry(w, d).rotateX(UP).translate(x, 0, z), P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, low + (high - low) * (((P.getX(i) - x) * ux + (P.getZ(i) - z) * uz) / (ux ? w : d) + .5) + .01); mesh(uvs(geo), ground0.material); }
+        const side = (x, z, long, turn) => { const g = group(x, 0, z, stage); g.rotation.y = turn; put('sky', 'panel', 0xff8cc4, 0, 0, 0, g).scale.x = long / 4; for (let i = 0; i < 8; i++) bulb((i - 3.5) * long / 8, 3.8, .125, .075, g); };
+        for (const s of [1, -1]) for (const q of [1, -1]) { side(s * x0, q * 5.25, 3.5, s * Math.PI / 2); side(q * 5.25, s * x0, 3.5, s > 0 ? 0 : Math.PI); side(s * 9, q * z0, 4, q > 0 ? 0 : Math.PI); side(s * z0, q * 9, 4, s * Math.PI / 2); for (const [a, b] of [[x0, z0], [z0, x0]]) round('sky', 'column', 4, 0xffffff, s * (a - .12), 0, q * (b - .12), stage); }
+        fuse(stage);
+        const posts = map.posts.map(([x, z], i) => { const g = round('sky', 'post', 4, all[i], x, 0, z); mesh(new THREE.TorusGeometry(1.1, .05, 4, 24).rotateX(Math.PI / 2), L(all[i]), 0, 1.42, 0, g); mesh(new THREE.IcosahedronGeometry(.34, 1), L(0xfff1b0), 0, 2.3, 0, g); fuse(g, true); return {g, x, z, t: 0, c: all[i]}; });
+        // a sea of clouds far below, clouds around the edge and in the air, and tents that stand on clouds
+        const puffs = group(), puff = (x, y, z, s, turn, i) => { const o = put('sky', i % 2 ? 'cloudb' : 'cloud', 0xffffff, x, y, z, puffs); o.scale.setScalar(s); o.rotation.y = turn; return o; };
+        const sea = paint(1024, 1024, g => { g.fillStyle = '#eef0ff'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 420; i++) { const r = 30 + rnd(i) * 80, x = rnd(i * 3) * 1024, y = rnd(i * 5 + 1) * 1024, c = ['#ffffff', '#d3daf8', '#ffe6f2'][i % 3]; for (const a of [-1024, 0, 1024]) for (const b of [-1024, 0, 1024]) { if (x + a < -r || x + a > 1024 + r || y + b < -r || y + b > 1024 + r) continue; const l = g.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); l.addColorStop(0, c + 'b0'); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(x + a - r, y + b - r, r * 2, r * 2); } } }); sea.wrapS = sea.wrapT = THREE.RepeatWrapping; sea.repeat.set(4, 4);
+        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), new THREE.MeshBasicMaterial({map: sea}), 0, -14, 0);
+        ringed(14, (x, z, a, i) => puff(x * 43, -3.6 - i % 2 * .5, z * 43, .95, a, i)); ringed(7, (x, z, a, i) => puff(x * (70 + i % 3 * 12), -9 - i % 2 * 2, z * (70 + i % 3 * 12), 1.9, a + i, i), .5); ringed(9, (x, z, a, i) => puff(x * 112, 10 + i * 5 % 4 * 10, z * 112, 2 + i % 3 * .5, a, i));
+        ringed(8, (x, z, a, i) => { const r = 50.5; round('sky', 'tent', 8, all[i % 4], x * r, -.6, z * r, puffs).rotation.y = a; puff(x * (r + 1), -3.4, z * (r + 1), 1.15, a, i + 1); }, .5);
+        // party balloons between the tents
+        ringed(8, (x, z, a, i) => { for (let k = 0; k < 4; k++) { const q = a + k * 2.4, d = k ? 1.3 : 0, h = 5.6 + k * 1.3 % 2.4, bx = x * 46.5 + Math.sin(q) * d, bz = z * 46.5 + Math.cos(q) * d, o = put('sky', 'loon', [0xff5fa8, 0xffc23a, 0x3fb8f0, 0x9a7af0, 0xff8a5a][(k + i) % 5], bx, h, bz, puffs); o.rotation.y = q; const t = mesh(cyl(.025, .025, h, 3), F(0xffffff), (bx + x * 46.5) / 2, h / 2 - .9, (bz + z * 46.5) / 2, puffs); t.rotation.set(Math.cos(q) * d / h, 0, -Math.sin(q) * d / h); } });
+        for (const s of [1, -1]) puff(-128 + s * 24.5, -11, -40 - s * 79, 2, s, 0); // where the rainbow comes down
+        fuse(puffs);
+        // a rainbow behind it all
+        const bow = mesh(new THREE.RingGeometry(74, 92, 64, 1, 0, Math.PI), new THREE.MeshBasicMaterial({transparent: true, opacity: .5, depthWrite: false, fog: false, side: THREE.DoubleSide, map: paint(512, 512, g => { const l = g.createRadialGradient(256, 256, 256 * 74 / 92, 256, 256, 255); ['#a07cff00', '#a07cff', '#5fb4ff', '#6fe0a0', '#ffe46a', '#ffa45f', '#ff6f9a', '#ff6f9a00'].forEach((c, i) => l.addColorStop(i / 7, c)); g.fillStyle = l; g.fillRect(0, 0, 512, 512); })}), -128, -16, -40); bow.rotation.y = Math.PI / 2 - .3; bow.renderOrder = -4;
+        // balloons with a basket fly around, and two of them carry a sign
+        const flyer = (c, p) => { const g = group(0, 0, 0, p); round('sky', 'balloon', 8, c, 0, 0, 0, g); put('sky', 'basket', 0xffffff, 0, 0, 0, g); fuse(g, true); return g; }, fly = all.concat(0xff7a6a).map(c => flyer(c));
+        const word = paint(512, 128, g => { g.font = `700 104px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#ff5fb0'; g.lineWidth = 15; g.strokeText('SKY FAIR', 256, 70, 480); g.fillStyle = '#fff6e0'; g.fillText('SKY FAIR', 256, 70, 480); });
+        const signs = [1, -1].map(s => { const g = group(0, 15, s * 60), all2 = group(0, 0, 0, g); g.rotation.y = s > 0 ? Math.PI : 0; put('sky', 'sign', 0xffffff, 0, 0, 0, all2).scale.setScalar(1.35); for (const q of [1, -1]) { const b = round('sky', 'balloon', 8, q > 0 ? 0xff8ac2 : 0x5fc8f4, q * 6.6, 10.2, 0, all2); b.scale.setScalar(.78); for (const e of [.5, -.5]) mesh(cyl(.06, .06, 4.2, 4), F(0xffe6b0), q * 6.6 + e, 4.2, 0, all2); } fuse(all2, true); board(14.4, 3.6, word, 0, 0, .46, g, {transparent: true}).material.userData.glow = true; return g; });
+        const turn = [1, -1].map(s => wheel(s * 30, 16, s * 74));
+        function wheel(x, y, z) { // a big wheel out of 14 equal pieces, with a cabin on each
+          const at = group(x, y, z), rim = group(0, 0, 0, at), n = 14, cabins = [], legs = group(); at.rotation.y = Math.atan2(-x, -z); legs.rotation.y = at.rotation.y; legs.position.set(x, y, z);
+          for (let i = 0; i < n; i++) put('sky', 'wheel', 0xff8ac2, 0, 0, 0, rim).rotation.z = -i / n * TAU; put('sky', 'hub', 0xff8ac2, 0, 0, 0, rim); fuse(rim, true);
+          for (let i = 0; i < n; i++) { const c = group(0, 0, 0, at); put('sky', 'cabin', all[i % 4], 0, 0, 0, c); fuse(c, true); cabins.push(c); }
+          const H = y + 10, lean = .42, step = H / Math.cos(lean) / 8; for (const s of [1, -1]) for (const q of [1, -1]) { const l = group(0, 0, q * 2.9, legs); l.rotation.z = s * lean; for (let k = 0; k < 8; k++) { const o = put('sky', 'leg', 0xffffff, 0, -(k + 1) * step, 0, l); o.scale.y = step / 4; } } fuse(legs);
+          return now => { const t = now * .07; rim.rotation.z = -t; cabins.forEach((c, i) => { const a = i / n * TAU + t; c.position.set(Math.sin(a) * 15, Math.cos(a) * 15, 0); c.rotation.z = Math.sin(now * .8 + i) * .05; }); };
+        }
+        return {posts, fog: 0xe6ecff, light: [0xffffff, 0xd8c8e8, 1, 0xfff0dc, .55], tick(S, dt, now) {
+          for (const f of turn) f(now); sea.offset.set(now * .0016, now * .0009); signs.forEach((g, i) => { g.position.y = 15 + Math.sin(now * .6 + i * 2) * .5; g.rotation.z = Math.sin(now * .45 + i) * .025; });
+          fly.forEach((g, i) => { const a = now * .03 + i * 1.257; g.position.set(Math.sin(a) * 68, 21 + i * 3 + Math.sin(now * .5 + i), Math.cos(a) * 68); g.rotation.y = a * 3; });
+        }};
       },
       /* ---------- CANAL WORKS: an empty canal between two high banks, with old brick works around it ---------- */
       canal(map) {
