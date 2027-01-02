@@ -116,6 +116,7 @@ def build(bpy_):
     place('coin', cage=.06)
 
     # ---------- crown: a flared wall with six points, a rim with stones, a velvet cap and a pearl on each point
+    royal = mat('royal', '#ffca48', 1, .22, glow=.2)
     wide = lambda y: .56 + max(0, y + .26) * .2
     tip = lambda a: abs((a / TAU * 6 + 6) % 1 - .5) * 2
     def wall(u, rows, v, thick):
@@ -126,20 +127,20 @@ def build(bpy_):
         return math.sin(a) * r, y, math.cos(a) * r
     rows = [(0, -.28, 0)] + [(1, -.26 + .075 * math.sin(i / 12 * math.pi - math.pi / 2), .075 * math.cos(i / 12 * math.pi - math.pi / 2)) for i in range(13)] + [(1, .01, 0)] + [(1, .055 + .04 * math.sin(i / 8 * math.pi - math.pi / 2), .04 * math.cos(i / 8 * math.pi - math.pi / 2)) for i in range(1, 8)] + [(1, h, 0) for h in (.12, .3, .5, .7, .85, .93)] + [(1, .98, -.012), (1, 1, -.03), (0, .98, -.01)] + [(0, h, 0) for h in (.8, .5, .2, 0)]
     gem = [mat('ruby', '#ff2a85', 0, .1, glow=.3), mat('ice', '#22f0ff', 0, .1, glow=.3), mat('lime', '#5dff2e', 0, .1, glow=.3)]
-    parts = [grid('w', lambda u, v: wall(u, rows, v, .05), 240, len(rows) - 1, [gold])]
+    parts = [grid('w', lambda u, v: wall(u, rows, v, .05), 240, len(rows) - 1, [royal])]
     at = lambda a, y, o=0: polar(a, wide(y) + o, y)
     for i in range(6):
         a, b = i / 6 * TAU, (i + .5) / 6 * TAU
-        parts += [dome(.098, at(a, -.10), polar(a, 1, 0), [gem[i % 3]], .75, 8), turn('b', [(.105 + .018 * math.cos(q / 10 * TAU), .015 + .018 * math.sin(q / 10 * TAU)) for q in range(11)], 32, at(a, -.10), polar(a, 1, 0), [gold])]
+        parts += [dome(.098, at(a, -.10), polar(a, 1, 0), [gem[i % 3]], .75, 8), turn('b', [(.105 + .018 * math.cos(q / 10 * TAU), .015 + .018 * math.sin(q / 10 * TAU)) for q in range(11)], 32, at(a, -.10), polar(a, 1, 0), [royal])]
         parts += [dome(.05, at(b, -.10), polar(b, 1, 0), [pearl], .9), dome(.045, at(a, .30), polar(a, 1, 0), [gem[(i + 1) % 3]], .9, 20)]
         for s in (1, -1):  # a line that follows the edge of each point
-            parts.append(tube('l', [at(a + s * k * TAU / 12, mix(.11, .07 + .50 * (1 - k) ** 1.5, .86), .004) for k in (.04, .2, .4, .6, .8, 1)], .013, 10, 6, [gold]))
+            parts.append(tube('l', [at(a + s * k * TAU / 12, mix(.11, .07 + .50 * (1 - k) ** 1.5, .86), .004) for k in (.04, .2, .4, .6, .8, 1)], .013, 10, 6, [royal]))
     highs('crown', parts)
     lows = [(0, -.25, 0), (1, -.325, .03), (1, -.26, .078), (1, -.185, .012), (1, .0, .012), (1, .055, .04), (1, .12, .01), (1, 1, 0), (0, 1, 0), (0, .0, 0)]
     grid('crown_low', lambda u, v: wall(u, lows, v, .05), 36, len(lows) - 1)
     place('crown', cage=.07)
     cap = lambda u, v, n=1: (lambda a, q: (lambda r: (math.sin(a) * r, -.18 + .42 * math.sin(q) ** .8 - n * .02 * abs(math.sin(a * 3)) ** .3 * 0, math.cos(a) * r))(.535 * math.cos(q) * (1 - n * .05 * (1 - abs(math.sin(a * 3)) ** .5) * math.sin(q * 2))))(u * TAU, v * math.pi / 2 * .995)
-    highs('cap', [grid('c', cap, 144, 32, [red])] + [tube('g', [cap(i / 6, k / 8) for k in range(8)], .016, 10, 4, [gold]) for i in range(6)] + [ball(.10, (0, .30, 0), [gold], 1, 32), turn('b', [(.15, .21), (.14, .25), (.06, .26)], 32, (0, 0, 0), (0, 1, 0), [gold])])
+    highs('cap', [grid('c', cap, 144, 32, [red])] + [tube('g', [cap(i / 6, k / 8) for k in range(8)], .016, 10, 4, [royal]) for i in range(6)] + [ball(.10, (0, .30, 0), [royal], 1, 32), turn('b', [(.15, .21), (.14, .25), (.06, .26)], 32, (0, 0, 0), (0, 1, 0), [royal])])
     low = grid('k', lambda u, v: cap(u, v, 0), 18, 4)
     knob = turn('k', [(.13, .20), (.10, .27), (.095, .34), (.001, .405)], 10, (0, 0, 0), (0, 1, 0))
     from kit import join

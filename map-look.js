@@ -188,8 +188,9 @@
       hubSpr.position.set(H.x, HUB_Y[S.map] || 4.2, H.z); hubSpr.visible = true; hubSpr.material.opacity = hot && blink ? .25 : 1;
     }
     return {
-      flat, glow, add, mesh, box, cyl, paint, disc, things, BLOCK,
+      flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       low(on) { if (bake) bake.low(!!on); }, // less graphics: no small bumps
+      things, // parts of one set as one shape, see above
       // makes a map the first time it is shown, then keeps it
       show(id, ice = false) {
         W = M.MAPS[id].span;
