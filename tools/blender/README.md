@@ -45,3 +45,5 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
+
+`maps/pier.py` is the Broken Pier. It takes its helpers from `fair.py` and adds `plank()` (a board with grain, with or without paint, straight or broken), `log()` (a round pole) and `cord()` (a rope). A part that is used once whole, like `pile` or `pillar`, needs no `round()`.
