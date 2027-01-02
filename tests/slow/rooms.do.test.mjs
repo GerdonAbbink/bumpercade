@@ -1,9 +1,10 @@
 // Durable Object room tests: RoomDO + LobbyDO through the Worker. Run with npm run test:rooms.
 import test, {after, before} from 'node:test';
 import assert from 'node:assert/strict';
+import {generateKeyPairSync, sign} from 'node:crypto';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {Miniflare} from 'miniflare';
+import {Miniflare, Response} from 'miniflare';
 import {LIMITS} from '../../server/limit.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -11,6 +12,11 @@ const HOST = 'https://bumpercade.gerdon262.workers.dev';
 const PAGES = 'https://gerdonabbink.github.io';
 
 let mf;
+const KEY = generateKeyPairSync('rsa', {modulusLength: 2048}), enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+function idToken(sub) {
+  const t = Math.floor(Date.now() / 1000), data = enc({alg: 'RS256', kid: 'k1'}) + '.' + enc({aud: 'beamcade-valtrix', iss: 'https://securetoken.google.com/beamcade-valtrix', sub, iat: t, exp: t + 600});
+  return data + '.' + sign('sha256', Buffer.from(data), KEY.privateKey).toString('base64url');
+}
 
 before(async () => {
   mf = new Miniflare({
@@ -22,7 +28,8 @@ before(async () => {
       ROOMS: {className: 'RoomDO', useSQLite: true},
       LOBBY: {className: 'LobbyDO', useSQLite: true}
     },
-    cf: false
+    cf: false,
+    outboundService: () => Response.json({keys: [{...KEY.publicKey.export({format: 'jwk'}), kid: 'k1', alg: 'RS256'}]}) // the keys of Google, but ours
   });
   await mf.ready;
 });
@@ -252,4 +259,16 @@ test('LobbyDO rate limits host, join, and lobby calls per IP', async () => {
   const ipLobby = '7.0.0.4';
   for (let i = 0; i < LIMITS.lobby.cap; i++) assert.equal((await call('/lobbies', {ip: ipLobby})).status, 200);
   assert.equal((await call('/lobbies', {ip: ipLobby})).status, 429);
+});
+
+test('activity: calls are counted and come back as sums; a test address and rubbish are not', async () => {
+  const post = (body, origin = PAGES) => mf.dispatchFetch(HOST + '/activity', {method: 'POST', headers: {Origin: origin, 'CF-Connecting-IP': '7.7.0.1'}, body: JSON.stringify(body)}), id = 'abcdefgh1234';
+  assert.equal((await post({k: 'open', id, day: true, fresh: true})).status, 200); assert.equal((await post({k: 'start', id, mode: 'race', map: 'toys', how: 'bots'})).status, 200);
+  assert.equal((await post({k: 'open', id}, 'http://localhost:8787')).status, 200); assert.equal((await post({k: 'rubbish', id})).status, 400);
+  const as = (who, own) => mf.dispatchFetch(HOST + '/activity', {method: own ? 'POST' : 'GET', headers: {Origin: PAGES, 'CF-Connecting-IP': '7.7.0.2', ...who && {Authorization: 'Bearer ' + idToken(who)}}, body: own ? '{"k":"own"}' : undefined});
+  assert.equal((await call('/activity', {ip: '7.7.0.3'})).status, 401); assert.equal((await as('', true)).status, 401); // only with an account
+  assert.equal((await (await as('owneraccount')).json()).error, 'free'); assert.equal((await as('owneraccount', true)).status, 200);
+  for (const own of [false, true]) { const no = await as('otheraccount', own); assert.equal(no.status, 403); assert.deepEqual(await no.json(), {ok: false, error: 'not yours'}); } // the first one keeps it
+  const d = await (await as('owneraccount')).json(), t = d.days.at(-1);
+  assert.equal(d.days.length, 30); assert.deepEqual([d.now.here, d.now.play, d.now.list[0].mode], [1, 1, 'race']); assert.deepEqual([t.open, t.players, t.fresh, t.start, t.modes], [1, 1, 1, 1, {race: 1}]);
 });

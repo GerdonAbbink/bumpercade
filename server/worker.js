@@ -1,6 +1,6 @@
 // BumperCade online: connects players by room code. It never runs a match, the host's game does that.
 // /room/CODE?role=host|guest&name=X&who=ID is a WebSocket. /ice gives the addresses for a direct link.
-// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day (POST), or only says if you had it today (GET). /nick looks up a nickname. /badges keeps the badges of an account.
+// /lobbies is the list of public rooms. /pay awards match style, and once style from before you signed in, when FIREBASE_SERVICE_ACCOUNT is set. How much: bank.js. /daily awards the daily challenge once a UTC day (POST), or only says if you had it today (GET). /nick looks up a nickname. /badges keeps the badges of an account. /activity counts how much is played (POST) and gives the sums for activity.html (GET).
 // The game itself is on GitHub Pages. Other paths go there, or 404.
 import {DurableObject} from 'cloudflare:workers';
 import {cap, cleanCode, cleanId, cleanMap, cleanMode, cleanNick, cleanUid, freeId} from './room.js';
@@ -11,6 +11,7 @@ import {MOST, PROJECT, parseSa, payBody, googleToken, verifyIdToken, addStyle, r
 import {claim, undo} from './bank.js';
 import {utcDay, reward, boostPay} from './daily.js';
 import {cleanBadges, addBadges} from './badges.js';
+import {cleanHit, add, seen, count, when, lastDays} from './activity.js';
 
 const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
 const PLAY = 'https://bumpercade.nl/';
@@ -57,7 +58,7 @@ export default {
     const url = new URL(request.url), room = url.pathname.match(/^\/room\/([^/]+)$/);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: corsHeaders(request)});
     if (url.pathname === '/health') return json(request, {ok: true, game: 'bumpercade', pay: !!saOf(env), nick: !!saOf(env)});
-    const known = room || ['/ice', '/lobbies', '/pay', '/daily', '/nick', '/badges'].includes(url.pathname);
+    const known = room || ['/ice', '/lobbies', '/pay', '/daily', '/nick', '/badges', '/activity'].includes(url.pathname);
     if (!known) {
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return Response.redirect(PLAY, 302);
       return json(request, {ok: false, error: 'not found'}, 404);
@@ -72,6 +73,7 @@ export default {
     if (url.pathname === '/pay') return award(request, env);
     if (url.pathname === '/daily') return dailyPay(request, env);
     if (url.pathname === '/badges') return badges(request, env);
+    if (url.pathname === '/activity') return activity(request, env);
     if (!room) return json(request, {iceServers: await ice(env)});
     if (!roomsOn(env)) return noRooms(request);
     const code = cleanCode(room[1]);
@@ -146,6 +148,24 @@ async function badges(request, env) {
   if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
   try { return json(request, {ok: true, badges: await addBadges(await adminToken(env), project, tryBank(request) ? 'bumperTryBadges' : 'bumperBadges', uid, cleanBadges(body && body.add))}); }
   catch (e) { return json(request, {ok: false, error: 'badges'}, 502); }
+}
+
+// POST: the page says that somebody is here, or starts or ends a match. GET: the sums. The limit is checked in the same call, because every player calls each minute.
+// Only one account may see the sums: the first that signs in on activity.html and says {k: 'own'}. It is kept under 'owner'
+async function activity(request, env) {
+  const post = request.method === 'POST'; if (!post && request.method !== 'GET') return json(request, {ok: false, error: 'method'}, 405);
+  if (!lobbyOn(env)) return noRooms(request);
+  const body = post ? await readJson(request) : null, own = !!body && body.k === 'own', hit = post && !own ? cleanHit(body) : null; if (post && !own && !hit) return json(request, {ok: false, error: 'bad hit'}, 400);
+  if (hit && tryBank(request)) return json(request, {ok: true}); // a test address never counts
+  try {
+    if (!hit) {
+      if (await limited(env, request, 'activity')) return json(request, {ok: false, error: 'slow down'}, 429);
+      const uid = await verifyIdToken(bearer(request)); if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+      const d = await lobby(env).activity(uid, own); return json(request, {ok: !d.error, ...d}, d.error ? 403 : 200);
+    }
+    const got = await lobby(env).hit(clientIp(request), hit);
+    return got ? json(request, {ok: true, ...got}) : json(request, {ok: false, error: 'slow down'}, 429);
+  } catch (e) { return json(request, {ok: false, error: 'activity'}, 502); }
 }
 
 // One room. Who is in it lives on the sockets themselves, so the room can sleep between messages.
@@ -235,6 +255,19 @@ export class LobbyDO extends DurableObject {
   async drop(code) { this.lobby.drop(code); await this.save(); }
   list() { return this.lobby.list().map(({at, ...r}) => r); }
   allow(ip, kind) { return take(this.buckets, String(ip || 'unknown'), kind); }
+  // how much is played: see activity.js. One row a day, 's:' + day, and who is here now under 'now'
+  async hit(ip, hit) {
+    if (!this.allow(ip, 'hit')) return null;
+    const {day, hour} = when(), k = 's:' + day, old = await this.ctx.storage.get([k, 'now']);
+    const put = {now: seen(old.get('now'), hit)}; if (!['beat', 'back', 'bye'].includes(hit.k) || hit.k === 'beat' && hit.play || hit.day) put[k] = add(old.get(k), hit, hour);
+    await this.ctx.storage.put(put); return {};
+  }
+  async activity(uid, own) {
+    let owner = await this.ctx.storage.get('owner'); if (!owner && own) await this.ctx.storage.put('owner', owner = uid);
+    if (owner !== uid) return {error: owner ? 'not yours' : 'free'};
+    const days = lastDays(), rows = await this.ctx.storage.get(days.map(d => 's:' + d));
+    return {now: count(await this.ctx.storage.get('now')), days: days.map(day => ({day, ...rows.get('s:' + day)}))};
+  }
   // pay: see bank.js
   async claim(uid, pay, tryB) {
     uid = cleanUid(uid); if (!uid) return {why: 'auth'};
