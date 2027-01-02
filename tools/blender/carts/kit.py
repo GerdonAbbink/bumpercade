@@ -280,3 +280,12 @@ def flat(o):
     for p in o.data.polygons:
         p.use_smooth = False
     return o
+
+
+def dye(o, f):
+    """a color for every corner: f(x, y, z) gives red, green, blue as you see them. Its material needs m['paint'] = 1"""
+    lin = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+    a = o.data.color_attributes.new('paint', 'FLOAT_COLOR', 'POINT')
+    for i, v in enumerate(o.data.vertices):
+        a.data[i].color = (*[lin(min(1, max(0, c))) for c in f(v.co.x, v.co.z, -v.co.y)], 1)
+    return o

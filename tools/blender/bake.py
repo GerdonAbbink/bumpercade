@@ -2,7 +2,7 @@
 #   python bake.py part.py out/ [--size 1024] [--samples 32] [--name cart]
 # part.py has a function build(bpy) that makes meshes called <part>_high and <part>_low. Rays go only from a low to the high of the same part,
 # so parts that touch do not bleed into each other. A low may be used by more highs: <part>_high, <part>_high.001 ...
-# Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player. material['glow'] = 1: a lamp.
+# Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player. material['glow'] = 1: a lamp. material['paint'] = 1: the color comes from the corners (see dye() in carts/kit.py).
 # Blender is z up and looks along -y; the game is y up and the cart looks along +z. The export turns it.
 # Out: <name>.js (corners), <name>-color.png (color, alpha = 1 where the team color goes), <name>-normal.png, <name>-mask.png (red metal, green rough, blue shade), <name>-light.png (lamps)
 import argparse, base64, importlib.util, json, os, struct, sys, time
@@ -83,12 +83,18 @@ def value(mat, socket):
 
 
 # every high material shows one of its values as light, so that it can be baked with no lamps
-def show(highs, pick):
+def show(highs, pick, paint=False):
     for m in {s.material for o in highs for s in o.material_slots if s.material}:
         t = m.node_tree
         e = t.nodes.get('bake') or t.nodes.new('ShaderNodeEmission')
         e.name = 'bake'
         v = pick(m)
+        for l in list(e.inputs['Color'].links):
+            t.links.remove(l)
+        if paint and m.get('paint'):  # its color is painted on the corners
+            c = t.nodes.get('paint') or t.nodes.new('ShaderNodeVertexColor')
+            c.name, c.layer_name = 'paint', 'paint'
+            t.links.new(c.outputs['Color'], e.inputs['Color'])
         e.inputs['Color'].default_value = (*v[:3], 1) if hasattr(v, '__len__') else (v, v, v, 1)
         out = next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL')
         t.links.new(e.outputs[0], out.inputs['Surface'])
@@ -160,7 +166,7 @@ def main():
     shade = bake('AO', a.samples)[:, :, 0]
     got = {}
     for k, pick in {'color': lambda m: value(m, 'Base Color'), 'mask': lambda m: (value(m, 'Metallic'), value(m, 'Roughness'), float(m.get('glow', 0))), 'team': lambda m: float(m.get('team', 0))}.items():
-        show(highs, pick)
+        show(highs, pick, k == 'color')
         got[k] = bake('EMIT:' + k, 4)
     for o in highs:
         for s in o.material_slots:

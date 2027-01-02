@@ -140,7 +140,7 @@
         const q = v.shape = kit.of(k.skin); hull.material = q.set ? setM(q.set) : q.baked ? bakedM : skins.mats[k.skin] || paintM; hull.geometry = q.shell; if (!q.baked) { trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; } base.geometry = q.skirt || kit.rubber;
         // the Bumper cart is one painted piece. Its wheel is a bit lower and nearer than in the other carts, so each driver moves to where the hands fit
         helm.visible = !!q.set; bakedM.line(!!q.set); trim.visible = lamps.visible = lights.visible = !q.baked; base.material = q.baked ? bakedM : rubberM; pole.material = q.baked && !pix ? steelM : trimM; ironO.visible = !pix; ironO.geometry = q.baked ? steelG : steelO; ironO.position.y = q.baked ? .31 : .42; v.low = pix ? .7 : .4; /* how high sparks come off it */ arcO.geometry = q.baked ? lightG : lightO; arcO.position.y = ironO.position.y; if (q.baked && !pix) { if (!racer) man.position.set(0, -.1, -.2); else man.position.set(0, 0, 0); } else man.position.set(0, racer ? .1 : 0, racer ? .2 : 0); manLit.position.copy(man.position);
-        if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, trimM, 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
+        if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, setM(q.set), 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
         if (k.top === 'wheel') { tops.wheel.geometry = toy('stand'); big.geometry = toy('rim'); } else if (TOY[k.top]) tops[k.top].geometry = toy(k.top); // built when somebody first wears it
         for (const t in tops) tops[t].visible = t === k.top; string.visible = k.top !== 'ball' && k.top !== 'dice'; tip.rotation.set(0, 0, 0);
       };
@@ -155,7 +155,7 @@
       v.wear(null); v.tow(); carts.push(v); return v;
     };
     make.low = on => bake.low(!!on); // less graphics: no small bumps
-    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const v of carts) v.tow(); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: stars drift, planets go round, the rainbow turns
+    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const v of carts) v.tow(); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: planets go round, the rainbow turns
     return make;
   }};
 })(typeof window !== 'undefined' ? window : globalThis);

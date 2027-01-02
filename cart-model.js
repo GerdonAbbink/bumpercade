@@ -87,16 +87,8 @@
       chrome: () => baked('chrome'),
       duck: () => baked('duck'),
       gold: () => baked('gold'),
-      galaxy() {
-        const spot = (a, s, r) => { const p = hull(a, s, 'galaxy'); return ball(r, p[0], p[1], p[2], 1, .55, 1, 8); }, at = hull(.5, .3, 'galaxy'), up = [0, 1.42, -.06], G = .98;
-        const world = (a, r, c) => [ball(r, Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3, 1, 1, 1, 10), c];
-        return {
-          shell: join([[tub('galaxy')], [band([[-.08, .7], [.06, .74], [.1, .79], [.06, .84], [-.1, .88]], 1.09, 1.12)]]), trim: join([...inside('galaxy'), ...fixed, [new THREE.TorusGeometry(.93, .035, 6, 40).rotateX(Math.PI / 2).translate(0, 1.11, -.06), STEEL], ...rings(at, .13)]), lamps: bulbs(at, .12),
-          lights: join([[glowBand], ...Array.from({length: 9}, (_, i) => [spot(1.05 + i * (2 * Math.PI - 2.1) / 8, .42, .075)])]),
-          dome: new THREE.SphereGeometry(G, 28, 12, 0, Math.PI * 2, 0, 1.9).scale(1, 1.04, 1).translate(...up),
-          orbit: join([world(0, .13, 0xffb04a), world(2.3, .09, 0x6fe0ff), world(4.1, .11, 0xff6fb5), [new THREE.TorusGeometry(.2, .018, 4, 18).rotateX(1.2).translate(0, 0, 1.3), 0xffe6b0], [new THREE.TorusGeometry(1.3, .012, 4, 56).rotateX(Math.PI / 2), 0x8f7ae0]])
-        };
-      },
+      // the planets are baked far above the cart, because they turn round it
+      galaxy: () => ({...baked('galaxy'), shell: bake.part('galaxy', y => y < 2.6), orbit: bake.part('galaxy', y => y > 2.6, -4), dome: new THREE.SphereGeometry(.86, 28, 12, 0, Math.PI * 2, 0, 2.03).scale(1, 1.1, 1).translate(0, 1.42, -.06)}),
       teacup: () => baked('teacup'),
       rainbow() {
         const hue = (g, u) => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, u, 0); return g; }, star = (r, x, y, z) => { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .5 : r; f[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(f, {depth: .05, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1}).rotateY(Math.atan2(x, z) * .6).translate(x, y, z); };

@@ -34,6 +34,13 @@
       for (const q of l) { const at = all.who.length; for (const i of q.idx) idx.push(at + i); for (const [k, s] of [['position', 'pos'], ['normal', 'nor'], ['tangent', 'tan'], ['uv', 'uv']]) for (const n of q[s]) all[k].push(n); for (let i = 0; i < q.pos.length / 3; i++) all.who.push(q.who); dots.push(...q.dots); }
       const g = new THREE.BufferGeometry(), size = {position: 3, normal: 3, tangent: 4, uv: 2, who: 1}; for (const k in all) g.setAttribute(k, new THREE.Float32BufferAttribute(all[k], size[k])); g.setIndex(idx); g.userData.dots = dots; return made[key] = g;
     }
+    // a piece of a shape: the triangles that stand where pick(y) says. up: how far it moves
+    function part(name, pick, up = 0) {
+      const g = shape(name), p = g.attributes.position, h = new THREE.BufferGeometry(), idx = [], dots = [], seat = new Map(), from = [];
+      g.userData.dots.forEach((c, i) => { const l = [0, 1, 2].map(q => g.index.getX(i * 3 + q)); if (!pick(p.getY(l[0]))) return; dots.push(c); for (const v of l) { if (!seat.has(v)) { seat.set(v, from.length); from.push(v); } idx.push(seat.get(v)); } });
+      for (const k in g.attributes) { const a = g.attributes[k], out = []; for (const v of from) for (let q = 0; q < a.itemSize; q++) out.push(a.array[v * a.itemSize + q] + (k === 'position' && q === 1 ? up : 0)); h.setAttribute(k, new THREE.Float32BufferAttribute(out, a.itemSize)); }
+      h.setIndex(idx); h.userData.dots = dots; return h;
+    }
     // the same shape in two lists of triangles: what has the color of the cart, and the rest with its own colors
     // line: the white line on the tyre has the color of the cart too
     function split(g, line = false) {
@@ -59,6 +66,6 @@
       want(set); const m = new THREE.MeshStandardMaterial({roughness: 1, metalness: 1}); m.vertexTangents = true; m.userData.set = set; m.userData.u = {paintMap: {value: null}, uTint: C(), uCoat: C(), uSuit: C(), uOwn: {value: new THREE.Vector2()}}; m.onBeforeCompile = compile; mats.push(m); use(m);
       m.line = on => m.userData.u.uOwn.value.y = on ? 1 : 0; m.tint = n => real(m.userData.u.uTint, n); m.dress = (coat, suit) => { m.userData.u.uOwn.value.x = coat == null ? 0 : 1; if (coat != null) { real(m.userData.u.uCoat, coat); real(m.userData.u.uSuit, suit); } }; m.tint(hex); return m;
     }
-    return {shape, split, material, low(on) { if (calm === on) return; calm = on; mats.forEach(use); }};
+    return {shape, part, split, material, low(on) { if (calm === on) return; calm = on; mats.forEach(use); }};
   };
 })(typeof window !== 'undefined' ? window : globalThis);
