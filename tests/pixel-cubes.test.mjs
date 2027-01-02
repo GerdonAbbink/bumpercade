@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load = createRequire(import.meta.url), T = globalThis.THREE = load('../lib/three.min.js');
-for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-baked-duck', 'cart-baked-gold', 'cart-baked-teacup', 'cart-baked-galaxy', 'cart-baked-rainbow', 'cart-baked-tops', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
+for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-baked-duck', 'cart-baked-gold', 'cart-baked-teacup', 'cart-baked-galaxy', 'cart-baked-rainbow', 'cart-baked-tops', 'cart-baked-robot', 'cart-baked-cat', 'cart-baked-pixel', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const L = globalThis.CartLooks, scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), v = make(0x22f0ff);
@@ -56,11 +56,18 @@ test('pixel build: the real cart shows before the cubes are gone, and is whole w
   for (let i = 0; i < 25; i++) { fx.pose(v, 1 / 60); fx.tick(1 / 60); } assert.ok(v.all.visible && v.act);
   for (let i = 0; i < 6; i++) { fx.pose(v, 1 / 60); fx.tick(1 / 60); } assert.equal(v.act, null);
 });
-test('the pixel driver sits as low as the racer, and a shade only colors the jacket', () => {
-  const low = d => { v.wear({driver: d}); const a = v.gun.children[0].geometry.attributes.position.array; let m = 9; for (let i = 1; i < a.length; i += 3) m = Math.min(m, a[i]); return m; };
-  assert.ok(low('pixel') <= low('racer') + .01, [low('pixel'), low('racer')].join());
-  const head = shade => { v.wear({driver: 'pixel', shade}); return [...v.head.attributes.color.array].join(); }, all = shade => { v.wear({driver: 'pixel', shade}); return [...v.gun.children[0].geometry.attributes.color.array].join(); };
-  for (const s of ids('shade').slice(1)) { assert.equal(head(s), head('own'), s); assert.notEqual(all(s), all('own'), s); }
+test('robot, cat and pixel driver are baked: light, with their four pictures, as low as the racer, and they fit under the glass of Galaxy', async () => {
+  const {existsSync} = await import('node:fs'), size = d => { v.wear({driver: d}); const g = v.gun.children[0].geometry; g.computeBoundingBox(); return [g.boundingBox, g.index.count / 3, g]; }, racer = size('racer')[0];
+  for (const d of ['robot', 'cat', 'pixel']) {
+    const [b, n, g] = size(d); assert.ok(n > 300 && n < 1400, `${d}: ${n} triangles`); assert.ok(b.min.y <= racer.min.y + .01 && b.max.y < 2.45, `${d}: ${b.min.y} to ${b.max.y}`); assert.equal(g.userData.dots.length, n); assert.ok([...g.attributes.who.array].every(w => w === 4 || w === 5), d);
+    for (const pic of ['color', 'normal', 'mask', 'paint']) assert.ok(existsSync(new URL(`../lib/skin-${d}-${pic}.webp`, import.meta.url)), `${d} ${pic}`); assert.equal(v.headM().userData.set, 'skin-' + d); assert.ok(v.head.index.count < g.index.count);
+  }
+});
+test('a shade colors robot, cat and pixel driver, also as loose cubes; of the pixel driver only the jacket', () => {
+  const split = globalThis.CartBake(T).split, D = globalThis.CartDrivers, col = (d, shade, k) => { v.wear({driver: d, shade}); return [...split(k === 'head' ? v.head : v.gun.children[0].geometry, false, [v.dress.wear, v.dress.suit]).col].join(); };
+  for (const d of ['robot', 'cat', 'pixel']) for (const s of ids('shade').slice(1)) { if (!L.fits(d, s)) continue; assert.notEqual(col(d, s), col(d, 'own'), d + s); if (d === 'pixel') assert.equal(col(d, s, 'head'), col(d, 'own', 'head'), s); else if (d + s !== 'catginger') /* the usual cat is ginger */ assert.notEqual(col(d, s, 'head'), col(d, 'own', 'head'), d + s); }
+  for (const d of ['cat', 'pixel']) { v.wear({driver: d, shade: 'coal'}); const u = v.headM().userData.u, want = new T.Color(v.dress.wear).convertSRGBToLinear(); assert.ok(Math.abs(u.uCoat.value.r - want.r) < 1e-6, d); }
+  const w = make(0xff3b4e); w.wear({driver: 'cat'}); v.wear({driver: 'cat', shade: 'coal'}); assert.notEqual(w.headM(), v.headM()); assert.equal(typeof D.tones('cat').wear, 'number'); w.tint(0x22f0ff); assert.ok(w.headM().userData.u.uTint.value.r < .1); // eyes and collar go along with the cart
 });
 
 test('every cart has sparks on top of the pole, and what hangs at its end stays under them', () => {
