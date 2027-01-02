@@ -44,4 +44,7 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - Shapes for `melt()` must be closed. A thing with legs needs `legs=<height>`, or its legs share one piece of the picture.
 - Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
+- `maps/canyon.py` holds the things of Canyon Jump. `stone()` in there is rock in layers, `around()` a round table of it and `cliff()` a long wall: their ends fit onto each other.
+- The walls put `pillar` and `end` down four times, each turned a quarter. So make them as one of 4 pieces, or the game draws four whole ones in the same place.
+- A very wide part throws a shadow on the next one: leave a free spot after it (`spot[0] += 16`).
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
