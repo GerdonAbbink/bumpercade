@@ -490,44 +490,89 @@ g.restore();
 
       /* ---------- TOY TOWN: a race track of toy bricks on the carpet of a play room ---------- */
       stadium(map) {
-        const W = span(), {line, half, deep} = map.goal, TEAM = [0x22c8ff, 0xff2a85], css = c => '#' + c.toString(16).padStart(6, '0'); // the goal at +x belongs to blue
+        const W = span(), {line, half, deep} = map.goal, TEAM = [0x22c8ff, 0xff2a85], css = c => '#' + c.toString(16).padStart(6, '0'), of = x => TEAM[x > 0 ? 0 : 1]; // the goal at +x belongs to blue
         sky([[0, '#0a1030'], [.32, '#1c2a66'], [.47, '#6a4a9c'], [.52, '#ff9a6a'], [.56, '#1b2340']]);
         floor(map, g => {
-          for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#2f9e4a' : '#37b056'; g.fillRect(-W + i * W / 10, -W, W / 10 + .05, W * 2); }
-          for (let i = 0; i < 1400; i++) { g.fillStyle = i % 2 ? '#ffffff10' : '#0a3a1a1c'; g.fillRect((Math.random() - .5) * W * 2, (Math.random() - .5) * W * 2, .12, .5); }
-          for (const s of [1, -1]) { g.fillStyle = css(TEAM[s > 0 ? 0 : 1]) + '66'; g.fillRect(s > 0 ? line : -line - deep, -half, deep, half * 2); }
-          g.strokeStyle = '#ffffffdd'; g.lineWidth = .35; g.beginPath(); g.moveTo(0, -W); g.lineTo(0, W); g.stroke(); circle(g, 7, '#ffffffdd', .35); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, .6, 0, 7); g.fill();
-          for (const s of [1, -1]) { g.strokeStyle = '#ffffffdd'; g.strokeRect(s > 0 ? line - 9 : -line, -half - 3, 9, half * 2 + 6); g.lineWidth = .6; g.strokeStyle = css(TEAM[s > 0 ? 0 : 1]); g.beginPath(); g.moveTo(s * line, -half); g.lineTo(s * line, half); g.stroke(); g.lineWidth = .35; g.strokeStyle = '#ffffffdd'; g.beginPath(); g.arc(s * (line - 9), 0, 4, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.stroke(); }
-        });
-        ground(F(0x1a2a3a));
-        const ads = [['BIG BONK', '#7a4fd0', '#fff'], ['RAM COLA', '#e02a4c', '#fff'], ['BUMP TIRES', '#ffc62e', '#20243a'], ['GOAL GUM', '#14a37a', '#fff']].map(([t, a, b]) => glow(0xe8eef6, {map: paint(256, 64, g => lay(g, 256, 64, a, t, 44, b))}));
-        walls(map, {paints: [0xf4f8ff], foot: 0x2a3560, top: 0xfff14a, post: 0x2a3560, more(g, long, i) { if (long > 9) for (let k = 0, n = Math.floor(long / 5); k < n; k++) mesh(new THREE.PlaneGeometry(3.8, .8), ads[(k + i) % 4], (k + .5 - n / 2) * long / n, .78, -.52, g).rotation.y = Math.PI; }});
+          for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#2b9444' : '#3bb558'; g.fillRect(-W + i * W / 10, -W, W / 10 + .05, W * 2); }
+          for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffffff0b' : '#062a140e'; g.fillRect(-W, -W + i * W / 7, W * 2, W / 7); } // mown the other way too
+          for (const x of [1, -1]) for (const y of [1, -1]) { const l = g.createRadialGradient(x * 17, y * 9, 0, x * 17, y * 9, 19); l.addColorStop(0, '#f4ffd02e'); l.addColorStop(1, '#f4ffd000'); g.fillStyle = l; g.fillRect(-W, -W, W * 2, W * 2); } // the four masts
+          for (const s of [1, -1]) { const l = g.createLinearGradient(s * line, 0, s * (line + deep), 0); l.addColorStop(0, css(of(s)) + '50'); l.addColorStop(1, css(of(s)) + 'a8'); g.fillStyle = l; g.fillRect(s > 0 ? line : -line - deep, -half, deep, half * 2); for (let i = 0; i < 24; i++) { g.fillStyle = '#b89a5618'; g.beginPath(); g.ellipse(s * (line - 1.2 - i * 7 % 5 * .5), (i * 5 % 13 - 6) * .9, 1.5, .8, i, 0, 7); g.fill(); } } // worn grass in front of the goals
+          // chalk: a soft edge below a clean line
+          for (const [c, k] of [['#ffffff40', .28], ['#ffffffee', 0]]) {
+            g.strokeStyle = g.fillStyle = c; g.lineWidth = .35 + k; const spot = (x, y, r) => { g.beginPath(); g.arc(x, y, r + k / 2, 0, 7); g.fill(); };
+            g.beginPath(); g.moveTo(0, -W); g.lineTo(0, W); g.stroke(); circle(g, 7, c, .35 + k); spot(0, 0, .6);
+            for (const s of [1, -1]) { g.strokeRect(s > 0 ? line - 9 : -line, -half - 3, 9, half * 2 + 6); g.strokeRect(s > 0 ? line - 4 : -line, -half + 3, 4, half * 2 - 6); spot(s * (line - 6.5), 0, .35); g.beginPath(); g.arc(s * (line - 9), 0, 4, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.stroke(); }
+          }
+          for (const s of [1, -1]) { g.lineWidth = .7; g.strokeStyle = css(of(s)); g.beginPath(); g.moveTo(s * line, -half); g.lineTo(s * line, half); g.stroke(); g.lineWidth = .16; g.strokeStyle = '#ffffffcc'; g.stroke(); }
+        }, [paint(1024, 1024, g => { // blades of grass from close. It repeats: what leaves one side comes back on the other
+          g.fillStyle = '#929292'; g.fillRect(0, 0, 1024, 1024); g.lineCap = 'round'; const rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
+          for (let i = 0; i < 9000; i++) { const x = rnd(i) * 1024, y = rnd(i + .37) * 1024, a = -1.57 + (rnd(i + .71) - .5) * 1.5, l = 10 + rnd(i + .13) * 20, c = ['#ffffff3a', '#00000038', '#ffffff20', '#0000002a'][i % 4]; g.strokeStyle = c; g.lineWidth = 1.5 + i % 3 * .7; for (const dx of x < 40 ? [0, 1024] : x > 984 ? [0, -1024] : [0]) for (const dy of y < 40 ? [0, 1024] : [0]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke(); } }
+        }), 5]);
+        // around the field: a running track, and dark stone below the stands
+        ground(F(0x18203c)); mesh(new THREE.PlaneGeometry(128, 96).rotateX(UP), new THREE.MeshBasicMaterial({map: paint(1536, 1152, g => {
+          g.scale(12, 12); g.translate(64, 48); g.fillStyle = '#232d52'; g.fillRect(-64, -48, 128, 96); g.lineJoin = 'round'; const way = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); map.edge.forEach(([x, z]) => g.lineTo(x, z)); g.closePath(); g.stroke(); };
+          way(18, '#1a2342'); for (const w of [14.6, 11.4, 8.2, 5]) { way(w, '#f2e6ea'); way(w - .32, w % 2 > 1 ? '#a8404c' : '#b24a54'); } way(2, '#0a06203a');
+        })}), 0, -.32, 0);
+        const ads = [['BIG BONK', '#7a4fd0', '#fff'], ['RAM COLA', '#e02a4c', '#fff'], ['BUMP TIRES', '#ffc62e', '#20243a'], ['GOAL GUM', '#14a37a', '#fff']].map(([t, a, b]) => glow(0xe2e8f2, {map: paint(512, 90, g => { lay(g, 512, 90, a, t, 68, b); const l = g.createLinearGradient(0, 0, 0, 90); l.addColorStop(0, '#ffffff38'); l.addColorStop(.5, '#ffffff00'); l.addColorStop(1, '#00000030'); g.fillStyle = l; g.fillRect(0, 0, 512, 90); })}));
+        walls(map, {set: 'field', paints: map.sides.map(s => of(s.x + s.ux * s.len / 2)), more(g, long, i) { // each half of the field has a line in the color of its team
+          if (long > 9) for (let k = 0, n = Math.floor(long / 5); k < n; k++) { const q = group((k + .5 - n / 2) * long / n, .12, 0, g); q.rotation.y = Math.PI; q.scale.set(1, .72, 1); put('field', 'ad', 0xffffff, 0, 0, 0, q); mesh(new THREE.PlaneGeometry(3.74, .79), ads[(k + i) % 4], 0, .74, .652, q); }
+        }});
         // the goals: posts in the color of the team, and a net that you can see through
-        const net = new THREE.MeshBasicMaterial({map: paint(64, 64, g => { g.strokeStyle = '#ffffffcc'; g.lineWidth = 2.5; for (let i = 0; i <= 64; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } }), transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
-        const sheet = (w, h) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 3, u.getY(i) * h / 3); return q; }, goals = group(), high = 5.6;
+        const net = new THREE.MeshBasicMaterial({map: paint(128, 128, g => { g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 4; for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); for (let j = 0; j <= 128; j += 32) { g.beginPath(); g.arc(i, j, 4.5, 0, 7); g.fill(); } } }), transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false}); net.map.wrapS = net.map.wrapT = THREE.RepeatWrapping;
+        const sheet = (w, h) => { const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 2.4, u.getY(i) * h / 2.4); return q; }, goals = group(), high = 5.6, wide = half * 2 + .6;
         for (const s of [1, -1]) {
-          const g = group(s * line, 0, 0, goals), m = G(TEAM[s > 0 ? 0 : 1]); if (s < 0) g.rotation.y = Math.PI;
-          for (const q of [1, -1]) { mesh(cyl(.32, .32, high, 10), m, 0, high / 2, q * (half + .3), g); mesh(cyl(.16, .16, 3, 6), m, deep, 1.5, q * (half + .3), g); mesh(sheet(deep, 3), net, deep / 2, 1.5, q * (half + .3), g); }
-          mesh(cyl(.32, .32, half * 2 + 1.2, 10).rotateX(Math.PI / 2), m, 0, high, 0, g); mesh(cyl(.16, .16, half * 2 + .6, 6).rotateX(Math.PI / 2), m, deep, 3, 0, g);
-          const top = mesh(sheet(half * 2 + .6, Math.hypot(deep, high - 3)).rotateX(UP).rotateY(Math.PI / 2), net, deep / 2, (high + 3) / 2, 0, g); top.rotation.z = -Math.atan2(high - 3, deep);
+          const g = group(s * line, 0, 0, goals), c = of(s), tilt = Math.atan2(high - 3, deep), slope = Math.hypot(deep, high - 3); if (s < 0) g.rotation.y = Math.PI;
+          for (const q of [1, -1]) {
+            put('field', 'gpost', c, 0, 0, q * (half + .3), g); put('field', 'gpipe', c, deep, 1.5, q * (half + .3), g).rotation.z = Math.PI / 2; mesh(sheet(deep, 3), net, deep / 2, 1.5, q * (half + .3), g);
+            for (const k of [.25, .75]) { const o = put('field', 'gpipe', c, deep * k, high - (high - 3) * k, q * (half + .3), g); o.rotation.z = -tilt; o.scale.x = slope / 6; }
+          }
+          for (let k = 0; k < 4; k++) { const o = put('field', 'gbar', c, 0, high, (k - 1.5) * wide / 4, g); o.rotation.y = Math.PI / 2; o.scale.x = wide / 4 / 5.3; }
+          for (let k = 0; k < 7; k++) { const o = put('field', 'gpipe', c, deep, 3, (k - 3) * wide / 7, g); o.rotation.y = Math.PI / 2; o.scale.x = wide / 7 / 3; }
+          mesh(sheet(wide, slope).rotateX(UP).rotateY(Math.PI / 2), net, deep / 2, (high + 3) / 2, 0, g).rotation.z = -tilt;
         }
         fuse(goals);
-        // stands along both long sides, half blue and half pink, with people in them
-        const P = [], stand = group(); for (const s of [1, -1]) for (let r = 0; r < 6; r++) {
-          const z = s * (31 + r * 2.7), y = 1.2 + r * 1.7; mesh(box(78, y + .6, 2.7), F(r % 2 ? 0x2c3a6e : 0x223060), 0, y / 2 - .3, z, stand); for (const q of [1, -1]) mesh(box(38.6, .4, .3), F(TEAM[q > 0 ? 0 : 1]), q * 19.5, y + .2, z - s * 1.2, stand);
-          for (let i = 0; i < 40; i++) if (i % 10 !== 5 && Math.random() < .85) { const x = (i - 19.5) * 1.92; P.push([x, y + .75, z, i * .7 + r, x > 0 ? 0 : 1]); }
+        // stands on all four sides: two long ones with a roof, and a low one behind each goal. x runs along the stand, z to the field
+        const P = [], stand = group(), band = paint(1024, 64, g => { g.fillStyle = '#071028'; g.fillRect(0, 0, 1024, 64); g.font = `700 46px ${FONT}`; g.textBaseline = 'middle'; [['GOAL GOAL GOAL', '#fff14a', 24], ['★', '#22c8ff', 420], ['HIT THAT BALL', '#ffffff', 490], ['★', '#ff2a85', 880]].forEach(([t, c, x]) => { g.fillStyle = c; g.fillText(t, x, 35); }); }); band.wrapS = THREE.RepeatWrapping; const bandM = glow(0xffffff, {map: band});
+        const tier = (x, z, turn, rows, long, tint) => {
+          const g = group(x, 0, z, stand); g.rotation.y = turn; const n = Math.round(long / 3.5), w = long / n, m = Math.round(long / 4), at = (u, v) => [x + u * Math.cos(turn) + v * Math.sin(turn), z - u * Math.sin(turn) + v * Math.cos(turn)];
+          for (let k = 0; k < m; k++) { const u = (k + .5 - m / 2) * long / m; put('field', 'ledge', tint(u), u, 0, 1.68, g).scale.x = long / m / 4; }
+          const q = new THREE.PlaneGeometry(long, 1.5), uv = q.attributes.uv; for (let k = 0; k < 4; k++) uv.setX(k, uv.getX(k) * long / 24); mesh(q, bandM, 0, 1.5, 1.72, g);
+          for (let r = 0; r < rows; r++) {
+            const y = 1.2 + r * 1.75, v = -r * 2.7; for (const s of [1, -1]) put('field', 'flank', tint(s), s * long / 2, y + 1.2, v, g).rotation.y = s > 0 ? 0 : Math.PI;
+            for (let j = 0; j < n; j++) {
+              const u = (j + .5 - n / 2) * w, way = n > 9 && Math.min(j, n - 1 - j) === 5; put('field', way ? 'stairs' : 'seats', tint(u), u, y, v, g).scale.x = w / 3.5; if (way) continue;
+              for (const e of [-.25, .25]) if (Math.random() < .84) { const [a, b] = at(u + e * w, v); P.push([a, y + .4, b, j * 1.4 + e * 2.8 + r, tint(u) === TEAM[0] ? 0 : 1, turn]); }
+            }
+          }
+          mesh(box(long, rows * 1.75 + 1.4, .3), F(0x26325f), 0, rows * .875, -rows * 2.7 + 1.2, g); return g;
+        };
+        for (const s of [1, -1]) {
+          const g = tier(0, s * 31, s > 0 ? Math.PI : 0, 6, 78, u => of(-s * u)); // the blue half of a stand is at +x
+          for (let k = 0; k < 12; k++) put('field', 'roof', of(-s * (k - 5.5)), (k - 5.5) * 6.5, 0, -15.6, g); for (let k = 0; k < 13; k++) put('field', 'column', of(-s * (k - 5.9)), (k - 6) * 6.44, -.3, -15.4, g);
+          tier(s * 46.5, 0, -s * Math.PI / 2, 3, 28, () => of(s));
+          for (const x of [1, -1]) put('field', 'bench', of(x), x * 19, -.3, s * 25.6, stand).rotation.y = s > 0 ? Math.PI : 0;
         }
-        // light masts in the corners, and a big board behind each goal
-        for (const x of [1, -1]) for (const z of [1, -1]) { mesh(cyl(.5, .8, 24, 8), F(0x55628c), x * 47, 11, z * 30, stand); const g = group(x * 47, 24, z * 30, stand); g.rotation.y = Math.atan2(-x * 47, -z * 30); mesh(box(9, 4.4, .8), F(0x2a3560), 0, 0, 0, g); for (let i = 0; i < 8; i++) mesh(box(1.7, 1.5, .3), G(0xfffbe0), (i % 4 - 1.5) * 2.1, i < 4 ? 1 : -1, .5, g); }
-        const show = paint(512, 192, g => { lay(g, 512, 192, '#0a1030', 'BUMPER BALL', 74, '#fff14a'); g.strokeStyle = '#22c8ff'; g.lineWidth = 8; g.strokeRect(6, 6, 500, 180); });
-        for (const s of [1, -1]) { const g = group(s * 54, 12, 0, stand); g.rotation.y = -s * Math.PI / 2; mesh(box(25, 9.8, 1), F(0x2a3560), 0, 0, -.6, g); board(24, 9, show, 0, 0, 0, g); for (const q of [9, -9]) mesh(box(1, 12, 1), F(0x2a3560), q, -8, -.6, g); } fuse(stand);
-        const some = (geo, n) => { const o = new THREE.InstancedMesh(geo, flat(0xffffff), n); o.frustumCulled = false; land(o); return o; }, bodies = some(box(.95, 1.2, .7), P.length), heads = some(new THREE.IcosahedronGeometry(.4, 0), P.length), O = new THREE.Object3D(), K = new THREE.Color();
-        P.forEach((p, i) => { bodies.setColorAt(i, K.set((p[4] ? [0xff2a85, 0xff6aa8, 0xffffff, 0xd01a68] : [0x22c8ff, 0x1f6fe0, 0xffffff, 0x7fe0ff])[i * 7 % 4])); heads.setColorAt(i, K.set([0xf2c7a0, 0xc98d62, 0x8a5a3c, 0xffdcc0][i * 5 % 4])); });
+        // light masts in the corners, and a big screen behind each goal
+        const halo = glow(0xfff4cf, {map: disc, ...add, opacity: .5}); for (const x of [1, -1]) for (const z of [1, -1]) { const g = group(x * 47, 0, z * 30, stand); g.rotation.y = Math.atan2(-x * 47, -z * 30); for (let k = 0; k < 4; k++) put('field', 'mast', 0xffffff, 0, k * 6 - .6, -.9, g); const h = group(0, 25, 0, g); h.rotation.x = .3; put('field', 'head', 0xffffff, 0, 0, 0, h); mesh(new THREE.PlaneGeometry(26, 20), halo, 0, 0, .9, h); }
+        const show = paint(1024, 384, g => {
+          const l = g.createLinearGradient(0, 0, 0, 384); l.addColorStop(0, '#16246a'); l.addColorStop(1, '#070b22'); g.fillStyle = l; g.fillRect(0, 0, 1024, 384);
+          for (const [x, c] of [[0, '#22c8ff'], [1024, '#ff2a85']]) { const q = g.createRadialGradient(x, 384, 0, x, 384, 520); q.addColorStop(0, c + 'b0'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, 1024, 384); }
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 176px ${FONT}`; g.fillStyle = '#05081c'; g.fillText('BUMPER BALL', 520, 178, 940); g.fillStyle = '#fff14a'; g.fillText('BUMPER BALL', 512, 168, 940); g.font = `700 56px ${FONT}`; g.fillStyle = '#ffffff'; g.fillText('FIRST TO 3 GOALS', 512, 306);
+          g.fillStyle = '#00000026'; for (let y = 0; y < 384; y += 6) g.fillRect(0, y, 1024, 2);
+        });
+        for (const s of [1, -1]) { const g = group(s * 54.5, 12.2, 0, stand); g.rotation.y = -s * Math.PI / 2; put('field', 'screen', of(s), -6.25, 0, 0, g); put('field', 'screen', of(s), 6.25, 0, 0, g).rotation.z = Math.PI; board(23.9, 8.8, show, 0, 0, .25, g); for (const q of [9, -9]) put('field', 'column', of(s), q, -19.8, -.6, g); }
+        fuse(stand);
+        // the city behind it, with lights in the windows
+        const town = paint(2048, 128, g => { for (const [n, c, low, tall] of [[70, '#2b2a5c', 40, 62], [90, '#141a3c', 18, 52]]) for (let i = 0; i < n; i++) { const w = 2048 / n * 1.15, x = i * 2048 / n, h = low + (i * 37 % 17) / 16 * tall; g.fillStyle = c; g.fillRect(x, 128 - h, w, h); if (i % 5 === 2) g.fillRect(x + w / 2 - 1, 118 - h, 2, 10); for (let a = 3; a < w - 5; a += 5) for (let b = 5; b < h - 6; b += 7) if ((i * 31 + a * 7 + b * 13) % 11 < 3) { g.fillStyle = (a + b + i) % 4 ? '#ffd98a' : '#8fd0ff'; g.fillRect(x + a, 128 - h + b, 2, 3); } } }); town.wrapS = THREE.RepeatWrapping; town.repeat.x = 2;
+        mesh(new THREE.CylinderGeometry(160, 160, 30, 32, 1, true), glow(0xffffff, {map: town, transparent: true, side: THREE.BackSide, depthWrite: false}), 0, 12, 0);
+        // the people, in the shirts of their team: three out of four sit, the others have their arms up
+        const O = new THREE.Object3D(), K = new THREE.Color(), crowd = [[], []]; P.forEach((p, i) => crowd[i * 7 % 4 ? 0 : 1].push(p));
+        const fans = crowd.map((l, k) => { const q = put('field', k ? 'fanb' : 'fan'), o = new THREE.InstancedMesh(q.geometry, q.material, l.length); o.frustumCulled = false; q.parent.remove(q); land(o); l.forEach((p, i) => o.setColorAt(i, K.set((p[4] ? [0xff2a85, 0xff6aa8, 0xc41a62, 0xff4f9a] : [0x22c8ff, 0x1f6fe0, 0x2a9ad8, 0x6fdcff])[i * 7 % 4]).convertSRGBToLinear())); return o; });
         let joy = [0, 0], was = -1; // who jumps now, after a goal of its team
-        const cheer = now => { P.forEach((p, i) => { O.position.set(p[0], p[1] + Math.max(0, Math.sin(now * (2.4 + joy[p[4]] * 6) + p[3])) * (.2 + joy[p[4]] * .9), p[2]); O.updateMatrix(); bodies.setMatrixAt(i, O.matrix); O.position.y += .95; O.updateMatrix(); heads.setMatrixAt(i, O.matrix); }); bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }; cheer(0);
-        return {posts: [], fog: 0x2a3566, light: [0xfff4e4, 0x4a6a5a, 1, 0xffffff, .55], line: [0x1c5a2c, .5], tick(S, dt, now) {
+        const cheer = now => crowd.forEach((l, k) => { l.forEach((p, i) => { const j = joy[p[4]]; O.position.set(p[0], p[1] + Math.max(0, Math.sin(now * (2.4 + j * 6) + p[3])) * (.16 + j * .9), p[2]); O.rotation.y = p[5]; O.updateMatrix(); fans[k].setMatrixAt(i, O.matrix); }); fans[k].instanceMatrix.needsUpdate = true; }); cheer(0);
+        return {posts: [], fog: 0x2a3566, light: [0xfff4e4, 0x5a7a72, 1, 0xffffff, .55], line: [0x1c5a2c, .5], tick(S, dt, now) {
           joy = joy.map(v => Math.max(0, v - dt * .4)); if (S.mode === 'ball' && S.game.n !== was) { if (S.game.n > was && was >= 0 && S.ball) joy[S.ball.x > 0 ? 1 : 0] = 1; was = S.game.n; }
-          cheer(now);
+          cheer(now); band.offset.x = now * .06 % 1;
         }};
       },
       /* ---------- PAINT YARD: the yard of a paint factory, pale concrete between giant paint cans ---------- */

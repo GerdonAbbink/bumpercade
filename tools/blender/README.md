@@ -72,3 +72,5 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - The profile of a `turn()` must run up along its way, else its faces look inward.
 
 `maps/pier.py` is the Broken Pier. It takes its helpers from `fair.py` and adds `plank()` (a board with grain, with or without paint, straight or broken), `log()` (a round pole) and `cord()` (a rope). A part that is used once whole, like `pile` or `pillar`, needs no `round()`.
+
+`maps/field.py` is the Stadium. Parts that stand in rows (`seats`, `stairs`, `ledge`, `flank`, `roof`, `column`) are put together by `tier()` in `map-scenes.js`. The roof may not reach further over the field than it does: the TV camera looks over it. `fan` and `fanb` are the people.
