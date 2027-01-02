@@ -530,26 +530,63 @@ g.restore();
           cheer(now);
         }};
       },
-      /* ---------- PAINT YARD: the yard of a paint factory, pale concrete between giant paint cans ---------- */
+      /* ---------- PAINT YARD: the yard of a paint factory. Giant tins are filled from its pipes, and paint runs over every edge ---------- */
       yard(map) {
-        const W = span(), BLUE = 0x22c8ff, PINK = 0xff2a85, all = [0xffcf3a, 0x8a5cf0, 0x3fbf68, 0xff8a2a];
-        sky([[0, '#2f7fd6'], [.35, '#6fb4ee'], [.5, '#dff2ff'], [.56, '#b9c4d4']]);
-        floor(map, g => { // big slabs, and a colored patch where each team starts
-          for (let x = -W; x < W; x += 6) for (let z = -W; z < W; z += 6) { g.fillStyle = ['#c9ced8', '#c2c8d3', '#cfd3dc'][Math.abs(x * 7 + z * 3) / 6 % 3 | 0]; g.fillRect(x, z, 6, 6); g.strokeStyle = '#9aa3b4'; g.lineWidth = .1; g.strokeRect(x, z, 6, 6); }
-          for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#ffffff30' : '#5a647826'; g.fillRect((i * .618 % 1 - .5) * 2 * W, (i * .381 % 1 - .5) * 2 * W, .3, .2); }
-          map.bases.forEach(([x, z], i) => { g.strokeStyle = i ? '#ff2a85' : '#22c8ff'; g.lineWidth = .5; g.beginPath(); g.arc(x, z, 9, 0, 7); g.stroke(); }); circle(g, 5, '#ffffffcc', .3);
+        const W = span(), BLUE = 0x22c8ff, PINK = 0xff2a85, all = [0xffcf3a, 0x8a5cf0, 0x3fbf68, 0xff8a2a], none = 0xffffff, set = (name, c, x, y, z, p) => put('yard', name, c, x, y, z, p), rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
+        sky([[0, '#1f74d4'], [.3, '#5fabec'], [.46, '#bfe3fb'], [.5, '#f2faff'], [.53, '#aab6c8']]);
+        // slabs of poured concrete that repeat, 12 wide: 2 by 2 of them, with fine cracks, pores and a steel strip in the joints
+        const concrete = paint(1024, 1024, g => {
+          for (let i = 0; i < 4; i++) { const x = i % 2 * 512, y = (i >> 1) * 512, v = [150, 158, 161, 153][i], l = g.createLinearGradient(x, y, x + 512, y + 512); l.addColorStop(0, `rgb(${v + 8},${v + 8},${v + 8})`); l.addColorStop(1, `rgb(${v - 7},${v - 7},${v - 7})`); g.fillStyle = l; g.fillRect(x, y, 512, 512); }
+          for (let i = 0; i < 240; i++) { const x = rnd(i) * 1024, y = rnd(i + 300) * 1024, r = 20 + rnd(i + 600) * 70, c = i % 2 ? '255,255,255' : '40,46,60', l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${c},.04)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); }
+          for (let i = 0; i < 1500; i++) { g.fillStyle = i % 3 ? '#20263820' : '#ffffff30'; const r = .7 + rnd(i) * 1.7; g.beginPath(); g.arc(rnd(i + 7) * 1024, rnd(i + 99) * 1024, r, 0, 7); g.fill(); }
+          for (let i = 0; i < 2; i++) for (const way of [0, 1]) { const q = i * 512; for (const [c, a, w] of [['#00000066', -6, 12], ['#ffffff55', 5, 2.5], ['#8e949e', -3, 6]]) { g.fillStyle = c; for (const e of [0, 1024]) way ? g.fillRect(q + a + e, 0, w, 1024) : g.fillRect(0, q + a + e, 1024, w); } }
+          for (const x of [0, 512]) for (const y of [0, 512]) for (const [a, b] of [[34, 34], [478, 34], [34, 478], [478, 478]]) { g.fillStyle = '#00000050'; g.beginPath(); g.arc(x + a, y + b, 8, 0, 7); g.fill(); g.fillStyle = '#c9cdd4'; g.beginPath(); g.arc(x + a - 1, y + b - 1, 5.5, 0, 7); g.fill(); }
         });
-        ground(F(0x8b95a8)); walls(map, {paints: [0xf2f4f8, 0xe2e6ee], foot: 0x4a5670, top: 0xffcf3a, post: 0x4a5670});
-        ramps(map, 0x5a6a8c, 0x868e9e); const high = decks(map, 0x5a6a8c, 0x868e9e, 0xffcf3a), posts = map.posts.map((p, i) => post(p, all[i % 4], all[(i + 1) % 4])), stuff = group();
-        for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.3, d), F(0x5a6a8c), x, .65, z, stuff); mesh(box(w + .12, .16, d + .12), G(0xffcf3a), x, 1.36, z, stuff); for (const q of [-.3, 0, .3]) { const c = all[Math.round(q * 3 + 1 + (z > 0 ? 1 : 0))]; mesh(cyl(.7, .7, 1, 14), F(0xe8ecf4), x + q * w, 1.9, z, stuff); mesh(cyl(.72, .72, .5, 14), F(c), x + q * w, 1.9, z, stuff); } }
-        // a giant can: a tin with a colored band, paint up to the rim and drips down the side
-        const can = (x, z, s, c) => { const g = group(x, -.6, z, stuff); mesh(cyl(5 * s, 5 * s, 11 * s, 24), F(0xd8dee8), 0, 5.5 * s, 0, g); mesh(cyl(5.08 * s, 5.08 * s, 5 * s, 24), F(c), 0, 5 * s, 0, g); mesh(new THREE.TorusGeometry(5 * s, .3 * s, 6, 28).rotateX(UP), F(0xffffff), 0, 11 * s, 0, g); mesh(cyl(4.7 * s, 4.7 * s, .2, 24), G(c), 0, 11.1 * s, 0, g); for (let i = 0; i < 7; i++) { const a = i * .9, l = (1.5 + i * 37 % 5 * .5) * s; mesh(cyl(.5 * s, .5 * s, l, 8), G(c), Math.sin(a) * 5 * s, 11 * s - l / 2, Math.cos(a) * 5 * s, g); } };
-        for (const s of [1, -1]) { const c = s > 0 ? BLUE : PINK; can(s * 55, 0, 1.5, c); can(s * 52, 21, .9, c); can(s * 52, -21, .9, c); can(s * 30, -46, 1, all[s + 1]); can(s * 11, -50, 1.3, all[s + 2]); can(s * 30, 48, .8, all[2 - s]); can(s * 46, 42, 1, all[1 - s]); }
+        // a splash of old paint, flat on the ground
+        const splat = (g, x, y, r, c, k) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = r * (.72 + .13 * Math.sin(a * 3 + k) + .16 * Math.sin(a * 7 + k * 2.3)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); for (let i = 0; i < 9; i++) { const a = rnd(k * 9 + i) * TAU, q = r * (1 + rnd(k + i * 3) * .7); g.beginPath(); g.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, r * (.05 + .1 * rnd(k * 5 + i)), 0, 7); g.fill(); } };
+        floor(map, g => {
+          g.fillStyle = '#d3d8e0'; g.fillRect(-W, -W, W * 2, W * 2);
+          for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 5 + Math.sqrt(i / 16) * 30; splat(g, Math.cos(a) * r * 1.1, Math.sin(a) * r * .8, 1 + rnd(i) * 1.5, i % 2 ? '#aab1bd50' : '#eef1f680', i); } // washed out: only the two teams bring color here
+          g.fillStyle = '#9aa3b348'; for (let i = 0; i < 7; i++) { g.save(); g.translate((rnd(i * 3) - .5) * 60, (rnd(i * 5 + 1) - .5) * 40); g.rotate(rnd(i) * 3); for (const s of [1, -1]) g.fillRect(-7, s * .8 - .2, 14, .4); g.restore(); } // wheel tracks
+          map.bases.forEach(([x, z], i) => { const c = i ? '#ff2a85' : '#22c8ff'; for (const [r, w, q] of [[9, .55, c], [8.3, .16, '#ffffff'], [9.6, .12, c]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.arc(x, z, r, 0, 7); g.stroke(); } });
+          circle(g, 5, '#ffffff', .3); circle(g, 4.4, '#8d97a8', .12);
+        }, [concrete, 12]);
+        // around it: darker concrete, with spilled paint and soft shadows under the big tins
+        const tins = [1, -1].flatMap((s, i) => { const c = s > 0 ? BLUE : PINK; return [[s * 55, 0, 1.5, c, 'brush'], [s * 52, 21, .9, c], [s * 52, -21, .9, c], [s * 30, -46, 1, all[s + 1], 'pour'], [s * 11, -50, 1.3, all[s + 2]], [s * 30, 48, .8, all[2 - s], 'pour'], [s * 46, 42, 1, all[1 - s], i ? 'brush' : ''], [s * 10, 51, 1.1, all[1 + s]]]; });
+        ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => {
+          g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#8a95a8'; g.fillRect(-210, -210, 420, 420); g.fillStyle = '#727e94'; for (let i = -35; i < 35; i++) { g.fillRect(i * 6, -210, .16, 420); g.fillRect(-210, i * 6, 420, .16); }
+          tins.forEach(([x, z, s, c], i) => { const q = '#' + c.toString(16).padStart(6, '0'); splat(g, x * 1.03 + 2, z * 1.03 + 2, 6.6 * s, q, i); const l = g.createRadialGradient(x, z, 4.4 * s, x, z, 7.6 * s); l.addColorStop(0, '#1a223890'); l.addColorStop(1, '#1a223800'); g.fillStyle = l; g.fillRect(x - 9 * s, z - 9 * s, 18 * s, 18 * s); });
+          for (const s of [1, -1]) { const l = g.createLinearGradient(0, s * 71, 0, s * 64); l.addColorStop(0, '#1a223870'); l.addColorStop(1, '#1a223800'); g.fillStyle = l; g.fillRect(-60, s > 0 ? 64 : -71, 120, 7); }
+        })}));
+        // paint runs over the wall: each half in the color of its team
+        walls(map, {set: 'yard', stand: 'stand', paints: map.sides.map(s => { const x = s.x + s.ux * s.len / 2; return Math.abs(x) < 9 ? 0xffcf3a : x > 0 ? BLUE : PINK; })});
+        // the two high floors, with a ramp on each end
+        const still = group(); for (const [x, z, w, d, h] of map.decks) { const g = group(x, 0, z, still), n = Math.round(w / 6.5); g.rotation.y = z > 0 ? Math.PI : 0; for (let i = 0; i < n; i++) { const q = (i + .5 - n / 2) * w / n; set('plate', none, q, h, 0, g); set('front', none, q, 0, d / 2 - .03, g).scale.y = h / 3; } }
+        for (const [x, z, , , ux, uz] of map.ramps) set('ramp', none, x, 0, z, still).rotation.y = Math.atan2(ux, uz);
+        // work benches with tins on them
+        map.boxes.forEach(([x, z], n) => { for (const s of [1, -1]) set('bench', none, x, 0, z, still).rotation.y = s > 0 ? 0 : Math.PI; [-3, .1, 2.9].forEach((q, i) => { const o = set('tin', all[(n + i) % 4], x + q, 1.37, z + (i - 1) * .12, still); o.rotation.y = i * 2 + n; }); const o = set('tin', all[(n + 3) % 4], x - 1.5, 1.37, z + .2, still); o.rotation.y = n; o.scale.setScalar(.72); });
+        const posts = map.posts.map(([x, z], i) => { const c = all[i % 4], g = round('yard', 'post', 4, c, x, 0, z); mesh(new THREE.TorusGeometry(1.08, .05, 4, 24).rotateX(Math.PI / 2), L(c), 0, .38, 0, g); fuse(g, true); return {g, x, z, t: 0, c}; });
+        fuse(still);
+
+        // the giant tins: most are full, some have a brush in them, and some are being filled from the factory
+        const stuff = group(), falls = []; tins.forEach(([x, z, s, c, kind], i) => {
+          const g = group(x, -.6, z, stuff); g.rotation.y = Math.atan2(-x, -z); g.scale.setScalar(s); round('yard', 'can', 3, c, 0, 0, 0, g); set('bail', none, 0, 0, 0, g).rotation.y = (i % 2 ? 1 : -1) * 1.9;
+          if (kind === 'brush') { const o = set('brush', c, -1, 7.6, 0, g); o.rotation.set(-.16, .5, .24); }
+          if (kind !== 'pour') return;
+          const way = Math.sign(z), y = 11 * s + 5.4, far = 71, long = far - Math.abs(z) - 2.2, n = Math.max(1, Math.round(long / 6)), q = group(x, y, z, stuff); q.rotation.y = way > 0 ? 0 : Math.PI;
+          set('spout', c, 0, 0, 0, q); for (let k = 0; k < n; k++) set('pipe', c, 0, 0, 2.2 + (k + .5) * long / n, q).scale.z = long / n / 6;
+          const f = set('pour', c, x, y - 2.3, z, group()); f.scale.y = (y - 2.3 - 11 * s + .8) / 4; falls.push(f);
+        });
+        // stacks of smaller tins between them
+        for (const [x, z, n] of [[21, -43.5, 3], [-21, -43.5, 2], [20, 44, 2], [-20, 44, 3], [47, 31.5, 2], [-47, 31.5, 3], [47, -33, 3], [-47, -33, 2]]) for (let j = 0; j < n; j++) for (let i = 0; i < n - j; i++) { const o = set('tin', all[(i + j * 2 + n) % 4], x + (i - (n - j - 1) / 2) * 3.7 * (Math.abs(x) < 30 ? 1 : 0), -.6 + j * 2.4, z + (i - (n - j - 1) / 2) * 3.7 * (Math.abs(x) < 30 ? 0 : 1), stuff); o.scale.setScalar(2.4); o.rotation.y = i * 2.3 + j; }
         // the factory behind it, with a saw-tooth roof
-        for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 20; mesh(box(20, 16, 14), F(i % 2 ? 0xc4604a : 0xb5533f), x, 7, s * 78, stuff); const roof = mesh(box(19.6, 1, 15), F(0x4a5670), x, 18, s * 78, stuff); roof.rotation.z = .3; mesh(box(12, 4, .3), G(0xcfefff), x, 8, s * 70.8, stuff); } fuse(stuff);
-        const sign = paint(512, 128, g => { lay(g, 512, 128, '#20243a', 'PAINT YARD', 84, '#ffcf3a'); g.fillStyle = '#22c8ff'; g.fillRect(0, 0, 256, 10); g.fillStyle = '#ff2a85'; g.fillRect(256, 0, 256, 10); });
-        for (const s of [1, -1]) { const g = group(0, 20, s * 66); g.rotation.y = s > 0 ? Math.PI : 0; board(36, 9, sign, 0, 0, 0, g); }
-        return {posts, fog: 0xbcd6ee, light: [0xffffff, 0xa4b0c4, 1, 0xfff4dc, .6], tick(S, dt) { high(S, dt); }};
+        for (const s of [1, -1]) { const g = group(0, -.6, s * 71, stuff); g.rotation.y = s > 0 ? Math.PI : 0; for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 20, c = i % 2 ? 0xd06a4e : 0xbf5a43; set('hall', c, x, 0, 0, g); const r = mesh(box(20.9, .5, 14.4), F(0x2b3a5c), x, 17.9, -7, g); r.rotation.z = Math.atan(.3); set('gable', c, x + 10, 0, -7, g).rotation.y = Math.PI / 2; } set('gable', 0xbf5a43, -60, 0, -7, g).rotation.y = -Math.PI / 2;
+          const b = group(0, 27.4, 0, g); for (const t of [0, Math.PI]) set('sign', none, 0, 0, 0, b).rotation.z = t; for (const x of [-14, -5, 5, 14]) mesh(cyl(.3, .3, 9, 8), F(0x44598a), x, -7, -.8, b); }
+        for (let i = 0; i < 9; i++) { const a = i * 2.4; cloud(Math.sin(a) * 160, 46 + i % 3 * 15, Math.cos(a) * 160, 1.6 + i % 3 * .7, new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), stuff); }
+        fuse(stuff);
+        const sign = paint(1024, 230, g => { g.font = `700 178px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const l = g.createLinearGradient(40, 0, 984, 0); l.addColorStop(.46, '#22c8ff'); l.addColorStop(.54, '#ff2a85'); g.strokeStyle = l; g.lineWidth = 22; g.strokeText('PAINT YARD', 512, 124, 950); g.fillStyle = '#ffffff'; g.fillText('PAINT YARD', 512, 124, 950); });
+        for (const s of [1, -1]) { const g = group(0, 26.8, s * 71); g.rotation.y = s > 0 ? Math.PI : 0; board(33, 7.4, sign, 0, 0, .42, g, {transparent: true}).material.userData.glow = true; }
+        return {posts, fog: 0xc4def3, light: [0xffffff, 0xb4bfd2, .9, 0xfff4dc, .55], tick(S, dt, now) { falls.forEach((f, i) => { f.rotation.y = now * 1.6 + i; f.scale.x = f.scale.z = 1 + .05 * Math.sin(now * 3 + i * 2); }); }};
       },
       /* ---------- SKY FAIR: a round fair on top of the clouds, with a big stage in the middle ---------- */
       sky(map) {
