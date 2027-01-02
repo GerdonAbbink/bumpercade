@@ -44,4 +44,5 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - Shapes for `melt()` must be closed. A thing with legs needs `legs=<height>`, or its legs share one piece of the picture.
 - Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
 - A box needs `hard=1`, things far away `dense=.4`.
+- Snow, sand and other ground: a hill that is baked never has just the color of the ground. Make it in the game with the material of the ground, see `mound` in frost (`map-scenes.js`).
 - A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.
