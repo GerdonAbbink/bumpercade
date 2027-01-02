@@ -58,8 +58,9 @@
     function compile(s) {
       Object.assign(s.uniforms, this.userData.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float who; varying float vWho;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWho = who;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SEEN).replace('#include <map_fragment>', PAINT).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = texelRoughness.b;')
-        .replace('#include <aomap_fragment>', SHINE).replace('#include <encodings_fragment>', 'gl_FragColor.rgb = film(gl_FragColor.rgb);');
+      const many = this.vertexColors; // the things on a map: many in one, so the color sits in their corners, see map-look.js
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', many ? '' : '#include <color_fragment>').replace('#include <common>', '#include <common>\n' + SEEN).replace('#include <map_fragment>', many ? PAINT.replace('uTint', 'vColor') : PAINT).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = texelRoughness.b;')
+        .replace('#include <aomap_fragment>', many ? SHINE.replace('* k * corner', '* k * corner * mix(.35, 1., metalnessFactor)') : SHINE).replace('#include <encodings_fragment>', 'gl_FragColor.rgb = film(gl_FragColor.rgb);');
     }
     // one for each cart: its color, and the colors of its driver
     function material(hex, set = 'cart') {

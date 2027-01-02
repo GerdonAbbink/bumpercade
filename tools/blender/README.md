@@ -28,3 +28,20 @@ Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) an
     python3 tools/blender/skin.py out chrome
 
 Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script in `index.html`. The pictures are only loaded when somebody wears the skin.
+
+## Things on a map
+
+`maps/fair.py` holds all baked things of the Fairground. Same bake, other writer:
+
+    python tools/blender/bake.py tools/blender/maps/fair.py out --size 2048 --samples 8
+    python3 tools/blender/map.py out fair
+
+It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, ...) and four pictures of 1024, `lib/map-fair-*.webp`. In `map-look.js`: `put(set, name, tint, x, y, z, group)` places a part, `round(set, name, n, ...)` makes a round thing out of n equal pieces, `walls(map, {set})` and `ramps(map, 0, 0, set)` use the parts `wall`, `kerb`, `holder`, `pillar`, `end` and `ramp`, `floor(map, draw, [picture, width])` lays boards or stones over the whole floor, and `L(color)` is a lamp that glows on a computer.
+
+- Long and round things are baked as one small piece. Move every part to its own spot with `place()`.
+- All faces of a low must look outward: olive green in the normal picture means that they look inward.
+- `map.py` says HOLES when the bake missed spots of a part: give it a bigger `cage`, or close the high.
+- Shapes for `melt()` must be closed. A thing with legs needs `legs=<height>`, or its legs share one piece of the picture.
+- Lamps are flat round discs in the side of a thing (`bulb` in `map-scenes.js`), never loose in front of it (G).
+- A box needs `hard=1`, things far away `dense=.4`.
+- A new map: add its `map-baked-<name>.js` to `index.html`, before `map-scenes.js`, and to `tests/map-build.test.mjs`.

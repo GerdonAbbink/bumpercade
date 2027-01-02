@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   root.MapScenes = (THREE, kit) => {
-    const {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, fuse, outside, slab, floor, circle, walls, ramps, pits, decks, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
+    const {M, UP, BLOCK, flat, glow, add, mesh, under, box, cyl, ball, paint, disc, group, points, F, G, L, put, round, fuse, outside, slab, floor, circle, walls, ramps, pits, decks, sky, span, land} = kit, TAU = Math.PI * 2, FONT = '"Chakra Petch",sans-serif';
 
     /* ---------- parts that more maps use ---------- */
     const ground = m => mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), m, 0, -.6, 0);
@@ -13,6 +13,17 @@
     const board = (w, h, pic, x, y, z, p, o = {}) => mesh(new THREE.PlaneGeometry(w, h), glow(0xffffff, {map: pic, ...o}), x, y, z, p);
     // colored stripes, for awnings and tents: goes around things too
     const striped = (list, n) => { const t = paint(256, 8, g => { const k = 256 / list.length; list.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * k, 0, k + 1, 8); }); }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(n, 1); return t; };
+    // the same as striped, but as real cloth: every stripe hangs a bit round, and it gets darker to the top
+    const canvasOf = (list, n) => { const t = paint(256, 128, g => { const k = 256 / list.length; list.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * k, 0, k + 1, 128); const l = g.createLinearGradient(i * k, 0, (i + 1) * k, 0); for (const [a, q] of [[0, '#5a103a66'], [.16, '#5a103a10'], [.45, '#ffffff48'], [.8, '#5a103a10'], [1, '#5a103a66']]) l.addColorStop(a, q); g.fillStyle = l; g.fillRect(i * k, 0, k, 128); }); const l = g.createLinearGradient(0, 0, 0, 128); l.addColorStop(0, '#4a0c3a66'); l.addColorStop(.6, '#2a083a00'); g.fillStyle = l; g.fillRect(0, 0, 256, 128); }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(n, 1); return t; };
+    // wooden boards that repeat, in grey: the floor of the map is painted on them. For floor() in map-look.js
+    const boards = () => paint(512, 512, g => {
+      const rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5; return q - Math.floor(q); };
+      for (let i = 0; i < 8; i++) {
+        const y = i * 64, cut = 40 + rnd(i) * 430, v = 138 + rnd(i * 2) * 30 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 512, 64); // rows, each cut in one place
+        for (let j = 0; j < 26; j++) { const q = y + 3 + rnd(i * 31 + j) * 58; g.strokeStyle = j % 3 ? '#00000014' : '#ffffff18'; g.lineWidth = .8 + rnd(j) * 1.6; g.beginPath(); g.moveTo(0, q); g.bezierCurveTo(170, q + (rnd(j + i) - .5) * 14, 340, q + (rnd(j * 3 + i) - .5) * 14, 512, q); g.stroke(); }
+        g.fillStyle = '#0000006a'; g.fillRect(0, y, 512, 2.5); g.fillRect(cut - 1.5, y, 3, 64); g.fillStyle = '#ffffff26'; g.fillRect(0, y + 2.5, 512, 2); g.fillStyle = '#00000070'; for (const x of [cut - 12, cut + 12]) for (const q of [14, 50]) { g.beginPath(); g.arc(x, y + q, 2.6, 0, 7); g.fill(); }
+      }
+    });
     const star = (g, x, y, r, c, n = 5, deep = .45, turn = 0) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + turn, q = i % 2 ? r * deep : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); };
     const cloud = (x, y, z, s, c, p) => { for (const [a, b, d, r] of [[0, 0, 0, 5], [5, -.8, 1, 3.8], [-5.4, -1, 0, 3.6], [1.5, 2.4, -1, 3.6], [9, -1.8, 0, 2.4], [-9, -2, .5, 2.2]]) { const o = mesh(new THREE.IcosahedronGeometry(r * s, 1), c, x + a * s, y + b * s, z + d * s, p); o.scale.y = .62; } };
     const tree = (x, z, s, p, a = 0x2f9e58, b = 0x46bd6c) => { mesh(cyl(.35 * s, .5 * s, 3 * s, 6), F(0x7a5236), x, 1.2 * s, z, p); mesh(new THREE.IcosahedronGeometry(2.2 * s, 0), F(a), x, 4 * s, z, p); mesh(new THREE.IcosahedronGeometry(1.5 * s, 0), F(b), x + .9 * s, 5.4 * s, z + .4 * s, p); };
@@ -51,29 +62,30 @@
           for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#b77a45' : '#9a5f37'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 40, i / 24 * TAU, (i + 1.03) / 24 * TAU); g.fill(); }
           for (let i = 0; i < 1500; i++) { const a = i * 2.39996, r = Math.sqrt(i / 1500) * W; g.fillStyle = i % 3 ? '#ffdf9a26' : '#4a251a2e'; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, .2 + i % 4 * .1, .12); } // sawdust
           for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; star(g, Math.cos(a) * 23.6, Math.sin(a) * 23.6, .8, i % 2 ? '#fff0d2' : '#14a3a8', 5, .45, a + Math.PI / 2); }
+          for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU, x = Math.cos(a) * 27, y = Math.sin(a) * 27, l = g.createRadialGradient(x, y, 0, x, y, 7); l.addColorStop(0, '#ffd98a3c'); l.addColorStop(1, '#ffd98a00'); g.fillStyle = l; g.fillRect(x - 7, y - 7, 14, 14); } // light of the lamps above
           circle(g, 22, '#14a3a8', .5); circle(g, 25.2, '#14a3a8', .5); circle(g, 21.5, '#fff0d2aa', .16); circle(g, 25.7, '#fff0d2aa', .16);
           g.fillStyle = '#14a3a8'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); circle(g, 9, '#fff0d2', .35); star(g, 0, 0, 8.6, '#ffc94d', 12, .62); star(g, 0, 0, 6.6, '#e8842f', 12, .62);
-        });
+        }, [boards(), 5]);
         // around the ring: trodden grass with sandy paths
-        ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => { g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#3f5a48'; g.fillRect(-210, -210, 420, 420); for (let i = 0; i < 900; i++) { const a = i * 2.4, r = Math.sqrt(i / 900) * 200; g.fillStyle = ['#4a6a50', '#37503f', '#557a55'][i % 3]; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3 + i % 5, 2 + i % 3); } circle(g, 44.5, '#a77a58', 12); g.strokeStyle = '#a77a58'; g.lineWidth = 9; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); g.lineTo(Math.cos(a) * 160, Math.sin(a) * 160); g.stroke(); } })}));
+        ground(new THREE.MeshLambertMaterial({map: paint(1024, 1024, g => { g.scale(1024 / 420, 1024 / 420); g.translate(210, 210); g.fillStyle = '#3f5a48'; g.fillRect(-210, -210, 420, 420); for (let i = 0; i < 900; i++) { const a = i * 2.4, r = Math.sqrt(i / 900) * 200; g.fillStyle = ['#4a6a50', '#37503f', '#557a55'][i % 3]; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3 + i % 5, 2 + i % 3); } circle(g, 44.5, '#85614f', 12); g.strokeStyle = '#85614f'; g.lineWidth = 9; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); g.lineTo(Math.cos(a) * 160, Math.sin(a) * 160); g.stroke(); } })}));
         const bulbs = [[], []];
-        walls(map, {paints: [CREAM, TEAL], foot: 0x7a3b52, top: GOLD, post: 0x7a3b52, more(g, long, i) { mesh(new THREE.OctahedronGeometry(.45), F(i % 2 ? CREAM : TEAL), 0, .75, -.45, g).scale.z = .35; const a = g.rotation.y; for (let k = 0; k < 5; k++) { const x = (k / 5 - .4) * long; bulbs[k % 2].push(g.position.x + x * Math.cos(a), 1.75, g.position.z - x * Math.sin(a)); } }});
-        // the boxes: circus stages with zigzags
-        const stage = group(), zig = (g, long, turn, x, z) => { const n = Math.round(long / 1), o = group(x, 0, z, g); o.rotation.y = turn; for (let i = 0; i < n; i++) { const c = mesh(new THREE.ConeGeometry(.5 * long / n * 1.15, 1, 4), F(GOLD), (i + .5 - n / 2) * long / n, .62, 0, o); c.scale.z = .16; } };
-        for (const [x, z, w, d] of map.boxes) { mesh(box(w, 1.35, d), F(TEAL), x, .68, z, stage); mesh(box(w + .1, .2, d + .1), F(0x0c6f78), x, .1, z, stage); mesh(box(w + .12, .16, d + .12), G(0xffe08a), x, 1.36, z, stage); mesh(box(w - .3, .26, d - .3), F(CREAM), x, 1.5, z, stage); const g = group(x, 0, z, stage); for (const s of [1, -1]) if (w > d) zig(g, w - .3, 0, 0, s * d / 2); else zig(g, d - .3, Math.PI / 2, s * w / 2, 0); }
-        fuse(stage); ramps(map, 0x7a3b52, 0xe8842f);
-        const posts = map.posts.map((p, i) => i ? post(p, i % 2 ? 0x2ee6d6 : 0xffc94d, i % 2 ? TEAL : 0xe8842f) : merry(p));
+        // a round lamp, flat in the side of a thing. turn: where it looks
+        const bulb = (x, y, z, r, turn, p) => { mesh(new THREE.CircleGeometry(r, 10), L(0xffefc0), x, y, z, p).rotation.y = turn; }, big = (r, y, p) => mesh(new THREE.IcosahedronGeometry(r, 1), L(0xfff1b0), 0, y, 0, p), neon = (r, y, c, p) => mesh(new THREE.TorusGeometry(r, .05, 4, 24).rotateX(Math.PI / 2), L(c), 0, y, 0, p);
+        walls(map, {set: 'fair', paints: [0xf04a3e, TEAL], more(g, long) { const n = Math.round(long / 2) * 2; for (let k = 0; k < n; k++) bulb((k + .5 - n / 2) * long / n, 1.34, -.588, .06, Math.PI, g); }});
+        // the boxes: circus stages, two equal halves each
+        const stage = group(); for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, stage); if (d > w) g.rotation.y = Math.PI / 2; for (const s of [1, -1]) { put('fair', 'stage', 0xffffff, 0, 0, 0, g).rotation.y = s > 0 ? 0 : Math.PI; for (let i = 0; i < 16; i++) bulb((i - 7.5) * .5, 1.33, s * .918, .06, s > 0 ? 0 : Math.PI, g); } }
+        fuse(stage); ramps(map, 0, 0, 'fair');
+        const posts = map.posts.map((p, i) => { if (!i) return merry(p); const [x, z] = p, c = i % 2 ? 0x2ee6d6 : 0xffc94d, g = round('fair', 'post', 4, i % 2 ? 0x19b9b4 : 0xf08a24, x, 0, z); neon(1.1, 1.42, c, g); big(.34, 2.3, g); fuse(g, true); return {g, x, z, t: 0, c}; });
         function merry([x, z, r]) { // the merry-go-round in the middle: kicks like a post
-          const g = group(x, 0, z), base = group(0, 0, 0, g), turn = group(0, 0, 0, g), roof = new THREE.ConeGeometry(r * 1.16, 1.3, 16, 1, true);
-          mesh(cyl(r, r, .4, 24), F(CREAM), 0, .2, 0, base); mesh(new THREE.TorusGeometry(r * .98, .2, 6, 28).rotateX(Math.PI / 2), G(0x2ee6d6), 0, .5, 0, base); mesh(cyl(r * .92, r * .92, .1, 24), F(0xe8842f), 0, .44, 0, base); fuse(base, true);
-          mesh(cyl(.65, .8, 3, 12), F(TEAL), 0, 1.9, 0, turn); for (let i = 0; i < 6; i++) mesh(box(.3, 1.6, .06), G(0xffe9a8), Math.sin(i * TAU / 6) * .75, 2, Math.cos(i * TAU / 6) * .75, turn).rotation.y = i * TAU / 6;
-          mesh(roof, new THREE.MeshLambertMaterial({map: striped(['#fff0d2', '#e8323c'], 8), side: THREE.DoubleSide}), 0, 4.1, 0, turn); mesh(cyl(r * 1.16, r * 1.16, .34, 16), F(GOLD), 0, 3.36, 0, turn); ringed(16, (a, b) => mesh(ball(.13, 5), G(0xfff1b0), a * r * 1.18, 3.36, b * r * 1.18, turn)); mesh(ball(.32), G(0xfff1b0), 0, 4.85, 0, turn); fuse(turn, true);
-          const skin = [0xffffff, 0x9be4ff, 0xffc0dc], horses = [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3, h = group(Math.sin(a) * r * .72, 1.5, Math.cos(a) * r * .72, turn), k = F(skin[i % 3]); h.rotation.y = a; mesh(cyl(.05, .05, 2.8, 5), F(GOLD), 0, .4, 0, h); mesh(box(1, .42, .36), k, 0, 0, 0, h); mesh(box(.4, .12, .42), F(0xe8323c), 0, .24, 0, h); mesh(box(.24, .6, .28), k, .46, .36, 0, h); mesh(box(.42, .24, .26), k, .62, .6, 0, h); mesh(box(.1, .5, .1), F(0x7a3b52), .32, .5, 0, h); mesh(box(.3, .12, .12), F(0x7a3b52), -.6, .05, 0, h); for (const [q, w] of [[.38, .4], [-.38, -.4]]) mesh(box(.14, .5, .3), k, q, -.38, 0, h).rotation.z = w; fuse(h, true); return h; });
+          const g = group(x, 0, z), base = round('fair', 'carousel', 8, 0xffffff, 0, 0, 0, g), turn = round('fair', 'roof', 8, 0xffffff, 0, 0, 0, g); neon(r + .07, .5, 0x2ee6d6, base); fuse(base, true);
+          ringed(16, (a, b, at) => bulb(a * 3.045, 3.4, b * 3.045, .078, at, turn), .5); big(.25, 5.06, turn); fuse(turn, true);
+          const coat = [0xfff6ee, 0x8fdcff, 0xffa9cf], horses = [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3, h = group(Math.sin(a) * r * .72, 1.5, Math.cos(a) * r * .72, turn); h.rotation.y = a; mesh(cyl(.045, .045, 2.6, 6), F(GOLD), 0, .4, 0, h); put('fair', 'horse', coat[i % 3], 0, 0, 0, h); fuse(h, true); return h; });
           return {g, x, z, t: 0, c: 0x2ee6d6, turn, horses};
         }
         // the edge of the big top: poles, a striped canvas that runs up from it, and a scalloped border with lights
-        const R = W + 9, tent = group(), cloth = striped(['#fff0d2', '#d8323f'], 24);
-        ringed(12, (a, b, _, i) => { mesh(cyl(.24, .32, 12.6, 8), F(CREAM), a * R, 5.7, b * R, tent); for (const y of [1.5, 3.5, 5.5, 7.5]) mesh(cyl(.3, .3, .7, 8), F(0xd8323f), a * R, y, b * R, tent); mesh(ball(.55), G(0xfff1b0), a * R, 12.3, b * R, tent); mesh(new THREE.ConeGeometry(.6, 2.2, 3), F([GOLD, TEAL, 0xe8842f][i % 3]), a * R, 13.8, b * R, tent); });
+        const R = W + 9, tent = group(), cloth = canvasOf(['#fff0d2', '#d8323f'], 24);
+        ringed(12, (a, b, _, i) => { for (let k = 0; k < 6; k++) round('fair', 'pole', 3, 0xffffff, a * R, -.6 + k * 2.1, b * R, tent).scale.y = 1.05; mesh(ball(.55), L(0xfff1b0), a * R, 12.3, b * R, tent); mesh(new THREE.ConeGeometry(.6, 2.2, 3), F([GOLD, TEAL, 0xe8842f][i % 3]), a * R, 13.8, b * R, tent); });
+        mesh(new THREE.TorusGeometry(R, .13, 5, 48).rotateX(Math.PI / 2), F(GOLD), 0, 10.75, 0, tent);
         fuse(tent);
         const canvas = new THREE.MeshBasicMaterial({map: cloth, side: THREE.DoubleSide, color: 0xffe6d0});
         mesh(new THREE.CylinderGeometry(R - 8, R, 4.6, 48, 1, true), canvas, 0, 14.2, 0);
@@ -82,13 +94,12 @@
         ringed(12, (a, b, at) => { for (let k = 0; k < 10; k++) { const t = k / 10, q = at + t * TAU / 12, f = Math.cos(Math.PI / 12) / Math.cos((t - .5) * TAU / 12) * R; bulbs[k % 2].push(Math.sin(q) * f, 9.4 - Math.sin(t * Math.PI) * 1.9, Math.cos(q) * f); } });
         const lamps = bulbs.map(l => points(l, {color: 0xffd98a, size: 1.7}));
         // the stalls around it, each with its own sign
-        const row = group(), roofs = ['#e8323c', '#14a3a8', '#e8842f', '#7a4fd0'].map(c => new THREE.MeshLambertMaterial({map: striped(['#fff0d2', c], 5), side: THREE.DoubleSide}));
+        const row = group(), LIT = ['#ff5a66', '#3fe8dc', '#ffae4a', '#c08cff'];
         ['POPCORN', 'DUCKS', 'WAFFLES', 'DONUTS', 'DARTS', 'CANDY', 'LEMONADE', 'PRIZES', 'HOT DOGS', 'RING TOSS'].forEach((t, i) => {
           const a = (i + .5) / 10 * TAU, g = group(Math.sin(a) * 53.5, -.6, Math.cos(a) * 53.5, row), c = [0xe8323c, TEAL, 0xe8842f, 0x7a4fd0][i % 4]; g.rotation.y = a + Math.PI; // the front looks at the ring
-          mesh(box(9, 2, 4.4), F(c), 0, 1, 0, g); mesh(box(9.4, .3, 5), F(CREAM), 0, 2.1, 0, g); mesh(box(9, 5.5, .3), F(0x5a2f4e), 0, 3.6, -2.1, g); mesh(box(8.6, 2.8, .1), G(0xffcf85), 0, 3.8, -1.9, g); for (const s of [1, -1]) { mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, 2.1, g); mesh(box(.3, 6, .3), F(CREAM), s * 4.3, 3.4, -2.1, g); }
-          const r = mesh(new THREE.PlaneGeometry(10, 5.6), roofs[i % 4], 0, 6.6, .3, g); r.rotation.x = UP + .32; mesh(box(10, .7, .12), F(c), 0, 5.6, 3, g);
-          for (let k = 0; k < 7; k++) mesh(i % 2 ? ball(.36, 6) : cyl(.24, .34, .8, 6), F([GOLD, 0xff7fb0, 0x7fe0ff, 0xffffff][(k + i) % 4]), -3.4 + k * 1.13, 2.6, .6 + k % 2, g);
-          board(7.4, 1.9, paint(256, 64, q => lay(q, 256, 64, '#2b1a3a', t, 44, '#ffd98a')), 0, 8.1, 2.4, g);
+          for (const k of ['stall', 'prizes', 'awning', 'sign']) put('fair', k, c, 0, 0, 0, g);
+          // neon letters
+          board(7.2, 1.8, paint(512, 128, q => { q.font = `700 88px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.strokeStyle = LIT[i % 4]; q.lineWidth = 13; q.strokeText(t, 256, 69, 470); q.fillStyle = '#fff6e0'; q.fillText(t, 256, 69, 470); }), 0, 8.1, 2.52, g, {transparent: true}).material.userData.glow = true;
         }); fuse(row);
         const far = group(); [[-78, 40, 0xe8323c, 1.4], [-82, -30, 0x14a3a8, 1.1], [80, -36, 0xe8842f, 1.3], [40, -84, 0x7a4fd0, 1.2], [-34, -86, 0xe8323c, 1]].forEach(([x, z, c, s]) => { const g = group(x, -.6, z, far); g.scale.setScalar(s); mesh(cyl(11, 11, 6, 12), F(CREAM), 0, 3, 0, g); mesh(cyl(11.3, 11.3, 1, 12), F(c), 0, 6, 0, g); for (let k = 0; k < 6; k++) { for (const [j, m] of [[0, CREAM], [.5, c]]) mesh(new THREE.CylinderGeometry(.4, 12.4, 9, 2, 1, true, (k + j) * TAU / 6, TAU / 12), F(m), 0, 10.9, 0, g); } mesh(ball(.9), G(0xfff1b0), 0, 15.8, 0, g); });
         for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 100 + i * 13 % 34; tree(Math.sin(a) * r, Math.cos(a) * r, 1.6 + i % 3 * .5, far, 0x2a4a52, 0x355c5a); } fuse(far);
