@@ -72,3 +72,5 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - The profile of a `turn()` must run up along its way, else its faces look inward.
 
 `maps/pier.py` is the Broken Pier. It takes its helpers from `fair.py` and adds `plank()` (a board with grain, with or without paint, straight or broken), `log()` (a round pole) and `cord()` (a rope). A part that is used once whole, like `pile` or `pillar`, needs no `round()`.
+
+`maps/canal.py` is Canal Works. Handy parts: `bricks()` (a brick or stone wall, with a hole if you give `skip`) and `hull()` (the outline of the ship; `HIGH.SHIP` in `cart-height.js` holds the size that carts feel, keep them the same).

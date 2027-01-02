@@ -1,7 +1,7 @@
 // Height: ramps you jump from, pits you fall into, and landing. Only rules, no drawing. Needs cart-maps.js, cart-style.js and cart-power.js. Loaded before cart-sim.js.
 // A map can have ramps: x, z, width, depth, the way up (x, z), and how high the low and the high end are;
 // and pits: x, z, width, depth, how deep, and the way out (x, z) if a ramp leads out of it;
-// and locks: gates at the foot of some ramps, see shut;
+// and spans: two bridges over the canal (a long pit along z) that open for a ship, see tilt;
 // and decks: x, z, width, depth, how high, and 1 if it is a bridge that you can drive under. A ramp leads up to the edge of a deck, straight on.
 (function (root) {
   'use strict';
@@ -19,22 +19,58 @@
   const under = (d, y) => !!d[5] && y < d[4] - CLEAR; // low enough to go under this deck
   // how high the deck is on which something at height y stands, or 0
   const deckAt = (map, x, z, y = 99) => { let h = 0; for (const d of MAPS[map].decks || []) if (d[4] > h && d[4] <= y + STEP + .05 && inside(d, x, z)) h = d[4]; return h; };
-  const rampAt = (map, x, z) => (MAPS[map].ramps || []).find(r => inside(r, x, z)), pitAt = (map, x, z) => (MAPS[map].pits || []).find(p => inside(p, x, z));
+
+  /* ---------- the bridges over the canal, and the ship ---------- */
+  // Each bridge is two leaves that turn up at the banks. Only the clock decides, so online everybody has the same. Twice a round of `every` seconds a bridge opens: the ship comes in through the first, waits in the middle,
+  // and goes out through the second, which opens while the first one comes down. So you can always cross one of them, and in between the leaves are ramps. The next ship comes from the other side
+  const UP = 1.25, SWING = 5, OPEN1 = 5, TURN = 16, SHUT2 = 27, STEEP = .95, PULL = 15, TIP = .7, CATCH = 1.2; // UP: how far a leaf turns, in radians, in SWING seconds. OPEN1, TURN, SHUT2: when in a round. STEEP: from here nobody can drive up. PULL: how hard a leaf pulls you back down. TIP: so far past the end of a leaf your wheels still hold; CATCH: a leaf this much higher still picks you up
+  const SHIP = {long: 15, wide: 5.2, high: 1, cabin: 3.8, roof: 3.1, sea: -1.3}, WAY = [[0, -88, 6], [9, -35, 6], [15, 0, 0], [20.4, 0, 0], [27, 34, 7], [38, 88, 5]]; // cabin: how much of the ship it takes, at the back. WAY: at which second of a round the ship is where, and how fast
+  const smooth = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), turnOf = (M, t) => Math.floor(t / M.spans.every) % 2 ? -1 : 1; // turnOf: which way the ship sails along z
+  // how far bridge i is open at time t, in radians. 0 is flat
+  function tilt(map, i, t) { const M = MAPS[map], u = t % M.spans.every, first = M.spans.at[i] * turnOf(M, t) < 0; return UP * (first ? smooth((u - OPEN1) / SWING) - smooth((u - TURN) / SWING) : smooth((u - TURN) / SWING) - smooth((u - SHUT2) / SWING)); }
+  // the ship: where its middle is along z, which way it sails, and how fast
+  function ship(map, t) {
+    const M = MAPS[map]; if (!M.spans) return null; const way = turnOf(M, t), u = t % M.spans.every, i = Math.max(0, WAY.findIndex(w => w[0] > u) - 1), [a, p, v] = WAY[i], [b, q, w] = WAY[i + 1], d = b - a, k = (u - a) / d, K = 1 - k;
+    return {way, z: way * (p * K * K * (1 + 2 * k) + q * k * k * (3 - 2 * k) + d * (v * k * K * K - w * k * k * K)), v: way * ((q - p) * 6 * k * K / d + v * K * (1 - 3 * k) + w * k * (3 * k - 2))};
+  }
+  const onShip = (map, x, z, t) => { const s = ship(map, t); return s && Math.abs(x) < SHIP.wide / 2 && Math.abs(z - s.z) < SHIP.long / 2 ? s : null; };
+  const aft = (s, z) => SHIP.cabin - SHIP.long / 2 - (z - s.z) * s.way; // how far inside the cabin, or below 0
+  // the leaf at a spot, as a ramp that goes up to the middle of the canal; its last value is the number of the bridge
+  function leafAt(map, x, z, t) {
+    const M = MAPS[map]; if (!M.spans) return undefined; const i = M.spans.at.findIndex(b => Math.abs(z - b) <= M.spans.wide / 2), half = M.pits[0][2] / 2; if (i < 0 || Math.abs(x) >= half) return undefined;
+    const a = tilt(map, i, t), l = half * Math.cos(a), s = x < 0 ? -1 : 1; if (half - Math.abs(x) > l + TIP) return undefined;
+    return [s * (half - l / 2), M.spans.at[i], l, M.spans.wide, -s, 0, 0, half * Math.sin(a), i];
+  }
+  // can something that is s seconds away from bridge i still drive over it?
+  const flat = (S, i, s = 0) => tilt(S.map, i, S.t + s) < .2 && tilt(S.map, i, S.t + s + 1.3) < .35;
+  // the deep water of a map as boxes, for the bots: the canal without the bridges that are down. c: who asks, a bridge far away must still be down by then
+  function gaps(S, c) {
+    const M = MAPS[S.map]; if (!M.spans) return M.pits || []; const [x, z, w, d, ...r] = M.pits[0], cut = M.spans.at.filter((b, i) => c ? flat(S, i, Math.hypot(Math.max(0, Math.abs(c.x) - w / 2), c.z - b) / 9) : tilt(S.map, i, S.t) < .4).sort((a, b) => a - b), out = []; let from = z - d / 2;
+    for (const b of cut) { out.push([x, (from + b - M.spans.wide / 2) / 2, w, b - M.spans.wide / 2 - from, ...r]); from = b + M.spans.wide / 2; } out.push([x, (from + z + d / 2) / 2, w, z + d / 2 - from, ...r]); return out;
+  }
+  const over = (S, x, X) => !!MAPS[S.map].spans && x * X < 0; // is the canal between them
+  // what a bot does about the canal: get off a leaf or the ship, or wait for a bridge. {x, z, ram} where to drive now, or null
+  function cross(S, c, X) {
+    const M = MAPS[S.map]; if (!M.spans) return null; const half = M.pits[0][2] / 2, r = leafAt(S.map, c.x, c.z, S.t), side = Math.sign(c.x) || 1;
+    if (r && !c.air) { const a = tilt(S.map, r[8], S.t), go = a < .7 && Math.abs(c.vx) > 5 ? Math.sign(c.vx) : a > .1 ? side : 0; return go ? {x: go * (half + 5), z: r[1], now: true, ram: a > .25 && go !== side && Math.abs(c.x) < half - 1.5} : null; } // fast enough: on and over, else back down
+    if (!c.air && c.y > .5 && onShip(S.map, c.x, c.z, S.t)) return {x: side * (half + 4), z: c.z, now: true, ram: true};
+    if (!over(S, c.x, X) || M.spans.at.some((b, i) => flat(S, i, Math.hypot(Math.abs(c.x) - half, c.z - b) / 9))) return null;
+    const next = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(s => M.spans.at.findIndex((_, i) => flat(S, i, s))).find(i => i >= 0) ?? 0; return {x: side * (half + 5), z: M.spans.at[next]};
+  }
+
+  const rampAt = (map, x, z, t = 0) => (MAPS[map].ramps || []).find(r => inside(r, x, z)) || leafAt(map, x, z, t), pitAt = (map, x, z) => (MAPS[map].pits || []).find(p => inside(p, x, z));
   // how high the floor is under something that is at height y. What is too high above y does not count, that is a wall
-  function ground(map, x, z, y = 99, boxes = []) {
+  // t: the time, for the bridges and the ship
+  function ground(map, x, z, y = 99, boxes = [], t = 0) {
     if (!hilly(map)) return 0;
-    const r = rampAt(map, x, z); if (r) { const h = rise(r, x, z); if (h <= y + STEP + .05) return h; }
+    const r = rampAt(map, x, z, t); if (r) { const h = rise(r, x, z); if (h <= y + (r.length > 8 ? CATCH : STEP + .05)) return h; }
+    const s = MAPS[map].spans && y > SHIP.high - STEP - .05 && onShip(map, x, z, t); if (s) return aft(s, z) > 0 && y > SHIP.roof - STEP ? SHIP.roof : SHIP.high;
     const p = pitAt(map, x, z); if (p) return -p[4]; const up = deckAt(map, x, z, y); if (up) return up;
     return y > BOX - STEP && boxes.some(b => inside(b, x, z)) ? BOX : 0;
   }
   // where something lies that you can pick up: on the floor, or floating over a deep pit so that you have to jump for it
   const rest = (map, x, z) => deep(map, x, z) ? 1.2 : ground(map, x, z);
   const deep = (map, x, z) => { const p = pitAt(map, x, z); return !!p && p[4] > DROP && !rampAt(map, x, z); };
-
-  // the lock gates: which ramps are shut at time t, and the gate of a ramp as a box: x, z, width, depth. Only the clock decides, so online everybody has the same
-  const GATE = 2.4, THICK = .8, shut = (map, t) => { const L = MAPS[map].locks; return L ? L.sets[Math.floor(t / L.every) % L.sets.length] : []; };
-  const gateOf = r => { const l = long(r) / 2 + .1; return [r[0] - r[4] * l, r[1] - r[5] * l, r[4] ? THICK : r[2], r[4] ? r[3] : THICK]; };
-  const gates = (S, y = 0) => y > GATE ? [] : shut(S.map, S.t).map(i => gateOf(MAPS[S.map].ramps[i]));
 
   // is there a bridge over this spot, or so close that it hides who drives here?
   const roofed = (map, x, y, z, more = 4.5) => (MAPS[map].decks || []).some(d => under(d, y) && Math.abs(x - d[0]) < d[2] / 2 + more && Math.abs(z - d[1]) < d[3] / 2 + more);
@@ -45,12 +81,13 @@
   function move(S, c, dt) {
     if (!hilly(S.map)) return false;
     edges(S, c);
-    const g = ground(S.map, c.x, c.z, c.y, S.walls);
+    const g = ground(S.map, c.x, c.z, c.y, S.walls, S.t);
     if (!c.air) {
       c.jumpT = Math.max(0, c.jumpT - dt);
-      if (g >= c.y - STEP) { const r = rampAt(S.map, c.x, c.z); c.y = g; c.vy = r ? (c.vx * r[4] + c.vz * r[5]) * slope(r) : 0; c.tan = r ? slope(r) : 0; return false; }
+      if (g >= c.y - STEP) { const r = rampAt(S.map, c.x, c.z, S.t); if (MAPS[S.map].spans) ride(S, c, r, dt); c.y = g; c.vy = r ? (c.vx * r[4] + c.vz * r[5]) * slope(r) : 0; c.tan = r ? slope(r) : 0; return false; }
       // no floor any more: the speed up the ramp becomes the jump
-      const k = 1 / Math.hypot(1, c.vy > 0 ? c.tan : 0); c.vx *= k; c.vz *= k; c.fly = c.vy > 0 && (c.ramT > 0 || c.vy > c.tan * SOAR); c.vy = c.fly ? Math.max(LIFT, c.vy * k) : Math.max(0, c.vy) * k; c.air = true; c.airT = 0; c.jumpT = JUMP;
+      const k = 1 / Math.hypot(1, c.vy > 0 ? c.tan : 0); c.vx *= k; c.vz *= k; c.fly = c.vy > 0 && (c.ramT > 0 || c.vy > c.tan * SOAR || !!MAPS[S.map].spans && Math.abs(c.x) < MAPS[S.map].pits[0][2] / 2 && c.vy > 3); // off a bridge that opens everybody flies
+       c.vy = c.fly ? Math.max(LIFT, c.vy * k) : Math.max(0, c.vy) * k; c.air = true; c.airT = 0; c.jumpT = JUMP;
       S.ev.push({k: 'jump', id: c.id, v: c.vy});
     }
     c.airT += dt; c.vy -= (c.fly ? LIGHT : FALL) * dt; c.y += c.vy * dt; if (c.y > g) return false;
@@ -59,6 +96,12 @@
     S.ev.push({k: 'land', id: c.id, v: -c.vy, y: g}); c.y = g; c.vy = 0; c.air = c.fly = false;
     const pts = STYLE.fly(S, c, c.airT); if (pts) S.ev.push({k: 'float', id: c.id, pts});
     return false;
+  }
+  // on a leaf you slide down to the bank, and when it is too steep you have no choice. The ship takes you along
+  function ride(S, c, r, dt) {
+    if (r && r.length > 8) { const a = tilt(S.map, r[8], S.t); c.vx -= r[4] * PULL * Math.sin(a) * Math.cos(a) * dt; if (a > STEEP && c.vx * r[4] > -10) c.vx = -r[4] * 10; return; }
+    const s = !r && c.y >= SHIP.high && onShip(S.map, c.x, c.z, S.t); if (!s) return; c.z += s.v * dt;
+    const o = aft(s, c.z) + S.rad; if (o > 0 && c.y < SHIP.roof - STEP) push(S, c, 0, s.way, o); // out of the cabin
   }
   // the side of a ramp and the wall of a pit stop a cart that is too low to get over it
   function edges(S, c) {
@@ -75,9 +118,8 @@
       if (d < 1e-4) { c.y = k[4]; c.vy = 0; c.air = c.fly = false; continue; } // somehow squeezed into it: put it on top
       push(S, c, nx / d, nz / d, S.rad - d);
     }
-    for (const q of M.locks ? shut(S.map, S.t) : []) {
-      const r = M.ramps[q], g = gateOf(r); if (c.y > GATE) continue; const px = clamp(c.x, g[0] - g[2] / 2, g[0] + g[2] / 2), pz = clamp(c.z, g[1] - g[3] / 2, g[1] + g[3] / 2), nx = c.x - px, nz = c.z - pz, d = Math.hypot(nx, nz); if (d >= S.rad) continue;
-      if (d < 1e-4) push(S, c, -r[4], -r[5], S.rad); else push(S, c, nx / d, nz / d, S.rad - d); // it closed right on the cart: out on the side of the canal
+    if (M.spans && c.y < 2) for (const [i, b] of M.spans.at.entries()) { // a bridge that stands open is a wall on the bank
+      const half = M.pits[0][2] / 2, s = Math.sign(c.x), d = Math.abs(c.x) - half; if (d < 0 || d >= S.rad || Math.abs(c.z - b) > M.spans.wide / 2 + .5 || tilt(S.map, i, S.t) < STEEP) continue; push(S, c, s, 0, S.rad - d);
     }
     if (c.y > -STEP) return;
     for (const p of M.pits || []) if (Math.abs(c.x - p[0]) < p[2] / 2 + S.rad && Math.abs(c.z - p[1]) < p[3] / 2 + S.rad) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -99,7 +141,7 @@
   const stomps = c => c.spinT <= 0 && Math.hypot(c.vx, c.vz) > FAST;
 
   /* ---------- for the bots ---------- */
-  const gap = (map, x, z, X, Z) => (MAPS[map].pits || []).find(p => { // the deep pit between two spots
+  const gap = (map, x, z, X, Z, list = MAPS[map].pits || []) => list.find(p => { // the deep pit between two spots
     if (p[4] <= DROP) return false; let a = 0, b = 1;
     for (const [s, e, m, h] of [[x, X, p[0], p[2] / 2], [z, Z, p[1], p[3] / 2]]) { const d = e - s; if (Math.abs(d) < 1e-6) { if (Math.abs(s - m) > h) return false; continue; } const u = (m - h - s) / d, v = (m + h - s) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); }
     return a < b;
@@ -109,16 +151,16 @@
   // On a map with decks: the way to X, Z at height Y. {x, z} where to drive now, or null when you can go straight, also down over an edge
   const LEAD = 2.5; // how far before a ramp a bot turns onto it
   function climb(S, c, X, Z, Y) {
-    const on = rampAt(S.map, c.x, c.z), end = (r, s, more) => [r[0] + r[4] * s * (r[2] / 2 + more), r[1] + r[5] * s * (r[3] / 2 + more)], side = r => r[4] ? c.z - r[1] : c.x - r[0];
+    const on = (MAPS[S.map].ramps || []).find(r => inside(r, c.x, c.z)), end = (r, s, more) => [r[0] + r[4] * s * (r[2] / 2 + more), r[1] + r[5] * s * (r[3] / 2 + more)], side = r => r[4] ? c.z - r[1] : c.x - r[0];
     if (on && on[7] > c.y + .05 && Y > on[7] - 1) { const [x, z] = end(on, 1, 3); return {x, z, on: true}; } if (Y - c.y < TALL - .5) return null; // on: on its way up
-    const no = shut(S.map, S.t); let best = null, bd = 1e9; for (const [i, r] of (MAPS[S.map].ramps || []).entries()) {
-      if (no.includes(i) || Math.abs(r[7] - Y) > 1 && !rampAt(S.map, X, Z)) continue; const [bx, bz] = end(r, -1, LEAD), [tx, tz] = end(r, 1, 1), d = Math.hypot(bx - c.x, bz - c.z) + long(r) + Math.hypot(X - tx, Z - tz); if (d < bd) { bd = d; best = r; }
+    let best = null, bd = 1e9; for (const r of MAPS[S.map].ramps || []) {
+      if (Math.abs(r[7] - Y) > 1 && !rampAt(S.map, X, Z)) continue; const [bx, bz] = end(r, -1, LEAD), [tx, tz] = end(r, 1, 1), d = Math.hypot(bx - c.x, bz - c.z) + long(r) + Math.hypot(X - tx, Z - tz) + (over(S, r[0], X) ? 99 : 0); if (d < bd) { bd = d; best = r; }
     }
     if (!best) return null; const wide = best[4] ? best[3] : best[2], low = (c.x - best[0]) * best[4] + (c.z - best[1]) * best[5] < -long(best) / 2;
     const [x, z] = low && Math.abs(side(best)) < wide / 2 - S.rad ? end(best, 1, 3) : end(best, -1, LEAD); return {x, z, up: best};
   }
   function way(S, c, X, Z) {
-    if (!MAPS[S.map].pits) return null;
+    if (!MAPS[S.map].pits || MAPS[S.map].spans) return null;
     const own = pitAt(S.map, c.x, c.z); if (own && own[4] <= DROP && c.y < -STEP) return {x: own[0] + own[5] * (own[2] / 2 + 3), z: own[1] + own[6] * (own[3] / 2 + 3), out: true}; // out of the low part first
     const p = gap(S.map, c.x, c.z, X, Z); if (!p) return null;
     const ax = p[2] < p[3], side = Math.sign(ax ? c.x - p[0] : c.z - p[1]) || 1; let best = null, bd = 1e9; // the gap is narrow along x, or along z
@@ -136,7 +178,7 @@
     return best;
   }
   // it slides towards a gap: time to turn away
-  const slips = (S, c) => !c.air && Math.hypot(c.vx, c.vz) > 4 && !!gap(S.map, c.x, c.z, c.x + c.vx * .45, c.z + c.vz * .45);
+  const slips = (S, c) => !c.air && Math.hypot(c.vx, c.vz) > 4 && !!gap(S.map, c.x, c.z, c.x + c.vx * .45, c.z + c.vz * .45, gaps(S));
   // A loose ramp with a cart behind it: drive up, ram, and land on that cart. Gives {x, z, ram}, or null
   function leap(S, c, T) {
     if (MAPS[S.map].decks || c.ramCd > .4 && c.ramT <= 0 || T.air) return null;
@@ -148,5 +190,5 @@
     }
     return null;
   }
-  root.CartHeight = {shut, gateOf, gates, rest, leap, slips, DROP, STEP, under, roofed, deckAt, climb, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
+  root.CartHeight = {UP, SWING, OPEN1, TURN, SHUT2, STEEP, SHIP, tilt, ship, onShip, leafAt, flat, gaps, over, cross, rest, leap, slips, DROP, STEP, under, roofed, deckAt, climb, TALL, BOX, POST, JUMP, HOP, FALL, RUN, hilly, inside, long, slope, rise, rampAt, pitAt, ground, deep, life, move, touch, stomps, gap, way};
 })(typeof window !== 'undefined' ? window : globalThis);

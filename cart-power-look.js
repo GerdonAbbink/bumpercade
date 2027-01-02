@@ -122,7 +122,7 @@
         if (q.lit) { r.t = FALLEN; r.fire.visible = false; r.vx = c.vx * .55 + k * r.s * 4; r.vz = c.vz * .55 - s * r.s * 4; r.vy = 5; burst(o.x, o.y, o.z, 0xffd166, 8, 4); }
         if (r.t <= 0) { r.j.visible = false; continue; }
         r.t -= dt; r.vy -= 22 * dt; o.x += r.vx * dt; o.y += r.vy * dt; o.z += r.vz * dt; r.j.rotation.x += 7 * dt; r.j.rotation.z += r.s * 5 * dt;
-        const low = root.CartHeight.ground(S.map, o.x, o.z, o.y) + .33; if (o.y < low && r.vy < 0) { o.y = low; r.vy *= -.45; r.vx *= .6; r.vz *= .6; } r.j.scale.setScalar(Math.max(.01, Math.min(1, r.t * 3)));
+        const low = root.CartHeight.ground(S.map, o.x, o.z, o.y, [], S.t) + .33; if (o.y < low && r.vy < 0) { o.y = low; r.vy *= -.45; r.vx *= .6; r.vz *= .6; } r.j.scale.setScalar(Math.max(.01, Math.min(1, r.t * 3)));
       }
       q.lit = on;
     }

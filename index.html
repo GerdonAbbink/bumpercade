@@ -243,6 +243,7 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./map-baked-wash.js"></script>
 <script src="./map-baked-pier.js"></script>
 <script src="./map-baked-arcade.js"></script>
+<script src="./map-baked-canal.js"></script>
 <script src="./map-scenes.js"></script>
 <script src="./map-look.js"></script>
 <script src="./map-baked-floor.js"></script>
@@ -300,7 +301,7 @@ const ringG = new THREE.Group(); scene.add(ringG);
 const ring = mesh(cyl(1, 1, 1, 72).clone(), glow(0xff3355, {...add, opacity: .2, side: THREE.DoubleSide}), 0, 1.6, 0, ringG); ring.geometry = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); ring.scale.y = 3.2;
 const ringL = mesh(new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), glow(0xff5a74), 0, .06, 0, ringG);
 
-const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c)); newCart.low(low); D.low(low);
+const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y, [], S.t) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c)); newCart.low(low); D.low(low);
 const paintAll = CartBloom(THREE, R, scene, cam), computer = matchMedia('(pointer:fine)').matches; // draws the picture. On a computer with Graphics on High also a glow around the lights; a phone stays light, because the map is drawn twice for it
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
@@ -599,7 +600,7 @@ function events() {
     if (live && DY.counts(net, lag)) { const was = DY.state(store).n; DY.saw(store, S, e); if (DY.state(store).n !== was) noteDaily(); }
     if (live) BG.saw(stat.did, e);
     const me = e.id === 0 || e.by === 0;
-    if (e.k === 'bell' || e.k === 'rain' || e.k === 'lock') { const n = Math.round(S.t / 10); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
+    if (e.k === 'bell' || e.k === 'rain' || e.k === 'swing') { const n = Math.round(S.t / 10); if (heard[e.k] === n) continue; heard[e.k] = n; } // a guest plays steps again, but hears them once
     if (e.k === 'ram') { V[e.id].sq = 1; if (e.perfect) { burst(S.carts[e.id].x, 1.1, S.carts[e.id].z, 0xd9ff00, 18, 9); if (live) { sfx.perfect(near(S.carts[e.id].x, S.carts[e.id].z)); if (!e.id) small('Perfect ram'); } } if (live) { const v = near(S.carts[e.id].x, S.carts[e.id].z); if (LK.fullSet(V[e.id].look)) BIT.ram(v); else sfx.ram(e.id, v); } }
     else if (e.k === 'spin') { FX.hit(e.x, .8 + (e.y || 0), e.z, 8, 8, .8); const v = near(e.x, e.z); if (live) { if (LK.fullSet(V[e.by].look)) BIT.hit(v); else sfx.hit(e.by, v); if (V[e.id].look.skin === 'duck') sfx.squeak(v); if (me && band) band.duck(.55); } if (live && e.by === 0) { small(e.flank === 'side' ? 'Flank' : e.flank === 'back' ? 'Back hit' : (e.chain ? 'Chain bump' : e.air ? 'Air mail' : 'Rammed') + (e.pts > 0 ? ` +${e.pts | 0}` : '')); slow = calm || net ? 0 : .16; kick(.5); } else if (live && e.id === 0) { stat.spun++; say('You’re spinning', '', '#ff6b84', .8); kick(.8); } }
     else if (e.k === 'clash') { FX.hit(e.x, .8, e.z, 10, 9, 1); FX.hit(e.x, .3, e.z, 14, 16, 0, true); if (live) { sfx.clash(near(e.x, e.z)); if (e.a === 0 || e.b === 0) { say('Clash', '', '#fff', .6); kick(.6); } } }
@@ -612,8 +613,8 @@ function events() {
     else if (e.k === 'airbump') { if (live && e.by === 0) small(`Air bump +${e.pts | 0}`); }
     else if (e.k === 'land') { const c = S.carts[e.id], v = V[e.id]; if (e.v < 2.5) continue; v.thud = Math.min(1, e.v / 10); FX.dust(c.x, c.z, 0xd8cbe8, calm ? 5 : 12, 3 + e.v * .4, e.y); if (live) { const q = near(c.x, c.z) * v.thud; tone(130, 45, .16, 'sine', .5 * q); noise(.12, 500, .35 * q); if (!e.id) kick(.35 * v.thud); } }
     else if (e.k === 'pylon') { burst(e.x, 1, e.z, D.hit(e.x, e.z), 10, 7); if (live) sfx.bell(postAt(e.x, e.z), near(e.x, e.z)); }
-    else if (e.k === 'bell') { if (live) { for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); if (MAPS[S.map].locks) say('Lock gates', 'The other ramps will open', '#ffcf3a', 1.6); else say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
-    else if (e.k === 'lock') { if (live) { noise(.5, 260, .25); tone(120, 52, .5, 'sawtooth', .16); } }
+    else if (e.k === 'bell') { if (live) { const ship = MAPS[S.map].spans; if (ship) for (const [f, d] of [[92, .9], [116, .9]]) tone(f, f * .97, d, 'sawtooth', .13); for (let i = 0; i < 4; i++) sfx.run([i % 2 ? 1 : 2], 86, 0, .3, 'triangle', .16, i * .22); if (ship) { if (S.t % ship.every > HT.OPEN1) say('Bridges turn', 'The other bridge will open', '#ffcf3a', 1.6); else say('Ship ahead', 'One bridge will open', '#ffcf3a', 1.6); } else say('Sprinklers', 'The wet floor will grow', '#7fe9ff', 1.6); } }
+    else if (e.k === 'swing') { if (live) { noise(HT.SWING, 240, .1); tone(70, 110, 1.2, 'sawtooth', .1); } }
     else if (e.k === 'rain') { if (live) { noise(4.5, 1800, .12); if (band) band.rain(MAPS[S.map].rain.last); } }
     else if (e.k === 'zap') { burst(e.x, 1.2, e.z, 0xff3355, 14, 8); if (live) sfx.zap(near(e.x, e.z)); }
     else if (e.k === 'kill') {
@@ -701,11 +702,11 @@ function wave(v, now, lean, spin, speed) {
 
 // on a ramp the cart lies on the slope, in the air the nose follows the jump; its shadow stays on the floor and shows where it lands
 function hill(c, v, h, dt) {
-  const r = c.air ? null : HT.rampAt(S.map, c.x, c.z), t = r ? HT.slope(r) : 0, s = Math.sin(h), q = Math.cos(h), m = 1 - Math.exp(-dt * (c.air ? 6 : 16)); let pitch = 0, roll = 0;
+  const r = c.air ? null : HT.rampAt(S.map, c.x, c.z, S.t), t = r ? HT.slope(r) : 0, s = Math.sin(h), q = Math.cos(h), m = 1 - Math.exp(-dt * (c.air ? 6 : 16)); let pitch = 0, roll = 0;
   if (r) { pitch = -Math.atan(t * (r[4] * s + r[5] * q)); roll = Math.atan(t * (r[4] * q - r[5] * s)); } else if (c.air && c.spinT <= 0) pitch = -C.clamp(Math.atan2(c.vy, 14) * .8, -.5, .4) * Math.cos(h - Math.atan2(c.vx, c.vz));
   v.pitch += (pitch - v.pitch) * m; v.roll += (roll - v.roll) * m; for (const o of [v.body, v.gun]) { o.rotation.x = v.pitch; o.rotation.z += v.roll; }
   v.thud = Math.max(0, v.thud - dt * 4); v.body.scale.x *= 1 + v.thud * .1; v.body.scale.z *= 1 + v.thud * .1; v.body.scale.y *= 1 - v.thud * .28;
-  const p = v.g.position, low = HT.ground(S.map, p.x, p.z, p.y), up = Math.max(0, p.y - low), g = HT.rampAt(S.map, p.x, p.z); if (!v.act) v.shade.visible = v.halo.visible = up < 6;
+  const p = v.g.position, low = HT.ground(S.map, p.x, p.z, p.y, [], S.t), up = Math.max(0, p.y - low), g = HT.rampAt(S.map, p.x, p.z, S.t); if (!v.act) v.shade.visible = v.halo.visible = up < 6;
   const z = S.rad / C.RAD; v.shade.position.y = .03 - up / z; v.halo.position.y = .04 - up / z; for (const o of [v.shade, v.halo]) o.quaternion.setFromUnitVectors(UP, N3.set(g ? -g[4] * HT.slope(g) : 0, 1, g ? -g[5] * HT.slope(g) : 0).normalize()); if (g) { v.shade.position.y += .05; v.halo.position.y += .05; }
 }
 const UP = new THREE.Vector3(0, 1, 0), N3 = new THREE.Vector3(); let lift = 0, drop = 0; // lift, drop: how far the camera went along, up and down
@@ -767,7 +768,7 @@ function frame(dt, now) {
   paintAll(computer && !low);
 }
 /* ---------- your cart on the home screen ---------- */
-const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [0, 2, .5], fair: [0, -18.1, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
+const SPOT = {stadium: [0, -9, .5], yard: [0, -4, .5], sky: [-17, -24, .5], canal: [12, -20, -.5], fair: [0, -18.1, .5], ice: [0, -7, .5], wash: [0, -11, .5], arcade: [0, 8, .5], pier: [7, -15.5, .5], toys: [-20, 33, .5], canyon: [-32, 35, .5], frost: [-8, 36, .5]}; // where it stands: x, z, and the way the camera looks at it
 let beside = null;
 // swipe the cart, at home and in the garage: it follows your finger, spins on when you let go, and slows down to its own speed
 const SWIPE = {px: .012, most: 28, calm: 1.1}, idle = () => .45; // radians per pixel, fastest spin, how quick it slows down. It is slow, so it also turns with less motion (Windows with its animations off asks for that by itself)

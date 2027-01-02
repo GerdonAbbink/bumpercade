@@ -112,18 +112,12 @@ test('every paint map is fair, and starts, items and squares are where a cart ca
 });
 
 test('you drive up every ramp without a ram, and paint the deck there', () => {
-  for (const map of YARDS) for (const r of MAPS[map].ramps) { const {S, c} = at(map, r[0] - r[4] * (r[2] / 2 + 1.5), r[1] - r[5] * (r[3] / 2 + 1.5), 0, {head: Math.atan2(r[4], r[5])}); if (H.shut(map, 0).includes(MAPS[map].ramps.indexOf(r))) S.t = MAPS[map].locks.every + 1; drive(S, r[4], r[5], 2.2); assert.equal(c.y, r[7], `${map} ${r}`); assert.ok(!c.air); const Q = G.plan(map); assert.ok(Q.y.some((y, i) => y === r[7] && S.paint[i] === c.team + 1)); }
+  for (const map of YARDS) for (const r of MAPS[map].ramps) { const {S, c} = at(map, r[0] - r[4] * (r[2] / 2 + 1.5), r[1] - r[5] * (r[3] / 2 + 1.5), 0, {head: Math.atan2(r[4], r[5])}); drive(S, r[4], r[5], 2.2); assert.equal(c.y, r[7], `${map} ${r}`); assert.ok(!c.air); const Q = G.plan(map); assert.ok(Q.y.some((y, i) => y === r[7] && S.paint[i] === c.team + 1)); }
 });
 
 test('from the floor a deck is a wall, and going over its edge is a landing, never a wreck', () => {
   const a = at('sky', 9, -14, 0, {head: 0}); drive(a.S, 0, 1, 2); assert.equal(a.c.y, 0); assert.ok(a.c.z < -7);
   const b = at('sky', 9, 0, 4, {head: 0}); drive(b.S, 0, 1, 2); assert.ok(b.c.alive); assert.equal(b.c.y, 0); assert.ok(b.c.z > 8); assert.ok(b.S.ev.some(e => e.k === 'land'));
-});
-
-test('you drive over and under a bridge, and the paint of both floors stays apart', () => {
-  const Q = G.plan('canal'), n = (S, hi) => Q.y.filter((y, i) => S.paint[i] && Math.abs(Q.x[i]) < 2 && Math.abs(Q.z[i] - 12) < 3 && (hi ? y === 3 : y === 0)).length;
-  const u = at('canal', 0, 5, 0, {head: 0}); drive(u.S, 0, 1, 1.6); assert.equal(u.c.y, 0); assert.ok(u.c.z > 15.5); assert.ok(n(u.S, false) > 5); assert.equal(n(u.S, true), 0);
-  const o = at('canal', 17, 12, 3, {head: -Math.PI / 2}); drive(o.S, -1, 0, 4); assert.equal(o.c.y, 3); assert.ok(o.c.x < -10); assert.ok(n(o.S, true) > 5); assert.equal(n(o.S, false), 0);
 });
 
 test('bots use the high floors on every map, and never stay stuck', () => {
@@ -133,16 +127,36 @@ test('bots use the high floors on every map, and never stay stuck', () => {
   }
 });
 
-test('the lock gates of Canal Works shut two ramps in turn, and never lock a bank', () => {
-  const M = MAPS.canal, {every, bell, sets} = M.locks, side = i => M.ramps[i][4];
-  assert.deepEqual(sets.flat().sort(), [0, 1, 2, 3]);
-  for (const t of [0, every + 1, every * 2 + 1]) { const no = H.shut('canal', t), open = [0, 1, 2, 3].filter(i => !no.includes(i)); assert.equal(no.length, 2); assert.deepEqual(open.map(side).sort(), [-1, 1]); } // one way up to each bank, always
-  assert.deepEqual(H.shut('canal', 1), H.shut('canal', every * 2 + 1)); assert.notDeepEqual(H.shut('canal', 1), H.shut('canal', every + 1)); assert.deepEqual(H.shut('yard', 50), []);
-  // up the middle ramp while it is open, and not while it is shut; the corner ramps the other way around
-  for (const [z, first] of [[0, true], [26.5, false]]) for (const late of [false, true]) { const {S, c} = at('canal', 0, z, 0, {head: Math.PI / 2}); S.t = late ? every + 1 : 1; drive(S, 1, 0, 3); assert.equal(c.y === 3, first !== late, `${z} ${late} ${c.y}`); }
-  // over the bridge at any time
-  for (const t of [1, every + 1]) { const {S, c} = at('canal', 17, 12, 3, {head: -Math.PI / 2}); S.t = t; drive(S, -1, 0, 4); assert.equal(c.y, 3); assert.ok(c.x < -10); }
-  // it closes on a cart: out to the canal, not stuck
-  const {S, c} = at('canal', 3.9, 0, 0, {head: 0}); S.t = every; S.ev.length = 0; C.step(S, still(S)); for (let i = 0; i < 30; i++) C.step(S, still(S)); assert.ok(c.alive); assert.ok(Math.abs(c.x - 3.9) > .4 + S.rad - .05);
-  const B = make({map: 'canal'}), heard = []; B.t = every - bell - .5; for (let i = 0; i < 300; i++) { B.ev.length = 0; C.step(B, still(B)); heard.push(...B.ev.filter(e => e.k === 'bell' || e.k === 'lock').map(e => e.k)); } assert.deepEqual(heard, ['bell', 'lock']);
+/* ---------- the bridges and the ship of Canal Works ---------- */
+const W2 = MAPS.canal.spans, EVERY = W2.every, FIRST = t => W2.at.findIndex((_, i) => H.tilt('canal', i, t) > .5), canal = (t, x, z, y = 0, o = {}) => { const q = at('canal', x, z, y, o); q.S.t = t; return q; };
+
+test('a bridge is always down or coming down, the ship fits, and it waits in the middle until the next one opens', () => {
+  for (let t = 0; t < EVERY * 2; t += .05) {
+    const a = W2.at.map((_, i) => H.tilt('canal', i, t)), s = H.ship('canal', t); assert.ok(Math.min(...a) < H.UP / 2 + .01, `${t}: ${a}`);
+    W2.at.forEach((b, i) => { if (Math.abs(s.z - b) < (H.SHIP.long + W2.wide) / 2) assert.ok(a[i] > H.UP - .02, `the ship hits bridge ${i} at ${t}`); });
+  }
+  const first = FIRST(10), next = FIRST(23); assert.ok(first >= 0 && next >= 0 && first !== next); assert.equal(FIRST(EVERY + 10), next); // the next ship comes from the other side
+  for (const t of [15, 17, 20]) assert.equal(H.ship('canal', t).z, 0);
+  for (let t = H.TURN + .2; t < H.TURN + H.SWING; t += .2) assert.ok(Math.abs(H.tilt('canal', first, t) + H.tilt('canal', next, t) - H.UP) < 1e-9, 'one goes down as much as the other goes up');
+});
+
+test('over a bridge that is down, a wall when it stands open, and the water is a wreck', () => {
+  const b = W2.at[FIRST(10)], go = (t, z, x = 10) => { const q = canal(t, x, z, 0, {head: -Math.PI / 2}); drive(q.S, -1, 0, 3); return q; };
+  const over = go(0, b); assert.ok(over.c.alive && over.c.x < -8 && over.c.y === 0); const Q = G.plan('canal'); assert.ok(Q.y.filter((y, i) => over.S.paint[i] && Math.abs(Q.x[i]) < 2 && Math.abs(Q.z[i] - b) < 3).length > 5, 'you paint a bridge');
+  const shut = go(10, b); assert.ok(shut.c.alive && shut.c.x > 6.9); const other = go(10, -b); assert.ok(other.c.x < -8);
+  const wet = go(0, 25); assert.ok(!wet.c.alive); assert.ok(wet.S.ev.some(e => e.k === 'kill' && e.how === 'fall'));
+});
+
+test('a moving bridge is a ramp: you jump the gap when you are quick, and slide back when you are not', () => {
+  const b = W2.at[FIRST(10)], up = canal(H.OPEN1 + 1.3, 12, b, 0, {head: -Math.PI / 2, vx: -11}); let top = 0, air = false; for (let i = 0; i < 200; i++) { C.step(up.S, {0: {mx: -1, mz: 0, ram: false}}); top = Math.max(top, up.c.y); air = air || up.c.air; }
+  assert.ok(up.c.alive && up.c.x < -7 && air && top > 3, `${up.c.x} ${top}`);
+  const down = canal(H.TURN + 3, 12, b, 0, {head: -Math.PI / 2, vx: -11}); drive(down.S, -1, 0, 2); assert.ok(down.c.alive && down.c.x < -7, `${down.c.x}`);
+  const lazy = canal(H.OPEN1, 2, b); for (let i = 0; i < 240; i++) C.step(lazy.S, still(lazy.S)); assert.ok(lazy.c.alive && lazy.c.x > 5.5 && lazy.c.y < .5, `${lazy.c.x} ${lazy.c.y}`);
+});
+
+test('you can ride on the ship', () => { const {S, c} = canal(10, 0, H.ship('canal', 10).z, 2, {air: true}), z = c.z; for (let i = 0; i < 120; i++) C.step(S, still(S)); assert.ok(c.alive); assert.equal(c.y, H.SHIP.high); assert.ok(Math.abs(c.z - z) > 10); });
+
+test('the horn sounds before each bridge opens, and nobody starts facing along the water', () => {
+  const B = make({map: 'canal'}), heard = []; for (let i = 0; i < EVERY * 60; i++) { B.ev.length = 0; C.step(B, still(B)); heard.push(...B.ev.filter(e => e.k === 'bell' || e.k === 'swing').map(e => e.k)); } assert.deepEqual(heard, ['bell', 'swing', 'bell', 'swing', 'swing']);
+  for (const c of make({map: 'canal', n: 10}).carts) assert.ok(Math.abs(Math.cos(c.head)) < 1e-9);
 });

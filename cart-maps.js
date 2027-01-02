@@ -80,12 +80,13 @@
       spawns: [[32, 3], [-32, -3], [31, -7], [-31, 7], [28, 12], [-28, -12], [27, -14], [-27, 14], [23, 19.5], [-23, -19.5]],
       items: [['boost', 12, 26], ['boost', -12, -26], ['charge', 12, -26], ['charge', -12, 26], ['heavy', 24, 9], ['heavy', -24, -9], ['shield', 9, 24], ['roller', 24, -9], ['roller', -24, 9], ['splash', 14, -14], ['splash', -14, 14], ['big', 0, 0]]
     },
-    canal: { // a high bank for each team, and a dry canal between them with two bridges
-      name: 'Canal Works', edge: [1, -1].flatMap(s => [[38, -30, 0], [38, -6, 0], [32, -6, 1], [32, 6, 0], [38, 6, 0], [38, 30, 0], [30, 30, 1], [20, 30, 0], [16, 30, 0], [6, 30, 1], [-6, 30, 0], [-16, 30, 0], [-20, 30, 1], [-30, 30, 0]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
-      boxes: [], posts: [[-8, 22, 1.4], [8, -22, 1.4]], bases: [[29, 0], [-29, 0]],
-      decks: [[27, 0, 22, 60, 3], [-27, 0, 22, 60, 3], [0, 12, 32, 7, 3, 1], [0, -12, 32, 7, 3, 1]], ramps: [[10, 0, 12, 7, 1, 0, 0, 3], [-10, 0, 12, 7, -1, 0, 0, 3], [10, 26.5, 12, 7, 1, 0, 0, 3], [-10, -26.5, 12, 7, -1, 0, 0, 3]], locks: {every: 30, bell: 3, sets: [[2, 3], [0, 1]]}, // gates at the foot of these ramps are shut in turn, so each bank always has one ramp open. The bridges are never shut
-      spawns: [[34, 15], [-34, -15], [34, -15], [-34, 15], [28, 8], [-28, -8], [28, -8], [-28, 8], [28.5, 0], [-28.5, 0]],
-      items: [['boost', 22, 22], ['boost', -22, -22], ['charge', 22, -22], ['charge', -22, 22], ['heavy', 0, 19], ['heavy', 0, -19], ['shield', 0, -5], ['roller', 20, -5], ['roller', -20, 5], ['splash', 11, -20], ['splash', -11, 20], ['big', 0, 12]]
+    canal: { // an island for each team, and deep water between them with two bridges that open for a ship. See spans in cart-height.js
+      name: 'Canal Works', edge: [1, -1].flatMap(s => [[38, -22, 0], [38, -5, 1], [38, 5, 0], [38, 22, 1], [29, 33, 0], [6, 33, 2], [-6, 33, 0], [-29, 33, 1]].map(([x, z, k]) => [s * x, s * z, k])), floor: 'dry', zones: [],
+      boxes: [[15, 0, 2, 9], [-15, 0, 2, 9]], posts: [[14, 23, 1.4], [-14, -23, 1.4], [14, -23, 1.4], [-14, 23, 1.4]], bases: [[17, 0], [-17, 0]],
+      pits: [[0, 0, 12, 66, 10, 0, 0]], spans: {at: [14, -14], wide: 8, every: 38, bell: 2}, // the canal, and where a bridge crosses it
+      decks: [[26, 0, 8, 24, 3], [-26, 0, 8, 24, 3]], ramps: [1, -1].flatMap(s => [[s * 26, 18, 7, 12, 0, -1, 0, 3], [s * 26, -18, 7, 12, 0, 1, 0, 3]]),
+      spawns: [[19, 14], [-19, -14], [19, -14], [-19, 14], [26, 7], [-26, -7], [26, -7], [-26, 7], [34, 0], [-34, 0]],
+      items: [['boost', 34, 16], ['boost', -34, -16], ['charge', 34, -16], ['charge', -34, 16], ['heavy', 26, 0], ['heavy', -26, 0], ['shield', 10.5, 5], ['shield', -10.5, -5], ['roller', 10, -25], ['roller', -10, 25], ['splash', 18, 25], ['splash', -18, -25], ['big', 0, 14]]
     }
   };
   const MAPS = {

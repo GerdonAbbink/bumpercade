@@ -159,7 +159,7 @@
   }
   // the ball rolls, and carts and walls push it. A guest plays this too, because it is only movement
   function roll(S, dt) {
-    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail * (c.rollT > 0 ? root.CartPower.KINDS.roller.wide : 1), c.team, c, c.y); return; }
+    if (S.mode === 'paint') { for (const c of S.carts) if (c.alive && !c.air) dab(S, c.x, c.z, PAINT.trail * (c.rollT > 0 ? root.CartPower.KINDS.roller.wide : 1), c.team, c, root.CartHeight.leafAt(S.map, c.x, c.z, S.t) ? 0 : c.y); return; }
     if (S.mode !== 'ball') return; const f = Math.exp(-GOAL.drag * dt), b = {...S.ball}, G = S.game; b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.z += b.vz * dt; S.ball = b;
     for (const c of S.carts) {
       if (!c.alive) continue; let nx = b.x - c.x, nz = b.z - c.z; const d = Math.hypot(nx, nz) || .01, o = GOAL.r + S.rad - d; if (o <= 0) continue;
@@ -220,7 +220,7 @@
     if (plans.has(map)) return plans.get(map); const M = root.CartMaps.MAPS[map], X = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[0])))), Z = Math.ceil(Math.max(...M.edge.map(q => Math.abs(q[1])))), w = X * 2, h = Z * 2, at = new Int16Array(w * h * 2).fill(-1), x = [], z = [], y = [], H = root.CartHeight;
     for (let top = 0; top < 2; top++) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const a = i - X + .5, b = j - Z + .5, r = H.rampAt(map, a, b), up = r ? H.rise(r, a, b) : H.deckAt(map, a, b); if (top ? !r && !up : r || (M.decks || []).some(d => !d[5] && H.inside(d, a, b))) continue;
-      if (root.CartMaps.near(map, a, b).d <= 0 || !up && (M.boxes.some(q => Math.abs(a - q[0]) < q[2] / 2 && Math.abs(b - q[1]) < q[3] / 2) || M.posts.some(p => Math.hypot(a - p[0], b - p[1]) < p[2])) || (M.pits || []).some(q => H.inside(q, a, b))) continue;
+      if (root.CartMaps.near(map, a, b).d <= 0 || !up && (M.boxes.some(q => Math.abs(a - q[0]) < q[2] / 2 && Math.abs(b - q[1]) < q[3] / 2) || M.posts.some(p => Math.hypot(a - p[0], b - p[1]) < p[2])) || !r && (M.pits || []).some(q => H.inside(q, a, b))) continue;
       at[(top * h + j) * w + i] = x.length; x.push(a); z.push(b); y.push(top ? up : 0);
     }
     const P = {x0: -X, z0: -Z, w, h, at, n: x.length, x, y, z}; plans.set(map, P); return P;
@@ -237,7 +237,7 @@
     if (!n) return; const pay = p => Math.min(PAINT.most, Math.floor(p / PAINT.every) * PAINT.pay), was = pay(c.pts); c.pts += n; if (!S.guess) c.style += pay(c.pts) - was;
   }
   // paint flies around v, in the color of w
-  function splat(S, w, v, r) { const y = Math.max(0, root.CartHeight.ground(S.map, v.x, v.z, v.y)); dab(S, v.x, v.z, r, w.team, w, y); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, y, r}); }
+  function splat(S, w, v, r) { const y = Math.max(0, root.CartHeight.ground(S.map, v.x, v.z, v.y, [], 0)); dab(S, v.x, v.z, r, w.team, w, y); S.ev.push({k: 'splat', id: w.id, team: w.team, x: v.x, z: v.z, y, r}); }
   // which part of the floor within r of a power-up is not of the team of c yet, from 0 to 1
   function fresh(S, c, it, r) { let n = 0, all = 0; squares(plan(S.map), it.x, it.z, root.CartHeight.rest(S.map, it.x, it.z), r, k => { all++; if (S.paint[k] !== c.team + 1) n++; }); return all ? n / all : 0; }
   // which part of the floor a team has, from 0 to 1
@@ -250,7 +250,7 @@
     const P = plan(S.map), side = S.carts.filter(o => o !== c && o.team === c.team && o.ai.spot); let best = null, bs = -1;
     for (let i = 0; i < 12; i++) {
       const k = root.CartSim.rand(S) * P.n | 0, p = {x: P.x[k], y: P.y[k], z: P.z[k]}, d = far(p, c) + Math.max(0, p.y - c.y); if (d < 5 || root.CartMaps.red(S.map, p.x, p.z).d < 3 || !root.CartSim.free(S, p.x, p.z)) continue;
-      let n = 0; squares(P, p.x, p.z, p.y, PAINT.look, q => { n += S.paint[q] === c.team + 1 ? 0 : S.paint[q] ? 1.3 : 1; }); const s = n / (d + 8) * (p.y > 1 ? 1.7 : 1) * (side.some(o => far(o.ai.spot, p) < 9) ? .4 : 1) * (sees(S, c, p) ? 1 : .6); if (s > bs) { bs = s; best = {...p, end: S.t + 1 + d / 7}; }
+      let n = 0; squares(P, p.x, p.z, p.y, PAINT.look, q => { n += S.paint[q] === c.team + 1 ? 0 : S.paint[q] ? 1.3 : 1; }); const s = n / (d + 8) * (p.y > 1 ? 1.7 : 1) * (side.some(o => far(o.ai.spot, p) < 9) ? .4 : 1) * (sees(S, c, p) ? 1 : .6) * (root.CartHeight.over(S, c.x, p.x) ? .7 : 1); if (s > bs) { bs = s; best = {...p, end: S.t + 1 + d / 7}; }
     }
     return a.spot = best;
   }
@@ -320,7 +320,7 @@
   // the shortest way to a spot, around boxes, ramps and pits, from corner to corner. Gives where to drive now
   // up: the ramp it wants to drive onto, that one is not in the way
   function around(S, c, to, up) {
-    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...H.gates(S, c.y), ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...M.pits || [], ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
+    const M = root.CartMaps.MAPS[S.map], pad = S.rad * .9, off = S.rad + .4, on = q => Math.abs(c.x - q[0]) < q[2] / 2 + .1 && Math.abs(c.z - q[1]) < q[3] / 2 + .1, H = root.CartHeight, solid = [...c.y < H.BOX ? S.walls : [], ...(M.ramps || []).filter(r => r !== up && (!M.decks || r[7] > c.y + H.STEP)), ...H.gaps(S, c), ...(M.decks || []).filter(d => d[4] > c.y + H.STEP && !H.under(d, c.y))].filter(q => !on(q)); // what it stands on now does not count
     const hits = (a, b) => solid.some(q => {
       let s = 0, e = 1; for (const [p, d, m, h] of [[a.x, b.x - a.x, q[0], q[2] / 2 + pad], [a.z, b.z - a.z, q[1], q[3] / 2 + pad]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) return false; continue; } const u = (m - h - p) / d, v = (m + h - p) / d; s = Math.max(s, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); }
       return s < e;

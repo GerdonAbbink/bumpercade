@@ -568,33 +568,68 @@ g.restore();
         const turn = [1, -1].map(s => bigWheel(s * 30, 16, s * 74, 15, all, 0xff8ac2, 0x8f7cc8));
         return {posts, fog: 0xe6ecff, light: [0xffffff, 0xd8c8e8, 1, 0xfff0dc, .55], tick(S, dt, now) { high(S, dt); for (const f of turn) f(now); fly.forEach((g, i) => { const a = now * .03 + i * 1.257; g.position.set(Math.sin(a) * 66, 20 + i * 3 + Math.sin(now * .5 + i), Math.cos(a) * 66); }); }};
       },
-      /* ---------- CANAL WORKS: an empty canal between two high banks, with old brick works around it ---------- */
+      /* ---------- CANAL WORKS: two islands in the harbor of an old town, with a canal between them, two bridges and a ship ---------- */
       canal(map) {
-        const W = span(), BRICK = 0xb5604a, STONE = 0x8a8070;
-        sky([[0, '#2a7fb8'], [.35, '#7cc0e0'], [.5, '#fdeccb'], [.56, '#c9b08c']]);
-        floor(map, g => { // the bed of the canal: wet stones, with a line where the water was
-          for (let z = -W; z < W; z += 2) for (let x = -W; x < W; x += 4) { const o = z / 2 % 2 ? 2 : 0; g.fillStyle = ['#a9b4b0', '#a0aca9', '#b2bbb5'][Math.abs(x * 3 + z * 5) % 3]; g.fillRect(x + o, z, 3.9, 1.9); }
-          g.fillStyle = '#6aa7a040'; g.fillRect(-9, -W, 18, W * 2); for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? '#ffffff22' : '#4a6a5a30'; g.fillRect((i * .618 % 1 - .5) * 32, (i * .381 % 1 - .5) * 60, .8, .2); }
-        });
-        ground(F(0x7fa05a)); walls(map, {paints: [0xe8dcc4, 0xdccdb0], foot: 0x8a5a48, top: 0x3fb8a8, post: 0x5a4a44}); ramps(map, 0x8a5a48, STONE); const high = decks(map, BRICK, STONE, 0x3fe0cc), posts = map.posts.map((p, i) => post(p, i ? 0xffb03a : 0x3fe0cc, i ? 0xc4503c : 0x2a8a80));
-        // brick works with chimneys behind both banks, trees, and water where the canal goes on
-        const town = group(); for (const s of [1, -1]) {
-          for (let i = 0; i < 5; i++) { const z = (i - 2) * 17, h = 9 + i * 7 % 5; mesh(box(13, h, 14), F(i % 2 ? 0xa8543f : BRICK), s * 56, h / 2 - .6, z, town); const r = mesh(new THREE.ConeGeometry(10.4, 5, 4), F(0x5a4a5a), s * 56, h + 1.9, z, town); r.rotation.y = Math.PI / 4; for (const q of [-4, 0, 4]) mesh(box(.3, 2.4, 2), G(0xffe9a8), s * 49.4, h * .62, z + q, town); }
-          for (const z of [-26, 9]) { mesh(cyl(1.5, 2.3, 30, 10), F(0x9a4a3a), s * 68, 14, z, town); mesh(cyl(1.8, 1.8, 1.4, 10), F(0xf2e6d2), s * 68, 28, z, town); }
-          mesh(box(32, .2, 90), F(0x3f9fb4), 0, -.3, s * 78, town); for (const q of [1, -1]) { mesh(box(3, 4, 90), F(BRICK), q * 17.5, 1, s * 78, town); for (let i = 0; i < 4; i++) tree(q * (25 + i % 2 * 5), s * (42 + i * 11), 1.3, town); }
-          const boat = group(s * 5, 0, s * 52, town); mesh(box(5, 1.8, 13), F(s > 0 ? 0x2a6ab0 : 0xb03a5a), 0, .6, 0, boat); mesh(box(3.6, 2, 5), F(0xfff3dc), 0, 2.4, s * 2, boat); mesh(box(4.2, .3, 5.6), F(0x3a3040), 0, 3.5, s * 2, boat);
-        } fuse(town);
-        // the lock gates: a striped door that comes up out of the floor, between two posts with a lamp: green is open, red is shut
-        const H = root.CartHeight, stripes = paint(256, 64, g => { g.fillStyle = '#ffcf3a'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#20243a'; for (let i = -1; i < 9; i++) { g.beginPath(); g.moveTo(i * 32, 64); g.lineTo(i * 32 + 16, 64); g.lineTo(i * 32 + 48, 0); g.lineTo(i * 32 + 32, 0); g.fill(); } }), doorM = new THREE.MeshLambertMaterial({map: stripes});
-        const locks = map.locks.sets.flat().map(i => {
-          const r = map.ramps[i], [x, z] = H.gateOf(r), g = group(x, 0, z), lamp = glow(0x4dff9a), wide = r[4] ? r[3] : r[2]; g.rotation.y = Math.atan2(r[4], r[5]);
-          for (const s of [1, -1]) { mesh(box(.5, 2.7, .7), flat(0x5a4a44), s * (wide / 2 + .1), 1.35, 0, g); mesh(ball(.36, 10), lamp, s * (wide / 2 + .1), 2.95, 0, g); }
-          return {i, lamp, up: 0, door: mesh(box(wide - .3, 2.4, .5), doorM, 0, 1.2, 0, g)};
-        });
-        locks.forEach(g => g.door.geometry.translate(0, 1.2, 0));
-        return {posts, fog: 0xdccfb4, light: [0xfff4e0, 0x8a8a74, 1, 0xffe0b0, .65], tick(S, dt) {
-          high(S, dt); const L = map.locks, no = H.shut('canal', S.t), soon = L.every - S.t % L.every < L.bell && S.t * 4 % 1 < .5; // all lamps blink while the bell rings
-          for (const g of locks) { const on = no.includes(g.i); g.up += ((on ? 1 : 0) - g.up) * Math.min(1, dt * 9); g.door.position.y = g.up * 2.35 - 2.4; g.door.visible = g.up > .02; g.lamp.color.setHex(soon ? 0xffcf3a : on ? 0xff3355 : 0x4dff9a); }
+        const W = span(), H = root.CartHeight, {at, wide} = map.spans, [, , CW, CL] = map.pits[0], X = CW / 2, SEA = H.SHIP.sea, TEAL = 0x138a86, lampY = 3.02;
+        sky([[0, '#2468b4'], [.3, '#5fa6dc'], [.44, '#bfe0ee'], [.5, '#ffe9c4'], [.56, '#c9b08c']]);
+        // round stones, in grey: the floor is painted on them
+        const cobbles = paint(512, 512, g => { g.fillStyle = '#5c5a58'; g.fillRect(0, 0, 512, 512); for (let j = 0; j < 16; j++) for (let i = -1; i < 11; i++) { const v = 128 + (i * 37 + j * 59 + 300) % 46, x = i * 51.2 + (j % 2) * 25.6, y = j * 32; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x + 25, y + 16, 24, 14.5, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(x + 22, y + 12, 17, 8, 0, 0, 7); g.fill(); } });
+        floor(map, g => {
+          g.fillStyle = '#b9a996'; g.fillRect(-W, -W, W * 2, W * 2); for (let i = 0; i < 220; i++) { g.fillStyle = i % 2 ? '#d8c8ac2a' : '#6a5a5024'; g.beginPath(); g.ellipse((i * .618 % 1 - .5) * 2 * W, (i * .381 % 1 - .5) * 2 * W, 1 + i % 4, .8 + i % 3, i, 0, 7); g.fill(); }
+          for (const s of [1, -1]) {
+            for (const b of at) { g.fillStyle = '#8f7f72'; g.fillRect(s > 0 ? X : -21, b - wide / 2, 21 - X, wide); g.fillStyle = '#fff0d2d0'; for (const q of [1, -1]) g.fillRect(s > 0 ? X : -21, b + q * (wide / 2 - .35) - .12, 21 - X, .24); for (let i = 0; i < 4; i++) g.fillRect(s * (X + 3.2 + i * 3) - .8, b - .14, 1.6, .28); } // the road to each bridge
+            g.fillStyle = '#ffb92e'; g.fillRect(s * (X + .55) - .55, -W, 1.1, W * 2); g.fillStyle = '#2a2230'; for (let z = -W; z < W; z += 1.6) { g.beginPath(); g.moveTo(s * X, z); g.lineTo(s * X, z + .8); g.lineTo(s * (X + 1.1), z + 1.5); g.lineTo(s * (X + 1.1), z + .7); g.fill(); } // mind the edge
+            g.strokeStyle = s > 0 ? '#22c8ff' : '#ff2a85'; g.lineWidth = .4; g.strokeRect(s * 34 - 3, -8, 6, 16); g.strokeRect(s * 15 - 2.2, -5.7, 4.4, 11.4);
+          }
+        }, [cobbles, 7]);
+        walls(map, {set: 'canal', paints: [TEAL, 0xe0392f]});
+        const still = group(), row = (name, x, z, turn, long, each) => { const n = Math.max(1, Math.round(long / each)), g = group(x, 0, z, still); g.rotation.y = turn; for (let i = 0; i < n; i++) put('canal', name, 0xffffff, (i + .5 - n / 2) * long / n, 0, 0, g).scale.x = long / n / each; return g; };
+        // stone all around the islands, down into the water
+        for (const s of [1, -1]) row('quay', s * X, 0, -s * Math.PI / 2, CL + 2.2, 4);
+        map.sides.forEach((s, i) => { if (s.kind === 2) return; const {g, long} = outside(map, i, 1, still), n = Math.round(long / 4); for (let k = 0; k < n; k++) put('canal', 'quay', 0xffffff, (k + .5 - n / 2) * long / n, -.02, 0, g).scale.x = long / n / 4; });
+        for (const [x, z, w, d, h] of map.decks) {
+          for (const s of [1, -1]) { row('dock', x + s * (w / 2 - .1), z, s * Math.PI / 2, d, 4); row('dock', x, z + s * (d / 2 - .1), s > 0 ? 0 : Math.PI, w, 4); mesh(box(.1, .07, d), L(0x3fe0cc), x + s * (w / 2 - .03), h, z, still); }
+          for (let i = 0; i < w / 4; i++) for (let j = 0; j < d / 4; j++) put('canal', 'planks', 0xffffff, x + (i + .5) * 4 - w / 2, h, z + (j + .5) * 4 - d / 2, still);
+        }
+        for (const r of map.ramps) put('canal', 'ramp', 0xffffff, r[0], 0, r[1], still).rotation.y = Math.atan2(r[4], r[5]);
+        for (const [x, z, w, d] of map.boxes) { const g = group(x, 0, z, still); g.rotation.y = Math.PI / 2; put('canal', 'cargo', 0xffffff, 0, 0, 0, g); for (const [a, b, c] of [[-3.6, .3, 0x2f6fc0], [-2.5, -.3, 0xff8a2a], [1.1, .2, 0x3fbf68], [3.5, -.2, 0xe0392f]]) round('canal', 'barrel', 2, c, a, 1.6, b, g); }
+        // a red line along the water, not where a bridge is
+        const cuts = [-CL / 2, ...[...at].sort((a, b) => a - b).flatMap(b => [b - wide / 2, b + wide / 2]), CL / 2]; for (const s of [1, -1]) for (let i = 0; i < cuts.length; i += 2) mesh(box(.14, .08, cuts[i + 1] - cuts[i]), L(0xff3355), s * (X + .05), .03, (cuts[i] + cuts[i + 1]) / 2, still);
+        for (const b of at) for (const s of [1, -1]) for (const q of [1, -1]) put('canal', 'signal', 0xffffff, s * (X - .75), 0, b + q * (wide / 2 + .75), still).rotation.y = Math.PI / 2;
+        // the town on the far banks, with cranes, and a tunnel at both ends of the canal for the ship
+        const far = group(), HUES = [0xe8b04a, 0x7fb08a, 0xd98a9a, 0x8fb4d8]; let hue = 0; const house = (x, z, turn) => { put('canal', 'houses', HUES[hue++ % 4], x, .2, z, far).rotation.y = turn; };
+        for (const s of [1, -1]) {
+          for (let i = -4; i <= 4; i++) house(s * 76, i * 15.4, -s * Math.PI / 2); mesh(box(40, 2, 180), F(0x8d8272), s * 91, -.8, 0, far); mesh(box(.5, .3, 180), F(0xd8ccb4), s * 71.2, .25, 0, far);
+          for (const q of [1, -1]) { for (let i = 0; i < 3; i++) house(q * (21 + i * 15.4), s * 76, s > 0 ? Math.PI : 0); mesh(box(66, 2, 30), F(0x8d8272), q * 46, -.8, s * 86, far); }
+          put('canal', 'tunnel', 0xffffff, 0, SEA - .6, s * 72.5, far).rotation.y = s > 0 ? Math.PI : 0;
+          for (const [x, z, a] of [[55, 47, 2.4], [-53, 50, -2.2]]) { mesh(cyl(6, 6.4, 3, 20), F(0x8d8272), s * x, -1.3, s * z, far); put('canal', 'crane', 0xffffff, s * x, .2, s * z, far).rotation.y = a + (s > 0 ? 0 : Math.PI); }
+        }
+        fuse(still); fuse(far);
+
+        const posts = map.posts.map(([x, z], i) => { const c = i % 2 ? 0xff8a2a : 0x22d0c0, g = round('canal', 'post', 4, c, x, 0, z); mesh(new THREE.SphereGeometry(.345, 14, 10), L(0xfff1b0), 0, 2.28, 0, g); fuse(g, true); return {g, x, z, t: 0, c}; });
+        // the bridges: two leaves each, their lamps, and a red beam over the road while it is open
+        const spans = at.map((b, i) => { const lamp = Object.assign(glow(0x4dff9a), {userData: {glow: true}}), bar = mesh(box(.14, .1, wide), L(0xff3355), 0, 0, 0), leaves = [1, -1].map(s => { const g = group(s * X, 0, b), q = put('canal', 'leaf', 0xffffff, 0, 0, 0, g); q.rotation.y = -s * Math.PI / 2; return {g, s}; }), bars = [bar, bar.clone()]; land(bars[1]); bars.forEach((o, k) => o.position.set((k ? -1 : 1) * (X + .3), .05, b));
+          const bulbs = group(); for (const s of [1, -1]) for (const q of [1, -1]) for (const e of [1, -1]) mesh(new THREE.CircleGeometry(.33, 18).rotateY(e * Math.PI / 2), lamp, s * (X - .75) + e * .1, lampY, b + q * (wide / 2 + .75), bulbs); fuse(bulbs); return {i, lamp, leaves, bars}; });
+        const boat = group(0, 0, 0); put('canal', 'ship', 0xffffff, 0, 0, 0, boat); const smoke = points(new Array(36).fill(0), {color: 0xffffff, size: 1.5, opacity: .5, blending: THREE.NormalBlending}), puff = smoke.geometry.attributes.position;
+        // the water: small waves that mirror the sky, and foam along the stones and behind the ship
+        const sea = {time: {value: 0}, ship: {value: new THREE.Vector3(99, 1, 0)}, fogC: {value: new THREE.Color(0xd3dccb)}};
+        const water = new THREE.ShaderMaterial({uniforms: sea, vertexShader: 'varying vec3 w; void main() { vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: `uniform float time; uniform vec3 ship, fogC; varying vec3 w;
+          void main() {
+            vec2 p = w.xz; float d = distance(cameraPosition, w), calm = 1. / (1. + d * .03);
+            vec2 n = .09 * vec2(cos(p.x * 1.3 + p.y * .5 + time * 1.3) + cos(p.x * 2.9 - p.y * 1.7 - time * 1.9) * .7, cos(p.y * 1.5 - p.x * .6 + time * 1.1) + cos(p.y * 3.1 + p.x * 2.1 + time * 2.1) * .7) * calm;
+            vec3 e = normalize(cameraPosition - w), r = reflect(-e, normalize(vec3(n.x, 1., n.y))); float f = .06 + .94 * pow(1. - max(0., dot(e, normalize(vec3(n.x, 1., n.y)))), 4.);
+            vec3 c = mix(vec3(.03, .30, .36), vec3(.06, .46, .48), .5 + 2.2 * (n.x + n.y)); c = mix(c, mix(vec3(1., .91, .76), vec3(.36, .64, .88), smoothstep(0., .6, r.y)), f * .8); c += vec3(1., .93, .78) * smoothstep(.985, .999, dot(r, normalize(vec3(.4, .55, -.5)))) * .8 * smoothstep(90., 30., d);
+            float wob = sin(p.y * 2.3 + time * 1.7) * .09 + sin(p.y * 5.1 - time * 2.3) * .05, foam = abs(p.y) < 35. ? smoothstep(.34, .12, ${X.toFixed(1)} - .06 - abs(p.x) + wob) * step(abs(p.x), ${X.toFixed(1)}) : 0.;
+            vec2 q = vec2(abs(p.x), (p.y - ship.x) * ship.y); float half_ = q.y > 2.5 ? 2.6 * sqrt(max(0., 1. - pow((q.y - 2.5) / 5.05, 2.))) : 2.6, side = q.x - half_; if (abs(q.y) < 7.9) foam = max(foam, smoothstep(.5, .1, side + wob));
+            float back = -7.5 - q.y; if (back > 0. && back < 20.) foam = max(foam, ship.z * (1. - back / 20.) * smoothstep(.2, .9, .5 + .5 * sin(p.x * 3. + sin(p.y * 2. + time * 3.) * 1.6) * sin(p.y * 2.6 + time * 2.)) * smoothstep(2.8, 1., q.x - back * .08));
+            gl_FragColor = vec4(mix(mix(c, vec3(.94, 1., 1.), foam * .85), fogC, smoothstep(60., 190., d)), 1.);
+          }`});
+        mesh(new THREE.PlaneGeometry(420, 420).rotateX(UP), water, 0, SEA, 0);
+        return {posts, fog: 0xd3dccb, light: [0xffffff, 0xc8b8a4, .84, 0xffe6bc, .55], tick(S, dt, now) {
+          const t = S.t || 0, v = H.ship('canal', t), u = t % map.spans.every, rings = [H.OPEN1, H.TURN].some(o => u > o - map.spans.bell && u < o), blink = t * 4 % 1 < .5; sea.time.value = now;
+          for (const b of spans) { const a = H.tilt('canal', b.i, t), soon = rings && a < .05 && H.tilt('canal', b.i, t + map.spans.bell + 1) > .05; for (const l of b.leaves) l.g.rotation.z = -l.s * a; for (const o of b.bars) o.visible = a > .25; b.lamp.color.setHex(soon ? blink ? 0xffcf3a : 0x5a4210 : a > .25 ? 0xff3355 : 0x4dff9a); }
+          const idle = Math.abs(v.v) < .5; boat.position.set(0, Math.sin(now * 1.1) * .03, v.z); boat.rotation.set(0, v.way > 0 ? 0 : Math.PI, Math.sin(now * .9) * .008); sea.ship.value.set(v.z, v.way, Math.min(1, Math.abs(v.v) / 5));
+          for (let i = 0; i < puff.count; i++) { const k = (now * .35 + i / puff.count) % 1; puff.setXYZ(i, Math.sin(i * 2.4 + k * 2) * k * 1.1, 4.5 + k * 4.5, v.z - v.way * (6.1 + k * (idle ? .6 : 4)) + Math.cos(i * 1.7) * k); } puff.needsUpdate = true;
         }};
       },
       toys(map) {
