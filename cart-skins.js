@@ -15,9 +15,9 @@
     }), 3, 3);
     const hues = tile(paint(256, 4, g => { const l = g.createLinearGradient(0, 0, 256, 0); for (let i = 0; i <= 12; i++) l.addColorStop(i / 12, `hsl(${i * 30},100%,58%)`); g.fillStyle = l; g.fillRect(0, 0, 256, 4); }), 1, 1);
     const lit = (map, k) => new THREE.MeshPhongMaterial({map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k, shininess: 60, specular: 0x555566}), metal = (color, emissive) => new THREE.MeshPhongMaterial({color, envMap: lights, reflectivity: 1, emissive, shininess: 90});
-    const mats = {chrome: metal(0xa2aac6, 0x2c3044), gold: new THREE.MeshPhongMaterial({color: 0xffb52e, envMap: lights, combine: THREE.MixOperation, reflectivity: .28, emissive: 0x7a4600, shininess: 90, specular: 0xffe9a8}), galaxy: lit(stars, .75), rainbow: lit(hues, .45)};
+    const mats = {chrome: metal(0xa2aac6, 0x2c3044), galaxy: lit(stars, .75), rainbow: lit(hues, .45)};
     // the loose cubes of a cart with this skin
-    const BITS = {gold: [0xffc23d, 0xe09a20], galaxy: [0x1a0a50, 0x7828ff, 0xff2bd6, 0x228cff], rainbow: [0xff3b3b, 0xffa53b, 0xfff03b, 0x3bff6a, 0x3be3ff, 0x6a7bff, 0xc35bff]};
+    const BITS = {galaxy: [0x1a0a50, 0x7828ff, 0xff2bd6, 0x228cff], rainbow: [0xff3b3b, 0xffa53b, 0xfff03b, 0x3bff6a, 0x3be3ff, 0x6a7bff, 0xc35bff]};
     const GLOW = .2, gloss = c => new THREE.MeshPhongMaterial({color: c, emissive: new THREE.Color(c).multiplyScalar(GLOW), envMap: lights, combine: THREE.MixOperation, reflectivity: .12, shininess: 70, specular: 0x777788}); // plain paint, polished
     return {
       mats, GLOW, gloss, tone: skin => { const l = BITS[skin]; return l ? l[Math.random() * l.length | 0] : null; },

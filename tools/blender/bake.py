@@ -149,7 +149,8 @@ def main():
         sc.cycles.samples = samples
         for low, hs in todo:
             only([*hs, low], low)
-            bpy.ops.object.bake(type=kind.split(':')[0], use_selected_to_active=True, cage_extrusion=a.cage, max_ray_distance=a.cage * 2.5, margin=4 * max(1, a.size // 1024), use_clear=False, normal_space='TANGENT')
+            cage = low.get('cage', a.cage)
+            bpy.ops.object.bake(type=kind.split(':')[0], use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=cage * 2.5, margin=4 * max(1, a.size // 1024), use_clear=False, normal_space='TANGENT')
         px = np.empty(a.size * a.size * 4, np.float32)
         img.pixels.foreach_get(px)
         print(f'{kind} {time.time() - t0:.0f} s', flush=True)

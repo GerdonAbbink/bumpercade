@@ -53,9 +53,7 @@ def build(bpy):
         return grid('w', f, 200, 200, cap=(True, True))
     # body, head, wings and the three feathers of the tail are one piece of rubber
     melt('body', [torso, grid('h', head, 120, 120, cap=(True, True))] + [feather(t) for t in (0, 1, -1)] + [wing(s) for s in S], 850, yellow, .010, 14, cut=lambda x, y, z: y < .515)
-    ring = [body(i / 48, 6.05 / 8) for i in range(49)]
-    tube('body_high.001', ring, .036, 20, 4, [orange], (False, False))  # soft edge of the hole
-    grid('body_high.002', lambda u, v: (lambda p: (p[0] * .985, p[1], (p[2] + .10) * .985 - .10))(body(u, mix(6.2 / 8, 1, v))), 96, 12, [black], cap=(False, True))
+    hole(body, orange, black)
     bits = []
     for s in S:
         x, y, z = head(s * .60 / 2 / math.pi, .615)

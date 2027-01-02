@@ -65,7 +65,7 @@
     const glowBand = band([[.105, .36], [.135, .38], [.135, .42], [.105, .44]], 1.08, 1.11);
 
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r, h, x, y, z, tilt = 0) => new THREE.CylinderGeometry(r, r, h, 10).rotateX(tilt).translate(x, y, z);
-    const tub = k => sheet((u, v) => hull(Math.PI + u * 2 * Math.PI, v, k), k === 'gold' ? 128 : 56, 14, true);
+    const tub = k => sheet((u, v) => hull(Math.PI + u * 2 * Math.PI, v, k), 56, 14, true);
     // parts that stand on the hull get the same skin as the hull beside them
     const onHull = g => { const p = g.attributes.position, t = g.attributes.uv; for (let i = 0; i < p.count; i++) t.setXY(i, (Math.atan2(p.getX(i), p.getZ(i)) / (2 * Math.PI) + 1.5) % 1, p.getY(i) / AROUND); return g; };
     const cushion = (() => { const w = .36, h = .3, r = .16, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ExtrudeGeometry(f, {depth: .06, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 5}).rotateX(-.16).translate(0, 1.42, -.68); })();
@@ -86,17 +86,7 @@
       bumper: () => ({shell: bake.shape('body', 'wheel'), piece: bake.shape('body'), skirt: bake.shape('tyre'), baked: true}), // from Blender, see cart-bake.js
       chrome: () => baked('chrome'),
       duck: () => baked('duck'),
-      gold() {
-        // the seat: a big shell, with folds from the middle to the edge
-        const fan = back => sheet((u, v) => { const a = (back ? .5 - u : u - .5) * 3.3, f = Math.cos(a * 17), r = .12 + v * (.92 + .045 * f), z = -.04 * v * f - .3 * v * v - (back ? .05 : 0) * Math.sin(Math.min(1, (1 - v) * 9) * 1.57); return [Math.sin(a) * r * .95, 1.12 + Math.cos(a) * r, -.72 + z]; }, 80, 8);
-        const curl = s => { const l = []; for (let i = 0; i <= 26; i++) { const k = i / 26, a = -2.2 + k * 7.6, r = .27 - .2 * k; l.push([s * (.5 + .1 * k), 1.24 + Math.sin(a) * r, .86 + Math.cos(a) * r]); } return pipe(l, .05, 44); }, at = [.62, 1.24, .87];
-        const gem = (r, x, y, z) => new THREE.OctahedronGeometry(r).scale(1, 1.25, .7).rotateY(Math.atan2(x, z)).translate(x, y, z);
-        return {
-          shell: join([[tub('gold')], [fan(false)], [fan(true)], ...sides(s => [[curl(s)]]), [pipe(Array.from({length: 41}, (_, i) => { const p = hull(i / 40 * 2 * Math.PI, .4, 'gold'); return [p[0], p[1] + .02, p[2]]; }), .045, 60)], [ball(.15, 0, 1.16, -.86, 1, 1, .7)]]),
-          trim: join([...inside('gold'), ...fixed]), lamps: join(sides(s => [[ball(.12, s * at[0], at[1], at[2], .8, 1, 1)]])),
-          lights: join([[glowBand], [gem(.15, 0, 1.24, 1.0)], ...[.8, 1.57, 2.35, -.8, -1.57, -2.35, Math.PI].map(a => { const p = hull(a, .2, 'gold'); return [gem(.095, p[0] * 1.02, p[1] - .06, p[2] * 1.02)]; }), ...[-1.1, -.55, 0, .55, 1.1].map(a => [ball(.055, Math.sin(a) * .98, 1.12 + Math.cos(a) * 1.05, -1.04, 1, 1, 1, 8)])]) // gems, and pearls on the shell
-        };
-      },
+      gold: () => baked('gold'),
       galaxy() {
         const spot = (a, s, r) => { const p = hull(a, s, 'galaxy'); return ball(r, p[0], p[1], p[2], 1, .55, 1, 8); }, at = hull(.5, .3, 'galaxy'), up = [0, 1.42, -.06], G = .98;
         const world = (a, r, c) => [ball(r, Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3, 1, 1, 1, 10), c];

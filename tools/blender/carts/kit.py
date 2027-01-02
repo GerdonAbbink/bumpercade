@@ -189,9 +189,10 @@ def sign(name, text, wide, high, size, at, frame, face, ink):
     box(name + '_low', (wide + .005, high + .005, .04), (x, y, z - .035))
 
 
-def melt(name, objs, tris, mat, voxel=.012, soft=10, up=None, cut=None):
+def melt(name, objs, tris, mat, voxel=.012, soft=10, up=None, cut=None, plain=None, cage=None):
     """closed shapes become one mesh with soft joins: name_high, and a light copy name_low with so many triangles.
-    up: cut the picture of the low in a top and a bottom half, seen from this side, so that the part you see is one piece without seams. cut(x, y, z): these faces may go"""
+    up: cut the picture of the low in a top and a bottom half, seen from this side, so that the part you see is one piece without seams. cut(x, y, z): these faces may go.
+    plain: the same shapes without folds and ribs. The low is made from these, and the folds come from the normal map. cage: how far outside the low the rays start, for things that stand out more"""
     import bmesh
     def done(o, kind, **set):
         m = o.modifiers.new('m', kind)
@@ -201,23 +202,81 @@ def melt(name, objs, tris, mat, voxel=.012, soft=10, up=None, cut=None):
         bpy.context.view_layer.objects.active = o
         o.select_set(True)
         bpy.ops.object.modifier_apply(modifier='m')
-    o = join(name + '_high', objs)
-    outward(name + '_high')
-    done(o, 'REMESH', mode='VOXEL', voxel_size=voxel)
-    done(o, 'SMOOTH', factor=.5, iterations=soft)
-    o.data.materials.clear()
-    o.data.materials.append(mat)
-    o.data.shade_smooth()
-    if cut:
-        b = bmesh.new()
+    def one(title, objs):
+        for q in objs:  # a shape that is inside out would cut a hole
+            b = bmesh.new()
+            b.from_mesh(q.data)
+            if b.calc_volume(signed=True) < 0:
+                bmesh.ops.reverse_faces(b, faces=b.faces)
+                b.to_mesh(q.data)
+            b.free()
+        o = join(title, objs)
+        done(o, 'REMESH', mode='VOXEL', voxel_size=voxel)
+        b = bmesh.new()  # crumbs off: only the big piece stays
         b.from_mesh(o.data)
-        bmesh.ops.delete(b, geom=[f for f in b.faces if cut(*(lambda c: (c.x, c.z, -c.y))(f.calc_center_median()))], context='FACES')
+        todo, big = set(b.faces), []
+        while todo:
+            piece, edge = [], [todo.pop()]
+            while edge:
+                f = edge.pop()
+                piece.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g in todo:
+                            todo.remove(g)
+                            edge.append(g)
+            big = sorted((big, piece), key=len)
+            bmesh.ops.delete(b, geom=big[0], context='FACES')
+            big = big[1]
         b.to_mesh(o.data)
         b.free()
-    low = bpy.data.objects.new(name + '_low', o.data.copy())
+        done(o, 'SMOOTH', factor=.5, iterations=soft)
+        o.data.materials.clear()
+        o.data.materials.append(mat)
+        o.data.shade_smooth()
+        if cut:
+            b = bmesh.new()
+            b.from_mesh(o.data)
+            bmesh.ops.delete(b, geom=[f for f in b.faces if cut(*(lambda c: (c.x, c.z, -c.y))(f.calc_center_median()))], context='FACES')
+            b.to_mesh(o.data)
+            b.free()
+        return o
+    src = one(name + '_plain', plain) if plain else None
+    o = one(name + '_high', objs)
+    low = bpy.data.objects.new(name + '_low', (src or o).data.copy())
     bpy.context.scene.collection.objects.link(low)
     done(low, 'TRIANGULATE')
     done(low, 'DECIMATE', ratio=tris / len(low.data.polygons))
+    if src:
+        bpy.data.objects.remove(src)
+    if cage:
+        low['cage'] = cage
     if up:
         low['up'] = (up[0], -up[2], up[1])
+    return o
+
+
+def hole(body, roll, dark):
+    """the hole for the driver, on a body of 8 rows where row 6 is the edge: a soft roll round it, and dark inside. As body_high.001 and .002"""
+    tube('body_high.001', [body(i / 48, 6.05 / 8) for i in range(49)], .036, 20, 4, [roll], (False, False))
+    grid('body_high.002', lambda u, v: (lambda p: (p[0] * .985, p[1], (p[2] + .10) * .985 - .10))(body(u, mix(6.2 / 8, 1, v))), 96, 12, [dark], cap=(False, True))
+
+
+def rope(name, f, n, r, twist, mats):
+    """a rope in a ring. f(u) gives the line"""
+    from mathutils import Vector
+    def g(u, v):
+        p = Vector(f(u))
+        way = (Vector(f((u + .002) % 1)) - Vector(f((u - .002) % 1))).normalized()
+        out = Vector((p.x, 0, p.z)).normalized()
+        up = way.cross(out).normalized()
+        q = v * 2 * math.pi
+        k = r * (.80 + .28 * abs(math.sin(q + u * twist * math.pi)))
+        return tuple(p + out * math.cos(q) * k + up * math.sin(q) * k)
+    return grid(name, g, n, 20, mats)
+
+
+def flat(o):
+    for p in o.data.polygons:
+        p.use_smooth = False
     return o
