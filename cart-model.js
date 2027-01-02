@@ -97,16 +97,7 @@
           orbit: join([world(0, .13, 0xffb04a), world(2.3, .09, 0x6fe0ff), world(4.1, .11, 0xff6fb5), [new THREE.TorusGeometry(.2, .018, 4, 18).rotateX(1.2).translate(0, 0, 1.3), 0xffe6b0], [new THREE.TorusGeometry(1.3, .012, 4, 56).rotateX(Math.PI / 2), 0x8f7ae0]])
         };
       },
-      teacup() {
-        const at = hull(.5, .24, 'teacup'), flower = a => { const [x, y, z] = hull(a, .22, 'teacup'), put = g => g.rotateX(.2).rotateY(Math.atan2(x, z)).translate(x, y, z); return [...Array.from({length: 5}, (_, i) => [put(ball(.062, Math.sin(i * 1.257) * .085, Math.cos(i * 1.257) * .085, 0, 1, 1, .5, 8)), PALE]), [put(ball(.05, 0, 0, .02, 1, 1, .6, 8)), 0xffd23d]]; };
-        return {
-          shell: join([[tub('teacup')], [onHull(new THREE.TorusGeometry(.27, .075, 8, 16, Math.PI).rotateZ(-Math.PI / 2).translate(1.05, .98, -.1))]]),
-          trim: join([...inside('teacup'), ...fixed, ...rings(at, .16), ...[0, 1.15, 2, 2.6, -1.15, -2, -2.6].flatMap(flower),
-            [band([[-.25, .6], [.1, .64], [.13, .68], [.09, .7], [-.25, .65]], 1.08, 1.11), PALE], [pipe(Array.from({length: 41}, (_, i) => hull(i / 40 * 2 * Math.PI, .4, 'teacup')), .05, 60), PALE], [patch(-Math.PI, Math.PI, .44, .98, .015, 44, 8, 'teacup'), 0xb8692e], // saucer, rim, tea
-            [pipe([[-.55, 1.2, .5], [-.8, 1.62, .72], [-.94, 1.92, .85]], .04, 8), STEEL], [ball(.1, -.96, 1.97, .87, .9, 1.3, .5, 10), STEEL], [new THREE.BoxGeometry(.2, .2, .2).rotateX(.4).rotateZ(.3).translate(.66, 1.32, .5), PALE]]), // spoon and a lump of sugar
-          lamps: bulbs(at, .145), lights: join([[glowBand], ...sides(s => [[ball(.085, s * .42, .98, -1.02, 1, 1, .7, 8)]])])
-        };
-      },
+      teacup: () => baked('teacup'),
       rainbow() {
         const hue = (g, u) => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, u, 0); return g; }, star = (r, x, y, z) => { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .5 : r; f[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(f, {depth: .05, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1}).rotateY(Math.atan2(x, z) * .6).translate(x, y, z); };
         const puff = (r, x, y, z) => [ball(r, x, y, z, 1, .85, 1, 10), 0xffffff], round = [], at = hull(.52, .3, 'rainbow');
