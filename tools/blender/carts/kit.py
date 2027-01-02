@@ -282,10 +282,35 @@ def flat(o):
     return o
 
 
-def dye(o, f):
-    """a color for every corner: f(x, y, z) gives red, green, blue as you see them. Its material needs m['paint'] = 1"""
+def dye(o, f, own=None):
+    """a color for every corner: f(x, y, z) gives red, green, blue as you see them. Its material needs m['paint'] = 1.
+    own(x, y, z): from 0 to 1, how much a corner takes the color of the driver. Needs m['dye'] = 2, and a light grey under it"""
     lin = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
     a = o.data.color_attributes.new('paint', 'FLOAT_COLOR', 'POINT')
     for i, v in enumerate(o.data.vertices):
         a.data[i].color = (*[lin(min(1, max(0, c))) for c in f(v.co.x, v.co.z, -v.co.y)], 1)
+    if own:
+        a = o.data.color_attributes.new('dye', 'FLOAT_COLOR', 'POINT')
+        for i, v in enumerate(o.data.vertices):
+            a.data[i].color = (0, min(1, max(0, own(v.co.x, v.co.z, -v.co.y))), 0, 1)
     return o
+
+
+shapes = {}
+
+
+def many(name, list_, mats, bevel=.05, seg=3):
+    """many boxes with soft edges in one mesh: (size, at, which material). Much faster than box() for each"""
+    pts, faces, pick = [], [], []
+    for size, at, m in list_:
+        key = (*(round(s, 3) for s in size), bevel, seg)
+        if key not in shapes:
+            o = box('tmp', size, (0, 0, 0), (), min(bevel, min(size) * .45), seg)
+            shapes[key] = [(v.co.x, v.co.z, -v.co.y) for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]
+            bpy.data.objects.remove(o)
+        p, f = shapes[key]
+        n = len(pts)
+        pts += [(x + at[0], y + at[1], z + at[2]) for x, y, z in p]
+        faces += [tuple(n + i for i in q) for q in f]
+        pick += [m] * len(f)
+    return mesh(name, pts, faces, mats, lambda i: pick[i])

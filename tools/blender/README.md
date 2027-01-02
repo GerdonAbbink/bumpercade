@@ -29,6 +29,28 @@ Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) an
 
 Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script in `index.html`. The pictures are only loaded when somebody wears the skin.
 
+## Things on the pole
+
+`carts/tops.py` holds all of them (dice, star, flag, heart, duck, skull, big wheel) in one set of small pictures:
+
+    python tools/blender/bake.py tools/blender/carts/tops.py out --size 2048 --samples 8
+    python3 tools/blender/map.py out tops 512 skin
+
+It writes `cart-baked-tops.js` (`tops/star`, `tops/die`, ...) and `lib/skin-tops-*.webp`. While trying, `ONLY=duck,skull` in front bakes just those. Which parts make one thing is in `TOY` in `cart-body.js`. Thin open shapes (the flag) must not go through `outward()`: Blender turns them inside out.
+
+## Robot, cat and pixel driver
+
+`carts/robot.py`, `carts/cat.py` and `carts/pixel.py`, each with its own pictures. They stand where the racer sits, hands on the wheel:
+
+    python tools/blender/bake.py tools/blender/carts/cat.py out --size 1536 --samples 6
+    python3 tools/blender/map.py out cat 768 skin driver
+
+`material['dye'] = 1` takes the color of the driver (2: only where `dye(..., own)` says so), `team=1` that of the cart (eyes, lamps, collar). Paint it light grey, the color comes on top. Which parts make the head, and which have the color of the suit, is in `PARTS` in `cart-drivers.js`. Things that lie on a part (eyes) must stay well inside its `cage`, or they are missing.
+
+## Things on the floor
+
+`maps/floor.py` holds what every map shares: the power-up signs (`rim`, `rimq` and a face for each kind), `coin`, `crown`, `cap`, `pearls`, `pole`, `cloth` and `ball`. Same two steps as a map, with the name `floor`. In the game `things('floor', ['rim', color], ['boost', color])` (map-look.js) makes one shape out of parts, each with its own color. A new power-up needs a `sign(...)` here with the same name as in `COL` (cart-power-look.js).
+
 ## Things on a map
 
 `maps/fair.py` holds all baked things of the Fairground. Same bake, other writer:
