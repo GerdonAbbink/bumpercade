@@ -5,7 +5,7 @@ const T = globalThis.THREE = createRequire(import.meta.url)('../lib/three.min.js
 // a canvas that takes every drawing call and draws nothing
 const pen = () => new Proxy({}, {get: (o, k) => k in o ? o[k] : k === 'measureText' ? () => ({width: 10}) : /^create.*Gradient$/.test(k) ? () => ({addColorStop() {}}) : k === 'getImageData' || k === 'createImageData' ? (...a) => ({data: new Uint8ClampedArray(a.at(-1) * a.at(-2) * 4)}) : () => {}});
 let broken = false; globalThis.window = globalThis; globalThis.document = {createElement: () => { const g = pen(); return {width: 0, height: 0, getContext: () => broken ? null : g}; }};
-for (const f of ['cart-maps', 'cart-power', 'cart-height', 'cart-baked', 'cart-bake', 'map-baked-fair', 'map-scenes', 'map-look']) await import(`../${f}.js`);
+for (const f of ['cart-maps', 'cart-power', 'cart-height', 'cart-baked', 'cart-bake', 'map-baked-fair', 'map-baked-floor', 'map-scenes', 'map-look']) await import(`../${f}.js`);
 const MAPS = globalThis.CartMaps.MAPS, ids = Object.keys(MAPS);
 // what a map adds to the scene, and how much of that you see
 const start = () => { const scene = new T.Scene(); scene.fog = new T.Fog(0, 1, 2); const D = globalThis.MapLook(T, scene), base = new Set(scene.children); return {D, maps: () => scene.children.filter(o => !base.has(o)), seen: () => scene.children.filter(o => !base.has(o) && o.visible)}; };
@@ -20,4 +20,13 @@ test('a map that breaks halfway leaves nothing behind in the next one', () => {
   broken = true; try { assert.throws(() => D.show('pier')); } finally { broken = false; }
   assert.ok(seen().length === 1 && seen()[0] === fair, 'the old map should stay');
   D.show('wash'); assert.equal(seen().length, 1); D.show('pier'); assert.equal(seen().length, 1); assert.equal(maps().length, 3);
+});
+
+test('every power-up has a sign, and the things on the floor can be built', async () => {
+  for (const f of ['cart-modes', 'cart-power-look', 'cart-race-look', 'cart-mode-look']) await import(`../${f}.js`);
+  const scene = new T.Scene(), D = globalThis.MapLook(T, scene), B = globalThis.CartBaked, L = globalThis.CartPowerLook;
+  for (const k in globalThis.CartPower.KINDS) assert.ok(B['floor/' + k], `no sign for ${k}`);
+  const [shape] = D.things('floor', ['rim', 0xffffff], ['boost', L.COL.boost]); assert.equal(shape.attributes.color.count, shape.attributes.position.count); assert.equal(shape.attributes.color.getX(0), 1); assert.ok(shape.attributes.color.getX(shape.attributes.color.count - 1) < .1);
+  const PW = L.look(T, scene, D, []), S = {map: 'fair', mode: 'last', t: 5, mid: [0, 0], zone: 99, oil: [], carts: [], items: Object.keys(globalThis.CartPower.KINDS).map((k, i) => ({k, x: i, z: 0, at: 0}))};
+  PW.floor(S, .1, 5, false); S.mode = 'race'; PW.floor(S, .1, 5, true); assert.ok(globalThis.CartModeLook.look(T, scene, D).tick);
 });
