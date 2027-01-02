@@ -1,6 +1,8 @@
 """Makes the files that the game draws out of what bake.py wrote, for the things on one map.
 
-  python3 tools/blender/map.py <folder> <name> [size of the pictures, 1024]
+  python3 tools/blender/map.py <folder> <name> [size of the pictures, 1024] [skin]
+
+With 'skin' at the end it is a set of things on a cart: cart-baked-<name>.js and lib/skin-<name>-*.webp, for bake.material(color, 'skin-<name>').
 
 Bake at twice that size: smooth edges. Needs numpy and Pillow. Writes map-baked-<name>.js (a shape for every part, in CartBaked as '<name>/<part>') and lib/map-<name>-*.webp (four pictures for all parts together). See map-kit.js for how a map uses them.
 """
@@ -10,13 +12,14 @@ from PIL import Image
 
 SRC, NAME = sys.argv[1:3]
 SIZE = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
+KIND, FILE = ('skin', 'cart') if 'skin' in sys.argv[4:] else ('map', 'map')
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 img = lambda k: np.asarray(Image.open(f'{SRC}/{NAME}-{k}.png').convert('RGBA'), float) / 255
 color, normal, mask, light = img('color'), img('normal'), img('mask'), img('light')
 
 
 def save(k, a, q):
-    path = f'{HERE}/lib/map-{NAME}-{k}.webp'
+    path = f'{HERE}/lib/{KIND}-{NAME}-{k}.webp'
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize((SIZE, SIZE), Image.LANCZOS).save(path, quality=q, method=6)
     print(k, os.path.getsize(path) // 1024, 'KB')
 
@@ -43,7 +46,7 @@ for part, (at, n) in d['parts'].items():
     x, y = (p[:, 0] * (len(normal) - 1)).astype(int), ((1 - p[:, 1]) * (len(normal) - 1)).astype(int)
     hole = (normal[y, x, :3].max(1) < .02).mean()
     print(f'  {part}: {n // 3}' + (f'   HOLES in {hole:.1%} of it' if hole > .001 else ''))
-path = f'{HERE}/map-baked-{NAME}.js'
+path = f'{HERE}/{FILE}-baked-{NAME}.js'
 with open(path, 'w') as h:
-    h.write(f"// Made by tools/blender/map.py. Do not edit by hand. The shapes of the things on the map {NAME}; their pictures are lib/map-{NAME}-*.webp.\n(() => {{ const G = typeof window !== 'undefined' ? window : globalThis, B = G.CartBaked = G.CartBaked || {{}};\n" + '\n'.join(lines) + '\n})();\n')
+    h.write(f"// Made by tools/blender/map.py. Do not edit by hand. The shapes of {NAME}; their pictures are lib/{KIND}-{NAME}-*.webp.\n(() => {{ const G = typeof window !== 'undefined' ? window : globalThis, B = G.CartBaked = G.CartBaked || {{}};\n" + '\n'.join(lines) + '\n})();\n')
 print(os.path.basename(path), os.path.getsize(path) // 1024, 'KB', total, 'triangles')

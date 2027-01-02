@@ -29,6 +29,19 @@ Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) an
 
 Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script in `index.html`. The pictures are only loaded when somebody wears the skin.
 
+## Things on the pole
+
+`carts/tops.py` holds all of them (dice, star, flag, heart, duck, skull, big wheel) in one set of small pictures:
+
+    python tools/blender/bake.py tools/blender/carts/tops.py out --size 2048 --samples 8
+    python3 tools/blender/map.py out tops 512 skin
+
+It writes `cart-baked-tops.js` (`tops/star`, `tops/die`, ...) and `lib/skin-tops-*.webp`. While trying, `ONLY=duck,skull` in front bakes just those. Which parts make one thing is in `TOY` in `cart-body.js`. Thin open shapes (the flag) must not go through `outward()`: Blender turns them inside out.
+
+## Things on the floor
+
+`maps/floor.py` holds what every map shares: the power-up signs (`rim`, `rimq` and a face for each kind), `coin`, `crown`, `cap`, `pearls`, `pole`, `cloth` and `ball`. Same two steps as a map, with the name `floor`. In the game `things('floor', ['rim', color], ['boost', color])` (map-look.js) makes one shape out of parts, each with its own color. A new power-up needs a `sign(...)` here with the same name as in `COL` (cart-power-look.js).
+
 ## Things on a map
 
 `maps/fair.py` holds all baked things of the Fairground. Same bake, other writer:

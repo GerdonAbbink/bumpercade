@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load = createRequire(import.meta.url), T = globalThis.THREE = load('../lib/three.min.js');
-for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-baked-duck', 'cart-baked-gold', 'cart-baked-teacup', 'cart-baked-galaxy', 'cart-baked-rainbow', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
+for (const f of ['cart-looks', 'cart-baked', 'cart-baked-chrome', 'cart-baked-duck', 'cart-baked-gold', 'cart-baked-teacup', 'cart-baked-galaxy', 'cart-baked-rainbow', 'cart-baked-tops', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const L = globalThis.CartLooks, scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), v = make(0x22f0ff);
@@ -21,6 +21,11 @@ test('everything for the antenna is there, on the cart and in cubes', () => {
   for (const skin of ['bumper', 'pixel']) for (const top of ids('top')) {
     v.wear({skin, top}); assert.equal(v.tip.children.filter(o => o.visible).length, top === 'ball' || top === 'dice' ? 1 : 2, top); /* with its string */ assert.ok(v.cubes().every(q => Number.isInteger(q.c)), top);
   }
+});
+test('the things on the pole are baked, light, have their four pictures, and all carts share one material', async () => {
+  const {existsSync} = await import('node:fs'), w = make(0xff3b4e), seen = new Set(); for (const pic of ['color', 'normal', 'mask', 'paint']) assert.ok(existsSync(new URL(`../lib/skin-tops-${pic}.webp`, import.meta.url)), pic);
+  for (const top of ids('top').slice(1)) for (const c of [v, w]) { c.wear({top}); let n = 0; c.tip.traverseVisible(o => { if (o.geometry) { n += o.geometry.index.count / 3; seen.add(o.material); } }); assert.ok(n > 200 && n < 1700, `${top}: ${n} triangles`); }
+  assert.equal(seen.size, 1); assert.equal([...seen][0].userData.set, 'skin-tops');
 });
 test('the cubes have the color of the cart now, also after it changed', () => {
   v.wear({skin: 'bumper'}); v.tint(0xff3b4e); const n = v.cubes().filter(q => q.c === 0xff3b4e).length; assert.ok(n > 100);
