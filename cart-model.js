@@ -1,5 +1,5 @@
 // The shapes of the carts, all but the one of cubes. They share the rubber ring, the wheel and the size, the rest is their own:
-// bumper: a solid low-poly car with a wedge hood, thick fenders and a seat cowl. chrome: a hot rod with an open motor. gold: a fair coach with a shell for a seat.
+// bumper: made in Blender, with a picture for its paint. chrome: a hot rod with an open motor. gold: a fair coach with a shell for a seat.
 // galaxy: a flying saucer under glass. rainbow: a cloud with an arch. duck: a rubber duck for the bath. teacup: a cup of tea on its saucer.
 // Each shape is made once and shared by all carts that wear it, so a cart is only seven to ten things to draw. The driver looks along z. Only drawing.
 (function (root) {
@@ -34,7 +34,7 @@
   }
 
   const CANE = {y: 3.4, r: .34, z: -.85, end: 2.96}; // the pole: its highest point, how wide the arc is, where it stands, where the arc ends
-  root.CartModel = THREE => {
+  root.CartModel = (THREE, bake) => {
     const K = new THREE.Color(), v3 = (...p) => new THREE.Vector3(...p);
     // a skin from points: f(u, v) gives a point. closed: u goes all the way round
     function sheet(f, nu, nv, closed) {
@@ -56,38 +56,6 @@
     const turn = (pts, n = 14) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n);
     // a band round the cart: pts = [out from the middle line, height]
     const band = (pts, w, l, z = 0, nu = 44) => sheet((u, v) => { const a = Math.PI + u * 2 * Math.PI, q = v * (pts.length - 1), i = Math.min(pts.length - 2, q | 0), o = mix(pts[i][0], pts[i + 1][0], q - i), y = mix(pts[i][1], pts[i + 1][1], q - i), r = reach(a, w, l) + o; return [Math.sin(a) * r, y, Math.cos(a) * r + z]; }, nu, pts.length - 1, true);
-    // a faceted skin from points and faces (3 or 4 corners). uv follows the angle and the height, so a skin sits the same as on the round hulls
-    function solid(pts, faces) {
-      const pos = [], uv = [], idx = [];
-      for (const p of pts) { pos.push(p[0], p[1], p[2]); uv.push((Math.atan2(p[0], p[2]) / (2 * Math.PI) + 1.5) % 1, p[1] / AROUND); }
-      for (const f of faces) { if (f.length === 3) idx.push(f[0], f[1], f[2]); else idx.push(f[0], f[1], f[2], f[0], f[2], f[3]); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-    }
-    function harden(g) { const o = g.index ? g.toNonIndexed() : g; o.computeVertexNormals(); return o; } // each face keeps its own normal, so the facets stay sharp
-    function volume(g) {
-      const p = g.index ? g.toNonIndexed().attributes.position : g.attributes.position; let v = 0;
-      for (let i = 0; i < p.count; i += 3) { const ax = p.getX(i), ay = p.getY(i), az = p.getZ(i), bx = p.getX(i + 1), by = p.getY(i + 1), bz = p.getZ(i + 1), cx = p.getX(i + 2), cy = p.getY(i + 2), cz = p.getZ(i + 2); v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx); }
-      return v / 6;
-    }
-    // faces wound the same way all round; flip the lot if the solid came out inside
-    function solidOut(pts, faces) { const g = solid(pts, faces); return harden(volume(g) < 0 ? solid(pts, faces.map(f => f.slice().reverse())) : g); }
-    // closed band: profile is a loop of [out from the middle line, height]. n flat sides
-    function hoop(profile, n, w, l, z = 0) {
-      const nv = profile.length, pts = [], faces = [];
-      for (let i = 0; i < n; i++) { const a = Math.PI + i / n * 2 * Math.PI, rad = reach(a, w, l); for (let j = 0; j < nv; j++) pts.push([Math.sin(a) * (rad + profile[j][0]), profile[j][1], Math.cos(a) * (rad + profile[j][0]) + z]); }
-      for (let i = 0; i < n; i++) { const i2 = (i + 1) % n; for (let j = 0; j < nv; j++) { const j2 = (j + 1) % nv; faces.push([i * nv + j, i2 * nv + j, i2 * nv + j2, i * nv + j2]); } }
-      return solidOut(pts, faces);
-    }
-    const quad = (a, b, c, d) => [a, b, c, d];
-    function named(map, faces, center = [0, 1, 0]) {
-      const names = Object.keys(map), pts = names.map(k => map[k]), ix = Object.fromEntries(names.map((k, i) => [k, i]));
-      const out = faces.map(f => {
-        const a = map[f[0]], b = map[f[1]], c = map[f[2]], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, mx = (a[0] + b[0] + c[0]) / 3 - center[0], my = (a[1] + b[1] + c[1]) / 3 - center[1], mz = (a[2] + b[2] + c[2]) / 3 - center[2];
-        return (nx * mx + ny * my + nz * mz < 0 ? f.slice().reverse() : f).map(k => ix[k]);
-      });
-      return solid(pts, out);
-    }
     // a sticker on the hull, from angle a to b and from s to t, a little above the paint
     const patch = (a, b, s, t, up = .012, nu = 4, nv = 8, k) => { const g = sheet((u, v) => hull(mix(a, b, u), mix(s, t, v), k), nu, nv), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * up, p.getY(i) + n.getY(i) * up, p.getZ(i) + n.getZ(i) * up); return g; };
     const sides = f => [1, -1].flatMap(f);
@@ -113,44 +81,7 @@
 
     /* ---------- the carts ---------- */
     const MAKE = {
-      bumper() {
-        // closed low-poly body: wedge hood, thick fenders, seat cowl. The dark pit is a second solid in the hole. Driver looks along z
-        const N = 20, pit = [0, 1.02, -.08];
-        const arch = a => { const aa = Math.atan2(Math.sin(a), Math.cos(a)); return Math.exp(-((Math.abs(aa) - .62) ** 2) / .28); };
-        const lipY = a => .70 + .36 * Math.abs(Math.sin(a)) + .30 * arch(a) + .82 * Math.max(0, -Math.cos(a)) ** 1.4; // low nose, thick sides, fenders, tall cowl
-        const ring = (y, rx, rz, z0 = 0) => Array.from({length: N}, (_, i) => { const a = i / N * 2 * Math.PI; return [Math.sin(a) * rx(a), y(a), Math.cos(a) * rz + z0]; });
-        const foot = ring(() => .50, () => .86, .94), belt = ring(() => .66, a => .98 + .05 * arch(a), 1.06);
-        const lip = ring(lipY, a => .96 + .08 * arch(a), 1.04);
-        const mouth = ring(a => 1.08 + .10 * Math.max(0, -Math.cos(a)), () => .56, .50, -.08);
-        const floor = ring(() => .74, () => .56, .50, -.08);
-        const rings = [foot, belt, lip, mouth, floor], pts = rings.flat(), faces = [];
-        const bandOf = (ia, ib, flip) => { for (let i = 0; i < N; i++) { const i2 = (i + 1) % N, q = [ia * N + i, ia * N + i2, ib * N + i2, ib * N + i]; faces.push(flip ? q.reverse() : q); } };
-        bandOf(0, 1); bandOf(1, 2); bandOf(2, 3); bandOf(3, 4); // same turn all the way, including the pit wall
-        const fan = (ringI, at, flip) => { const c = pts.length; pts.push(at); for (let i = 0; i < N; i++) { const q = [c, ringI * N + i, ringI * N + (i + 1) % N]; faces.push(flip ? q.reverse() : q); } };
-        fan(0, [0, .50, 0], true); fan(4, [0, .74, -.08]); // bottom looks down, floor of the pit looks up
-        const shell = solidOut(pts, faces);
-        // dark pit: a thick bowl, a little inside the paint, so the hole is closed and the rim does not fight the paint
-        const pull = (p, k) => { const dx = pit[0] - p[0], dz = pit[2] - p[2], h = Math.hypot(dx, dz) || 1; return [p[0] + dx / h * k, p[1], p[2] + dz / h * k]; };
-        const mOut = mouth.map(p => { const q = pull(p, .012); q[1] -= .012; return q; }), mIn = mouth.map(p => { const q = pull(p, .04); q[1] -= .022; return q; });
-        const fOut = floor.map(p => { const q = pull(p, .012); q[1] += .02; return q; }), fIn = floor.map(p => { const q = pull(p, .04); q[1] += .045; return q; });
-        const lp = [...mOut, ...fOut, ...fIn, ...mIn], lf = []; // outer lip, outer floor, inner floor, inner lip
-        const lband = (ia, ib) => { for (let i = 0; i < N; i++) { const i2 = (i + 1) % N; lf.push([ia * N + i, ia * N + i2, ib * N + i2, ib * N + i]); } };
-        lband(0, 1); lband(1, 2); lband(2, 3); lband(3, 0);
-        const lfan = (ringI, at, flip) => { const c = lp.length; lp.push(at); for (let i = 0; i < N; i++) { const q = [c, ringI * N + i, ringI * N + (i + 1) % N]; lf.push(flip ? q.reverse() : q); } };
-        lfan(1, [0, .76, -.08], true); lfan(2, [0, .785, -.08]);
-        const liner = solidOut(lp, lf);
-        const lamp = s => { const g = new THREE.BoxGeometry(.30, .12, .045); const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setX(i, p.getX(i) * .7); g.computeVertexNormals(); return g.rotateX(-.18).translate(s * .40, .84, .99); };
-        const mark = s => box(.11, .07, .13, s * .94, 1.06, -.56);
-        const skirt = hoop([[.02, .18], [.12, .24], [.15, .36], [.15, .48], [.10, .58], [.02, .66], [-.08, .62], [-.1, .42], [-.06, .24]], 14, 1.08, 1.11);
-        const stripe = hoop([[.148, .37], [.172, .39], [.172, .47], [.148, .49]], 14, 1.08, 1.11);
-        return {
-          shell: join([[shell]]),
-          skirt,
-          trim: join([[liner, DARK], [box(.52, .12, .40, 0, .86, -.16), SUIT], ...fixed, ...sides(s => [[mark(s), 0xffb020]])]),
-          lamps: join(sides(s => [[lamp(s)]])),
-          lights: join([[stripe]])
-        };
-      },
+      bumper: () => ({shell: bake.shape('body', 'wheel'), piece: bake.shape('body'), skirt: bake.shape('tyre'), baked: true}), // from Blender, see cart-bake.js
       chrome() {
         const at = [.76, 1.16, .74], wing = new THREE.Shape(); wing.moveTo(-.2, -.02); wing.quadraticCurveTo(-.05, .07, .2, .1); wing.quadraticCurveTo(0, .02, -.2, -.02);
         return {

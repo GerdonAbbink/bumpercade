@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load = createRequire(import.meta.url), T = globalThis.THREE = load('../lib/three.min.js');
-for (const f of ['cart-looks', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
+for (const f of ['cart-looks', 'cart-baked', 'cart-bake', 'cart-model', 'cart-drivers', 'cart-skins', 'cart-sparks', 'cart-body', 'cart-fx']) await import(`../${f}.js`);
 const mat = (c, o = {}) => new T.MeshBasicMaterial({color: c, ...o}), mesh = (g, m, x, y, z, p) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 const D = {flat: mat, glow: mat, add: {}, mesh, box: (a, b, c) => new T.BoxGeometry(a, b, c), paint: () => new T.Texture(), disc: null};
 const L = globalThis.CartLooks, scene = new T.Scene(), make = globalThis.CartBody.maker(T, scene, D), v = make(0x22f0ff);
@@ -26,37 +26,16 @@ test('the cubes have the color of the cart now, also after it changed', () => {
   v.wear({skin: 'bumper'}); v.tint(0xff3b4e); const n = v.cubes().filter(q => q.c === 0xff3b4e).length; assert.ok(n > 100);
   v.tint(0x22f0ff); assert.equal(v.cubes().filter(q => q.c === 0xff3b4e).length, 0);
 });
-test('the default bumper cart is a closed solid, and the racer is the smooth one', () => {
-  const kit = globalThis.CartModel(T), b = kit.of('bumper');
-  const weld = (g, pick = () => true) => {
-    const p = g.attributes.position, id = new Map(), key = (x, y, z) => `${Math.round(x * 1000)},${Math.round(y * 1000)},${Math.round(z * 1000)}`, dir = new Map();
-    const vid = i => { const k = key(p.getX(i), p.getY(i), p.getZ(i)); if (!id.has(k)) id.set(k, id.size); return id.get(k); };
-    let vol = 0, flat = 0, bad = 0, tris = 0;
-    for (let i = 0; i < p.count; i += 3) {
-      if (!pick(i)) continue; tris++;
-      const t = [vid(i), vid(i + 1), vid(i + 2)], ax = p.getX(i), ay = p.getY(i), az = p.getZ(i), bx = p.getX(i + 1), by = p.getY(i + 1), bz = p.getZ(i + 1), cx = p.getX(i + 2), cy = p.getY(i + 2), cz = p.getZ(i + 2);
-      vol += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
-      const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az;
-      if (Math.hypot(aby * acz - abz * acy, abz * acx - abx * acz, abx * acy - aby * acx) < 1e-8) flat++;
-      for (let k = 0; k < 3; k++) { const a = t[k], c = t[(k + 1) % 3], ek = a < c ? a + ',' + c : c + ',' + a, s = a < c ? 1 : -1; if (!dir.has(ek)) dir.set(ek, s); else if (dir.get(ek) === s) bad++; else dir.set(ek, 0); }
-    }
-    let open = 0; for (const n of dir.values()) if (n !== 0) open++;
-    return {bad, open, vol: vol / 6, flat, tris};
-  };
-  for (const name of ['shell', 'skirt', 'lamps', 'lights']) {
-    const w = weld(b[name]); assert.equal(w.bad, 0, `${name} wound ${w.bad}`); assert.equal(w.open, 0, `${name} open ${w.open}`); assert.equal(w.flat, 0, name); assert.ok(w.vol > .002, `${name} volume ${w.vol}`);
-  }
-  const pit = weld(b.trim, i => { const p = b.trim.attributes.position; return b.trim.attributes.color.getX(i) < .15 && p.getY(i) < 1.2 && Math.hypot(p.getX(i), p.getZ(i) + .08) < .62; });
-  assert.equal(pit.bad, 0, `pit wound ${pit.bad}`); assert.equal(pit.open, 0, `pit open ${pit.open}`); assert.ok(pit.vol > .01, `pit volume ${pit.vol}`);
-  const p = b.shell.attributes.position, n = b.shell.attributes.normal; let maxR = 0, maxY = 0, lo = 0, side = 0, top = 0, topN = 0;
-  for (let i = 0; i < p.count; i++) { maxR = Math.max(maxR, Math.hypot(p.getX(i), p.getZ(i))); maxY = Math.max(maxY, p.getY(i)); if (p.getY(i) < p.getY(lo)) lo = i; if (p.getX(i) > p.getX(side)) side = i; }
-  for (let i = 0; i < p.count; i += 3) { const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, r = Math.hypot((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + .08); if (y > 1 && r > .62 && r < .95) { top++; topN += (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3; } }
-  assert.ok(maxR < 1.25, `bumper radius ${maxR}`); assert.ok(maxY > 1.45, `cowl ${maxY}`);
-  assert.ok(topN / top > .4, `top normal ${topN / top}`); assert.ok(n.getY(lo) < -.35, `bottom normal ${n.getY(lo)}`); assert.ok(n.getX(side) > .35, `side normal ${n.getX(side)}`);
-  const sp = b.skirt.attributes.position, ang = new Set(); for (let i = 0; i < sp.count; i++) ang.add(Math.round(Math.atan2(sp.getX(i), sp.getZ(i)) * 14));
-  assert.ok(ang.size >= 12 && ang.size <= 16, `skirt sides ${ang.size}`);
-  const racer = globalThis.CartDrivers(T, kit.tools, [], .2)('racer'), rt = racer.all.attributes.position.count / 3;
-  assert.ok(rt > 400, `racer tris ${rt}`);
+test('the Bumper cart from Blender is light, fits the cart that bumps, and its paint is where the color goes', () => {
+  const bake = globalThis.CartBake(T), all = bake.shape('body', 'wheel', 'tyre', 'torso', 'head'), a = all.attributes, n = all.index.count / 3; assert.ok(n > 900 && n < 1400, `triangles ${n}`); assert.equal(all.userData.dots.length, n);
+  for (const k of ['normal', 'tangent', 'uv', 'who']) assert.equal(a[k].count, a.position.count, k); for (const i of all.index.array) assert.ok(i < a.position.count);
+  let wide = 0, top = 0, low = 9, off = 0; for (let i = 0; i < a.position.count; i++) { const y = a.position.getY(i); wide = Math.max(wide, Math.hypot(a.position.getX(i), a.position.getZ(i))); top = Math.max(top, y); low = Math.min(low, y); off = Math.max(off, Math.abs(Math.hypot(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)) - 1)); }
+  assert.ok(wide > 1.25 && wide < 1.45, `half as wide as ${wide}`); assert.ok(low > 0 && low < .2 && top < 2.37, `${low} to ${top}`); assert.ok(off < .03); // top: it has to fit under the glass of Galaxy
+  const s = bake.split(bake.shape('body')); assert.ok(s.paint.length > 9 * 50 && s.own.length > 9 * 50); assert.equal(s.own.length, s.col.length); assert.equal(bake.split(bake.shape('tyre')).paint.length, 0);
+});
+test('a shade colors the racer, and every cart has its own paint', () => {
+  const w = make(0xff3b4e), u = o => o.gun.children[0].material.userData.u; v.wear({skin: 'bumper'}); v.tint(0x22f0ff); assert.notEqual(u(w), u(v)); assert.ok(u(w).uTint.value.r > .9 && u(v).uTint.value.r < .1);
+  w.wear({shade: 'mint'}); assert.equal(u(w).uOwn.value.x, 1); w.wear({}); assert.equal(u(w).uOwn.value.x, 0); assert.equal(w.paint(), w.headM()); w.wear({skin: 'gold'}); assert.notEqual(w.paint(), w.headM());
 });
 test('pixel build: the real cart shows before the cubes are gone, and is whole when the wait is over', () => {
   const fx = globalThis.CartFx(T, scene, D, {calm: () => false, low: () => false}); v.wear({skin: 'chrome', spawn: 'pixel'}); fx.spawn(v); assert.equal(v.all.visible, false);

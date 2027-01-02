@@ -219,6 +219,8 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-looks.js"></script>
 <script src="./cart-account.js"></script>
 <script src="./cart-skins.js"></script>
+<script src="./cart-baked.js"></script>
+<script src="./cart-bake.js"></script>
 <script src="./cart-model.js"></script>
 <script src="./cart-drivers.js"></script>
 <script src="./cart-sparks.js"></script>
@@ -279,7 +281,7 @@ const ringG = new THREE.Group(); scene.add(ringG);
 const ring = mesh(cyl(1, 1, 1, 72).clone(), glow(0xff3355, {...add, opacity: .2, side: THREE.DoubleSide}), 0, 1.6, 0, ringG); ring.geometry = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); ring.scale.y = 3.2;
 const ringL = mesh(new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), glow(0xff5a74), 0, .06, 0, ringG);
 
-const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c));
+const FX = CartFx(THREE, scene, D, {calm: () => calm, low: () => low, floor: (x, z, y) => { const f = S ? HT.ground(S.map, x, z, y) : 0; return y < f - 1 ? -99 : f; }}), burst = FX.burst, newCart = CartBody.maker(THREE, scene, D), V = COL.map(c => newCart(c)); newCart.low(low);
 // looks: what the others wear, by cart, as you see them. Bots wear nothing special
 let looks = [];
 const tvOn = () => !!(window.online && window.online.tv);
@@ -531,7 +533,7 @@ $('pickBack').onclick = () => go('home');
 /* ---------- settings ---------- */
 const OPTS = { // name, choices, what is on now, what a choice does
   mute: ['Sound', ['On', 'Off'], () => +mute, i => { if (i !== +mute) $('snd').onclick(); }],
-  low: ['Graphics', ['High', 'Low'], () => +low, i => { store.low = low = !!i; sharp(); size(); }],
+  low: ['Graphics', ['High', 'Low'], () => +low, i => { store.low = low = !!i; sharp(); size(); newCart.low(low); }],
   lefty: ['Ram button', ['Right', 'Left'], () => +lefty, i => { store.lefty = lefty = !!i; body(); }],
   calm: ['Motion', ['Full', 'Less'], () => +calm, i => { store.calm = calm = !!i; body(); }]
 };

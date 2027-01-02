@@ -1,4 +1,4 @@
-// Who sits in the cart: a racer, a robot, a cat, or the one made of cubes. Each fits in every cart, also in the pixel cart. Only drawing.
+// Who sits in the cart: a robot, a cat, or the one made of cubes. The racer comes from Blender, see cart-bake.js. Each fits in every cart, also in the pixel cart. Only drawing.
 (function (root) {
   'use strict';
   const DARK = 0x1a1030, SUIT = 0x3b2a66, PALE = 0xf4f0ff, STEEL = 0xa9b2d6, PINK = 0xff8fb0;
@@ -14,20 +14,11 @@
   // tools: see cart-model.js. cubes: the cubes of the pixel driver, S: how big they are
   root.CartDrivers = (THREE, {join, ball, pipe, turn, sides}, cubes, S) => {
     const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r, h, x, y, z) => new THREE.CylinderGeometry(r, r, h, 10).translate(x, y, z), across = (r, h, x, y, z) => new THREE.CylinderGeometry(r, r, h, 12).rotateZ(Math.PI / 2).translate(x, y, z);
-    const shield = (r, a, h, y) => new THREE.SphereGeometry(r, 14, 6, Math.PI / 2 - a, a * 2, y, h); // a piece of a ball, looking along z
     const chest = c => [turn([[0, .8], [.3, .82], [.34, 1.2], [.34, 1.46], [.27, 1.6], [.12, 1.68], [0, 1.7]]).scale(1, 1, .8).translate(0, 0, -.2), c];
     const arms = (sleeve, hand) => sides(s => [[pipe([[s * .29, 1.53, -.2], [s * .43, 1.36, .06], [s * .21, 1.44, .34]], .085), sleeve], [ball(.1, s * .2, 1.46, .36, 1, 1, 1, 8), hand]]);
 
     // body and head: [shape, color] pairs. lit: the part in the color of the cart
     const MAKE = {
-      racer(t) {
-        const R = .42, at = [0, 1.95, 0];
-        return {
-          body: [chest(t.suit), ...arms(t.suit, PALE)],
-          head: [[ball(R, ...at, 1, 1, 1.05, 18), t.coat], [shield(R + .015, 1.2, 1.0, 1.1).scale(1, 1, 1.05).translate(...at), DARK], [new THREE.TorusGeometry(R * .84, .045, 6, 20).rotateX(Math.PI / 2).translate(0, 1.72, 0), STEEL], ...sides(s => [[across(.11, .06, s * .41, 1.95, 0), STEEL]])],
-          lit: [[shield(R + .03, 1.08, .56, 1.28).scale(1, 1, 1.05).translate(...at)], [new THREE.TorusGeometry(R, .032, 5, 14, 2.1).rotateY(-Math.PI / 2).rotateX(-1.95).translate(...at)]] // the glass, and a stripe over the top
-        };
-      },
       robot(t) {
         const f = new THREE.Shape(), w = .33, h = .23, r = .1; f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
         const skull = new THREE.ExtrudeGeometry(f, {depth: .46, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 4}).translate(0, 1.95, -.25);
@@ -55,7 +46,7 @@
     const made = {}; // built when somebody first wears it, shared by all carts
     // all: the whole driver, head: only that, for when the cart falls apart
     return (id, shade) => {
-      if (!OWN[id]) id = 'racer'; const k = id + ':' + shade; if (made[k]) return made[k];
+      if (!MAKE[id]) id = 'robot'; const k = id + ':' + shade; if (made[k]) return made[k];
       const m = MAKE[id](tones(id, shade)); return made[k] = {all: join([...m.body, ...m.head]), head: join(m.head), lit: join(m.lit)};
     };
   };
