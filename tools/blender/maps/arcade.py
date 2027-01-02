@@ -47,6 +47,11 @@ def side(name, prof):
     return mesh(name + '_low', pts, faces)
 
 
+def lamps(n, step, y, out, m, r=.065):
+    """round lamps that sit in the four sides of a square thing (G: lamps are round, and never loose in front of it)"""
+    return [dome(r, (sx * out + (k * step if sz else 0), y, sz * out + (k * step if sx else 0)), (sx, 0, sz), [m], .5, 20) for sx, sz in ((0, 1), (0, -1), (1, 0), (-1, 0)) for k in [i - (n - 1) / 2 for i in range(n)]]
+
+
 def solid(name, boxes, skip=()):
     """the light shape out of plain boxes: (size, at). skip: numbers of sides that nobody sees, 0 back 1 front 2 bottom 3 top 4 left 5 right"""
     pts, faces = [], []
@@ -125,7 +130,7 @@ def build(bpy_):
     parts += [box('b', (.30, 1.44, .30), (a * 1.79, 1.02, b * 1.79), [chrome], .07, 4) for a in (1, -1) for b in (1, -1)]
     parts += [box('b', (4.16, .30, 4.16), (0, 1.93, 0), [gold], .08, 5), box('b', (3.62, .06, 3.62), (0, 2.08, 0), [deep], .02), box('b', (3.42, .10, 3.42), (0, 2.09, 0), [gold], .04, 4)]
     top = [((.36, .08, .36), (x * .4, 2.13, z * .4), 0 if abs(x) + abs(z) < 3 else 1) for x in range(-3, 4) for z in range(-3, 4) if abs(x) + abs(z) < 5]
-    parts += [many('t', top, [white, deep], .05, 4), many('t', spin([((.10, .10, .05), ((i - 5.5) * .32, 1.93, 2.085), 0) for i in range(12)]), [lamp], .03, 3)]
+    parts += [many('t', top, [white, deep], .05, 4)] + lamps(12, .32, 1.93, 2.07, lamp)
     highs('mid', parts)
     side('mid', [(1.99, 0), (2.0, .34), (1.93, .38), (1.93, 1.74), (2.08, 1.80), (2.09, 2.05), (2.03, 2.10), (1.70, 2.14), (0, 2.16)])
     place('mid', hard=1, cage=.10, dense=1.35)
@@ -151,7 +156,7 @@ def build(bpy_):
     parts = [box('b', (2, .60, 1.12), (0, .0, 0), [navy], .04), box('b', (2, 1.1, .92), (0, .72, 0), [joint], 0)]
     for s in (1, -1):
         parts += [many('b', bricks(s * .45, .36, 2, 0), [paint], .05, 4), box('b', (2, .06, .06), (0, .325, s * .53), [chrome], .02)]
-        parts += [many('b', [((.11, .11, .04), (x, .14, s * .56), 0) for x in (-.75, -.25, .25, .75)], [cyan], .015), turn('t', [(.10, -1), (.10, 1)], 24, (0, 1.24, s * .46), (1, 0, 0), [chrome], soft=2)]
+        parts += [*[dome(.065, (x, .14, s * .55), (0, 0, s), [cyan], .5, 20) for x in (-.75, -.25, .25, .75)], turn('t', [(.10, -1), (.10, 1)], 24, (0, 1.24, s * .46), (1, 0, 0), [chrome], soft=2)]
     highs('wall', parts + [box('b', (2, .16, .94), (0, 1.25, 0), [navy], .04)] + [box('b', (.16, .10, .34), (x, 1.36, 0), [chrome], .03) for x in (-.5, .5)])
     long('wall', [(.56, -.3), (.56, .30), (.53, .36), (.53, 1.12), (.56, 1.20), (.55, 1.30), (.44, 1.34), (0, 1.35)], 2)
     place('wall', hard=1, cage=.07)
@@ -181,7 +186,7 @@ def build(bpy_):
     place('pillar', hard=1, cage=.08)
     parts = [box('b', (1.44, 1.0, 1.44), (0, -.12, 0), [navy], .05), box('b', (1.30, .10, 1.30), (0, .43, 0), [chrome], .04), box('b', (1.0, 2.0, 1.0), (0, 1.4, 0), [ink], 0)]
     parts += [many('b', spin([((.355, .355, .1), ((i - 1) * .37, .67 + j * .37, .51), (i + j) % 2) for i in range(3) for j in range(5)]), [red, white], .05, 4), box('b', (1.38, .26, 1.38), (0, 2.56, 0), [gold], .07, 4)]
-    parts += [many('b', spin([((.11, .11, .05), ((i - 1.5) * .28, 2.56, .695), 0) for i in range(4)]), [lamp], .03, 3), box('b', (.94, .16, .94), (0, 2.76, 0), [chrome], .05, 4), turn('t', [(.50, 2.80), (.50, 2.92), (.44, 2.98), (.36, 3.0), (0, 3.0)], 48, (0, 0, 0), (0, 1, 0), [navy], soft=3)]
+    parts += lamps(4, .28, 2.56, .68, lamp) + [box('b', (.94, .16, .94), (0, 2.76, 0), [chrome], .05, 4), turn('t', [(.50, 2.80), (.50, 2.92), (.44, 2.98), (.36, 3.0), (0, 3.0)], 48, (0, 0, 0), (0, 1, 0), [navy], soft=3)]
     highs('end', parts)
     side('end', [(.72, -.6), (.72, .36), (.58, .48), (.57, 2.40), (.70, 2.46), (.70, 2.66), (.50, 2.74), (.47, 2.98), (0, 3.0)])
     place('end', hard=1, cage=.10)
@@ -251,7 +256,7 @@ def build(bpy_):
     fair.spot[0] += 26
     parts = [box('b', (33.6, 6.6, 1), (0, 0, -.7), [navy], .2, 4), box('b', (32.4, 5.4, .2), (0, 0, -.16), [ink], .04)]
     parts += [box('b', (33.4, .34, .5), (0, s * 2.95, -.20), [chrome], .14, 4) for s in (1, -1)] + [box('b', (.34, 6.2, .5), (s * 16.5, 0, -.20), [chrome], .14, 4) for s in (1, -1)]
-    parts += [many('b', [((.5, .5, .4), ((i - 15.5) * 1.04, 3.55, -.7), i % 2) for i in range(32)], [pink, cyan], .1, 3)]
+    parts += [box('b', (32.9, .5, .36), (0, 3.55, -.7), [navy], .08)] + [dome(.2, ((i - 15.5) * 1.0, 3.55, -.70 + s * .17), (0, 0, s), [cyan if i % 2 else pink], .4, 16) for i in range(32) for s in (1, -1)]
     for x in (12, -12):
         parts += [box('b', (1.5, 14, 1.5), (x, -8.5, -.8), [navy], .12)] + [box('b', (1.7, .4, 1.7), (x, -4.2 - i * 2, -.8), [chrome], .1, 3) for i in range(5)]
     highs('rack', parts)
