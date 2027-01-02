@@ -4,6 +4,7 @@
 # so parts that touch do not bleed into each other. A low may be used by more highs: <part>_high, <part>_high.001 ...
 # Every material on a high is a Principled BSDF with plain values. material['team'] = 1: this takes the color of the player. material['glow'] = 1: a lamp. material['paint'] = 1: the color comes from the corners (see dye() in carts/kit.py).
 # Blender is z up and looks along -y; the game is y up and the cart looks along +z. The export turns it.
+# A low may also carry: low['hard'] = 1: flat sides keep sharp edges (boxes). low['dense'] = .4: less picture for this part (things far away). low['at'] = (x, y, z): where it stands while baking; it is written as if it stood at 0. low['cage']. With low['up'] also low['legs'] = a height: below it every leg gets an inside and an outside.
 # Out: <name>.js (corners), <name>-color.png (color, alpha = 1 where the team color goes), <name>-normal.png, <name>-mask.png (red metal, green rough, blue shade), <name>-light.png (lamps)
 import argparse, base64, importlib.util, json, os, struct, sys, time
 
@@ -47,8 +48,12 @@ def unwrap(lows, size):
             continue
         up, half = Vector(o['up']).normalized(), {}
         for p in o.data.polygons:
+            key = p.normal.dot(up) > -.15
+            if p.center.z < o.get('legs', -1e9):  # below here the thing has legs: the inside of a leg lies behind the outside of the other one, so it is a piece of its own
+                key = p.normal.dot(up) > 0
+                key = key if (p.center.dot(up) > 0) == key else 2 + key
             for k in p.edge_keys:
-                half.setdefault(k, set()).add(p.normal.dot(up) > -.15)
+                half.setdefault(k, set()).add(key)
         for e in o.data.edges:
             e.use_seam = len(half[e.key]) == 2
         o.data.uv_layers.new(name='UVMap')
@@ -58,19 +63,28 @@ def unwrap(lows, size):
         bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.02)
         bpy.ops.object.mode_set(mode='OBJECT')
     rest = [o for o in lows if 'up' not in o]
-    only(rest, rest[0])
     for o in lows:
         if not o.data.uv_layers:
             o.data.uv_layers.new(name='UVMap')
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    if rest:
+        only(rest, rest[0])
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=6 / size, area_weight=.5)
+        bpy.ops.object.mode_set(mode='OBJECT')
     only(lows, lows[0])
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in lows:
+        if 'dense' in o:
+            for c in o.data.uv_layers.active.data:
+                c.uv = c.uv * o['dense']
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=12 / size * max(1, size / 1024))  # wider than twice the bake margin, or one part paints over the next
     bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -138,6 +152,9 @@ def main():
     unwrap(lows, a.size)
     for o in lows:
         o.data.shade_smooth()
+        if 'hard' in o:
+            only([o], o)
+            bpy.ops.object.shade_smooth_by_angle(angle=.7)
         o.visible_diffuse = o.visible_glossy = o.visible_shadow = o.visible_transmission = False  # a low does not shade the high
 
     target = bpy.data.materials.new('target')
@@ -193,16 +210,17 @@ def main():
     save('mask', np.stack([got['mask'][:, :, 0], got['mask'][:, :, 1], shade], 2))
 
     # corners: one list for all lows, the same corner is kept once
-    seen, P, N, T, U, I = {}, [], [], [], [], []
+    seen, P, N, T, U, I, parts = {}, [], [], [], [], [], {}
     for o in lows:
         me = o.data
+        start, at = len(I), o.get('at', (0, 0, 0))
         me.calc_loop_triangles()
         me.calc_tangents()
         uv = me.uv_layers.active.data
         for tri in me.loop_triangles:
             for li in tri.loops:
                 v, n, t = me.vertices[me.loops[li].vertex_index].co, me.corner_normals[li].vector, uv[li].uv
-                row = (round(v.x, 4), round(v.z, 4), round(-v.y, 4), round(n.x, 2), round(n.z, 2), round(-n.y, 2), round(t.x, 5), round(t.y, 5))
+                row = (round(v.x - at[0], 4), round(v.z - at[1], 4), round(-v.y - at[2], 4), round(n.x, 2), round(n.z, 2), round(-n.y, 2), round(t.x, 5), round(t.y, 5))
                 g, side = me.loops[li].tangent, me.loops[li].bitangent_sign
                 row += (round(g.x, 1), round(g.z, 1), round(-g.y, 1), side)
                 if row not in seen:
@@ -212,11 +230,12 @@ def main():
                     U += row[6:8]
                     T += (g.x, g.z, -g.y, side)
                 I.append(seen[row])
+        parts[o.name[:-4]] = [start, len(I) - start]
     if len(seen) > 65535:
         sys.exit('the low has more than 65535 corners')
     top = max(abs(x) for x in P)
     b64 = lambda f, l: base64.b64encode(struct.pack(f'<{len(l)}{f}', *l)).decode()
-    data = {'scale': top, 'position': b64('h', [round(x / top * 32767) for x in P]), 'normal': b64('b', [max(-127, min(127, round(x * 127))) for x in N]), 'tangent': b64('b', [max(-127, min(127, round(x * 127))) for x in T]), 'uv': b64('H', [round(min(1, max(0, x)) * 65535) for x in U]), 'index': b64('H', I)}
+    data = {'scale': top, 'position': b64('h', [round(x / top * 32767) for x in P]), 'normal': b64('b', [max(-127, min(127, round(x * 127))) for x in N]), 'tangent': b64('b', [max(-127, min(127, round(x * 127))) for x in T]), 'uv': b64('H', [round(min(1, max(0, x)) * 65535) for x in U]), 'index': b64('H', I), 'parts': parts}
     with open(os.path.join(a.out, name + '.js'), 'w') as f:
         f.write(f"// Made by tools/blender/bake.py from {os.path.basename(a.part)}. Do not edit by hand.\n(window.BAKED = window.BAKED || {{}})[{json.dumps(name)}] = {json.dumps(data)};\n")
     print(json.dumps({'triangles': len(I) // 3, 'vertices': sum(len(o.data.vertices) for o in lows), 'engine_vertices': len(seen), 'high_triangles': sum(len(h.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh().loop_triangles) for h in highs), 'seconds': round(time.time() - t0)}))
