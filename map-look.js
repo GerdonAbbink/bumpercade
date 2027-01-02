@@ -22,6 +22,12 @@
       if (!tinted[key]) { const g = tinted[key] = bake.shape(set + '/' + name).clone(), n = g.attributes.position.count, c = new Float32Array(n * 3); g.deleteAttribute('who'); hue.set(tint).convertSRGBToLinear(); for (let i = 0; i < n; i++) hue.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
       return mesh(tinted[key], m, x, y, z, p);
     }
+    // parts of one set as one shape, each with its own color: things('floor', ['rim', 0xffffff], ['boost', 0x22f0ff]) gives [shape, material]
+    function things(set, ...l) {
+      const g = bake.shape(...l.map(([n]) => set + '/' + n)).clone(), c = []; g.deleteAttribute('who');
+      for (const [n, tint] of l) { hue.set(tint).convertSRGBToLinear(); for (let i = bake.shape(set + '/' + n).attributes.position.count; i--;) c.push(hue.r, hue.g, hue.b); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return [g, kitM[set] || (kitM[set] = Object.assign(bake.material(0xffffff, 'map-' + set), {vertexColors: true}))];
+    }
     // a round thing out of n equal pieces, in its own group
     const round = (set, name, n, tint, x, y, z, p) => { const g = group(x, y, z, p); for (let i = 0; i < n; i++) put(set, name, tint, 0, 0, 0, g).rotation.y = i / n * Math.PI * 2; return g; };
     const SHARP = typeof matchMedia === 'function' && matchMedia('(pointer:fine)').matches; // a computer: bigger pictures
@@ -184,6 +190,7 @@
     return {
       flat, glow, add, mesh, box, cyl, paint, disc, BLOCK,
       low(on) { if (bake) bake.low(!!on); }, // less graphics: no small bumps
+      things, // parts of one set as one shape, see above
       // makes a map the first time it is shown, then keeps it
       show(id, ice = false) {
         W = M.MAPS[id].span;

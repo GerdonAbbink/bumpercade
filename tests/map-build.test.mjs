@@ -21,3 +21,16 @@ test('a map that breaks halfway leaves nothing behind in the next one', () => {
   assert.ok(seen().length === 1 && seen()[0] === fair, 'the old map should stay');
   D.show('wash'); assert.equal(seen().length, 1); D.show('pier'); assert.equal(seen().length, 1); assert.equal(maps().length, 3);
 });
+
+test('every power-up has a sign, and the things on the floor can be built', async () => {
+  for (const f of ['map-baked-floor', 'cart-modes', 'cart-power-look', 'cart-race-look', 'cart-mode-look']) await import(`../${f}.js`);
+  const scene = new T.Scene(), D = globalThis.MapLook(T, scene), B = globalThis.CartBaked, L = globalThis.CartPowerLook;
+  for (const k in globalThis.CartPower.KINDS) assert.ok(B['floor/' + k], `no sign for ${k}`);
+  const [shape] = D.things('floor', ['rim', 0xffffff], ['boost', L.COL.boost]); assert.equal(shape.attributes.color.count, shape.attributes.position.count); assert.equal(shape.attributes.color.getX(0), 1); assert.ok(shape.attributes.color.getX(shape.attributes.color.count - 1) < .1);
+  const PW = L.look(T, scene, D, []), S = {map: 'fair', mode: 'last', t: 5, mid: [0, 0], zone: 99, oil: [], carts: [], items: Object.keys(globalThis.CartPower.KINDS).map((k, i) => ({k, x: i, z: 0, at: 0}))};
+  PW.floor(S, .1, 5, false); S.mode = 'race'; PW.floor(S, .1, 5, true); assert.ok(globalThis.CartModeLook.look(T, scene, D).tick);
+});
+test('copies of a baked thing keep a working shader without small bumps (Graphics on Low)', () => {
+  const [, m] = globalThis.MapLook(T, new T.Scene()).things('floor', ['coin', 0xffffff]), s = {uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader}; m.onBeforeCompile(s);
+  assert.match(s.vertexShader, /#if defined\(USE_INSTANCING\) && defined\(USE_TANGENT\)\ntransformedTangent/); // without a tangent that line would break the shader, and all copies are gone
+});
