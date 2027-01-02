@@ -111,7 +111,7 @@
       let vox = null, voxB = null;
       const v = {g, all, body, gun, sh, shM, stars, guard, tip, mast, turn: 0, big, halo, shade, base, look: root.CartLooks.clean(), px: 0, py: 0, pz: 0, ph: 0, sq: 0, thud: 0, pitch: 0, roll: 0, lean: {a: 0, v: 0}, scrape: false, slide: false};
       // the color of a part, for effects that take the cart apart
-      v.tone = p => p === 'paint' ? skins.tone(v.look.skin) ?? now : p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, gold: GOLD, rubber: 0x241740, heart: 0xff4f8a}[p];
+      v.tone = p => p === 'paint' || p === 'lit' ? now : {dark: DARK, pale: PALE, lamp: LAMP, bump: 0xffffff, gold: GOLD, rubber: 0x241740, heart: 0xff4f8a}[p];
       // The cubes for those effects, each with its color c: the cart and the driver that you see, whatever you wear. The places are worked out once for each look
       v.cubes = () => {
         const pix = v.look.skin === 'pixel', id = [v.look.skin, v.look.driver, v.look.shade, v.look.top].join();
@@ -125,7 +125,7 @@
           const extra = TOPS[v.look.top].map(([i, j, p]) => ({x: i * S, y: CANE.end + HANG[v.look.top] + j * S, z: CANE.z - CANE.r * 2, p}));
           shapes.set(id, [...pix ? cells.filter(q => !q.d) : [], ...cubed(l), ...extra]);
         }
-        return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : q.p === 'paint' && v.look.skin === 'rainbow' ? K.setHSL(q.u % 1, 1, .58).getHex() : v.tone(q.p)}));
+        return shapes.get(id).map(q => ({x: q.x, y: q.y, z: q.z, p: q.p, c: q.c ? K.setRGB(...q.c).getHex() : v.tone(q.p)}));
       };
       const dye = () => { if (vox) { parts.forEach((q, i) => vox.setColorAt(i, K.set(v.tone(q.p)))); vox.instanceColor.needsUpdate = true; } };
       const cubes = (l, m, p) => { const o = new THREE.InstancedMesh(cubeG, m, l.length); l.forEach((q, i) => o.setMatrixAt(i, M4.makeTranslation(q.x, q.y, q.z))); o.frustumCulled = false; p.add(o); return o; };
@@ -137,7 +137,7 @@
         v.dress = root.CartDrivers.tones(k.driver, shade); v.head = racer ? bake.shape('head') : d.head; man.geometry = racer ? bake.shape('torso', 'head') : d.all; man.material = racer ? bakedM : k.driver === 'pixel' ? cubeM : trimM; if (!racer) manLit.geometry = d.lit; manLit.visible = !racer; bakedM.dress(shade == null ? null : v.dress.coat, v.dress.suit); steer.visible = pix && k.driver !== 'pixel';
         if (pix && !vox) { vox = cubes(parts, new THREE.MeshLambertMaterial({emissive: 0x16141f}), body); const m = new THREE.MeshLambertMaterial(); voxB = cubes(bump, m, sh); voxB.userData.glow = true; voxB.onBeforeRender = () => { m.color.copy(shM.color); m.emissive.copy(shM.color).multiplyScalar(.4); }; }
         if (vox) vox.visible = voxB.visible = pix; round.visible = arcO.visible = !pix; dye();
-        const q = v.shape = kit.of(k.skin); hull.material = q.set ? setM(q.set) : q.baked ? bakedM : skins.mats[k.skin] || paintM; hull.geometry = q.shell; if (!q.baked) { trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; } base.geometry = q.skirt || kit.rubber;
+        const q = v.shape = kit.of(k.skin); hull.material = q.set ? setM(q.set) : q.baked ? bakedM : paintM; hull.geometry = q.shell; if (!q.baked) { trim.geometry = q.trim; lamps.geometry = q.lamps; lights.geometry = q.lights; } base.geometry = q.skirt || kit.rubber;
         // the Bumper cart is one painted piece. Its wheel is a bit lower and nearer than in the other carts, so each driver moves to where the hands fit
         helm.visible = !!q.set; bakedM.line(!!q.set); trim.visible = lamps.visible = lights.visible = !q.baked; base.material = q.baked ? bakedM : rubberM; pole.material = q.baked && !pix ? steelM : trimM; ironO.visible = !pix; ironO.geometry = q.baked ? steelG : steelO; ironO.position.y = q.baked ? .31 : .42; v.low = pix ? .7 : .4; /* how high sparks come off it */ arcO.geometry = q.baked ? lightG : lightO; arcO.position.y = ironO.position.y; if (q.baked && !pix) { if (!racer) man.position.set(0, -.1, -.2); else man.position.set(0, 0, 0); } else man.position.set(0, racer ? .1 : 0, racer ? .2 : 0); manLit.position.copy(man.position);
         if (q.dome && !dome) { dome = mesh(q.dome, glassM, 0, 0, 0, round); dome.renderOrder = 1; orbit = mesh(q.orbit, setM(q.set), 0, 1.3, 0, round); orbit.rotation.set(.16, 0, .12); spins.push(orbit); } if (dome) dome.visible = orbit.visible = !!q.dome;
@@ -155,7 +155,7 @@
       v.wear(null); v.tow(); carts.push(v); return v;
     };
     make.low = on => bake.low(!!on); // less graphics: no small bumps
-    make.move = (t, calm) => { skins.move(t, calm); sparks.move(t, calm); for (const v of carts) v.tow(); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: planets go round, the rainbow turns
+    make.move = (t, calm) => { sparks.move(t, calm); for (const v of carts) v.tow(); for (const o of spins) o.rotation.y = calm ? 0 : t * 1.1; }; // skins that live: planets go round
     return make;
   }};
 })(typeof window !== 'undefined' ? window : globalThis);

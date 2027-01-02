@@ -90,16 +90,7 @@
       // the planets are baked far above the cart, because they turn round it
       galaxy: () => ({...baked('galaxy'), shell: bake.part('galaxy', y => y < 2.6), orbit: bake.part('galaxy', y => y > 2.6, -4), dome: new THREE.SphereGeometry(.86, 28, 12, 0, Math.PI * 2, 0, 2.03).scale(1, 1.1, 1).translate(0, 1.42, -.06)}),
       teacup: () => baked('teacup'),
-      rainbow() {
-        const hue = (g, u) => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, u, 0); return g; }, star = (r, x, y, z) => { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .5 : r; f[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } return new THREE.ExtrudeGeometry(f, {depth: .05, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 1}).rotateY(Math.atan2(x, z) * .6).translate(x, y, z); };
-        const puff = (r, x, y, z) => [ball(r, x, y, z, 1, .85, 1, 10), 0xffffff], round = [], at = hull(.52, .3, 'rainbow');
-        for (let i = 0; i < 16; i++) { const a = .22 + (i + .5) / 16 * (2 * Math.PI - .44), p = reach(a, 1.0, 1.02), r = [.23, .17, .26, .19][i % 4]; round.push(puff(r, Math.sin(a) * p, .7 + r * .3, Math.cos(a) * p)); }
-        return {
-          shell: join([[tub('rainbow')], ...Array.from({length: 6}, (_, i) => [hue(new THREE.TorusGeometry(.5 + i * .078, .045, 6, 26, Math.PI).translate(0, 1.3, -.78), .86 - i * .145)])]), // the arch
-          trim: join([...inside('rainbow'), ...fixed, ...round, ...sides(s => [puff(.24, s * .7, 1.22, -.78), puff(.17, s * .92, 1.14, -.66), puff(.17, s * .5, 1.18, -.9)])]),
-          lamps: join(sides(s => [[star(.2, s * at[0], at[1] + .06, at[2] + .05)]])), lights: join([[glowBand], [star(.13, 0, 1.0, 1.08)], ...sides(s => [[star(.11, s * .36, .98, -1.1).rotateY(0)]])])
-        };
-      }
+      rainbow: () => baked('rainbow')
     };
 
     const wheel = new THREE.TorusGeometry(.26, .06, 6, 16);

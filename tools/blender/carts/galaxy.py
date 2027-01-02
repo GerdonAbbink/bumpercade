@@ -1,4 +1,4 @@
-# Galaxy: a flying saucer. Its skin is a piece of the sky, with stars that shine, steel edges and lights in the color of the player.
+# Galaxy: a flying saucer. Its skin is a piece of the sky, with stars that shine, and steel edges. Only the tyre and the driver have the color of the player.
 # The planets that fly round it are in here too, far above the cart (y = SKY): cart-model.js takes them apart, because they turn.
 import math, random
 from kit import *
@@ -15,7 +15,6 @@ def build(bpy):
     steel = mat('steel', '#e3e6f4', 1, .16)
     iron = mat('iron', '#6d6a86', 1, .35)
     black = mat('black', '#14121c', 0, .5)
-    light = mat('light', '#ffffff', 0, .12, team=1, glow=.7)
     star = mat('star', '#ffffff', 0, .3, glow=1)
     seat_ = mat('leather', '#3b1d86', 0, .4)
     edge = mat('edge', '#d6ccff', 0, .4)
@@ -64,13 +63,6 @@ def build(bpy):
         bits.append(mesh('s', pts, [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)], [star]))
     join('body_high.003', bits)
 
-    # ---------- round lights on the deck, in the color of the player
-    for i, a in enumerate([s * k for s in S for k in (1.0, 1.52, 2.04, 2.56)]):
-        p, x, y, o = place(a, 3.35)
-        turn(f'port{i}_high', [(.098, -.03), (.100, .018), (.090, .030), (.076, .030), (.072, .016)], 48, p, o, [steel], soft=5)
-        turn(f'port{i}_high.001', [(.074, .012), (.058, .038), (.030, .050), (0, .053)], 40, p, o, [light], soft=4)
-        turn(f'port{i}_low', [(.101, -.02), (.098, .028), (0, .056)], 8, p, o)
-
     seat(seat_, edge, steel)
 
     # ---------- lamps
@@ -87,7 +79,7 @@ def build(bpy):
         turn(f'tail{n}_high.001', [(.077, .02), (.056, .042), (0, .05)], 48, p, way, [tail], soft=4)
         turn(f'tail{n}_low', [(.104, -.10), (.102, .032), (0, .056)], 10, p, way)
     x, y, z = body(.5, 2.5 / 8)
-    sign('plate', 'UFO', .32, .16, .13, (0, y + .03, z - .02), steel, edge, black)
+    sign('plate', 'GALAXY', .54, .15, .112, (0, y + .03, z - .02), steel, edge, black)
 
     # ---------- planets on a ring
     FAR = 1.3
@@ -113,4 +105,4 @@ def build(bpy):
     wire = [(math.sin(i / 40 * 2 * math.pi) * FAR, SKY, math.cos(i / 40 * 2 * math.pi) * FAR) for i in range(41)]
     tube('wire_high', wire, .013, 10, 3, [steel], (False, False))
     tube('wire_low', wire, .015, 3, 1, cap=(False, False))
-    outward('body_high.00', 'seat', 'lamp', 'tail', 'port', 'ring', 'planet')
+    outward('body_high.00', 'seat', 'lamp', 'tail', 'ring', 'planet')
