@@ -74,7 +74,7 @@
     }
     for (const c of S.carts) if (c.alive && c.oilT > 0 && c.y === 0) {
       const x = c.x - Math.sin(c.head) * 2.6, z = c.z - Math.cos(c.head) * 2.6;
-      if (root.CartMaps.near(S.map, x, z).d < .5 || S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.gap) || root.CartHeight.ground(S.map, x, z)) continue;
+      if (root.CartMaps.near(S.map, x, z).d < .5 || S.oil.some(o => Math.hypot(o.x - x, o.z - z) < OIL.gap) || root.CartHeight.ground(S.map, x, z) || root.CartHeight.rampAt(S.map, x, z)) continue;
       S.oil = [...S.oil.slice(-(OIL.most - 1)), {x, z, end: S.t + OIL.stay}];
     }
   }

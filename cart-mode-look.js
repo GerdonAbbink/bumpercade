@@ -115,14 +115,18 @@
       from.set(P.at); for (let round = 0; round < 2; round++) { const was = from.slice(); for (let top = 0; top < 2; top++) for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const row = top * P.h * P.w, o = row + j * P.w + i; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (from[o] < 0 && i + a >= 0 && i + a < P.w && j + b >= 0 && j + b < P.h) from[o] = was[row + (j + b) * P.w + i + a]; } }
       // the ground, every deck and every ramp is one flat piece; the picture has the ground in its first half and all high floors in the second
       const M = root.CartMaps.MAPS[S.map], H = root.CartHeight, parts = [[], []], put = (l, top, x, z, w, d, y) => { const q = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => [x + a * w / 2, z + b * d / 2]); for (const i of [0, 1, 2, 0, 2, 3]) { const [a, b] = q[i]; l.push(a, y(a, b), b, (a - P.x0) / P.w, (top * P.h + b - P.z0) / P.h / 2); } };
-      put(parts[0], 0, 0, 0, P.w, P.h, () => .02); for (const d of M.decks || []) put(parts[d[5] ? 1 : 0], 1, d[0], d[1], d[2], d[3], () => d[4] + .03); for (const r of M.ramps || []) put(parts[0], 1, r[0], r[1], r[2], r[3], (x, z) => H.rise(r, x, z) + .06);
+      const can2 = M.spans && M.pits[0][2] / 2; if (can2) { const w = P.w / 2 - can2; for (const s of [1, -1]) put(parts[0], 0, s * (can2 + w / 2), 0, w, P.h, () => .02); } else put(parts[0], 0, 0, 0, P.w, P.h, () => .02); for (const d of M.decks || []) put(parts[d[5] ? 1 : 0], 1, d[0], d[1], d[2], d[3], () => d[4] + .03); for (const r of M.ramps || []) put(parts[0], 1, r[0], r[1], r[2], r[3], (x, z) => H.rise(r, x, z) + .06);
       const geos = parts.map(l => { const g = new THREE.BufferGeometry(), n = l.length / 5, take = (k, s) => new THREE.Float32BufferAttribute(Array.from({length: n * s}, (_, i) => l[(i / s | 0) * 5 + k + i % s]), s); g.setAttribute('position', take(0, 3)); g.setAttribute('uv', take(3, 2)); return g; });
-      const T = {P, from, data, map, geos}; tins.set(S.map, T); return T;
+      const leaves = []; if (can2) M.spans.at.forEach((b, i) => { for (const s of [1, -1]) { // the paint on a bridge turns with its leaves; drawn from the hinge at 0 to the middle of the canal
+        const l = []; put(l, 1, s * can2 / 2, b, can2, M.spans.wide, () => .03); const g = new THREE.BufferGeometry(), p = [], u = []; for (let k = 0; k < l.length; k += 5) { p.push(l[k] - s * can2, l[k + 1], l[k + 2] - b); u.push(l[k + 3], l[k + 4]); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+        const o = mesh(g, sheets[0].material, s * can2, 0, b, sheet); o.renderOrder = -3; o.frustumCulled = false; leaves.push({o, i, s}); } });
+      const T = {P, from, data, map, geos, leaves}; tins.set(S.map, T); return T;
     }
     function coat(S, now) {
       if (!S.paint) return; const T = tin(S), {from, data, P} = T, cut = S.t < 1 || can.value !== T.map, step = cut ? 255 : Math.ceil(Math.min(.1, Math.max(0, now - wet)) * 2200); wet = now; // it runs out in about a tenth of a second
       for (let i = 0; i < from.length; i++) { const v = from[i] < 0 ? 0 : S.paint[from[i]]; for (const k of [0, 1]) { const to = v === k + 1 ? 255 : 0, o = i * 4 + k, d = to - data[o]; if (d) data[o] += d > step ? step : d < -step ? -step : d; } }
       const me = S.carts[0], low = me.alive && !document.body.classList.contains('tv') && root.CartHeight.roofed(S.map, me.x, me.y, me.z), fade = sheets[1].material.uniforms.seen; fade.value += ((low ? .3 : 1) - fade.value) * .13; sheets.forEach((o, i) => o.geometry = T.geos[i]);
+      for (const q of tins.values()) for (const l of q.leaves) { l.o.visible = q === T; if (q === T) l.o.rotation.z = -l.s * root.CartHeight.tilt(S.map, l.i, S.t); }
       T.map.needsUpdate = true; can.value = T.map; grid.value.set(P.w, P.h * 2); sheet.visible = true;
     }
 

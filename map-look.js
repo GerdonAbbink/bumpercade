@@ -79,7 +79,8 @@
     function walls(map, {paints, foot, top, post, high = 1.3, more, set}) {
       const all = group(), row = (name, g, wide, tint) => { const n = Math.max(1, Math.round(wide / 2)); for (let k = 0; k < n; k++) for (const turn of [0, Math.PI]) { const o = put(set, name, tint, (k + .5 - n / 2) * wide / n, 0, 0, g); o.rotation.y = turn; o.scale.x = wide / n / 2; } }; // set: made in Blender, with the parts wall, kerb, holder, pillar and end
       map.sides.forEach((s, i) => {
-        const up = tall(map, s), {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
+        if (s.kind === 2) return; const up = tall(map, s), // 2: an open side, over water
+          {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
         g.position.y = up; if (up) mesh(box(outer, up + .6, 1), F(foot), 0, -up / 2 - .3, 0, g);
         if (set) {
           if (s.kind !== 1) { row('wall', g, long, paints[i % paints.length]); if (more) more(g, long, i, s); }

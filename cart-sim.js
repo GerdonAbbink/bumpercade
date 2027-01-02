@@ -64,7 +64,7 @@
   }
   function put(S, c, p) {
     Object.assign(c, {x: p[0], z: p[1], vx: 0, vz: 0, alive: true, respT: 0, spinT: 0, spinDir: 1, immT: 0, turn: 0, ramT: 0, ramCd: (1 - RAMS) * S.tune.ramCd, prot: 2, hold: 0, out: 0, by: -1, byT: 0, outBy: -1, on: '', oilAt: -9, slide: false, mx: 0, mz: 0, beatT: 0, ramUp: 1, hubT: 0, draftT: 0, slingT: 0});
-    STYLE.life(c); POWER.life(c); HIGH.life(c); if (MAPS[S.map].decks) c.y = HIGH.ground(S.map, c.x, c.z); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], -p[1]);
+    STYLE.life(c); POWER.life(c); HIGH.life(c); if (MAPS[S.map].decks) c.y = HIGH.ground(S.map, c.x, c.z); if (root.CartFun) root.CartFun.life(c); c.head = Math.atan2(-p[0], MAPS[S.map].spans ? 0 : -p[1]); // with a canal: straight at the water, not along it
   }
   function respawn(S, c) {
     const at = GAME.back(S, c); let best = at && [at.x, at.z], bd = -1;
@@ -87,7 +87,7 @@
   const floor = (S, x, z) => { const f = floorAt(S.map, x, z, S.t); return S.rules.ice && f !== 'fresh' && f !== 'fast' ? 'ice' : f; };
   function free(S, x, z) {
     const M = MAPS[S.map], m = machine(S.map, S.t);
-    return near(S.map, x, z).d > S.rad && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + S.rad || Math.abs(z - b[1]) > b[3] / 2 + S.rad) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + S.rad) && [...M.ramps || [], ...M.pits || []].every(r => Math.abs(x - r[0]) > r[2] / 2 + S.rad || Math.abs(z - r[1]) > r[3] / 2 + S.rad) && (M.decks || []).every(d => d[5] || HIGH.inside(d, x, z) || Math.abs(x - d[0]) > d[2] / 2 + S.rad || Math.abs(z - d[1]) > d[3] / 2 + S.rad) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
+    return near(S.map, x, z).d > S.rad && S.walls.every(b => Math.abs(x - b[0]) > b[2] / 2 + S.rad || Math.abs(z - b[1]) > b[3] / 2 + S.rad) && M.posts.every(p => Math.hypot(x - p[0], z - p[1]) > p[2] + S.rad) && [...M.ramps || [], ...HIGH.gaps(S)].every(r => Math.abs(x - r[0]) > r[2] / 2 + S.rad || Math.abs(z - r[1]) > r[3] / 2 + S.rad) && (M.decks || []).every(d => d[5] || HIGH.inside(d, x, z) || Math.abs(x - d[0]) > d[2] / 2 + S.rad || Math.abs(z - d[1]) > d[3] / 2 + S.rad) && (!m || Math.hypot(x - m.x, z - m.z) > 6);
   }
 
   // distance along a ray to the first wall, box or pylon; pad grows them for a cart-wide check
@@ -101,8 +101,7 @@
     };
     if (y < HIGH.BOX) S.walls.forEach(block);
     // a ramp is only free on the way up, and a deep pit is no road at all; what is under the cart does not count
-    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && r[7] > y + HIGH.STEP && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of M.pits || []) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
-    HIGH.gates(S, y).forEach(block);
+    if (HIGH.hilly(S.map)) { const M = MAPS[S.map]; for (const r of M.ramps || []) if (r[6] >= 0 && r[7] > y + HIGH.STEP && dx * r[4] + dz * r[5] < .8 && !HIGH.inside(r, x, z)) block(r); if (!M.road) for (const p of HIGH.gaps(S)) if (p[4] > HIGH.DROP && !HIGH.inside(p, x, z)) block(p); }
     for (const d of MAPS[S.map].decks || []) if (d[4] > y + HIGH.STEP && !HIGH.under(d, y) && !HIGH.inside(d, x, z)) block(d);
     if (y < HIGH.POST) for (const p of MAPS[S.map].posts) t = Math.min(t, circleDist(x, z, dx, dz, p[0], p[1], p[2] + pad));
     const m = machine(S.map, S.t); if (m) t = Math.min(t, circleDist(x, z, dx, dz, m.x, m.z, 2.2 + pad));
@@ -123,7 +122,7 @@
   // way from a cart to the nearest thing that wrecks it: a red wall, a deep pit, or the edge of the ring
   function danger(S, c) {
     let {d, nx, nz} = red(S.map, c.x, c.z); const rx = c.x - S.mid[0], rz = c.z - S.mid[1], R = Math.hypot(rx, rz) || .01;
-    if (!MAPS[S.map].road) for (const p of MAPS[S.map].pits || []) if (p[4] > HIGH.DROP) { // the way to its middle line is the way it is safest to push somebody
+    if (!MAPS[S.map].road) for (const p of HIGH.gaps(S)) if (p[4] > HIGH.DROP) { // the way to its middle line is the way it is safest to push somebody
       const px = clamp(c.x, p[0] - p[2] / 2, p[0] + p[2] / 2) - c.x, pz = clamp(c.z, p[1] - p[3] / 2, p[1] + p[3] / 2) - c.z, q = Math.hypot(px, pz); if (q < d) { d = q; nx = q ? px / q : 0; nz = q ? pz / q : 0; }
     }
     if (S.zone - R < d) { d = S.zone - R; nx = rx / R; nz = rz / R; }
@@ -177,7 +176,8 @@
       if (c.ramT <= 0) a.leap = null;
     }
     if (MAPS[S.map].decks && c.ramT <= 0) { // up a ramp, or around what is in the way. It looks again a few times a second
-      const aim = go || (chase ? it : T), Y = aim.y ?? HIGH.rest(S.map, aim.x, aim.z); if (!a.via || S.t >= a.via.end) { const W = HIGH.climb(S, c, aim.x, aim.z, Y); const q = W ? W.up ? GAME.around(S, c, W, W.up) : W : GAME.around(S, c, aim); a.via = {x: q.x, z: q.z, up: !!W && !!W.on, end: S.t + .2, go: !!W || !!go || chase || q !== aim}; }
+      let aim = go || (chase ? it : T); const wet = HIGH.cross(S, c, aim.x); if (wet && wet.now) { const n = Math.hypot(wet.x - c.x, wet.z - c.z) || 1; I.mx = (wet.x - c.x) / n; I.mz = (wet.z - c.z) / n; I.ram = !!wet.ram && c.ramCd <= 0; return I; } if (wet) aim = wet;
+      const Y = aim.y ?? HIGH.rest(S.map, aim.x, aim.z); if (!a.via || S.t >= a.via.end) { const W = HIGH.climb(S, c, aim.x, aim.z, Y); const q = W ? W.up ? GAME.around(S, c, W, W.up) : W : GAME.around(S, c, aim); a.via = {x: q.x, z: q.z, up: !!W && !!W.on, end: S.t + .2, go: !!W || !!go || !!wet || chase || q !== aim}; }
       if (a.via.go) want = Math.atan2(a.via.x - c.x, a.via.z - c.z); if (a.via.up) { I.mx = Math.sin(want); I.mz = Math.cos(want); I.ram = c.ramCd <= 0 && c.spinT <= 0 && foes.some(o => o.prot <= 0 && Math.hypot(o.x - c.x, o.z - c.z) < 4 && Math.abs(wrap(Math.atan2(o.x - c.x, o.z - c.z) - c.head)) < .4) && r() < K.ram * dt * 3; return I; } // never off the side of a ramp on the way up, and ram who stands in the way
     }
     if (slip && c.ramT <= 0) want = Math.atan2(Math.sin(want) * S.tune.speed - c.vx * slip * .6, Math.cos(want) * S.tune.speed - c.vz * slip * .6);
@@ -219,7 +219,7 @@
     POWER.step(S, dt); if (S.blocks.length && !S.guess) rebuild(S);
     const rain = !S.rules.ice && MAPS[S.map].rain, now = rain && S.t % rain.every;
     if (rain) { if (now >= rain.every - rain.bell && now - dt < rain.every - rain.bell) S.ev.push({k: 'bell'}); if (S.t >= rain.every && now < dt) S.ev.push({k: 'rain'}); }
-    const lock = MAPS[S.map].locks, turn = lock && S.t % lock.every; if (lock) { if (turn >= lock.every - lock.bell && turn - dt < lock.every - lock.bell) S.ev.push({k: 'bell'}); if (S.t >= lock.every && turn < dt) S.ev.push({k: 'lock'}); }
+    const span = MAPS[S.map].spans, turn = span && S.t % span.every, now2 = s => turn >= s && turn - dt < s; if (span) { if (now2(HIGH.OPEN1 - span.bell) || now2(HIGH.TURN - span.bell)) S.ev.push({k: 'bell'}); if (now2(HIGH.OPEN1) || now2(HIGH.TURN) || now2(HIGH.SHUT2)) S.ev.push({k: 'swing'}); }
     for (const c of S.carts) {
       if (!c.alive) { if (c.lives > 0 && (c.respT -= dt) <= 0) respawn(S, c); continue; }
       const own = c.hold > 0 ? STILL : !GAME.done(S, c) && inputs[c.id] || bot(S, c, dt), I = c.turboT > 0 && c.hold <= 0 ? pilot(S, c, own.ram) : own; c.hold = Math.max(0, c.hold - dt); c.mx = I.mx; c.mz = I.mz;
