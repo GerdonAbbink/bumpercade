@@ -2,6 +2,14 @@
 (function (root) {
   'use strict';
   const COL = {crown: 0xffd23a, bomb: 0xff4a2e, sick: 0x5dff2e, clean: 0x22f0ff, gold: 0xffd23a, blue: 0x22f0ff, pink: 0xff2a85}, SIDE = ['blue', 'pink'], css = k => '#' + COL[k].toString(16).padStart(6, '0');
+  // something wet and thick for any shader: wet(its color, which way it faces, the way to the eye). A lamp high up with a soft ring, two long bright windows and a pale sky to mirror; a dark color shows them too
+  const WET = `
+        vec3 wet(vec3 color, vec3 n, vec3 eye) {
+          vec3 sun = normalize(vec3(.45, .8, .35)), r = reflect(-eye, n); float side = max(dot(n, sun), 0.), edge = pow(1. - max(dot(n, eye), 0.), 4.), hit = max(dot(r, sun), 0.);
+          float pane = smoothstep(.1, .22, r.y) * (1. - smoothstep(.5, .7, r.y)), bars = smoothstep(.72, .86, abs(sin(atan(r.z, r.x) * 2.5))) * pane;
+          return color * (.62 + .48 * side) + vec3(.9, .96, 1.) * (edge * .3 * smoothstep(-.1, .5, r.y) + bars * .13 + pow(hit, 14.) * .16 + smoothstep(.975, .99, hit) * .75);
+        }
+        `;
   // which cart or place your arrow points at, or null: {x, z, col}
   function aim(S, me) {
     const G = S.game, near = l => l.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], to = (o, k) => o && {x: o.x, z: o.z, col: COL[k]}, others = S.carts.filter(c => c !== me && c.alive);
@@ -84,32 +92,37 @@
       orb.position.set(seen.x, BR, seen.z); const c = S.carts[S.game.own]; ringM.color.set(c ? COL[SIDE[c.team]] : 0xffffff);
     }
 
-    // the paint on the floor: a small picture with one dot for each square, blue in the red part and pink in the green part. The floor is cut in low poly triangles, each with its own light. Paint ends in a straight cut through a triangle, where it is half full, with a dark rim next to clean floor
+    // the paint on the floor: a small picture with one dot for each square, blue in the red part and pink in the green part. The shader makes a smooth, thick layer of wet paint out of it: round at the edge, a groove where blue and pink meet, and it mirrors a bright sky
     // two sheets: the floor, and the bridges, which turn see-through when you drive under them
     // drawing order: floor paint -3, bridges -2 (decks in map-look.js), bridge paint -1, and then all else that is see-through (power-up signs, shadows, rings), so that paint never covers it
-    const tins = new Map(), can = {value: null}, sheet = group(), wetM = value => new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: can, seen: {value}, blue: {value: new THREE.Color(0x12b4ff)}, pink: {value: new THREE.Color(COL.pink)}},
-      vertexShader: 'uniform sampler2D map; attribute float lit; varying vec2 t; varying float l; void main() { t = texture2D(map, uv).rg; l = lit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform float seen; uniform vec3 blue, pink; varying vec2 t; varying float l; void main() { float s = t.r + t.g; if (s < .5) discard; vec3 c = t.r > t.g ? blue : pink; c = l > 0. ? mix(c, vec3(1.), l) : c * (1. + l); if (s < .68) c *= .66; gl_FragColor = vec4(c, .96 * seen); }'
+    const tins = new Map(), can = {value: null}, grid = {value: new THREE.Vector2(1, 1)}, sheet = group(), wetM = value => new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: can, size: grid, seen: {value}, blue: {value: new THREE.Color(0x12b4ff)}, pink: {value: new THREE.Color(COL.pink)}},
+      vertexShader: 'varying vec2 v; varying vec3 w; void main() { v = uv; vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+      // four looks at the picture, a third of a dot away to each side (not half: then it is flat just where the edge should be): their middle is how much paint there is, their difference is which way it slopes
+      fragmentShader: WET + `uniform sampler2D map; uniform vec2 size; uniform float seen; uniform vec3 blue, pink; varying vec2 v; varying vec3 w;
+        vec2 dots(vec2 p) { float half_ = size.y * .5, low = v.y < .5 ? 0. : half_; p.y = clamp(p.y, low + .5, low + half_ - .5); return texture2D(map, p / size).rg; } // never over the line to the other half of the picture
+        void main() {
+          vec2 p = v * size; p += .2 * vec2(sin(p.y * 1.7 + 1.) + sin(p.x * 1.1 + p.y * .8), sin(p.x * 1.6) + sin(p.y * 1.2 - p.x * .9)); // no straight lines along the squares
+          vec2 a = dots(p + vec2(-.35, -.35)), b = dots(p + vec2(.35, -.35)), c = dots(p + vec2(-.35, .35)), d = dots(p + vec2(.35, .35)), t = (a + b + c + d) * .25, gx = (b + d - a - c) * .7, gy = (c + d - a - b) * .7;
+          float s = t.r + t.g, soft = fwidth(s) + .001, cover = smoothstep(.5 - soft, .5 + soft, s); if (cover < .01) discard;
+          float e = t.r - t.g, mid = fwidth(e) + .001, k = smoothstep(-mid, mid, e), rise = clamp((max(t.r, t.g) - .5) / .42, 0., 1.), up = 1. - rise; vec2 g = mix(vec2(gx.g, gy.g), vec2(gx.r, gy.r), k);
+          vec2 tilt = g * up / max(.3, sqrt(1. - up * up)) * 1.25 + .045 * vec2(sin(w.x * .9 + sin(w.z * .7)), sin(w.z * .8 + sin(w.x * .6) * 1.3)); // steep at the edge, nearly flat on top
+          gl_FragColor = vec4(wet(mix(pink, blue, k) * (.82 + .18 * smoothstep(0., .5, rise)), normalize(vec3(-tilt.x, 1., -tilt.y)), normalize(cameraPosition - w)), cover * seen);
+        }`
     }), sheets = [1, 1].map(v => { const o = mesh(new THREE.BufferGeometry(), wetM(v), 0, 0, 0, sheet); o.renderOrder = -3; o.frustumCulled = false; return o; }); sheets[1].renderOrder = -1; let wet = 0;
-    function tin(S) { // one per map. from: which square each dot shows; a dot without a square takes its neighbour, so that the paint runs on under the walls
+    function tin(S) { // one per map. from: which square each dot shows; a dot without a square takes its neighbour, two dots far, so that the paint runs on under the walls
       if (tins.has(S.map)) return tins.get(S.map); const P = root.CartModes.plan(S.map), from = new Int16Array(P.at.length), data = new Uint8Array(P.at.length * 4), map = new THREE.DataTexture(data, P.w, P.h * 2, THREE.RGBAFormat); map.magFilter = map.minFilter = THREE.LinearFilter;
-      for (let top = 0; top < 2; top++) for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const row = top * P.h * P.w; let k = P.at[row + j * P.w + i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (k < 0 && i + a >= 0 && i + a < P.w && j + b >= 0 && j + b < P.h) k = P.at[row + (j + b) * P.w + i + a]; from[row + j * P.w + i] = k; }
-      // the ground, every deck and every ramp is a piece cut in triangles of about FACET wide, with the inner corners a bit out of line; the picture has the ground in its first half and all high floors in the second
-      const M = root.CartMaps.MAPS[S.map], H = root.CartHeight, parts = [[], []], FACET = 1.6, put = (l, top, x, z, w, d, y) => {
-        const n = Math.max(1, Math.round(w / FACET)), m = Math.max(1, Math.round(d / FACET)), rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + x * 3.1 + z * 7.3) * 43758.5453; return v - Math.floor(v); };
-        const off = (i, j, k) => i > 0 && j > 0 && i < n && j < m ? (rnd(i, j, k) - .5) * .62 : 0, at = (i, j) => [x - w / 2 + (i + off(i, j, 1)) * w / n, z - d / 2 + (j + off(i, j, 2)) * d / m];
-        const row = b => (top * P.h + Math.min(P.h - .5, Math.max(.5, b - P.z0))) / P.h / 2; // half a dot from the end, else the other half of the picture shines through
-        for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j + 1), e = at(i + 1, j); (rnd(i, j, 3) < .5 ? [[a, b, c], [a, c, e]] : [[a, b, e], [b, c, e]]).forEach((q, k) => { const lit = rnd(i, j, 4 + k) * .3 - .17; for (const [u, v] of q) l.push(u, y(u, v), v, (u - P.x0) / P.w, row(v), lit); }); }
-      };
+      from.set(P.at); for (let round = 0; round < 2; round++) { const was = from.slice(); for (let top = 0; top < 2; top++) for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const row = top * P.h * P.w, o = row + j * P.w + i; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (from[o] < 0 && i + a >= 0 && i + a < P.w && j + b >= 0 && j + b < P.h) from[o] = was[row + (j + b) * P.w + i + a]; } }
+      // the ground, every deck and every ramp is one flat piece; the picture has the ground in its first half and all high floors in the second
+      const M = root.CartMaps.MAPS[S.map], H = root.CartHeight, parts = [[], []], put = (l, top, x, z, w, d, y) => { const q = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => [x + a * w / 2, z + b * d / 2]); for (const i of [0, 1, 2, 0, 2, 3]) { const [a, b] = q[i]; l.push(a, y(a, b), b, (a - P.x0) / P.w, (top * P.h + b - P.z0) / P.h / 2); } };
       put(parts[0], 0, 0, 0, P.w, P.h, () => .02); for (const d of M.decks || []) put(parts[d[5] ? 1 : 0], 1, d[0], d[1], d[2], d[3], () => d[4] + .03); for (const r of M.ramps || []) put(parts[0], 1, r[0], r[1], r[2], r[3], (x, z) => H.rise(r, x, z) + .06);
-      const geos = parts.map(l => { const g = new THREE.BufferGeometry(), n = l.length / 6, take = (k, s) => new THREE.Float32BufferAttribute(Array.from({length: n * s}, (_, i) => l[(i / s | 0) * 6 + k + i % s]), s); g.setAttribute('position', take(0, 3)); g.setAttribute('uv', take(3, 2)); g.setAttribute('lit', take(5, 1)); return g; });
+      const geos = parts.map(l => { const g = new THREE.BufferGeometry(), n = l.length / 5, take = (k, s) => new THREE.Float32BufferAttribute(Array.from({length: n * s}, (_, i) => l[(i / s | 0) * 5 + k + i % s]), s); g.setAttribute('position', take(0, 3)); g.setAttribute('uv', take(3, 2)); return g; });
       const T = {P, from, data, map, geos}; tins.set(S.map, T); return T;
     }
     function coat(S, now) {
       if (!S.paint) return; const T = tin(S), {from, data, P} = T, cut = S.t < 1 || can.value !== T.map, step = cut ? 255 : Math.ceil(Math.min(.1, Math.max(0, now - wet)) * 2200); wet = now; // it runs out in about a tenth of a second
       for (let i = 0; i < from.length; i++) { const v = from[i] < 0 ? 0 : S.paint[from[i]]; for (const k of [0, 1]) { const to = v === k + 1 ? 255 : 0, o = i * 4 + k, d = to - data[o]; if (d) data[o] += d > step ? step : d < -step ? -step : d; } }
       const me = S.carts[0], low = me.alive && !document.body.classList.contains('tv') && root.CartHeight.roofed(S.map, me.x, me.y, me.z), fade = sheets[1].material.uniforms.seen; fade.value += ((low ? .3 : 1) - fade.value) * .13; sheets.forEach((o, i) => o.geometry = T.geos[i]);
-      T.map.needsUpdate = true; can.value = T.map; sheet.visible = true;
+      T.map.needsUpdate = true; can.value = T.map; grid.value.set(P.w, P.h * 2); sheet.visible = true;
     }
 
     // V: the drawn carts, so that everything sits where you see the cart. arrows: is somebody playing
@@ -186,5 +199,5 @@
   }
   // what c.pts says on the board: whole points. In a race the lap, then the place, and at the end the time
   const count = (S, c) => S.mode !== 'race' ? Math.floor(c.pts) : !root.CartModes.done(S, c) ? S.over ? 'Not finished' : root.CartModes.lap(S, c) : S.over ? `${c.sickAt.toFixed(1)} s` : root.CartRaceLook.nth(c.place);
-  root.CartModeLook = {COL, SIDE, css, look, count, words, why, aim, part, bar, photo};
+  root.CartModeLook = {WET, COL, SIDE, css, look, count, words, why, aim, part, bar, photo};
 })(typeof window !== 'undefined' ? window : globalThis);
