@@ -205,4 +205,4 @@ Online needs the API Worker. On GitHub Pages the game calls `https://bumpercade.
 
 ## Activity
 
-https://bumpercade.nl/activity.html shows how much the game is played: who is here now, players, matches and play time per day, modes, maps and hours. Anyone with the link can see it. The game tells the Worker when it opens, each minute, and when a match starts or ends (`cart-activity.js`, `server/activity.js`). Only sums per day are kept, no names, accounts or addresses. Test addresses do not count, and a button on the page leaves out your own browser.
+https://bumpercade.nl/activity.html shows how much the game is played: who is here now, players, matches and play time per day, modes, maps and hours. Only one Google account can see it: the first that signs in there and presses **Make this page mine**. It is live: a new look every 5 seconds. The game tells the Worker when it opens, each minute, and when a match starts or ends (`cart-activity.js`, `server/activity.js`). Only sums per day are kept, no names, accounts or addresses. Test addresses do not count, and a button on the page leaves out your own browser.

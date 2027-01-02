@@ -400,7 +400,7 @@ const bet = CartBet.panel($('bet'), {names: () => NAMES, css, live: () => mode =
 function face(i, f) { if (!S || !S.carts[i] || !V[i]) return; mood.show(i, f); const c = V[i].g.position, m = V[seat].g.position; sfx.run(EM.FACES[f][2], 72, .08, .1, 'triangle', .16 * (i === seat ? 1 : Math.max(.2, 1 - Math.hypot(c.x - m.x, c.z - m.z) / 34))); }
 const faces = EM.panel($('faces'), {can: () => mode === 'play' && S.carts[0].lives > 0, pick(f) { face(0, f); if (net && window.online) window.online.face(f); }});
 let seat = 0; // the cart the camera follows: your own, until you are out
-function quit() { mode = 'menu'; freeStick(); aid = null; fresh(false); go('home'); }
+function quit() { mode = 'menu'; if (counts()) counter.left(); freeStick(); aid = null; fresh(false); go('home'); }
 function drive() { if (document.activeElement) document.activeElement.blur(); $('menu').hidden = true; $('hud').hidden = tvOn(); if (choosing()) { if (locked) document.exitPointerLock(); } else if (!tvOn()) lock(); inp.ram = false; mode = 'play'; } // while you pick a team the mouse is free, also when you come from a practice round
 /* ---------- picking a team, before a match starts ---------- */
 // cd: seconds until the start. In a room it is real time, so that a slow phone starts together with the others

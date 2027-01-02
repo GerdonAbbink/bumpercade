@@ -17,7 +17,10 @@
       try { if (await post({k, id, play: !!playing(), ...first(sent || get(KEY), known, day), ...more})) { sent = day; put(KEY, day); } } catch (e) {} // no internet: not counted, the game goes on
     });
     say('open'); setInterval(() => { if (!doc.hidden) say('beat'); }, BEAT);
-    return {match: (S, how) => say('start', {mode: S.mode, map: S.map, how}), done: (S, how) => say('end', {mode: S.mode, map: S.map, how})};
+    // a closing page has no time to wait for its turn, so bye goes out at once
+    const bye = () => { if (!get(OFF)) try { root.navigator.sendBeacon(worker + '/activity', JSON.stringify({k: 'bye', id})); } catch (e) {} };
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) bye(); else say('back'); });
+    return {left: () => say('back'), match: (S, how) => say('start', {mode: S.mode, map: S.map, how}), done: (S, how) => say('end', {mode: S.mode, map: S.map, how})};
   }
   root.CartActivity = {start, first, today, KEY, OFF};
 })(typeof window === 'undefined' ? globalThis : window);

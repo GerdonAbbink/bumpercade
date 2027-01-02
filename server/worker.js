@@ -150,14 +150,20 @@ async function badges(request, env) {
   catch (e) { return json(request, {ok: false, error: 'badges'}, 502); }
 }
 
-// POST: the page says that somebody is here, or starts or ends a match. GET: the sums. The limit is checked in the same call, because every player calls each minute
+// POST: the page says that somebody is here, or starts or ends a match. GET: the sums. The limit is checked in the same call, because every player calls each minute.
+// Only one account may see the sums: the first that signs in on activity.html and says {k: 'own'}. It is kept under 'owner'
 async function activity(request, env) {
   const post = request.method === 'POST'; if (!post && request.method !== 'GET') return json(request, {ok: false, error: 'method'}, 405);
   if (!lobbyOn(env)) return noRooms(request);
-  const hit = post ? cleanHit(await readJson(request)) : null; if (post && !hit) return json(request, {ok: false, error: 'bad hit'}, 400);
-  if (post && tryBank(request)) return json(request, {ok: true}); // a test address never counts
+  const body = post ? await readJson(request) : null, own = !!body && body.k === 'own', hit = post && !own ? cleanHit(body) : null; if (post && !own && !hit) return json(request, {ok: false, error: 'bad hit'}, 400);
+  if (hit && tryBank(request)) return json(request, {ok: true}); // a test address never counts
   try {
-    const got = post ? await lobby(env).hit(clientIp(request), hit) : await lobby(env).activity(clientIp(request));
+    if (!hit) {
+      if (await limited(env, request, 'activity')) return json(request, {ok: false, error: 'slow down'}, 429);
+      const uid = await verifyIdToken(bearer(request)); if (!uid) return json(request, {ok: false, error: 'auth'}, 401);
+      const d = await lobby(env).activity(uid, own); return json(request, {ok: !d.error, ...d}, d.error ? 403 : 200);
+    }
+    const got = await lobby(env).hit(clientIp(request), hit);
     return got ? json(request, {ok: true, ...got}) : json(request, {ok: false, error: 'slow down'}, 429);
   } catch (e) { return json(request, {ok: false, error: 'activity'}, 502); }
 }
@@ -253,11 +259,12 @@ export class LobbyDO extends DurableObject {
   async hit(ip, hit) {
     if (!this.allow(ip, 'hit')) return null;
     const {day, hour} = when(), k = 's:' + day, old = await this.ctx.storage.get([k, 'now']);
-    const put = {now: seen(old.get('now'), hit)}; if (hit.k !== 'beat' || hit.play || hit.day) put[k] = add(old.get(k), hit, hour);
+    const put = {now: seen(old.get('now'), hit)}; if (!['beat', 'back', 'bye'].includes(hit.k) || hit.k === 'beat' && hit.play || hit.day) put[k] = add(old.get(k), hit, hour);
     await this.ctx.storage.put(put); return {};
   }
-  async activity(ip) {
-    if (!this.allow(ip, 'activity')) return null;
+  async activity(uid, own) {
+    let owner = await this.ctx.storage.get('owner'); if (!owner && own) await this.ctx.storage.put('owner', owner = uid);
+    if (owner !== uid) return {error: owner ? 'not yours' : 'free'};
     const days = lastDays(), rows = await this.ctx.storage.get(days.map(d => 's:' + d));
     return {now: count(await this.ctx.storage.get('now')), days: days.map(day => ({day, ...rows.get('s:' + day)}))};
   }

@@ -16,7 +16,12 @@ test('a day adds up', () => {
   const abc = 'abcdefghijklmnopqrstuvwxyz'; for (let i = 0; i < 99; i++) r = add(r, {...start, map: 'm' + abc[i / 26 | 0] + abc[i % 26]}, 1); assert.equal(Object.keys(r.maps).length, MOST_MAPS);
 });
 test('who is here now goes away after silence', () => {
-  const l = seen(seen({}, {id, play: false}, 0), {id: 'zzzzzzzz', play: true}, 1000); assert.deepEqual(count(l, 1000), {here: 2, play: 1}); assert.deepEqual(count(l, STALE + 500), {here: 1, play: 1});
+  const l = seen(seen({}, {id, play: false}, 0), {id: 'zzzzzzzz', play: true}, 1000); assert.deepEqual([count(l, 1000).here, count(l, STALE + 500).here], [2, 1]);
+});
+test('live: what somebody plays, since when, and gone when the page closes', () => {
+  const go = (l, k, play, t) => seen(l, {...start, k, play}, t); let l = go({}, 'open', false, 0); assert.deepEqual(count(l, 2000).list, [{sec: 2}]);
+  l = go(go(l, 'start', true, 5000), 'beat', true, 60000); assert.deepEqual(count(l, 65000), {here: 1, play: 1, list: [{sec: 60, mode: 'race', map: 'toys', how: 'online'}]});
+  assert.equal(count(go(l, 'back', false, 70000), 70000).play, 0); assert.equal(count(go(l, 'bye', true, 70000), 70000).here, 0);
 });
 test('a day is a Dutch day, also on the night the clock changes', () => {
   assert.deepEqual(when(Date.UTC(2027, 0, 2, 23, 30)), {day: '2027-01-03', hour: 0}); assert.equal(A.today(Date.UTC(2027, 0, 2, 23, 30)), '2027-01-03');
@@ -25,7 +30,7 @@ test('a day is a Dutch day, also on the night the clock changes', () => {
 test('a device counts once a day, and is only new when it never played', async () => {
   assert.deepEqual(A.first(null, false, 'd'), {day: true, fresh: true}); assert.deepEqual(A.first(null, true, 'd'), {day: true}); assert.deepEqual(A.first('d', true, 'd'), {});
   const kept = {}, sent = [], real = globalThis.setInterval; let up = false; globalThis.setInterval = () => 0;
-  const c = A.start({known: false, playing: () => false, doc: {}, box: {getItem: k => kept[k] ?? null, setItem: (k, v) => kept[k] = v}, post: async b => { sent.push(b); return up; }}); globalThis.setInterval = real;
+  const c = A.start({known: false, playing: () => false, doc: {addEventListener() {}}, box: {getItem: k => kept[k] ?? null, setItem: (k, v) => kept[k] = v}, post: async b => { sent.push(b); return up; }}); globalThis.setInterval = real;
   await c.match({mode: 'race', map: 'toys'}, 'bots'); up = true; await c.match({mode: 'race', map: 'toys'}, 'bots'); await c.done({mode: 'race', map: 'toys'}, 'bots');
   assert.deepEqual(sent.map(b => !!b.day), [true, true, true, false]); assert.ok(sent.every(b => cleanHit(b))); // not counted yet without an answer
   kept[A.OFF] = '1'; await c.done({mode: 'race', map: 'toys'}, 'bots'); assert.equal(sent.length, 4);

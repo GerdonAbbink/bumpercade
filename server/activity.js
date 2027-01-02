@@ -3,7 +3,7 @@
 import {DAY_MODES} from './daily.js';
 export const STALE = 150000; // the page calls every minute, so after this long it is gone
 export const DAYS = 30, MOST_MAPS = 40, MOST_NOW = 2000;
-const HOW = ['bots', 'online', 'tv'], KINDS = ['open', 'beat', 'start', 'end'];
+const HOW = ['bots', 'online', 'tv'], KINDS = ['open', 'beat', 'start', 'end', 'back', 'bye']; // back: the page is on screen again, or a match was left. bye: it is closed or out of sight
 
 const CLOCK = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'});
 export function when(now = Date.now()) { const p = Object.fromEntries(CLOCK.formatToParts(now).map(x => [x.type, x.value])); return {day: `${p.year}-${p.month}-${p.day}`, hour: +p.hour % 24}; }
@@ -30,7 +30,9 @@ export function add(row, hit, hour) {
   return r;
 }
 
-// Who is here now: {id: [last call, in a match]}. The id is new on every page load and goes away again
+// Who is here now: {id: [last call, what you play, since when]}. What: 'mode map how', or nothing in the menu. The id is new on every page load and goes away again
 export const here = (now, t = Date.now()) => Object.fromEntries(Object.entries(now || {}).filter(([, [at]]) => t - at < STALE));
-export function seen(now, hit, t = Date.now()) { const l = here(now, t); if (Object.hasOwn(l, hit.id) || Object.keys(l).length < MOST_NOW) l[hit.id] = [t, hit.play]; return l; }
-export const count = (now, t = Date.now()) => { const l = Object.values(here(now, t)); return {here: l.length, play: l.filter(([, p]) => p).length}; };
+export function seen(now, hit, t = Date.now()) { const l = here(now, t); if (Object.hasOwn(l, hit.id) || Object.keys(l).length < MOST_NOW) {
+  const old = l[hit.id], what = hit.k === 'start' ? `${hit.mode} ${hit.map} ${hit.how}` : hit.play && old ? old[1] : ''; l[hit.id] = [t, what, old && old[1] === what && hit.k !== 'start' ? old[2] : t];
+} if (hit.k === 'bye') delete l[hit.id]; return l; }
+export const count = (now, t = Date.now()) => { const l = Object.values(here(now, t)); return {here: l.length, play: l.filter(([, p]) => p).length, list: l.sort((a, b) => b[2] - a[2]).slice(0, 50).map(([, p, since]) => { const [mode, map, how] = p.split(' '); return {sec: Math.round((t - since) / 1000), ...p && {mode, map, how}}; })}; };

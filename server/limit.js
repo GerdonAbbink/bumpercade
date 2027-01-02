@@ -8,7 +8,7 @@ export const LIMITS = {
   daily: {cap: 8, refill: 5000},
   badges: {cap: 8, refill: 5000},
   hit: {cap: 40, refill: 3000},
-  activity: {cap: 12, refill: 5000}
+  activity: {cap: 20, refill: 2000}
 };
 
 export function take(map, key, kind, now = Date.now()) {

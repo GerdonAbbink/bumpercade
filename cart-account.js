@@ -270,5 +270,5 @@
     }
     const readyNick = () => ok(store.nick) && (!user || ready());
     return {get link() { return link(); }, pick: open, guest, readyNick, draft, open: () => { draw(); load(); }, award, daily, changed() { if (user && !want && !(store.sync && store.sync.base && same(store, store.sync.base))) want = true; }, get user() { return user; }};
-  }, {merge, tidy, enter, step, adopt, cleanNick: name, key, paid, loose, ok, fresh, oldKey});
+  }, {merge, tidy, enter, step, adopt, cleanNick: name, key, paid, loose, ok, fresh, oldKey, CONFIG, SDK});
 })(typeof window !== 'undefined' ? window : globalThis);
