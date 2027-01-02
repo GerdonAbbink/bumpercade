@@ -21,26 +21,16 @@
     return null;
   }
   function look(THREE, scene, D) {
-    const {mesh, glow, flat, add, paint, disc, cyl} = D, UP = -Math.PI / 2, group = () => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; };
-    // the crown: a flared gold wall with six points, a rim above and below the jewels, a red velvet cap inside, and a pearl on each point
-    const crown = group(), top = new THREE.Group(), TIPS = 6, shine = (c, e, o) => new THREE.MeshPhongMaterial({color: c, emissive: e, specular: 0xfff0b0, shininess: 70, ...o}), gold = shine(0xffb81c, 0x6a3c00), wide = y => .56 + Math.max(0, y + .26) * .2; crown.add(top); // wide: how far out the wall is at a height
-    const wall = new THREE.CylinderGeometry(1, 1, 1, TIPS * 10, 4, true), W = wall.attributes.position, tip = a => Math.pow(Math.abs((a / (Math.PI * 2) * TIPS + TIPS) % 1 - .5) * 2, 1.4); // tip: 1 at a point, 0 between two of them
-    for (let i = 0; i < W.count; i++) { const a = Math.atan2(W.getX(i), W.getZ(i)), y = -.26 + (W.getY(i) + .5) * (.38 + .5 * tip(a)); W.setXYZ(i, Math.sin(a) * wide(y), y, Math.cos(a) * wide(y)); }
-    wall.computeVertexNormals(); mesh(wall, shine(0xffb81c, 0x6a3c00, {side: THREE.DoubleSide}), 0, 0, 0, top);
-    for (const [y, w] of [[-.26, .075], [.06, .045]]) mesh(new THREE.TorusGeometry(wide(y), w, 8, 36).rotateX(Math.PI / 2), gold, 0, y, 0, top);
-    mesh(new THREE.SphereGeometry(.54, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .75, 1), flat(0xc4123f, {emissive: new THREE.Color(0x4a0418)}), 0, -.14, 0, top); mesh(new THREE.SphereGeometry(.1, 10, 8), gold, 0, .32, 0, top);
-    const set = (geo, m, n, put) => { const o = new THREE.InstancedMesh(geo, m, n), q = new THREE.Object3D(); for (let i = 0; i < n; i++) { put(q, i, i * Math.PI * 2 / n, o); q.updateMatrix(); o.setMatrixAt(i, q.matrix); } o.frustumCulled = false; top.add(o); };
-    const round = (q, a, y, out) => { const d = wide(y) + out; q.position.set(Math.sin(a) * d, y, Math.cos(a) * d); q.rotation.set(0, a, 0); }, JEWELS = [0xff2a85, 0x22f0ff, 0x5dff2e].map(c => new THREE.Color(c));
-    set(new THREE.SphereGeometry(.095, 10, 8), shine(0xfff6e0, 0x6a6048), TIPS, (q, i, a) => round(q, a, .66, 0));
-    set(new THREE.OctahedronGeometry(.12), new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), TIPS, (q, i, a, o) => { round(q, a, -.1, .02); q.scale.set(.85, 1.1, .5); o.setColorAt(i, JEWELS[i % 3]); }); // under each point
-    set(new THREE.SphereGeometry(.05, 8, 6), gold, TIPS, (q, i, a) => round(q, a + Math.PI / TIPS, -.1, .01)); // between the jewels
-    const fade = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); }), lightM = glow(0xffffff, {...add, opacity: .4, map: fade, side: THREE.DoubleSide}), light = mesh(new THREE.CylinderGeometry(.9, 1.2, 16, 20, 1, true), lightM, 0, 8, 0, group());
+    const {mesh, glow, flat, add, paint, disc, cyl, things} = D, UP = -Math.PI / 2, group = () => { const g = new THREE.Group(); g.visible = false; scene.add(g); return g; };
+    // the crown, the coins, the flags and the ball are made in Blender, see tools/blender/maps/floor.py
+    const crown = group(), top = mesh(...things('floor', ['crown', 0xffffff], ['cap', 0xffffff], ['pearls', 0xffffff]), 0, 0, 0, crown);
+    const fade = paint(8, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, '#0000'); l.addColorStop(1, '#fff'); g.fillStyle = l; g.fillRect(0, 0, 8, 64); }), lightM = glow(0xffffff, {...add, opacity: .55, map: fade, side: THREE.BackSide}), light = mesh(new THREE.CylinderGeometry(.9, 1.2, 16, 20, 1, true), lightM, 0, 8, 0, group());
     const spotM = new THREE.MeshBasicMaterial({map: disc, color: COL.crown, ...add, opacity: .6}), spot = mesh(new THREE.PlaneGeometry(6.5, 6.5).rotateX(UP), spotM, 0, .055, 0, light.parent), beam = light.parent;
     const bomb = group(), skin = flat(0x23263a, {emissive: new THREE.Color(0)}); mesh(new THREE.SphereGeometry(.72, 16, 12), skin, 0, 0, 0, bomb); mesh(cyl(.2, .24, .24, 10), flat(0x8b93b0), 0, .74, 0, bomb); const cord = mesh(cyl(.05, .05, .5, 6), flat(0xe8d9b0), .1, 1.05, 0, bomb); cord.rotation.z = -.4; const spark = mesh(new THREE.OctahedronGeometry(.2), glow(0xfff14a), .2, 1.3, 0, bomb);
     const arrow = group(), arrowM = glow(0xffffff, {transparent: true, opacity: .9, depthWrite: false}), tri = new THREE.Shape(); tri.moveTo(0, .75); tri.lineTo(-.55, -.4); tri.lineTo(0, -.12); tri.lineTo(.55, -.4); mesh(new THREE.ShapeGeometry(tri).rotateX(Math.PI / 2), arrowM, 0, .09, 2.7, arrow); arrowM.side = THREE.DoubleSide;
 
     const road = root.CartRaceLook.look(THREE, scene, D);
-    const MOST = root.CartModes.GOLD.most, many = (g, m) => { const o = new THREE.InstancedMesh(g, m, MOST); o.frustumCulled = false; o.visible = false; scene.add(o); return o; }, coins = many(new THREE.CylinderGeometry(.62, .62, .16, 18).rotateX(Math.PI / 2), flat(0xffc21f, {emissive: new THREE.Color(0x8a5600)})), pools = many(new THREE.PlaneGeometry(2.6, 2.6).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: COL.gold, ...add, opacity: .5})), at = new THREE.Object3D();
+    const MOST = root.CartModes.GOLD.most, many = (g, m) => { const o = new THREE.InstancedMesh(g, m, MOST); o.frustumCulled = false; o.visible = false; scene.add(o); return o; }, coins = many(...things('floor', ['coin', 0xffffff])), pools = many(new THREE.PlaneGeometry(2.6, 2.6).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: COL.gold, ...add, opacity: .5})), at = new THREE.Object3D();
     let born = new Map(), was = 0; const FLY = .45; // seconds a coin is in the air, from the cart that dropped it, or down from above
     function lay(S, V, now, calm) {
       const cut = Math.abs(S.t - was) > 1, next = new Map(); was = S.t; coins.visible = pools.visible = true; coins.count = pools.count = Math.min(MOST, S.coins.length);
@@ -55,10 +45,22 @@
     }
 
     // the two flags and their bases: a ring on the floor where you score, and a light over the flag
+    // the cloth has two sides: the back is the front once more, seen from behind
+    function sheetOf(col) {
+      const [g] = things('floor', ['cloth', col]), n = g.attributes.position.count, back = {position: [1, 1, 1], normal: [-1, -1, -1], tangent: [1, 1, 1, -1], uv: [1, 1], color: [1, 1, 1]}, idx = [...g.index.array];
+      for (const k in back) { const a = g.attributes[k].array, s = back[k]; g.setAttribute(k, new THREE.Float32BufferAttribute([...a, ...Array.from(a, (v, i) => v * s[i % s.length])], s.length)); }
+      for (let i = 0, l = idx.length; i < l; i += 3) idx.push(idx[i + 2] + n, idx[i + 1] + n, idx[i] + n); g.setIndex(idx); return g;
+    }
+    // the wind: a wave that gets bigger away from the pole. The corners also get the way they face, for the light
+    function wind(g, now, calm) {
+      const a = g.attributes.position, N = g.attributes.normal, n = a.count / 2, [f, w, h] = calm ? [3, 0, .12] : [3.2, 8, .16];
+      for (let i = 0; i < a.count; i++) { const u = a.getX(i), q = u * f - now * w, slope = h * (Math.sin(q) + u * f * Math.cos(q)), l = (i < n ? 1 : -1) / Math.hypot(1, slope); a.setZ(i, Math.sin(q) * h * u + (i < n ? .006 : -.006)); N.setXYZ(i, -slope * l, 0, l); }
+      a.needsUpdate = N.needsUpdate = true;
+    }
     const flags = SIDE.map(k => {
-      const col = COL[k], home = group(), g = group(), sky = group(), tilt = new THREE.Group(), cloth = new THREE.PlaneGeometry(1.7, 1.05, 8, 1).translate(.85, 0, 0); g.add(tilt);
+      const col = COL[k], home = group(), g = group(), sky = group(), tilt = new THREE.Group(), cloth = sheetOf(col); g.add(tilt);
       mesh(new THREE.RingGeometry(root.CartModes.FLAG.base - .22, root.CartModes.FLAG.base, 48).rotateX(UP), glow(col, {transparent: true, opacity: .85, depthWrite: false}), 0, .07, 0, home); mesh(new THREE.PlaneGeometry(9, 9).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: col, ...add, opacity: .45}), 0, .06, 0, home);
-      mesh(cyl(.07, .09, 3.4, 8), flat(0xf1ecff), 0, 1.7, 0, tilt); mesh(new THREE.SphereGeometry(.16, 10, 8), glow(0xffffff), 0, 3.45, 0, tilt); mesh(cloth, glow(col, {side: THREE.DoubleSide}), .05, 2.8, 0, tilt); mesh(new THREE.CylinderGeometry(.5, .7, 14, 16, 1, true), glow(col, {...add, opacity: .32, map: fade, side: THREE.DoubleSide}), 0, 7, 0, sky);
+      mesh(...things('floor', ['pole', 0xffffff]), 0, 0, 0, tilt); mesh(cloth, things('floor', ['cloth', col])[1], 0, 0, 0, tilt).frustumCulled = false; mesh(new THREE.CylinderGeometry(.5, .7, 14, 16, 1, true), glow(col, {...add, opacity: .45, map: fade, side: THREE.BackSide}), 0, 7, 0, sky);
       return {home, g, sky, tilt, cloth, col};
     });
     function raise(S, V, now, calm, burst) {
@@ -67,14 +69,13 @@
         if (c) { const p = c.g.position, h = c.body.rotation.y, s = S.rad / root.CartSim.RAD; q.g.position.set(p.x - Math.sin(h) * .9 * s, p.y + .7 * s, p.z - Math.cos(h) * .9 * s); q.g.rotation.y = h + Math.PI / 2 + .7; q.g.scale.setScalar(f.own ? 1 : .8); q.tilt.rotation.set(0, 0, .22); if (Math.random() < .2) burst(q.g.position.x, p.y + 3, q.g.position.z, q.col, 1, 2); }
         else { q.g.position.set(f.x, y, f.z); q.g.rotation.y = calm ? .6 : now * .5; q.g.scale.setScalar(1.25); q.tilt.rotation.set(0, 0, f.out ? .45 : 0); }
         q.sky.position.set(q.g.position.x, Math.max(0, q.g.position.y), q.g.position.z); q.sky.visible = f.own !== 0; // your own light would be in your face
-        const a = q.cloth.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i); a.setZ(i, calm ? Math.sin(u * 3) * .12 * u : Math.sin(u * 3.2 - now * 8) * .16 * u); } a.needsUpdate = true;
+        wind(q.cloth, now, calm);
       });
     }
 
-    // the big ball: white with dark patches, it really rolls, and the ring below it has the color of who touched it last
+    // the big ball: white with dark panels, it really rolls, and the ring below it has the color of who touched it last
     const BR = root.CartModes.GOAL.r, orb = group(), skinB = new THREE.Group(), ringM = glow(0xffffff, {transparent: true, opacity: .85, depthWrite: false}), axis = new THREE.Vector3(), seen = {x: 0, z: 0, t: 0, on: false}; orb.add(skinB);
-    mesh(new THREE.SphereGeometry(BR, 28, 20), new THREE.MeshLambertMaterial({color: 0xffffff, emissive: 0x3a3f55}), 0, 0, 0, skinB);
-    { const P = new THREE.IcosahedronGeometry(1, 0).attributes.position, had = new Set(), patch = flat(0x1c2040); for (let i = 0; i < P.count; i++) { const p = new THREE.Vector3().fromBufferAttribute(P, i).normalize(), k = p.toArray().map(v => v.toFixed(2)).join(); if (had.has(k)) continue; had.add(k); const o = mesh(new THREE.SphereGeometry(BR * 1.012, 5, 2, 0, Math.PI * 2, 0, .38), patch, 0, 0, 0, skinB); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p); } }
+    mesh(...things('floor', ['ball', 0xffffff]), 0, 0, 0, skinB).scale.setScalar(BR / 2.4); // it is made 2.4 big
     mesh(new THREE.PlaneGeometry(BR * 3, BR * 3).rotateX(UP), new THREE.MeshBasicMaterial({map: disc, color: 0x000000, transparent: true, opacity: .55, depthWrite: false}), 0, .05 - BR, 0, orb); mesh(new THREE.RingGeometry(BR * .92, BR * 1.08, 40).rotateX(UP), ringM, 0, .07 - BR, 0, orb);
     function bowl(S, now) {
       const b = S.ball, dt = Math.min(.1, Math.max(0, now - seen.t)), px = seen.x, pz = seen.z; seen.t = now; orb.visible = true;

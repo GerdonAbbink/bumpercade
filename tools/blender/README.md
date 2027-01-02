@@ -29,6 +29,10 @@ Each has a part file in `tools/blender/carts/` (with `kit.py` for the shapes) an
 
 Then: a line `chrome: () => baked('chrome')` in `cart-model.js` and the script in `index.html`. The pictures are only loaded when somebody wears the skin.
 
+## Things on the floor
+
+`maps/floor.py` holds what every map shares: the power-up signs (`rim`, `rimq` and a face for each kind), `coin`, `crown`, `cap`, `pearls`, `pole`, `cloth` and `ball`. Same two steps as a map, with the name `floor`. In the game `things('floor', ['rim', color], ['boost', color])` (map-look.js) makes one shape out of parts, each with its own color. A new power-up needs a `sign(...)` here with the same name as in `COL` (cart-power-look.js).
+
 ## Things on a map
 
 `maps/fair.py` holds all baked things of the Fairground. Same bake, other writer:
