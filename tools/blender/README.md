@@ -72,3 +72,7 @@ It writes `map-baked-fair.js` (a shape for each part, `fair/post`, `fair/wall`, 
 - The profile of a `turn()` must run up along its way, else its faces look inward.
 
 `maps/pier.py` is the Broken Pier. It takes its helpers from `fair.py` and adds `plank()` (a board with grain, with or without paint, straight or broken), `log()` (a round pole) and `cord()` (a rope). A part that is used once whole, like `pile` or `pillar`, needs no `round()`.
+
+## Thick paint
+
+`goo()` in `maps/yard.py` melts closed shapes into one soft lump of wet paint, and `runs()` gives many drops that run down an edge and repeat over the width of a part. Both are made flat; `move` bends the result round a tin. In `walls(map, {set, stand})` the part named in `stand` carries a wall that is on a high floor.

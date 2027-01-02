@@ -76,11 +76,11 @@
     // how high the floor along a side of the map gets, so that a wall also stands on a deck
     const tall = (map, s) => { let h = 0; if (map.decks) for (let i = .5; i < s.len; i++) { const x = s.x + s.ux * i + s.nx * .5, z = s.z + s.uz * i + s.nz * .5, H = root.CartHeight, id = Object.keys(M.MAPS).find(k => M.MAPS[k] === map); h = Math.max(h, H.ground(id, x, z, H.roofed(id, x, 0, z, 0) ? 0 : 99)); } return h > 1 ? h : 0; };
     // o: paints (one color, or more that take turns), foot and top (the strips below and on top), post, high. more(g, long, i) puts extra things on a wall that is not red
-    function walls(map, {paints, foot, top, post, high = 1.3, more, set}) {
+    function walls(map, {paints, foot, top, post, high = 1.3, more, set, stand}) {
       const all = group(), row = (name, g, wide, tint) => { const n = Math.max(1, Math.round(wide / 2)); for (let k = 0; k < n; k++) for (const turn of [0, Math.PI]) { const o = put(set, name, tint, (k + .5 - n / 2) * wide / n, 0, 0, g); o.rotation.y = turn; o.scale.x = wide / n / 2; } }; // set: made in Blender, with the parts wall, kerb, holder, pillar and end
       map.sides.forEach((s, i) => {
         const up = tall(map, s), {g, long} = outside(map, i, .5, all), outer = long + Math.max(0, ...miter(map, i)); // a bit longer, so that no corner has a hole
-        g.position.y = up; if (up) mesh(box(outer, up + .6, 1), F(foot), 0, -up / 2 - .3, 0, g);
+        g.position.y = up; if (up && stand) { const n = Math.max(1, Math.round(outer / 2)); for (let k = 0; k < n; k++) for (const turn of [0, Math.PI]) { const o = put(set, stand, 0xffffff, (k + .5 - n / 2) * outer / n, -.25, Math.cos(turn) * .47, g); o.rotation.y = turn; o.scale.set(outer / n / 2, (up + .35) / 3.35, 1); } } else if (up) mesh(box(outer, up + .6, 1), F(foot), 0, -up / 2 - .3, 0, g); // stand: the part that carries a wall on a high floor
         if (set) {
           if (s.kind !== 1) { row('wall', g, long, paints[i % paints.length]); if (more) more(g, long, i, s); }
           else { row('kerb', g, long); const n = Math.max(1, Math.round(long / 4)); for (let k = 0; k < n; k++) put(set, 'holder', 0xffffff, (k + .5 - n / 2) * long / n, 0, 0, g); for (const y of [.75, 1.4, 2.05]) mesh(cyl(.075, .075, s.len + .1, 6).rotateZ(Math.PI / 2), hazM, 0, y, -.2, g); mesh(new THREE.PlaneGeometry(s.len, 2), hazF, 0, 1.4, -.2, g); }
