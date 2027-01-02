@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>BumperCade activity</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070712">
+<link rel="icon" href="./icon-192.png">
+<style>
+@font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(./lib/chakra-petch-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(./lib/chakra-petch-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#070712;--panel:#101026;--ink:#f4f7ff;--mut:#a9b0d2;--line:#2a2b4d;--c:#16a3b8;--l:#d9ff00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Chakra Petch",system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:18px;margin:0 0 12px}
+a{color:var(--ink)}p{margin:0}.mut{color:var(--mut);font-size:14px}
+button{font:700 15px "Chakra Petch",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible,summary:focus-visible,.bar:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row+.row{margin-top:8px}
+[hidden]{display:none!important}#all{display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.box{background:var(--panel);border-radius:14px;padding:16px;min-width:0}
+.tiles b{display:block;font-size:34px;line-height:1.15}.tiles .now b{color:var(--l)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.plot{position:relative;padding-top:24px}
+.cols{display:flex;gap:2px;height:170px;border-bottom:1px solid var(--mut)}
+.bar{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+.bar i{display:block;width:100%;max-width:24px;background:var(--c);border-radius:4px 4px 0 0}
+.bar:hover i,.bar:focus i{background:var(--ink)}
+.ends{display:flex;justify-content:space-between;margin-top:6px}
+.tip{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:14px;pointer-events:none}
+.list{display:grid;grid-template-columns:max-content 1fr max-content;gap:10px 12px;align-items:center}
+.list i{display:block;height:12px;background:var(--c);border-radius:0 4px 4px 0;min-width:2px}.list b{text-align:right}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:12px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+</style></head><body><main>
+<header><h1>BumperCade activity</h1><a href="./">Play the game</a></header>
+<p id="msg" role="status">Loading</p>
+<div id="all" hidden>
+<div class="tiles" id="tiles"></div>
+<section class="box"><div class="row" id="span"></div><div class="row" id="what"></div><div class="plot" id="days" style="margin-top:12px"></div></section>
+<div class="pair"><section class="box"><h2>Modes</h2><div class="list" id="modes"></div></section><section class="box"><h2>Maps</h2><div class="list" id="maps"></div></section></div>
+<div class="pair"><section class="box"><h2>Matches by hour of the day</h2><div class="plot" id="hours"></div></section><section class="box"><h2>How they play</h2><div class="list" id="how"></div></section></div>
+<details class="box"><summary>All days in a table</summary><div class="scroll"><table id="table"></table></div></details>
+</div>
+<section class="box"><div class="row"><button id="mine"></button></div><p class="mut" style="margin-top:10px">A player is one browser that opened the game that day; the same person on phone and computer counts as two. Online, a match counts once for each player in it. Play time is counted in whole minutes. Days and hours are Dutch time. No names, accounts or addresses are kept.</p></section>
+</main>
+<script src="./cart-maps.js"></script>
+<script src="./cart-style.js"></script>
+<script src="./cart-power.js"></script>
+<script src="./cart-rules.js"></script>
+<script src="./cart-modes.js"></script>
+<script src="./cart-activity.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), local = ['localhost', '127.0.0.1'].includes(location.hostname), URL_ = (local ? location.origin : 'https://bumpercade.gerdon262.workers.dev') + '/activity';
+const WHAT = {players: 'Players', start: 'Matches', min: 'Play time'}, HOW = {bots: 'Bots', online: 'Online', tv: 'TV mode'};
+const num = n => n.toLocaleString('en-GB'), time = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`, show = (k, n) => k === 'min' ? time(n) : num(n);
+const date = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'});
+const node = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let data = null, span = 30, what = 'players';
+
+const total = (l, k) => l.reduce((n, d) => n + (d[k] || 0), 0);
+function sums(l, k) { const o = {}; for (const d of l) for (const [id, n] of Object.entries(d[k] || {})) o[id] = (o[id] || 0) + n; return Object.entries(o).sort((a, b) => b[1] - a[1]); }
+// bars with the number of the one you point at on top; without pointing, the highest
+function plot(el, rows, say, ends) {
+  const most = Math.max(...rows.map(r => r.n)), cols = node('div', null, 'cols'), tip = node('div', null, 'tip'), bars = rows.map(r => {
+    const b = node('div', null, 'bar'), i = node('i'); i.style.height = most ? r.n / most * 100 + '%' : 0; b.append(i); b.tabIndex = 0; b.setAttribute('role', 'img'); b.setAttribute('aria-label', say(r)); return b;
+  });
+  cols.append(...bars); const foot = node('div', null, 'ends mut'); foot.append(...ends.map(t => node('span', t))); el.replaceChildren(tip, cols, foot);
+  const at = k => { tip.textContent = most ? say(rows[k]) : 'Nothing yet'; const w = el.clientWidth, half = tip.offsetWidth / 2, x = bars[k].offsetLeft + bars[k].offsetWidth / 2; tip.style.left = Math.max(half, Math.min(w - half, x)) + 'px'; }, top = () => at(rows.findIndex(r => r.n === most));
+  bars.forEach((b, k) => { b.onpointerenter = b.onfocus = () => at(k); }); cols.onpointerleave = top; top();
+}
+function list(el, rows, name) {
+  const most = rows.length ? rows[0][1] : 0;
+  el.replaceChildren(...rows.length ? rows.flatMap(([id, n]) => { const w = node('div'), i = node('i'); i.style.width = n / most * 100 + '%'; w.append(i); return [node('span', name(id)), w, node('b', num(n))]; }) : [node('span', 'Nothing yet', 'mut')]);
+}
+function row(el, items, on, set) { el.replaceChildren(...items.map(([v, t]) => { const b = node('button', t); b.setAttribute('aria-pressed', v === on); b.onclick = () => { set(v); draw(); }; return b; })); }
+function draw() {
+  const l = data.days.slice(-span), t = data.days[data.days.length - 1], sum = total(l, 'start');
+  $('tiles').replaceChildren(...[['Here now', num(data.now.here), `${num(data.now.play)} in a match`, 'now'], ['Players today', num(t.players || 0), `${num(t.fresh || 0)} new`], ['Matches today', num(t.start || 0), `${num(t.end || 0)} played to the end`], ['Play time today', time(t.min || 0), 'all players together']].map(([a, b, c, k]) => { const e = node('div', null, 'box ' + (k || '')); e.append(node('span', a), node('b', b), node('span', c, 'mut')); return e; }));
+  row($('span'), [[7, '7 days'], [30, '30 days']], span, v => span = v); row($('what'), Object.entries(WHAT), what, v => what = v);
+  plot($('days'), l.map(d => ({d: d.day, n: d[what] || 0})), r => `${date(r.d)}: ${show(what, r.n)}${what === 'min' ? '' : ' ' + WHAT[what].toLowerCase()}`, [date(l[0].day), 'Today']);
+  plot($('hours'), Array.from({length: 24}, (_, h) => ({h, n: l.reduce((n, d) => n + (d.hours ? d.hours[h] : 0), 0)})), r => `${r.h}:00 to ${r.h + 1}:00: ${num(r.n)} matches`, ['0:00', '12:00', '24:00']);
+  const nameOf = (o, id) => Object.hasOwn(o, id) ? o[id].name : id;
+  list($('modes'), sums(l, 'modes'), id => nameOf(CartModes.MODES, id)); list($('maps'), sums(l, 'maps'), id => nameOf(CartMaps.MAPS, id)); list($('how'), sums(l, 'how'), id => HOW[id] || id);
+  const head = ['Day', 'Players', 'New', 'Visits', 'Matches', 'To the end', 'Play time'], tr = (c, tag) => { const e = node('tr'); e.append(...c.map(x => node(tag, x))); return e; };
+  $('table').replaceChildren(tr(head, 'th'), ...[...l].reverse().map(d => tr([date(d.day), ...['players', 'fresh', 'open', 'start', 'end', 'min'].map(k => show(k, d[k] || 0))], 'td')));
+}
+async function load() {
+  if (document.hidden && data) return;
+  try { const r = await fetch(URL_), d = await r.json(); if (!d.ok) throw 0; data = d; $('msg').hidden = true; $('all').hidden = false; draw(); }
+  catch (e) { $('msg').hidden = false; $('msg').textContent = data ? 'No connection. These numbers are old.' : 'Could not load the numbers. Trying again in 30 seconds.'; }
+}
+const OFF = CartActivity.OFF, off = () => { try { return !!localStorage.getItem(OFF); } catch (e) { return false; } }, mine = () => $('mine').textContent = off() ? 'This browser is not counted. Count it again' : 'Do not count this browser';
+$('mine').onclick = () => { try { if (off()) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); } catch (e) {} mine(); }; mine();
+load(); setInterval(load, 30000); addEventListener('resize', () => data && draw());
+</script>
+</body></html>

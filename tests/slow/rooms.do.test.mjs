@@ -253,3 +253,11 @@ test('LobbyDO rate limits host, join, and lobby calls per IP', async () => {
   for (let i = 0; i < LIMITS.lobby.cap; i++) assert.equal((await call('/lobbies', {ip: ipLobby})).status, 200);
   assert.equal((await call('/lobbies', {ip: ipLobby})).status, 429);
 });
+
+test('activity: calls are counted and come back as sums; a test address and rubbish are not', async () => {
+  const post = (body, origin = PAGES) => mf.dispatchFetch(HOST + '/activity', {method: 'POST', headers: {Origin: origin, 'CF-Connecting-IP': '7.7.0.1'}, body: JSON.stringify(body)}), id = 'abcdefgh1234';
+  assert.equal((await post({k: 'open', id, day: true, fresh: true})).status, 200); assert.equal((await post({k: 'start', id, mode: 'race', map: 'toys', how: 'bots'})).status, 200);
+  assert.equal((await post({k: 'open', id}, 'http://localhost:8787')).status, 200); assert.equal((await post({k: 'rubbish', id})).status, 400);
+  const d = await (await call('/activity', {ip: '7.7.0.2'})).json(), t = d.days.at(-1);
+  assert.equal(d.days.length, 30); assert.deepEqual(d.now, {here: 1, play: 1}); assert.deepEqual([t.open, t.players, t.fresh, t.start, t.modes], [1, 1, 1, 1, {race: 1}]);
+});

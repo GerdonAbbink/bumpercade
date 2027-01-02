@@ -244,12 +244,14 @@ h1{margin:0;font-size:clamp(34px,5.4vw,64px);line-height:1;font-weight:700;text-
 <script src="./cart-install.js"></script>
 <script src="./cart-music.js"></script>
 <script src="./cart-sfx.js"></script>
+<script src="./cart-activity.js"></script>
 <script>
 {
 const C = CartSim, L = CartLook, ST = CartStyle, DY = CartDaily, DAY = CartDay, BG = CartBadges, TM = CartTeams, HT = CartHeight, ML = CartModeLook, $ = id => document.getElementById(id), MAPS = CartMaps.MAPS;
 const BOTS = ['You', 'Hex', 'Volt', 'Nova', 'Rook', 'Blitz', 'Dash', 'Echo', 'Flux', 'Jinx'], LK = CartLooks, COL = [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0xffe14a, 0x3f74ff, 0xe8ecff, 0x35f0a0, 0xd08a5a], SIDE = [0x22f0ff, 0xff2a85]; // SIDE: the blue team, the pink team
 const hue = i => S && C.MODES[S.mode].teams ? SIDE[S.carts[i].team] : S && S.mode === 'infect' ? ML.COL[S.carts[i].team ? 'sick' : 'clean'] : cols[i], css = i => '#' + hue(i).toString(16).padStart(6, '0'), sideCss = t => '#' + SIDE[t].toString(16).padStart(6, '0');
 let cols = COL, NAMES = BOTS, net = null; // net: the online match, see cart-net.js
+const KNOWN = (() => { try { return localStorage.getItem('bumperbeam') !== null; } catch (e) { return false; } })(); // played here before
 let store = {}; try { store = JSON.parse(localStorage.getItem('bumperbeam') || '{}') || {}; } catch (e) {}
 if (window.CartAccount) { if (store.nick && !CartAccount.ok(store.nick)) { store.oldNick = store.nick; delete store.nick; } if (!CartAccount.ok(store.nickDraft)) store.nickDraft = CartAccount.fresh(); }
 // you can only try a pull request on its own address, with an empty bank. So there, and on your own computer, you start rich
@@ -413,7 +415,9 @@ function regroup() {
   if (net) S = net.S; S.carts.forEach((c, i) => { const v = V[i]; if (v.px === c.x && v.pz === c.z) return; v.px = c.x; v.py = c.y; v.pz = c.z; v.ph = c.head; if (!i) inp.aim = yaw = c.head; FX.spawn(v); }); board(); sfx.run([0, 2], 72, .07, .1, 'triangle', .16);
 }
 const teamP = TM.panel($('teams'), {css: sideCss, live: () => mode === 'play' && choosing(), choose});
-function begin(wait) { mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, won: false, daily: null, did: BG.tally()}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; cdAt = performance.now(); chosen = undefined; teamP.hide(); lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
+// how much the game is played, see cart-activity.js
+let counter = null; const how = () => !net ? 'bots' : tvOn() ? 'tv' : 'online', counts = () => !!counter && !(net instanceof CartNet.Practice);
+function begin(wait) { if (counts()) counter.match(S, how()); mood.clear(); faces.shut(); tape.clear(); rushAt = []; filmRush = false; stat = {spun: 0, paid: 0, raw: 0, bet: 0, won: false, daily: null, did: BG.tally()}; pokeAt = {}; bet.reset(); seat = 0; $('hud').classList.remove('out'); $('feed').textContent = ''; $('small').classList.add('off'); smallT = 0; cd = wait; cdAt = performance.now(); chosen = undefined; teamP.hide(); lastN = 0; endT = 0; heard = {}; if (band) { if (wait) band.count(); else band.go(); } FX.warm(V.filter(v => v.g.visible)); if (wait) V.forEach(v => v.g.visible && FX.spawn(v)); drive(); board(); }
 const inRoom = () => !!window.online && window.online.state === 'room';
 function pause() { if (tvOn() || mode !== 'play' || endT) return; mode = 'paused'; freeStick(); aid = null; go('stop'); }
 const showBank = () => { $('bank').textContent = `${ST.show(ST.bank(store.style))} ${store.gift ? 'test style' : 'style'}`; };
@@ -466,7 +470,7 @@ function filmEye() {
 // you are out, the bots fight on: a copy plays the rest of the match ahead, a bit each frame, so the end shows who won
 let rest = null, endAt = 0; const ahead = n => { while (n-- > 0 && !rest.over) C.step(rest); rest.ev.length = 0; };
 function finish() {
-  endFilm();
+  endFilm(); if (counts()) counter.done(S, how());
   if (tvOn()) { mode = 'menu'; freeStick(); aid = null; fresh(false); $('menu').hidden = true; if (window.online && online.back) online.back(); return; }
   if (rest) ahead(2e4); const E = rest || S, me = E.carts[0], win = me.place === 1, l = C.ranks(E), top = NAMES[E.winner], own = !!C.MODES[E.mode].game, out = c => E.mode === 'race' && !CartModes.done(E, c), pts = C.MODES[E.mode].pts; pay(E); mode = 'menu'; freeStick(); aid = null; endAt = Date.now();
   $('endT').textContent = C.MODES[E.mode].teams ? win ? 'Your team wins' : 'Your team lost' : out(me) ? 'You did not finish' : win ? 'You win' : E.mode === 'infect' ? 'You lost' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][me.place]}`;
@@ -829,6 +833,7 @@ function hudTick(dt, me) {
 }
 function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 74 : 62; beside = null; cam.clearViewOffset(); }
 addEventListener('resize', size); size(); CartScreen.start({playing: () => mode === 'play', size}); CartInstall.start($('inst'));
+if (PAGES) counter = CartActivity.start({worker: 'https://' + LIVE, known: KNOWN, playing: () => mode === 'play'});
 fresh(false); go('home'); let last = 0; const loop = t => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt, t / 1000); }; requestAnimationFrame(loop);
 window.bumper = {get film() { return film; }, frame, go, dress, V, FX, garage, get account() { return account; }, look: () => LK.worn(store), face, showMap, preview, startNet, stopNet, get page() { return page; }, get kind() { return kind; }, sideCss, audio, store, save, BOTS, get net() { return net; }, get skill() { return skill; }, get map() { return map; }, get laps() { return laps; }, get golds() { return golds; }, get S() { return S; }, get count() { return Math.max(0, cd); }, hurry, regroup, get band() { return band; }, sfx, get mode() { return mode; }, get spin() { return {a: spinA, v: spinV}; }, inp, get tv() { return tvOn(); }};
 }
